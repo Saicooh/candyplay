@@ -1,0 +1,389 @@
+//! Copia del progreso y de las correcciones para llevarlos a otra instalación.
+use crate::catalog::{
+    err,
+    names::{filename, infer},
+    rows, Result,
+};
+use rusqlite::{params, Connection};
+use serde::{Deserialize, Serialize};
+use std::{collections::HashMap, fs, path::Path};
+
+const APP: &str = "candyplay";
+
+#[derive(Serialize, Deserialize, Clone)]
+struct Episode {
+    title: String,
+    season: i64,
+    episode: i64,
+    file: String,
+    position: f64,
+    duration: f64,
+    watched: bool,
+    played: i64,
+    reviewed: i64,
+    choice: Option<String>,
+    intro: Option<String>,
+    delay: Option<f64>,
+}
+impl Episode {
+    fn started(&self) -> bool {
+        self.watched || self.position > 0. || self.played > 0
+    }
+    fn same_progress(&self, other: &Self) -> bool {
+        self.watched == other.watched && (self.position - other.position).abs() < 1.
+    }
+    fn further(&self, other: &Self) -> bool {
+        (self.watched, self.position) > (other.watched, other.position)
+    }
+    fn same_place(&self, other: &Self) -> bool {
+        self.season == other.season
+            && self.episode == other.episode
+            && self.title.to_lowercase() == other.title.to_lowercase()
+    }
+    /// El nombre del archivo no bastaba y alguien lo corrigió.
+    fn corrected(&self) -> bool {
+        let g = infer(Path::new(&self.file));
+        g.unsure
+            || (g.title.as_str(), g.season, g.episode) != (&self.title, self.season, self.episode)
+    }
+    fn name(&self) -> String {
+        filename(Path::new(&self.file)).to_lowercase()
+    }
+}
+/// Tablas cuyas filas se copian tal cual.
+const TABLES: &[(&str, &[&str])] = &[
+    ("series", &["title", "paused"]),
+    ("seasons", &["title", "season", "total"]),
+    ("aliases", &["name", "title"]),
+    (
+        "numbering",
+        &["title", "season", "first", "to_season", "to_first"],
+    ),
+    ("delays", &["title", "edition", "delay"]),
+    ("tracks", &["title", "choice"]),
+];
+#[derive(Serialize, Deserialize)]
+struct Copy {
+    app: String,
+    version: u32,
+    created: i64,
+    episodes: Vec<Episode>,
+    tables: HashMap<String, Vec<Vec<serde_json::Value>>>,
+}
+
+fn episodes(db: &Connection) -> Result<Vec<(i64, Episode)>> {
+    rows(
+        db,
+        "SELECT id,title,season,episode,path,position,duration,watched,played,reviewed,choice,intro,delay
+         FROM media WHERE unsure=0 ORDER BY id",
+        [],
+        |r| {
+            Ok((
+                r.get(0)?,
+                Episode {
+                    title: r.get(1)?,
+                    season: r.get(2)?,
+                    episode: r.get(3)?,
+                    file: r.get(4)?,
+                    position: r.get(5)?,
+                    duration: r.get(6)?,
+                    watched: r.get(7)?,
+                    played: r.get(8)?,
+                    reviewed: r.get(9)?,
+                    choice: r.get(10)?,
+                    intro: r.get(11)?,
+                    delay: r.get(12)?,
+                },
+            ))
+        },
+    )
+}
+/// Guarda los episodios que tienen algo que recordar y devuelve cuántos son.
+pub fn save(db: &Connection, path: &Path) -> Result<usize> {
+    let episodes: Vec<_> = episodes(db)?
+        .into_iter()
+        .map(|(_, e)| e)
+        .filter(|e| {
+            e.started()
+                || e.choice.is_some()
+                || e.intro.is_some()
+                || e.delay.is_some()
+                || e.corrected()
+        })
+        .collect();
+    let mut tables = HashMap::new();
+    for (table, columns) in TABLES {
+        let list = rows(
+            db,
+            &format!("SELECT {} FROM {table}", columns.join(",")),
+            [],
+            |r| {
+                (0..columns.len())
+                    .map(|i| {
+                        Ok(match r.get(i)? {
+                            rusqlite::types::Value::Integer(n) => n.into(),
+                            rusqlite::types::Value::Real(n) => n.into(),
+                            rusqlite::types::Value::Text(s) => s.into(),
+                            _ => serde_json::Value::Null,
+                        })
+                    })
+                    .collect()
+            },
+        )?;
+        tables.insert(table.to_string(), list);
+    }
+    let count = episodes.len();
+    let copy = Copy {
+        app: APP.into(),
+        version: 1,
+        created: std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_err(err)?
+            .as_millis() as i64,
+        episodes,
+        tables,
+    };
+    fs::write(path, serde_json::to_vec_pretty(&copy).map_err(err)?)
+        .map_err(|_| "No se pudo guardar la copia en esa ubicación.")?;
+    Ok(count)
+}
+fn load(path: &Path) -> Result<Copy> {
+    let bytes = fs::read(path).map_err(|_| "No se pudo leer la copia.")?;
+    serde_json::from_slice::<Copy>(&bytes)
+        .ok()
+        .filter(|c| c.app == APP && c.version == 1)
+        .ok_or_else(|| "Ese archivo no es una copia del historial de Candyplay.".into())
+}
+/// Qué hacer con los episodios que tienen un progreso distinto en cada lado.
+#[derive(Deserialize, Clone, Copy, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Keep {
+    Furthest,
+    Mine,
+    Copy,
+}
+#[derive(Serialize)]
+struct Conflict {
+    title: String,
+    season: i64,
+    episode: i64,
+    mine: (f64, bool),
+    copy: (f64, bool),
+}
+/// Lo que pasaría al restaurar una copia.
+#[derive(Serialize)]
+pub struct Comparison {
+    path: String,
+    created: i64,
+    total: usize,
+    fresh: usize,
+    /// Episodios cuyos archivos no están en esta biblioteca.
+    absent: usize,
+    conflicts: usize,
+    examples: Vec<Conflict>,
+}
+/// El episodio de esta biblioteca que corresponde a cada uno de la copia.
+fn matched(db: &Connection, copy: Vec<Episode>) -> Result<Vec<(Episode, Option<(i64, Episode)>)>> {
+    let mine = episodes(db)?;
+    let place = |e: &Episode| (e.title.to_lowercase(), e.season, e.episode);
+    let by_name: HashMap<_, _> = mine.iter().map(|m| (m.1.name(), m)).collect();
+    let by_place: HashMap<_, _> = mine.iter().map(|m| (place(&m.1), m)).collect();
+    Ok(copy
+        .into_iter()
+        .map(|e| {
+            let found = by_name
+                .get(&e.name())
+                // Dos series pueden tener un «01.mkv». Entonces manda el número.
+                .filter(|(_, m)| m.same_place(&e) || (!m.corrected() && e.corrected()))
+                .or_else(|| by_place.get(&place(&e)))
+                .map(|(id, m)| (*id, m.clone()));
+            (e, found)
+        })
+        .collect())
+}
+pub fn compare(db: &Connection, path: &Path) -> Result<Comparison> {
+    let copy = load(path)?;
+    let mut res = Comparison {
+        path: path.to_string_lossy().into(),
+        created: copy.created,
+        total: copy.episodes.len(),
+        fresh: 0,
+        absent: 0,
+        conflicts: 0,
+        examples: vec![],
+    };
+    for (e, mine) in matched(db, copy.episodes)? {
+        match mine {
+            None => res.absent += 1,
+            Some((_, m)) if !m.started() && e.started() => res.fresh += 1,
+            Some((_, m)) if e.started() && !e.same_progress(&m) => {
+                res.conflicts += 1;
+                if res.examples.len() < 3 {
+                    res.examples.push(Conflict {
+                        title: e.title,
+                        season: e.season,
+                        episode: e.episode,
+                        mine: (m.position, m.watched),
+                        copy: (e.position, e.watched),
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(res)
+}
+pub fn restore(db: &mut Connection, path: &Path, keep: Keep) -> Result<()> {
+    let copy = load(path)?;
+    let list = matched(db, copy.episodes)?;
+    let tx = db.transaction().map_err(err)?;
+    for (e, mine) in list {
+        let Some((id, m)) = mine else {
+            // Espera sin archivo. Al añadir su carpeta recupera el enlace.
+            tx.execute(
+                "INSERT OR IGNORE INTO media(path,title,season,episode,position,duration,watched,played,reviewed,choice,intro,delay,missing)
+                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)",
+                params![
+                    e.file, e.title, e.season, e.episode, e.position, e.duration, e.watched, e.played,
+                    e.reviewed, e.choice, e.intro, e.delay
+                ],
+            )
+            .map_err(err)?;
+            continue;
+        };
+        if !m.same_place(&e) {
+            tx.execute(
+                "UPDATE media SET title=?,season=?,episode=? WHERE id=?",
+                params![e.title, e.season, e.episode, id],
+            )
+            .map_err(err)?;
+        }
+        let theirs = e.started()
+            && (!m.started()
+                || match keep {
+                    Keep::Furthest => e.further(&m),
+                    Keep::Mine => false,
+                    Keep::Copy => true,
+                });
+        if theirs {
+            tx.execute(
+                "UPDATE media SET position=?,watched=?,played=?,reviewed=?,duration=MAX(duration,?) WHERE id=?",
+                params![e.position, e.watched, e.played, e.reviewed, e.duration, id],
+            )
+            .map_err(err)?;
+        }
+        let first = |a: &str| match keep {
+            Keep::Copy => format!("{a}=COALESCE(?,{a})"),
+            _ => format!("{a}=COALESCE({a},?)"),
+        };
+        tx.execute(
+            &format!(
+                "UPDATE media SET {},{},{} WHERE id=?",
+                first("choice"),
+                first("intro"),
+                first("delay")
+            ),
+            params![e.choice, e.intro, e.delay, id],
+        )
+        .map_err(err)?;
+    }
+    let verb = if keep == Keep::Copy {
+        "REPLACE"
+    } else {
+        "IGNORE"
+    };
+    for (table, columns) in TABLES {
+        for row in copy.tables.get(*table).into_iter().flatten() {
+            if row.len() != columns.len() {
+                continue;
+            }
+            tx.execute(
+                &format!(
+                    "INSERT OR {verb} INTO {table}({}) VALUES({})",
+                    columns.join(","),
+                    vec!["?"; columns.len()].join(",")
+                ),
+                rusqlite::params_from_iter(row.iter().map(|v| match v {
+                    serde_json::Value::Number(n) => match n.as_i64() {
+                        Some(n) => rusqlite::types::Value::Integer(n),
+                        None => rusqlite::types::Value::Real(n.as_f64().unwrap_or_default()),
+                    },
+                    serde_json::Value::String(s) => rusqlite::types::Value::Text(s.clone()),
+                    _ => rusqlite::types::Value::Null,
+                })),
+            )
+            .map_err(err)?;
+        }
+    }
+    tx.commit().map_err(err)
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::{change, import, memory, progress, snapshot, upsert, Change};
+    fn add(db: &Connection, path: &str) -> i64 {
+        upsert(db, Path::new(path), None).unwrap()
+    }
+    #[test]
+    fn copies() {
+        let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir(&dir).unwrap();
+        let file = dir.join("copia.json");
+        let mut a = memory();
+        let one = add(&a, "D:/Serie - 01.mkv");
+        let two = add(&a, "D:/Serie - 02.mkv");
+        add(&a, "D:/Serie - 03.mkv");
+        let odd = add(&a, "D:/raro - 07.mkv");
+        let edit = Change::Edit {
+            title: "Serie".into(),
+            season: 2,
+            episode: 1,
+            following: false,
+        };
+        change(&mut a, odd, edit).unwrap();
+        change(&mut a, one, Change::Pause { on: true }).unwrap();
+        a.execute("UPDATE series SET paused=1", []).unwrap();
+        progress(&a, two, 300., 1400., false).unwrap();
+        change(&mut a, one, Change::Watched).unwrap();
+        a.execute("UPDATE series SET paused=1", []).unwrap();
+        // El episodio 3 no tiene nada que recordar.
+        assert_eq!(save(&a, &file).unwrap(), 3);
+
+        // En otra instalación: el 1 está a medias, el 2 sin empezar y el raro sin corregir.
+        let mut b = memory();
+        let mine = add(&b, "E:/Anime/Serie - 01.mkv");
+        add(&b, "E:/Anime/Serie - 02.mkv");
+        add(&b, "E:/Anime/raro - 07.mkv");
+        progress(&b, mine, 700., 1400., false).unwrap();
+        let c = compare(&b, &file).unwrap();
+        assert_eq!((c.total, c.fresh, c.conflicts, c.absent), (3, 1, 1, 0));
+        restore(&mut b, &file, Keep::Mine).unwrap();
+        let snap = snapshot(&b).unwrap();
+        assert_eq!(snap.items.len(), 3);
+        assert!(!snap.items[0].watched && snap.items[0].position == 700.);
+        assert_eq!(snap.items[1].position, 300.);
+        assert_eq!(
+            (snap.items[2].title.as_str(), snap.items[2].season),
+            ("Serie", 2)
+        );
+        assert!(snap.series[0].paused);
+        restore(&mut b, &file, Keep::Furthest).unwrap();
+        assert!(snapshot(&b).unwrap().items[0].watched);
+        assert_eq!(compare(&b, &file).unwrap().conflicts, 0);
+
+        // Sin archivos, el progreso espera y se recupera al añadir la carpeta.
+        let mut c = memory();
+        restore(&mut c, &file, Keep::Furthest).unwrap();
+        assert!(snapshot(&c).unwrap().items.iter().all(|m| m.missing));
+        for f in ["Serie - 01.mkv", "Serie - 02.mkv"] {
+            fs::write(dir.join(f), []).unwrap();
+        }
+        let snap = import(&mut c, vec![dir.clone()], true).unwrap();
+        assert_eq!(snap.items.len(), 3);
+        let m = snap.items.iter().find(|m| m.episode == 2).unwrap();
+        assert_eq!((m.position, m.missing), (300., false));
+        fs::write(&file, "{}").unwrap();
+        assert!(compare(&c, &file).is_err());
+        fs::remove_dir_all(dir).unwrap();
+    }
+}

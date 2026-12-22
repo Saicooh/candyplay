@@ -1,0 +1,71 @@
+export type Track = {
+  type: 'audio' | 'sub'
+  id: number
+  lang: string
+  title: string
+  codec: string
+  default: boolean
+  forced: boolean
+  external: boolean
+  channels: number
+}
+export type Info = { tracks: Track[]; duration: number; width: number; height: number; fps: number }
+export type Picked = { lang?: string; title?: string; id?: number; signs?: boolean; off?: boolean }
+export type Choice = { audio?: Picked; sub?: Picked; smooth?: boolean }
+export type Media = {
+  id: number
+  path: string
+  folder: number | null
+  title: string
+  season: number
+  episode: number
+  duration: number
+  position: number
+  played: number
+  reviewed: number
+  watched: boolean
+  missing: boolean
+  unsure: boolean
+  choice?: Choice | null
+  sub?: string | null
+  /** Los archivos de este episodio cuando hay más de uno, con su propio progreso. */
+  variants?: Media[]
+}
+export type Folder = { id: number; path: string; online: boolean; deep: boolean }
+/** Lo que se anota de una serie. Solo aparecen las que tienen algo distinto. */
+export type SeriesNote = { title: string; paused: boolean; cover: string | null }
+export type SeasonNote = { title: string; season: number; total: number }
+export type Snapshot = {
+  items: Media[]
+  folders: Folder[]
+  choices: Record<string, Choice>
+  series: SeriesNote[]
+  seasons: SeasonNote[]
+  opened?: number
+  warnings?: string[]
+}
+export type Series = {
+  title: string
+  items: Media[]
+  current: Media
+  played: number
+  status: 'En curso' | 'Pendientes' | 'Pausadas' | 'Terminadas'
+}
+/** Instante de un episodio en el que se vio un artefacto. */
+export type Defect = { id: number; at: number; profile: string; file: string; created: number }
+/** Lo que cambiaría al restaurar una copia del historial. */
+export type Comparison = {
+  path: string
+  created: number
+  total: number
+  fresh: number
+  absent: number
+  conflicts: number
+  examples: {
+    title: string
+    season: number
+    episode: number
+    mine: [position: number, watched: boolean]
+    copy: [position: number, watched: boolean]
+  }[]
+}

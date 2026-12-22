@@ -1,0 +1,93 @@
+<script lang="ts">
+  import { FolderOpen, ListVideo, Menu, Minus, Search, Square, X } from '@lucide/svelte'
+  import { tick } from 'svelte'
+  import { chooseFile, toggleExample } from '../commands/open'
+  import { plural } from '../lib/format'
+  import { dialogs } from '../state/dialogs.svelte'
+  import { library } from '../state/library.svelte'
+  import { win } from '../state/native'
+  import { preferences } from '../state/preferences.svelte'
+  import { queue } from '../state/queue.svelte'
+  import { router } from '../state/router.svelte'
+  async function toggleDrawer() {
+    router.drawer = !router.drawer
+    await tick()
+    if (router.drawer) document.querySelector<HTMLElement>('nav .active')?.focus()
+  }
+  function searched() {
+    router.selected = ''
+    router.identifying = undefined
+    router.searchTab = 'Todas'
+    router.body.scrollTop = 0
+  }
+  function searchKeys(e: KeyboardEvent) {
+    const first = (selector: string) => router.body.querySelector<HTMLElement>(selector)
+    if (e.key === 'Enter' && router.page === 'Resultados') {
+      first('.results [data-series], .results button')?.click()
+      router.searchbox.blur()
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      first('.results button, [data-series]')?.focus()
+    }
+  }
+</script>
+
+<header data-tauri-drag-region>
+  {#if router.compact}<button
+      class="icon burger"
+      aria-label="Menú"
+      aria-expanded={router.drawer}
+      onclick={toggleDrawer}
+    >
+      <Menu />
+    </button>{/if}
+  <button class="brand" onclick={() => router.go('Inicio')}>
+    <img src="/candy.svg" alt="" />candyplay
+  </button>
+  {#if library.sample}<button class="demo" onclick={toggleExample} title="Salir del ejemplo">
+      Ejemplo <X size={15} />
+    </button>{/if}
+  <div class="search">
+    <Search size={19} /><input
+      aria-label="Buscar en mi biblioteca"
+      placeholder="Buscar en mi biblioteca"
+      bind:this={router.searchbox}
+      bind:value={router.query}
+      oninput={searched}
+      onkeydown={searchKeys}
+    />
+    {#if router.query}<button
+        aria-label="Borrar búsqueda"
+        onclick={() => {
+          router.query = ''
+          router.selected = ''
+        }}
+      >
+        <X />
+      </button>{:else}<kbd>Ctrl + K</kbd>{/if}
+  </div>
+  {#if queue.items.length}<button
+      class="queue"
+      title="Cola de reproducción"
+      aria-label={'Cola: ' + plural(queue.items.length, 'episodio')}
+      onclick={() => dialogs.show('Cola de reproducción')}
+    >
+      <ListVideo /><span>Cola</span><b>{queue.items.length}</b>
+    </button>{/if}
+  <button class="open" onclick={chooseFile} title="Abrir archivo">
+    <FolderOpen /><span>Abrir archivo</span>
+  </button>
+  {#if win}<div class="window">
+      <button aria-label="Minimizar" onclick={() => win?.minimize()}><Minus /></button><button
+        aria-label="Maximizar"
+        onclick={() => win?.toggleMaximize()}
+      >
+        <Square size={14} />
+      </button><button
+        aria-label="Cerrar"
+        onclick={() => (preferences.dirty ? router.ask(() => win?.close()) : win?.close())}
+      >
+        <X />
+      </button>
+    </div>{/if}
+</header>

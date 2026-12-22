@@ -1,0 +1,359 @@
+//! Órdenes que la interfaz puede pedir.
+use crate::{
+    backup,
+    catalog::{
+        self, err, import, path_of, snapshot, Change, Info, Preview, Result, Snapshot, FORMATS,
+    },
+    covers, player, with_db, Library,
+};
+use rusqlite::{params, Connection};
+use std::{path::PathBuf, sync::atomic::Ordering};
+use tauri::{ipc::Invoke, State, WebviewWindow, Wry};
+
+pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![
+        startup,
+        library,
+        choose,
+        browse,
+        preview,
+        add_folder,
+        refresh,
+        relocate,
+        forget,
+        change,
+        locate,
+        inspect,
+        subtitle,
+        set_tracks,
+        set_cover,
+        reveal,
+        defects,
+        forget_defect,
+        export,
+        read_backup,
+        restore,
+        play
+    ]
+}
+
+#[tauri::command]
+async fn startup(state: State<'_, Library>) -> Result<Snapshot> {
+    with_db(&state, |db| {
+        let paths = std::env::args_os()
+            .skip(1)
+            .map(PathBuf::from)
+            .filter(|p| p.is_absolute() && (p.is_dir() || catalog::video(p)))
+            .collect();
+        import(db, paths, false)
+    })
+    .await
+}
+#[tauri::command]
+async fn library(state: State<'_, Library>) -> Result<Snapshot> {
+    with_db(&state, |db| snapshot(db)).await
+}
+
+fn videos(window: &WebviewWindow, title: &str) -> rfd::FileDialog {
+    rfd::FileDialog::new()
+        .set_parent(window)
+        .set_title(title)
+        .add_filter("Vídeos", FORMATS)
+}
+fn pick_folder(window: &WebviewWindow, title: &str) -> Option<PathBuf> {
+    rfd::FileDialog::new()
+        .set_parent(window)
+        .set_title(title)
+        .pick_folder()
+}
+#[tauri::command]
+async fn choose(window: WebviewWindow, state: State<'_, Library>) -> Result<Option<Snapshot>> {
+    with_db(&state, move |db| {
+        videos(&window, "Abrir vídeos")
+            .pick_files()
+            .map(|p| import(db, p, false))
+            .transpose()
+    })
+    .await
+}
+
+// Carpetas
+
+#[tauri::command]
+async fn browse(window: WebviewWindow) -> Result<Option<PathBuf>> {
+    tauri::async_runtime::spawn_blocking(move || pick_folder(&window, "Añadir carpeta a Candyplay"))
+        .await
+        .map_err(err)
+}
+#[tauri::command]
+async fn preview(path: PathBuf, deep: bool) -> Result<Preview> {
+    tauri::async_runtime::spawn_blocking(move || catalog::preview(&path, deep))
+        .await
+        .map_err(err)?
+}
+#[tauri::command]
+async fn add_folder(state: State<'_, Library>, path: PathBuf, deep: bool) -> Result<Snapshot> {
+    with_db(&state, move |db| {
+        if !path.is_absolute() {
+            return Err("Escribe la ruta completa de la carpeta.".into());
+        }
+        let mut warnings = vec![];
+        catalog::scan(db, &path, Some(deep), &mut warnings)?;
+        let mut res = snapshot(db)?;
+        res.warnings = warnings;
+        Ok(res)
+    })
+    .await
+}
+#[tauri::command]
+async fn refresh(state: State<'_, Library>, id: i64) -> Result<Snapshot> {
+    with_db(&state, move |db| {
+        let path: String = db
+            .query_row("SELECT path FROM folders WHERE id=?", [id], |r| r.get(0))
+            .map_err(err)?;
+        import(db, vec![path.into()], true)
+    })
+    .await
+}
+#[tauri::command]
+async fn relocate(
+    window: WebviewWindow,
+    state: State<'_, Library>,
+    id: i64,
+) -> Result<Option<Snapshot>> {
+    with_db(&state, move |db| {
+        pick_folder(&window, "Nueva ubicación de la carpeta")
+            .map(|path| catalog::relocate(db, id, &path))
+            .transpose()
+    })
+    .await
+}
+#[tauri::command]
+async fn forget(state: State<'_, Library>, id: i64) -> Result<Snapshot> {
+    with_db(&state, move |db| {
+        catalog::forget(db, id)?;
+        snapshot(db)
+    })
+    .await
+}
+
+// Episodios
+
+#[tauri::command]
+async fn change(state: State<'_, Library>, id: i64, change: Change) -> Result<Snapshot> {
+    with_db(&state, move |db| {
+        catalog::change(db, id, change)?;
+        snapshot(db)
+    })
+    .await
+}
+#[tauri::command]
+async fn locate(
+    window: WebviewWindow,
+    state: State<'_, Library>,
+    id: i64,
+) -> Result<Option<Snapshot>> {
+    with_db(&state, move |db| {
+        let Some(path) = videos(&window, "Localizar episodio").pick_file() else {
+            return Ok(None);
+        };
+        catalog::locate(db, id, &path)?;
+        snapshot(db).map(Some)
+    })
+    .await
+}
+/// Pistas y duración de un episodio. Solo abre el archivo la primera vez.
+#[tauri::command]
+async fn inspect(state: State<'_, Library>, id: i64) -> Result<Info> {
+    let base = state.dir();
+    with_db(&state, move |db| {
+        let known = catalog::info(db, id)?;
+        if known.known() {
+            return Ok(known);
+        }
+        player::inspect(db, &base, id)?;
+        catalog::info(db, id)
+    })
+    .await
+}
+#[tauri::command]
+async fn subtitle(
+    window: WebviewWindow,
+    state: State<'_, Library>,
+    id: i64,
+) -> Result<Option<Snapshot>> {
+    let base = state.dir();
+    with_db(&state, move |db| {
+        let Some(sub) = player::subtitle_dialog(&path_of(db, id)?)
+            .set_parent(&window)
+            .pick_file()
+        else {
+            return Ok(None);
+        };
+        let previous: Option<String> = db
+            .query_row("SELECT sub FROM media WHERE id=?", [id], |r| r.get(0))
+            .map_err(err)?;
+        let store = |db: &Connection, sub: Option<&str>| {
+            db.execute("UPDATE media SET sub=?1 WHERE id=?2", params![sub, id])
+                .map_err(err)
+        };
+        store(db, sub.to_str())?;
+        if let Err(e) = player::inspect(db, &base, id) {
+            store(db, previous.as_deref())?;
+            return Err(e);
+        }
+        snapshot(db).map(Some)
+    })
+    .await
+}
+#[tauri::command]
+async fn set_tracks(
+    state: State<'_, Library>,
+    id: i64,
+    choice: serde_json::Value,
+    series: bool,
+) -> Result<Snapshot> {
+    with_db(&state, move |db| {
+        let title: String = db
+            .query_row("SELECT title FROM media WHERE id=?", [id], |r| r.get(0))
+            .map_err(err)?;
+        player::remember(db, id, &title, &choice, series)?;
+        snapshot(db)
+    })
+    .await
+}
+/// Elige una imagen para la serie, o vuelve a la que haya junto a los archivos.
+#[tauri::command]
+async fn set_cover(
+    window: WebviewWindow,
+    state: State<'_, Library>,
+    id: i64,
+    clear: bool,
+) -> Result<Option<Snapshot>> {
+    let folder = state.covers();
+    with_db(&state, move |db| {
+        let image = if clear {
+            None
+        } else {
+            let picked = rfd::FileDialog::new()
+                .set_parent(&window)
+                .set_title("Elegir portada")
+                .add_filter("Imágenes", covers::IMAGES)
+                .pick_file();
+            if picked.is_none() {
+                return Ok(None);
+            }
+            picked
+        };
+        covers::choose(db, &folder, id, image.as_deref())?;
+        snapshot(db).map(Some)
+    })
+    .await
+}
+/// Muestra un episodio o una carpeta en el Explorador.
+#[tauri::command]
+async fn reveal(state: State<'_, Library>, id: i64, folder: bool) -> Result<()> {
+    with_db(&state, move |db| {
+        let table = if folder { "folders" } else { "media" };
+        let path: String = db
+            .query_row(&format!("SELECT path FROM {table} WHERE id=?"), [id], |r| {
+                r.get(0)
+            })
+            .map_err(err)?;
+        if !PathBuf::from(&path).exists() {
+            return Err("La ubicación no está disponible.".into());
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            let select = if folder { "" } else { "/select," };
+            std::process::Command::new("explorer.exe")
+                .raw_arg(format!("{select}\"{path}\""))
+                .spawn()
+                .map_err(err)?;
+        }
+        Ok(())
+    })
+    .await
+}
+/// Defectos de imagen que se marcaron en un episodio.
+#[tauri::command]
+async fn defects(state: State<'_, Library>, id: i64) -> Result<Vec<player::Defect>> {
+    with_db(&state, move |db| player::defects(db, id)).await
+}
+#[tauri::command]
+async fn forget_defect(state: State<'_, Library>, id: i64) -> Result<()> {
+    with_db(&state, move |db| {
+        db.execute("DELETE FROM defects WHERE id=?", [id])
+            .map(|_| ())
+            .map_err(err)
+    })
+    .await
+}
+
+// Copia del historial
+
+const COPY: &[&str] = &["json"];
+/// Guarda una copia y devuelve cuántos episodios contiene.
+#[tauri::command]
+async fn export(window: WebviewWindow, state: State<'_, Library>) -> Result<Option<usize>> {
+    with_db(&state, move |db| {
+        let Some(path) = rfd::FileDialog::new()
+            .set_parent(&window)
+            .set_title("Guardar una copia del historial")
+            .set_file_name("Historial de Candyplay.json")
+            .add_filter("Copia de Candyplay", COPY)
+            .save_file()
+        else {
+            return Ok(None);
+        };
+        backup::save(db, &path).map(Some)
+    })
+    .await
+}
+/// Lee una copia y la compara con la biblioteca, sin cambiar nada todavía.
+#[tauri::command]
+async fn read_backup(
+    window: WebviewWindow,
+    state: State<'_, Library>,
+) -> Result<Option<backup::Comparison>> {
+    with_db(&state, move |db| {
+        rfd::FileDialog::new()
+            .set_parent(&window)
+            .set_title("Restaurar el historial")
+            .add_filter("Copia de Candyplay", COPY)
+            .pick_file()
+            .map(|path| backup::compare(db, &path))
+            .transpose()
+    })
+    .await
+}
+#[tauri::command]
+async fn restore(state: State<'_, Library>, path: PathBuf, keep: backup::Keep) -> Result<Snapshot> {
+    with_db(&state, move |db| {
+        backup::restore(db, &path, keep)?;
+        snapshot(db)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn play(
+    state: State<'_, Library>,
+    window: WebviewWindow,
+    id: i64,
+    options: player::Options,
+) -> Result<player::Outcome> {
+    if state.playing.swap(true, Ordering::AcqRel) {
+        return Err("Ya hay un vídeo abierto.".into());
+    }
+    let w = window.clone();
+    let result = with_db(&state, move |db| player::run(db, w, id, options)).await;
+    state.playing.store(false, Ordering::Release);
+    // Entre dos episodios seguidos la biblioteca permanece oculta.
+    if !result.as_ref().is_ok_and(|r| r.open.is_some()) {
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+    result
+}

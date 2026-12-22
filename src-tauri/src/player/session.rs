@@ -1,0 +1,100 @@
+//! Proceso de mpv y el directorio con el que se comunica.
+use crate::catalog::{err, Result};
+use serde_json::Value;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+/// Controles del reproductor. mpv los carga como un guion con varios módulos.
+const SCRIPT: &[(&str, &str)] = &[
+    ("actions.lua", include_str!("lua/actions.lua")),
+    ("bar.lua", include_str!("lua/bar.lua")),
+    ("base.lua", include_str!("lua/base.lua")),
+    ("cards.lua", include_str!("lua/cards.lua")),
+    ("draw.lua", include_str!("lua/draw.lua")),
+    ("episode.lua", include_str!("lua/episode.lua")),
+    ("image.lua", include_str!("lua/image.lua")),
+    ("input.lua", include_str!("lua/input.lua")),
+    ("main.lua", include_str!("lua/main.lua")),
+    ("marks.lua", include_str!("lua/marks.lua")),
+    ("panels.lua", include_str!("lua/panels.lua")),
+    ("player.lua", include_str!("lua/player.lua")),
+    ("screen.lua", include_str!("lua/screen.lua")),
+    ("speech.lua", include_str!("lua/speech.lua")),
+    ("state.lua", include_str!("lua/state.lua")),
+    ("theme.lua", include_str!("lua/theme.lua")),
+    ("thumbs.lua", include_str!("lua/thumbs.lua")),
+    ("timeline.lua", include_str!("lua/timeline.lua")),
+    ("tracks.lua", include_str!("lua/tracks.lua")),
+    ("widgets.lua", include_str!("lua/widgets.lua")),
+    ("window.lua", include_str!("lua/window.lua")),
+];
+
+pub fn executable() -> Result<PathBuf> {
+    let exe = std::env::current_exe().map_err(err)?;
+    let bin = exe.parent().unwrap_or(Path::new("")).join("mpv/mpv.exe");
+    if bin.is_file() {
+        return Ok(bin);
+    }
+    if exe.ancestors().any(|p| p.ends_with("target")) {
+        let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.tools/mpv/mpv.exe");
+        if dev.is_file() {
+            return Ok(dev);
+        }
+    }
+    Err("Falta mpv/mpv.exe junto a Candyplay. Vuelve a preparar el reproductor.".into())
+}
+/// Directorio de intercambio con mpv. Se borra al terminar, también si hay un error.
+pub struct Session(PathBuf);
+impl Session {
+    pub fn new(base: &Path) -> Result<Self> {
+        let dir = base.join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir(&dir).map_err(err)?;
+        let session = Self(dir);
+        let script = session.0.join("candy");
+        fs::create_dir(&script).map_err(err)?;
+        for (name, text) in SCRIPT {
+            fs::write(script.join(name), text).map_err(err)?;
+        }
+        Ok(session)
+    }
+    pub fn read<T: serde::de::DeserializeOwned>(&self, name: &str) -> Option<T> {
+        serde_json::from_slice(&fs::read(self.0.join(name)).ok()?).ok()
+    }
+    /// Lee un mensaje y lo retira para no atenderlo dos veces.
+    pub fn take<T: serde::de::DeserializeOwned>(&self, name: &str) -> Option<T> {
+        let message = self.read(name)?;
+        let _ = fs::remove_file(self.0.join(name));
+        Some(message)
+    }
+    pub fn write(&self, name: &str, data: &Value) -> Result<()> {
+        fs::write(self.0.join(name), data.to_string()).map_err(err)
+    }
+    /// Los ajustes van en un archivo porque la lista de episodios no cabe en una variable de entorno.
+    pub fn command(&self, settings: &Value) -> Result<Command> {
+        self.write("session.json", settings)?;
+        let mut cmd = Command::new(executable()?);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x08000000);
+        }
+        cmd.current_dir(&self.0).args([
+            "--no-config",
+            "--load-scripts=no",
+            "--no-osc",
+            "--no-terminal",
+            "--script=candy",
+            "--sub-auto=exact",
+        ]);
+        Ok(cmd)
+    }
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        // El directorio es nuevo en cada reproducción y solo contiene archivos propios.
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}

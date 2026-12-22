@@ -1,0 +1,311 @@
+dialog,
+.toast {
+  background: var(--panel);
+  color: var(--fg);
+  padding: 1.75rem;
+  border: 1px solid var(--line);
+  border-radius: 1.05rem;
+  width: min(32rem, 85vw);
+  box-shadow: 0 16px 65px #0003;
+}
+dialog::backdrop {
+  background: #05040aaa;
+}
+.dialog-title {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+dialog p {
+  margin-bottom: 1.45rem;
+  overflow-wrap: anywhere;
+  color: var(--secondary);
+  user-select: text;
+}
+dialog input {
+  width: 60%;
+}
+.menu {
+  display: grid;
+}
+.menu button {
+  justify-content: start;
+  height: 3.2rem;
+  padding: 0 1rem;
+  gap: 1rem;
+}
+.menu button:last-child:not(.calm) {
+  color: var(--accent);
+}
+.tracks {
+  display: grid;
+  grid-template-columns: 43% 57%;
+  border-top: 1px solid var(--line);
+  padding-top: 1.7rem;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.tracks fieldset + fieldset {
+  padding-left: 3.4rem;
+  border-left: 1px solid var(--line);
+}
+legend {
+  display: flex;
+  align-items: center;
+  gap: 1.15rem;
+  padding: 0 0 1rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+.tracks label {
+  justify-content: start;
+  align-items: start;
+  gap: 1.1rem;
+  min-height: 2.35rem;
+  margin: 0.55rem 0;
+  font-weight: 600;
+}
+.tracks label small {
+  margin-top: 0.1rem;
+}
+.tracks .add {
+  color: var(--accent);
+  font-weight: 600;
+  margin-top: 0.4rem;
+}
+.popup {
+  position: fixed;
+  z-index: 5;
+  width: 18.6rem;
+  padding: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--panel);
+  box-shadow: 0 12px 45px #0006;
+  max-height: calc(100dvh - 1rem);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.popup p {
+  margin: 0 0.8rem 0.45rem;
+  padding: 0.75rem 0 1rem;
+  font-size: 0.95rem;
+  color: var(--secondary);
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.popup button {
+  height: 2.88rem;
+  padding: 0 0.95rem;
+  gap: 1.25rem;
+}
+.popup button:focus-visible {
+  outline-offset: -2px;
+}
+dialog {
+  width: min(46rem, 90vw);
+  max-height: calc(100dvh - 3rem);
+}
+dialog.large {
+  width: min(58rem, 90vw);
+}
+dialog.picture {
+  width: min(50rem, 90vw);
+  padding: 0;
+}
+dialog .crumbs {
+  margin: -0.3rem 0 1.7rem;
+}
+dialog .actions.end {
+  margin-top: 1.6rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+dialog hr {
+  margin: 1.5rem 0 1.7rem;
+}
+dialog hr ~ .actions.end {
+  margin-top: 1rem;
+  padding-top: 0;
+  border: 0;
+}
+dialog p.tight {
+  margin-bottom: 0.4rem;
+}
+dialog p.status {
+  width: auto;
+  margin-bottom: 0.8rem;
+  color: var(--info);
+}
+dialog p.status.offline {
+  color: var(--alert);
+}
+.caption {
+  display: block;
+  margin: 1.2rem 0 1rem;
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.location {
+  display: flex;
+  gap: 0.75rem;
+}
+.location .finder {
+  flex: 1;
+  min-width: 0;
+}
+.candidate {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 1.2rem 1.6rem;
+  margin-bottom: 1.6rem;
+  border-radius: 0.7rem;
+  background: var(--hover);
+}
+.candidate p {
+  margin: 0.4rem 0 0;
+}
+.candidate > svg:last-child {
+  color: var(--accent);
+}
+.cover {
+  position: relative;
+  height: min(20rem, 38vh);
+  overflow: hidden;
+  background: var(--control);
+}
+.cover > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 21%;
+}
+.cover .icon {
+  position: absolute;
+  top: 1.4rem;
+  right: 1.4rem;
+  color: white;
+  background: #111116d9;
+  border-radius: 50%;
+}
+.picture .text {
+  padding: 2rem 2.2rem;
+}
+.picture .crumbs {
+  margin: 0 0 1.1rem;
+}
+.picture h2 {
+  margin-bottom: 1.3rem;
+  font-size: 1.85rem;
+  overflow-wrap: anywhere;
+}
+.picture .text > p:not(.crumbs) {
+  max-width: 36rem;
+  margin-bottom: 0.7rem;
+}
+.list {
+  margin: 0 -0.6rem;
+  padding: 0 0.6rem;
+  list-style: none;
+  max-height: 24rem;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  min-height: 4.6rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.list li:first-child {
+  border: 0;
+}
+.list li p {
+  margin: 0.2rem 0 0;
+  font-size: 0.94rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.list h3 {
+  overflow-wrap: anywhere;
+}
+.list .icon {
+  margin-left: -0.7rem;
+}
+.list.tight li {
+  min-height: 3rem;
+  padding: 0;
+}
+.list.tight p {
+  margin: 0;
+}
+.list.tight b {
+  min-width: 3.6rem;
+}
+.facts {
+  margin: 0 0 1.4rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.55rem;
+}
+.facts b {
+  display: inline-block;
+  min-width: 2.2rem;
+}
+dialog table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1.5rem;
+}
+dialog th {
+  color: var(--muted);
+  font-weight: 400;
+}
+dialog th,
+dialog td {
+  text-align: left;
+  padding: 0.6rem 0.8rem 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.choices legend {
+  font-size: 1.05rem;
+  padding-bottom: 0.4rem;
+}
+.choices label {
+  justify-content: start;
+  min-height: 2.6rem;
+  margin: 0;
+}
+dialog .suggestion {
+  margin-bottom: 0.6rem;
+}
+@media (max-height: 700px) {
+  .popup button {
+    height: 2.45rem;
+  }
+  .popup p {
+    padding: 0.4rem 0 0.7rem;
+  }
+}
+@media (max-width: 900px) {
+  .tracks fieldset + fieldset {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    margin-top: 1.6rem;
+    padding: 0;
+    border: 0;
+  }
+  .tracks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

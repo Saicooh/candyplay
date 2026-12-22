@@ -1,0 +1,178 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { artKey } from '../src/lib/titles.ts'
+import { group, nextEpisode, find, sameEdition } from '../src/lib/series.ts'
+import { example } from '../src/lib/example.ts'
+import { clock, description, dayName } from '../src/lib/format.ts'
+import { pick, chosen, trackLabel } from '../src/lib/tracks.ts'
+import { keyName, keyCaps } from '../src/lib/shortcuts.ts'
+import { readSettings, defaults } from '../src/lib/settings.ts'
+const base = example().items[0]
+const ep = (season, episode, extra = {}) => ({
+  ...base,
+  id: season * 100 + episode,
+  season,
+  episode,
+  watched: false,
+  played: 0,
+  position: 0,
+  missing: false,
+  ...extra,
+})
+test('La muestra reproduce el recorrido aprobado', () => {
+  const all = group(example().items)
+  assert.equal(all.length, 12)
+  assert.equal(all.filter((s) => s.status === 'En curso').length, 6)
+  assert.equal(all[0].title, 'Frieren')
+  assert.equal(clock(all[0].current.position), '08:14')
+  assert.equal(description(all[0]), 'T2 E7  ·  15 min restantes')
+})
+test('El siguiente capítulo respeta el orden de las temporadas y omite copias', () => {
+  const a = ep(2, 1, { watched: true, played: 5 })
+  const b = ep(3, 1)
+  const [s] = group([b, a, { ...a, id: 0 }])
+  assert.equal(nextEpisode(s.items, a).media, b)
+  assert.equal(s.current, b)
+  assert.equal(nextEpisode(s.items, b), undefined)
+})
+test('Un hueco se anuncia antes de abrir el siguiente', () => {
+  const gap = (from, ...rest) => nextEpisode([from, ...rest], from, (e) => !e.missing)?.gap
+  assert.equal(gap(ep(1, 6), ep(1, 7)), undefined)
+  assert.equal(gap(ep(1, 6), ep(1, 8)), 'Falta el episodio 7')
+  assert.equal(gap(ep(1, 6), ep(1, 7, { missing: true }), ep(1, 8)), 'Falta el episodio 7')
+  assert.equal(gap(ep(1, 6), ep(1, 9)), 'Faltan los episodios 7 y 8')
+  assert.equal(gap(ep(1, 6), ep(1, 12)), 'Faltan los episodios 7 a 11')
+  assert.equal(gap(ep(1, 12), ep(2, 1)), undefined)
+  assert.equal(gap(ep(1, 12), ep(2, 13)), undefined)
+  assert.equal(gap(ep(1, 12), ep(2, 3)), 'Faltan los episodios 1 y 2')
+  assert.equal(gap(ep(1, 12), ep(3, 1)), 'Falta la temporada 2')
+  assert.equal(gap(ep(1, 11), ep(1, 12, { missing: true }), ep(2, 1)), 'Falta el episodio 12')
+})
+test('Los especiales quedan aparte y repasar un episodio no mueve Continuar', () => {
+  const list = [ep(0, 1), ep(1, 10), ep(1, 2), ep(1, 11)]
+  const [s] = group(list)
+  assert.deepEqual(
+    s.items.map((m) => [m.season, m.episode]),
+    [
+      [1, 2],
+      [1, 10],
+      [1, 11],
+      [0, 1],
+    ],
+  )
+  assert.equal(s.current.episode, 2)
+  assert.equal(nextEpisode(s.items, ep(1, 11)), undefined)
+  const [done] = group([ep(1, 1, { watched: true, played: 3 }), ep(0, 1)])
+  assert.equal(done.status, 'Terminadas')
+  const [again] = group([
+    ep(1, 1, { watched: true, played: 3, reviewed: 99 }),
+    ep(1, 2, { watched: true, played: 4 }),
+    ep(1, 3, { played: 5, position: 60 }),
+  ])
+  assert.equal(again.current.episode, 3)
+})
+test('Varios archivos de un episodio ocupan una fila y comparten el progreso', () => {
+  const file = (id, episode, folder, extra) =>
+    ep(1, episode, { id, path: `D:\\${folder}\\${episode}.mkv`, ...extra })
+  const seen = file(2, 1, '1080p', { watched: true, played: 5 })
+  const [s] = group([
+    file(1, 1, '720p'),
+    seen,
+    file(3, 2, '720p'),
+    file(4, 2, '1080p'),
+    file(5, 3, '720p'),
+  ])
+  assert.deepEqual(
+    s.items.map((m) => [m.id, m.variants?.length]),
+    [
+      [2, 2],
+      [4, 2],
+      [5, undefined],
+    ],
+  )
+  assert.equal(s.current.id, 4)
+  // Al abrir a propósito otra versión, el siguiente episodio la acompaña.
+  assert.equal(sameEdition(s.items[1], file(1, 1, '720p'), () => true).id, 3)
+  // Si la última que se vio no está, se abre otra desde el mismo punto.
+  const [moved] = group([
+    file(1, 1, '720p', { position: 10, played: 1 }),
+    file(2, 1, '1080p', { position: 300, played: 5, missing: true }),
+  ])
+  assert.deepEqual([moved.current.id, moved.current.position], [1, 300])
+})
+test('Una serie en pausa conserva el minuto y sale de En curso', () => {
+  const items = [ep(1, 1, { watched: true, played: 3 }), ep(1, 2, { played: 5, position: 60 })]
+  const [s] = group(items, [{ title: base.title.toUpperCase(), paused: true, cover: null }])
+  assert.deepEqual([s.status, s.current.position], ['Pausadas', 60])
+  assert.equal(description(s), 'T1 E2  ·  En pausa')
+  // Quitar del historial no borra el progreso.
+  const [quiet] = group(items.map((m) => ({ ...m, played: 0 })))
+  assert.deepEqual([quiet.status, quiet.current.episode], ['En curso', 2])
+})
+test('Portadas por nombre y alias sin coincidencias parciales', () => {
+  assert.equal(artKey('Sousou no Frieren'), 'art3')
+  assert.equal(artKey('Spy x Family'), 'm2')
+  assert.equal(artKey('Una serie'), undefined)
+  assert.equal(clock(3724), '1:02:04')
+})
+const sub = (id, title, extra = {}) => ({
+  type: 'sub',
+  id,
+  lang: 'es',
+  title,
+  codec: 'ass',
+  default: false,
+  forced: false,
+  external: false,
+  channels: 0,
+  ...extra,
+})
+test('El diálogo se reconoce aunque cambie el orden de las pistas', () => {
+  const full = sub(1, 'Completos')
+  const signs = sub(2, 'Carteles y canciones', { default: true })
+  assert.equal(pick([signs, full], 'sub', undefined, 'spa'), full)
+  const other = [sub(1, 'Signs'), sub(2, 'Full [Grupo]')]
+  assert.equal(pick(other, 'sub', chosen(full), 'spa').id, 2)
+  assert.equal(pick(other, 'sub', chosen(signs), 'spa').id, 1)
+  assert.equal(pick(other, 'sub', { off: true }, 'spa'), undefined)
+  assert.equal(trackLabel(full), 'Español completo')
+  assert.equal(trackLabel(sub(3, '', { lang: 'es-419' })), 'Español latino')
+  assert.equal(trackLabel(sub(4, '', { lang: '' })), 'Pista 4')
+})
+test('La búsqueda encuentra series, alias, archivos y carpetas', () => {
+  const { items } = example()
+  const all = group(items)
+  assert.equal(find(all, items, 'sousou').series[0].title, 'Frieren')
+  const frieren = find(all, items, 'frieren')
+  assert.deepEqual(
+    frieren.files.map((m) => m.episode),
+    [7],
+  )
+  assert.equal(find(all, items, 'sin clasificar').files[0].title, 'T02E09')
+  assert.equal(find(all, items, 'tren').series.length, 0)
+  assert.equal(find(all, items, ' ¿? ').files.length, 0)
+})
+test('Las teclas usan los nombres de mpv', () => {
+  const press = (key, mods = {}) =>
+    keyName({ key, ctrlKey: false, altKey: false, shiftKey: false, ...mods })
+  assert.equal(press('K', { ctrlKey: true }), 'Ctrl+k')
+  assert.equal(press('o', { ctrlKey: true, shiftKey: true }), 'Ctrl+O')
+  assert.equal(press('ArrowLeft', { shiftKey: true }), 'Shift+LEFT')
+  assert.equal(press('?', { shiftKey: true }), '?')
+  assert.equal(press('Shift', { shiftKey: true }), '')
+  assert.deepEqual(keyCaps('Ctrl+O'), ['Ctrl', 'Mayús', 'O'])
+  assert.deepEqual(keyCaps('Ctrl++'), ['Ctrl', '+'])
+})
+test('Los ajustes de la versión anterior se conservan', () => {
+  const s = readSettings('{"skin":"auto","volume":35,"keys":{"next":"b"}}')
+  assert.deepEqual(
+    [s.skin, s.skinAuto, s.volume, s.keys.next, s.keys.pause],
+    ['midnight', true, 35, 'b', 'SPACE'],
+  )
+  // Una acción nueva no se queda con una tecla que ya se usaba.
+  assert.equal(s.keys.defect, '')
+  assert.equal(readSettings('{}').keys.defect, 'b')
+  assert.deepEqual(readSettings('no es json'), defaults)
+  const now = new Date(2026, 11, 22, 1).getTime()
+  assert.equal(dayName(new Date(2026, 11, 21, 23).getTime(), now), 'Ayer')
+})

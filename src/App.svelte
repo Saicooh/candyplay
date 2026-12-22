@@ -1,0 +1,68 @@
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { shortcut } from './commands/keys'
+  import { start } from './commands/open'
+  import Dialogs from './dialogs/Dialogs.svelte'
+  import FoldersPage from './pages/FoldersPage.svelte'
+  import HistoryPage from './pages/HistoryPage.svelte'
+  import IdentifyPage from './pages/IdentifyPage.svelte'
+  import LibraryPage from './pages/LibraryPage.svelte'
+  import ResultsPage from './pages/ResultsPage.svelte'
+  import SeriesPage from './pages/SeriesPage.svelte'
+  import WelcomePage from './pages/WelcomePage.svelte'
+  import Preferences from './settings/Preferences.svelte'
+  import EpisodeMenu from './shell/EpisodeMenu.svelte'
+  import Header from './shell/Header.svelte'
+  import Rail from './shell/Rail.svelte'
+  import SeriesMenu from './shell/SeriesMenu.svelte'
+  import Toast from './shell/Toast.svelte'
+  import { menu } from './state/dialogs.svelte'
+  import { library } from './state/library.svelte'
+  import { preferences } from './state/preferences.svelte'
+  import { router } from './state/router.svelte'
+  $effect(() => localStorage.setItem('prefs', JSON.stringify(preferences.saved)))
+  $effect(() => localStorage.setItem('layout', router.listing ? 'list' : 'grid'))
+  onMount(start)
+</script>
+
+<svelte:window
+  onkeydown={shortcut}
+  onresize={() => {
+    menu.close()
+    router.resized()
+  }}
+  onpointerdown={(e) => {
+    const on = e.target as Element
+    if (router.drawer && !on.closest('nav,.burger')) router.drawer = false
+    if (menu.shown && !on.closest('.popup')) menu.close()
+  }}
+/>
+<div
+  class={['shell', { light: preferences.light, drawer: router.drawer }]}
+  style:--pink={preferences.look.accent}
+>
+  <Header />
+  <Rail />
+  <main bind:this={router.body} class={{ details: router.page === 'Serie' }} onscroll={menu.close}>
+    {#if router.identifying}
+      {#key router.identifying}<IdentifyPage {...router.identifying} />{/key}
+    {:else if router.active}
+      <SeriesPage series={router.active} />
+    {:else if router.page === 'Resultados'}
+      <ResultsPage />
+    {:else if router.page === 'Ajustes'}
+      <Preferences />
+    {:else if router.page === 'Carpetas'}
+      <FoldersPage />
+    {:else if router.page === 'Historial'}
+      <HistoryPage />
+    {:else if router.page === 'Inicio' && !library.db.items.length}
+      <WelcomePage />
+    {:else}
+      <LibraryPage />
+    {/if}
+  </main>
+  {#if menu.media}<EpisodeMenu m={menu.media} />{:else if menu.series}<SeriesMenu s={menu.series} />{/if}
+  <Dialogs />
+  <Toast />
+</div>

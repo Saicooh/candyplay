@@ -1,0 +1,29 @@
+{
+  "name": "candyplay",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "build": "npm run check && vite build",
+    "desktop": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -Dev",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "release": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1"
+  },
+  "dependencies": {
+    "@fontsource/fredoka": "^5",
+    "@lucide/svelte": "latest",
+    "@tauri-apps/api": "^2",
+    "svelte": "^5"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "latest",
+    "@tauri-apps/cli": "^2",
+    "svelte-check": "^4",
+    "typescript": "~5.9.3",
+    "vite": "^8",
+    "prettier": "^3",
+    "prettier-plugin-svelte": "^3"
+  }
+}

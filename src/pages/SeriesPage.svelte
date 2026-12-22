@@ -1,0 +1,63 @@
+<script lang="ts">
+  import { ArrowLeft, EyeOff } from '@lucide/svelte'
+  import { inspect } from '../commands/episodes'
+  import { episodeName, plural, seasonName } from '../lib/format'
+  import type { Series } from '../lib/types'
+  import EpisodeRow from '../parts/EpisodeRow.svelte'
+  import Hero from '../parts/Hero.svelte'
+  import { dialogs, menu } from '../state/dialogs.svelte'
+  import { library } from '../state/library.svelte'
+  import { preferences } from '../state/preferences.svelte'
+  import { router } from '../state/router.svelte'
+  let { series }: { series: Series } = $props()
+  let seasons = $derived([...new Set(series.items.map((m) => m.season))])
+  let episodes = $derived(series.items.filter((m) => m.season === router.season))
+  let watched = $derived(episodes.filter((m) => m.watched).length)
+  let total = $derived(library.totalOf(series.title, router.season))
+  /** El primer episodio que cuenta desde el principio de la serie y no de la temporada. */
+  let beyond = $derived(total ? episodes.find((m) => m.episode > total) : undefined)
+  let from = $derived(
+    router.query
+      ? 'Resultados'
+      : router.view === 'Inicio' || router.view === 'Historial'
+        ? router.view
+        : 'Mi biblioteca',
+  )
+  $effect(() => {
+    inspect(series.current)
+  })
+</script>
+
+<button class="back" onclick={() => router.back()}><ArrowLeft />{from}</button>
+<Hero s={series} compact />
+<div class="season">
+  <select bind:value={router.season} aria-label="Temporada">
+    {#each seasons as s}<option value={s}>{seasonName(s)}</option>{/each}
+  </select>
+  <span>
+    {#if total}{plural(watched, 'visto')} · {plural(
+        episodes.filter((m) => !m.missing).length,
+        'disponible',
+      )} · de {total}
+    {:else}{watched} de {episodes.length} vistos{/if}
+  </span>
+  <div class="bar"><i style:width={(100 * watched) / (total || episodes.length) + '%'}></i></div>
+  <label>
+    <EyeOff />Ocultar spoilers<input
+      type="checkbox"
+      role="switch"
+      bind:checked={preferences.saved.spoilers}
+    />
+  </label>
+</div>
+{#if beyond}
+  <p class="suggestion">
+    {episodeName(beyond)} está por encima de los {total} de esta temporada.
+    <button class="btn outline" onclick={() => dialogs.show('Editar episodio', { m: beyond })}>
+      Corregir la numeración
+    </button>
+  </p>
+{/if}
+<div class="episodes" onscroll={menu.close}>
+  {#each episodes as m (m.id)}<EpisodeRow {m} now={m.id === series.current.id} />{/each}
+</div>

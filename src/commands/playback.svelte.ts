@@ -1,0 +1,148 @@
+import { invoke } from '@tauri-apps/api/core'
+import { episodeName, place, reached } from '../lib/format'
+import { nextEpisode, sameEdition } from '../lib/series'
+import { shortcuts } from '../lib/shortcuts'
+import type { Media } from '../lib/types'
+import { dialogs, menu } from '../state/dialogs.svelte'
+import { files } from '../state/files.svelte'
+import { library } from '../state/library.svelte'
+import { win } from '../state/native'
+import { notices } from '../state/notices.svelte'
+import { preferences } from '../state/preferences.svelte'
+import { queue } from '../state/queue.svelte'
+import { router } from '../state/router.svelte'
+import { locate } from './episodes'
+
+type Outcome = {
+  open: number | null
+  queue: number[]
+  stopped: number | null
+  fullscreen: boolean
+  volume: number
+  speed: number
+}
+type Start = {
+  /** Desde el principio, aunque quedara a medias. */
+  restart?: boolean
+  at?: number
+  /** Sin dejar rastro en el historial. */
+  hidden?: boolean
+}
+/** Punto en el que se cortó la última reproducción. */
+export const interrupted = $state({ at: 0 })
+
+const video = shortcuts.filter((s) => s.where === 'Vídeo')
+/** La temporada y la cola, para la lista lateral del reproductor. */
+function lists(m: Media) {
+  const usable = (e: Media) => !library.unavailable(e)
+  const all = (library.ownerOf(m)?.items ?? []).map((e) => sameEdition(e, m, usable))
+  const next = nextEpisode(all, m, usable)
+  return {
+    next: next ? { id: next.media.id, label: place(next.media), gap: next.gap } : null,
+    episodes: all
+      .filter((e) => e.season === m.season)
+      .map((e) => ({
+        id: e.id,
+        label: episodeName(e),
+        now: e.episode === m.episode,
+        missing: !usable(e),
+        note: e.watched ? 'Visto' : e.position && e.duration ? reached(e) : null,
+      })),
+    queue: queue.items
+      .filter((e) => e.id !== m.id)
+      .map((e) => ({ id: e.id, title: e.title, label: place(e) })),
+  }
+}
+/** Lo que el reproductor necesita saber para un episodio. */
+function options(m: Media, { restart, at, hidden }: Start, carried: Partial<Outcome>) {
+  const prefs = preferences.saved
+  // Otra versión del mismo episodio puede ir por un minuto distinto.
+  const shown = library.sameEpisode(m)
+  const shared = shown?.variants && !shown.watched && shown.position > 0 ? shown.position : undefined
+  const resume = prefs.resume && !restart
+  return {
+    ...prefs,
+    ...lists(m),
+    skin: prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin,
+    resume,
+    start: at ?? (resume ? shared : undefined),
+    private: !!hidden,
+    fullscreen: carried.fullscreen ?? prefs.fullscreen,
+    volume: carried.volume ?? prefs.volume,
+    speed: carried.speed ?? prefs.speed,
+    keys: Object.fromEntries(video.map((s) => [s.id, prefs.keys[s.id]])),
+    help: video.map((s) => [
+      s.id,
+      s.id === 'back' || s.id === 'forward' ? `${s.name} ${prefs.seek} segundos` : s.name,
+    ]),
+  }
+}
+/** Muestra la serie que se está viendo cuando la ficha abierta era la de otro episodio. */
+function follow(m: Media) {
+  if (!router.selected) return
+  router.selected = library.ownerOf(m)?.title ?? router.selected
+  router.season = m.season
+}
+/** Reproduce un episodio y los que se pidan desde el reproductor. */
+export async function play(media: Media, start: Start = {}) {
+  dialogs.close()
+  menu.close()
+  if (notices.busy) return
+  if (media.id < 0) {
+    dialogs.show('Ejemplo', { m: media })
+    return
+  }
+  let m: Media | undefined = media
+  let carried: Partial<Outcome> = {}
+  let last = media
+  try {
+    while (m) {
+      if (library.unavailable(m)) {
+        locate(m)
+        break
+      }
+      notices.busy = 'Abriendo ' + m.title + '…'
+      last = m
+      const result: Outcome = await invoke('play', { id: m.id, options: options(m, start, carried) })
+      await library.reload()
+      // Durante el vídeo pudo añadirse un archivo de subtítulos.
+      files.forget(m.id)
+      queue.ids = result.queue
+      start = { hidden: start.hidden }
+      carried = result
+      if (result.stopped !== null) {
+        interrupted.at = result.stopped
+        dialogs.show('Reproducción interrumpida', { m })
+      }
+      m = result.open === null ? undefined : library.find(result.open)
+      if (m) follow(m)
+    }
+    if (router.page === 'Inicio' && !library.series.some((s) => s.status === 'En curso')) {
+      router.tab = 'Todas'
+    }
+  } catch (e) {
+    notices.fail(e)
+    await library.reload().catch(() => {})
+  } finally {
+    notices.busy = ''
+    // La ventana sigue oculta si falla el paso de un episodio a otro.
+    if (carried.open) win?.show()
+    if (!dialogs.element.open) router.focusEpisode(last)
+  }
+}
+export const playOrLocate = (m: Media) => (library.unavailable(m) ? locate(m) : play(m))
+/** Abre lo primero de la cola. */
+export function playQueue() {
+  const [first] = queue.items
+  if (!first) return
+  queue.remove(first.id)
+  play(first)
+}
+/** Lleva a la ficha del episodio que se interrumpió. */
+export async function returnTo(m: Media) {
+  dialogs.close()
+  const s = library.ownerOf(m)
+  if (s && !router.active) await router.open(s)
+  router.season = m.season
+  router.focusEpisode(m)
+}

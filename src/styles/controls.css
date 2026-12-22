@@ -1,0 +1,377 @@
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+  accent-color: var(--accent);
+}
+button {
+  border: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  cursor: pointer;
+  gap: 0.62rem;
+  padding: 0;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  border-radius: 0.48rem;
+}
+button:hover {
+  color: var(--accent);
+}
+button:disabled:hover {
+  color: inherit;
+}
+button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+select,
+form input {
+  color: var(--fg);
+  background: var(--control);
+  border: 1px solid var(--line);
+  padding: 0 0.83rem;
+  height: 2.7rem;
+  border-radius: 0.55rem;
+  cursor: pointer;
+  min-width: 0;
+}
+select {
+  border-right-width: 0.75rem;
+  border-right-color: transparent;
+  box-shadow: 0 0 0 1px var(--line);
+  border-block: none;
+  border-left: 0;
+}
+input[type='checkbox'] {
+  appearance: none;
+  width: 2.6rem;
+  height: 1.45rem;
+  background: var(--muted);
+  border-radius: 100px;
+  cursor: pointer;
+  padding: 0.17rem;
+  margin: 0;
+  flex: none;
+}
+input[type='checkbox']:before {
+  content: '';
+  display: block;
+  background: var(--bg);
+  height: 1.11rem;
+  width: 1.11rem;
+  border-radius: 50%;
+  transition: transform 0.12s;
+}
+input:checked[type='checkbox'] {
+  background: var(--pink-line, var(--pink));
+}
+input:checked[type='checkbox']:before {
+  transform: translateX(1.15rem);
+}
+kbd {
+  font: 600 0.84rem 'Segoe UI';
+  color: var(--muted);
+  white-space: nowrap;
+}
+.icon {
+  width: 2.52rem;
+  height: 2.52rem;
+  flex: none;
+  color: var(--secondary);
+}
+.icon:hover,
+.btn:hover,
+.menu button:hover {
+  background: var(--hover);
+  color: var(--fg);
+}
+.btn {
+  font-size: 1rem;
+  min-height: 2.78rem;
+  padding: 0 1.32rem;
+  font-weight: 600;
+  background: var(--control);
+  border-radius: 0.55rem;
+  white-space: nowrap;
+  gap: 0.7rem;
+}
+.btn.outline {
+  border: 1px solid color-mix(in srgb, var(--fg) 18%, transparent);
+  background: transparent;
+}
+.btn.outline:hover {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+.btn.primary {
+  background: var(--fg);
+  color: var(--bg);
+  border-color: transparent;
+}
+.btn.primary:hover {
+  background: color-mix(in srgb, var(--fg) 87%, var(--bg));
+  color: var(--bg);
+}
+.actions,
+.field,
+label,
+.heading,
+.row,
+.season,
+.dialog-title,
+.settings-foot {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+}
+.actions {
+  gap: 0.75rem;
+}
+.bar {
+  height: 0.28rem;
+  width: 13.9rem;
+  border-radius: 5rem;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 23%, transparent);
+}
+.bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tint, var(--pink-line, var(--pink)));
+}
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 1.86rem;
+}
+.tabs button {
+  color: var(--muted);
+  font-size: 1.04rem;
+  position: relative;
+  height: 2.65rem;
+  font-weight: 400;
+}
+.tabs button.active {
+  color: var(--fg);
+  font-weight: 600;
+}
+.tabs button.active:after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  content: '';
+  height: 0.16rem;
+  background: var(--pink-line, var(--pink));
+  border-radius: 3px;
+}
+.tabs button:hover {
+  color: var(--fg);
+}
+.badge {
+  position: absolute;
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  top: 0.6rem;
+  left: 0.6rem;
+  padding: 0.35rem 0.6rem;
+  background: #110f15cc;
+  color: #fff;
+  border-radius: 0.4rem;
+  font-size: 0.84rem;
+}
+.grow {
+  text-align: left;
+  display: block;
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+.empty {
+  min-height: 20rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.empty > svg {
+  width: 2.2rem;
+  height: 2.2rem;
+  color: var(--muted);
+}
+.empty h2 {
+  max-width: 100%;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--info);
+  width: 10rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.status svg {
+  width: 1.1rem;
+}
+.status.offline {
+  color: var(--alert);
+}
+.status.muted {
+  color: var(--muted);
+  font-weight: 400;
+}
+select option {
+  background: var(--control);
+}
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2.32rem 0 1.86rem;
+}
+.field,
+label {
+  justify-content: space-between;
+  gap: 0.94rem;
+  min-height: 3rem;
+  margin: 0.82rem 0;
+  font-size: 1.04rem;
+}
+label {
+  cursor: pointer;
+}
+label select,
+.field select {
+  width: 47%;
+  font-size: 0.98rem;
+}
+.wide {
+  width: 100%;
+}
+
+small {
+  font-size: 0.92rem;
+  color: var(--muted);
+  font-weight: 400;
+}
+label small {
+  display: block;
+  margin-top: 0.28rem;
+  line-height: 1.4;
+}
+.btn.plain {
+  background: transparent;
+}
+.btn.plain:hover {
+  background: var(--hover);
+}
+.actions.end {
+  justify-content: flex-end;
+}
+.actions .first,
+.actions .check {
+  margin: 0 auto 0 0;
+}
+input[type='radio'] {
+  appearance: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0;
+  flex: none;
+  border: 1.5px solid var(--muted);
+  border-radius: 50%;
+  cursor: pointer;
+}
+input[type='radio']:checked {
+  border-color: var(--accent);
+  background: radial-gradient(circle, var(--accent) 46%, transparent 51%);
+}
+.check {
+  justify-content: start;
+}
+input[type='checkbox'].tick {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 0.32rem;
+  padding: 0;
+  border: 1.5px solid var(--muted);
+  background: transparent;
+}
+input[type='checkbox'].tick:checked {
+  background: var(--fg);
+  border-color: var(--fg);
+}
+input[type='checkbox'].tick:before {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  transform: none;
+  clip-path: polygon(20% 47%, 30% 38%, 44% 55%, 71% 24%, 81% 33%, 45% 74%);
+}
+input[type='range'] {
+  cursor: pointer;
+}
+.finder {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 2.95rem;
+  padding: 0 1rem;
+  color: var(--secondary);
+  background: var(--control);
+  border: 1px solid var(--line);
+  border-radius: 0.55rem;
+}
+.finder:focus-within {
+  border-color: var(--accent);
+}
+.finder input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--fg);
+  background: none;
+  cursor: text;
+}
+.empty > p {
+  margin: -0.2rem 0 0.8rem;
+}
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.loading svg {
+  animation: spin 1s linear infinite;
+}
+@media (max-width: 1040px) {
+  .tabs {
+    gap: 1.15rem;
+  }
+}
+@media (max-width: 900px) {
+  .status {
+    width: auto;
+  }
+}
+@media (max-width: 735px) {
+  .actions.end {
+    flex-wrap: wrap;
+  }
+}

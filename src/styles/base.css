@@ -1,0 +1,121 @@
+:root {
+  font:
+    clamp(13px, 1.04vw, 17px)/1.4 'Segoe UI',
+    sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #111116;
+}
+.shell {
+  --bg: #111116;
+  --fg: #f9f8fb;
+  --secondary: #c1c1cb;
+  --muted: #9c9ca9;
+  --line: #313139;
+  --control: #212127;
+  --hover: #2a2a32;
+  --info: #78e1ba;
+  --alert: #ffd18a;
+  --accent: color-mix(in srgb, var(--pink) 91%, white);
+  --active: color-mix(in srgb, var(--pink) 12%, var(--bg));
+  --rail: 5.88rem;
+  --top: 4.38rem;
+  --panel: color-mix(in srgb, var(--bg) 95%, var(--fg));
+  --pad: 2rem;
+  --gap: 1.375rem;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  grid-template-rows: var(--top) minmax(0, 1fr);
+  color-scheme: dark;
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--fg);
+  user-select: none;
+}
+.shell.light {
+  --bg: #fcfbfc;
+  --fg: #19181f;
+  --secondary: #4e4c58;
+  --muted: #676675;
+  --line: #e3e1e6;
+  --control: #f1eff2;
+  --hover: #ebe9ed;
+  --info: #127051;
+  --alert: #895a14;
+  --accent: color-mix(in srgb, var(--pink) 77%, #510019);
+  --pink-line: color-mix(in srgb, var(--pink) 76%, #cd003b);
+  --panel: #ffffff;
+  color-scheme: light;
+}
+.shell.light[style*='ff79a6'] {
+  --accent: #c12058;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 2rem;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+}
+h2 {
+  font-size: 1.4rem;
+  letter-spacing: -0.027em;
+}
+h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.019em;
+}
+p {
+  color: var(--muted);
+}
+svg {
+  width: 1.34rem;
+  height: 1.34rem;
+  stroke-width: 1.7;
+  flex: none;
+}
+svg[width='14'],
+svg[width='15'],
+svg[width='16'] {
+  width: 1em;
+  height: 1em;
+}
+svg[width='18'],
+svg[width='19'],
+svg[width='17'] {
+  width: 1.16rem;
+  height: 1.16rem;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 1200px) {
+  .shell {
+    --gap: 1rem;
+    --pad: 1.4rem;
+  }
+}
+@media (max-width: 900px) {
+  :root {
+    font-size: 14px;
+  }
+  .shell {
+    --pad: 1.6rem;
+    --top: 7.9rem;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

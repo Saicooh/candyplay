@@ -1,0 +1,16 @@
+/node_modules
+/dist
+/src-tauri/target
+/src-tauri/gen
+/.tools
+/.cache
+/local
+/build
+*.log
+*.sqlite*
+/output/
+/propuestas-visuales/
+/docs/*.pdf
+/docs/*.xlsx
+/public/art/
+.DS_Store
