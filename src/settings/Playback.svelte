@@ -22,8 +22,8 @@
     />
     <Toggle
       name="skipIntro"
-      title="Ofrecer saltar la introducción"
-      note="Con los capítulos del archivo o la marca que fijes tú."
+      title="Ofrecer saltar introducción y créditos"
+      note="Con los capítulos del archivo, tus marcas o lo encontrado por el sonido."
     />
     <Toggle
       name="spoilers"

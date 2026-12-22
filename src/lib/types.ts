@@ -53,6 +53,13 @@ export type Series = {
 }
 /** Instante de un episodio en el que se vio un artefacto. */
 export type Defect = { id: number; at: number; profile: string; file: string; created: number }
+/** Introducción y créditos que se encontraron en un episodio por el sonido. */
+export type Marked = {
+  id: number
+  intro: [from: number, to: number] | null
+  ending: [from: number, to: number] | null
+  failed: boolean
+}
 /** Lo que cambiaría al restaurar una copia del historial. */
 export type Comparison = {
   path: string

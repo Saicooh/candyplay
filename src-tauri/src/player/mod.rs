@@ -1,10 +1,12 @@
 //! Reproducción con mpv: qué se le pide y qué se guarda al terminar.
+mod listen;
 mod session;
 mod store;
 mod system;
 
+pub use listen::listen;
 pub use store::{defects, remember, Defect};
-pub use system::subtitle_dialog;
+pub use system::{remote, subtitle_dialog};
 
 use crate::catalog::{absent, err, path_of, progress, upsert, Result};
 use rusqlite::{params, Connection};
@@ -12,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use session::{executable, Session};
 use std::{
+    collections::HashMap,
     path::Path,
     process::Command,
     thread::sleep,
@@ -73,7 +76,8 @@ struct Report {
     forget: bool,
     sub: Option<String>,
     delay: Option<store::Delay>,
-    intro: Option<Value>,
+    /// Introducción y créditos que cambiaron. Lo que no es un objeto borra la marca.
+    marks: Option<HashMap<String, Value>>,
     #[serde(default)]
     defects: Vec<Defect>,
     info: Value,
@@ -154,7 +158,7 @@ fn settings(e: &store::Episode, opts: &Options, smooth: bool, remote: bool) -> R
         "title": e.title, "label": label, "choice": e.choice, "smooth": smooth, "opts": opts,
         "path": e.path, "folder": folder.to_string_lossy(), "remote": remote,
         "delay": e.delay.or(e.shared_delay).unwrap_or(0.), "group": crate::catalog::names::edition(video),
-        "intro": e.intro, "mpv": executable()?, "announce": opts.announce || system::screen_reader(),
+        "marks": e.marks, "found": e.found, "reached": e.reached(), "mpv": executable()?, "announce": opts.announce || system::screen_reader(),
     }))
 }
 fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
@@ -229,7 +233,7 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
         .as_ref()
         .and_then(|c| c["smooth"].as_bool())
         .unwrap_or(opts.smooth);
-    let remote = system::remote(video);
+    let remote = remote(video);
     let session = Session::new(&window.state::<crate::Library>().dir())?;
     let mut cmd = session.command(&settings(&e, &opts, smooth, remote)?)?;
     arguments(&mut cmd, &opts, smooth, remote);

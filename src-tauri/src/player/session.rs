@@ -13,12 +13,16 @@ const SCRIPT: &[(&str, &str)] = &[
     ("bar.lua", include_str!("lua/bar.lua")),
     ("base.lua", include_str!("lua/base.lua")),
     ("cards.lua", include_str!("lua/cards.lua")),
+    ("dialogue.lua", include_str!("lua/dialogue.lua")),
     ("draw.lua", include_str!("lua/draw.lua")),
     ("episode.lua", include_str!("lua/episode.lua")),
     ("image.lua", include_str!("lua/image.lua")),
     ("input.lua", include_str!("lua/input.lua")),
     ("main.lua", include_str!("lua/main.lua")),
     ("marks.lua", include_str!("lua/marks.lua")),
+    ("panel_lines.lua", include_str!("lua/panel_lines.lua")),
+    ("panel_list.lua", include_str!("lua/panel_list.lua")),
+    ("panel_marks.lua", include_str!("lua/panel_marks.lua")),
     ("panels.lua", include_str!("lua/panels.lua")),
     ("player.lua", include_str!("lua/player.lua")),
     ("screen.lua", include_str!("lua/screen.lua")),
@@ -28,6 +32,7 @@ const SCRIPT: &[(&str, &str)] = &[
     ("thumbs.lua", include_str!("lua/thumbs.lua")),
     ("timeline.lua", include_str!("lua/timeline.lua")),
     ("tracks.lua", include_str!("lua/tracks.lua")),
+    ("transcript.lua", include_str!("lua/transcript.lua")),
     ("widgets.lua", include_str!("lua/widgets.lua")),
     ("window.lua", include_str!("lua/window.lua")),
 ];
@@ -62,6 +67,9 @@ impl Session {
     }
     pub fn read<T: serde::de::DeserializeOwned>(&self, name: &str) -> Option<T> {
         serde_json::from_slice(&fs::read(self.0.join(name)).ok()?).ok()
+    }
+    pub fn bytes(&self, name: &str) -> Option<Vec<u8>> {
+        fs::read(self.0.join(name)).ok()
     }
     /// Lee un mensaje y lo retira para no atenderlo dos veces.
     pub fn take<T: serde::de::DeserializeOwned>(&self, name: &str) -> Option<T> {

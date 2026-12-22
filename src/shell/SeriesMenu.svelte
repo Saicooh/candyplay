@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Hash, Image, ImageOff, Pause, Pencil, Play } from '@lucide/svelte'
+  import { AudioLines, Hash, Image, ImageOff, Pause, Pencil, Play } from '@lucide/svelte'
   import { change, setCover } from '../commands/episodes'
   import type { Series } from '../lib/types'
   import { dialogs } from '../state/dialogs.svelte'
@@ -18,6 +18,9 @@
   {/if}
   <button role="menuitem" onclick={() => dialogs.show('Episodios de la temporada', { m })}>
     <Hash />Episodios de la temporada
+  </button>
+  <button role="menuitem" onclick={() => dialogs.show('Introducción y créditos', { m })}>
+    <AudioLines />Introducción y créditos
   </button>
   <button role="menuitem" onclick={() => setCover(m)}><Image />Elegir portada</button>
   {#if library.coverOf(s.title)}

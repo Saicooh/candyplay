@@ -141,7 +141,7 @@ fn replaced(db: &Connection, folder: i64, last: i64) -> Result<()> {
             == 1
         {
             db.execute(
-                "UPDATE media SET path=?1,folder=?3,missing=0,info=NULL WHERE id=?2",
+                "UPDATE media SET path=?1,folder=?3,missing=0,info=NULL,found=NULL WHERE id=?2",
                 params![path, old, folder],
             )
             .map_err(err)?;
@@ -206,7 +206,7 @@ pub fn locate(db: &Connection, id: i64, path: &Path) -> Result<()> {
         .optional()
         .map_err(err)?;
     db.execute(
-        "UPDATE media SET path=?, folder=?, missing=0, info=NULL WHERE id=?",
+        "UPDATE media SET path=?, folder=?, missing=0, info=NULL, found=NULL WHERE id=?",
         params![path, folder, id],
     )
     .map_err(|_| "Ese vídeo ya está en tu biblioteca.".to_string())?;

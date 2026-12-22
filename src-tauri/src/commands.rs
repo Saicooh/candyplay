@@ -4,7 +4,7 @@ use crate::{
     catalog::{
         self, err, import, path_of, snapshot, Change, Info, Preview, Result, Snapshot, FORMATS,
     },
-    covers, player, with_db, Library,
+    covers, player, sound, with_db, Library,
 };
 use rusqlite::{params, Connection};
 use std::{path::PathBuf, sync::atomic::Ordering};
@@ -33,6 +33,9 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         export,
         read_backup,
         restore,
+        sound::find_marks,
+        sound::stop_listening,
+        sound::same_moment,
         play
     ]
 }

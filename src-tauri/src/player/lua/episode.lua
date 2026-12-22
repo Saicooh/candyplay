@@ -120,5 +120,11 @@ mp.register_event('end-file', function(e)
         interrupted()
     end
 end)
-mp.register_event('playback-restart', function() S.live = true; if S.ready then S.save() end end)
+mp.register_event('playback-restart', function()
+    S.live = true
+    -- En pausa no llega otro aviso con la posición
+    S.moved(mp.get_property_number('time-pos', S.position))
+    S.dirty = true
+    if S.ready then S.save() end
+end)
 return M

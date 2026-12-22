@@ -44,6 +44,9 @@ pub fn init(db: &Connection) -> Result<()> {
         ("media", "sub", "TEXT"),
         ("media", "info", "TEXT"),
         ("media", "intro", "TEXT"),
+        ("media", "ending", "TEXT"),
+        // Apertura y créditos encontrados por el sonido
+        ("media", "found", "TEXT"),
         ("media", "delay", "REAL"),
         ("folders", "deep", "INTEGER NOT NULL DEFAULT 1"),
     ] {

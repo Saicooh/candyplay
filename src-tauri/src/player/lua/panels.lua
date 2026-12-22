@@ -8,25 +8,26 @@ local A = require 'actions'
 local tracks = require 'tracks'
 local image = require 'image'
 local episode = require 'episode'
-local marks = require 'marks'
 local window = require 'window'
 local speech = require 'speech'
+local lines = require 'panel_lines'
 local G, cfg = T.G, B.cfg
 local M, panels = {}, {}
 
 function M.close()
-    if S.panel == 'smooth' then image.stop_compare() end
+    if S.panel == 'smooth' then image.stop_compare() elseif S.panel == 'lines' then lines.stop() end
     S.panel, S.scroll, S.rows, S.sure = nil, 0, nil, nil
     if S.focus and not S.focus:find('^bar') then S.focus = nil end
     S.dirty = true
 end
 local TITLES = {tracks='Pistas', doubt='Subtítulos', more='Más opciones', smooth='Fluidez', diagnosis='Diagnóstico', help='Atajos de teclado',
-    list='Episodios', marks='Apertura'}
+    list='Episodios', marks='Introducción y créditos', lines='Buscar una frase'}
 function M.open(name)
     local same = S.panel == name
     M.close()
     if not same then
         S.panel = name
+        if name == 'lines' then lines.start() end
         speech.tell(TITLES[name])
     end
     S.wake()
@@ -35,7 +36,8 @@ function M.compare()
     if not S.compare then M.close(); image.open_compare() end
 end
 function M.draw() panels[S.panel]() end
-local function list(a, rows, foot) W.list(a, TITLES[S.panel], rows, M.close, foot) end
+local function list(a, rows, foot, top) W.list(a, TITLES[S.panel], rows, M.close, foot, top) end
+M.list = list
 
 local function sync_rows(rows)
     if mp.get_property('sid') == 'no' then return end
@@ -112,7 +114,8 @@ function panels.more()
     add('full', G.full, S.fullscreen and 'Salir de pantalla completa' or 'Pantalla completa', window.fullscreen)
     add('float', G.float, 'Ventana flotante', window.float)
     add('speed', G.speed, 'Velocidad  ·  '..string.format('%g×', S.speed), A.speed, true)
-    add('marks', G.cut, 'Marcar la apertura', function() M.open('marks') end)
+    add('lines', G.search, 'Buscar una frase', function() M.open('lines') end)
+    add('marks', G.cut, 'Introducción y créditos', function() M.open('marks') end)
     add('shot', G.camera, 'Guardar fotograma', A.capture)
     add('defect', G.flag, 'Marcar un defecto de imagen', A.defect)
     add('diag', G.chart, 'Diagnóstico', function() M.open('diagnosis') end)
@@ -177,69 +180,8 @@ function panels.help()
     end
     list(410, S.rows)
 end
--- Apertura de este archivo. Otra versión del mismo episodio conserva la suya.
-function panels.marks()
-    local r, own = marks.range()
-    local rows = {}
-    if r then
-        for _, e in ipairs({{'from', 'Empieza'}, {'to', 'Termina'}}) do
-            rows[#rows+1] = W.stepper('panel:'..e[1], e[2], B.clock(r[e[1]]), function(d) marks.set(e[1], r[e[1]]+d) end,
-                {w=62, text='Aquí', name=e[2]..' en este momento', fn=function() marks.set(e[1], S.position) end})
-        end
-        rows[#rows+1] = W.divider
-        rows[#rows+1] = W.row('panel:try', 'Probar el salto', function() A.seek_to(r.from) end, {icon=G.play})
-        rows[#rows+1] = W.row('panel:clear', 'Borrar la marca', marks.clear, {icon=G.close})
-    else
-        rows[#rows+1] = W.row('panel:start', 'La apertura empieza aquí', function() marks.set('from', S.position) end, {icon=G.cut, h=50, note='Después puedes ajustar el final'})
-        rows[#rows+1] = W.row('panel:end', 'La apertura termina aquí', function() marks.set('to', S.position) end, {icon=G.cut, h=50, note='Se cuenta minuto y medio hacia atrás'})
-    end
-    if own and marks.has_chapter() then
-        rows[#rows+1] = W.row('panel:chapters', 'Usar la de los capítulos', marks.reset, {icon=G.undo})
-    end
-    list(340, rows, function(x, y) D.label(x+24, y, own and 'Fijada para este archivo' or r and 'Según los capítulos del archivo' or 'Sin marca en este archivo', 15, T.C.dim, 4, T.TEXT) end)
-end
--- Lista lateral: la cola y los episodios de la temporada
-local function list_rows()
-    local rows, current = {}, nil
-    if #S.queue > 0 then
-        rows[1] = W.section('En cola', G.queue)
-        for i, item in ipairs(S.queue) do
-            local buttons = {}
-            if i > 1 then buttons[1] = {icon=G.up, name='Subir en la cola', fn=function() episode.move(i, -1) end} end
-            if i < #S.queue then buttons[#buttons+1] = {icon=G.down, name='Bajar en la cola', fn=function() episode.move(i, 1) end} end
-            buttons[#buttons+1] = {icon=G.close, name='Quitar de la cola', size=10, fn=function() episode.unqueue(i) end}
-            rows[#rows+1] = W.row('panel:q'..i, item.label, function()
-                table.remove(S.queue, i)
-                episode.open({id=item.id, path=item.path})
-            end, {h=50, note=item.title ~= '' and item.title or 'Archivo', buttons=buttons, within='panel:q'..i..':'})
-        end
-        rows[#rows+1] = W.divider
-    end
-    if #(cfg.episodes or {}) > 0 then rows[#rows+1] = W.section(B.cut(B.session.title, 34), G.list) end
-    for _, e in ipairs(cfg.episodes or {}) do
-        local id = 'panel:e'..e.id
-        if e.now then current = #rows+1 end
-        local state = e.now and 'Reproduciendo' or e.missing and 'Sin archivo' or e.note
-        rows[#rows+1] = W.row(id, e.label, function()
-            if e.now then return M.close() end
-            if e.missing then return S.say('Este episodio no está disponible ahora mismo') end
-            episode.open({id=e.id})
-        end, {h=50, on=e.now, note=state, within=id..':', buttons=not e.now and not e.missing and {{icon=G.add, name='Añadir a la cola', fn=function()
-            episode.enqueue({id=e.id, label=e.label, title=B.session.title})
-            S.say(e.label..' en la cola')
-        end}} or nil})
-    end
-    if #rows == 0 then rows[1] = W.fact('No hay más episodios en esta temporada', '') end
-    return rows, current
-end
-function panels.list()
-    if not S.rows then
-        local first = S.scroll == 0
-        local current
-        S.rows, current = list_rows()
-        -- Al abrirla se ve el episodio actual con el anterior encima
-        if first and current and #S.queue == 0 then S.scroll = math.max(0, current-3) end
-    end
-    list(380, S.rows)
+-- Los paneles más largos tienen su propio archivo
+for name, draw in pairs({marks=require 'panel_marks', list=require 'panel_list', lines=lines.draw}) do
+    panels[name] = function() draw(M) end
 end
 return M

@@ -23,6 +23,8 @@ struct Episode {
     reviewed: i64,
     choice: Option<String>,
     intro: Option<String>,
+    #[serde(default)]
+    ending: Option<String>,
     delay: Option<f64>,
 }
 impl Episode {
@@ -74,7 +76,7 @@ struct Copy {
 fn episodes(db: &Connection) -> Result<Vec<(i64, Episode)>> {
     rows(
         db,
-        "SELECT id,title,season,episode,path,position,duration,watched,played,reviewed,choice,intro,delay
+        "SELECT id,title,season,episode,path,position,duration,watched,played,reviewed,choice,intro,delay,ending
          FROM media WHERE unsure=0 ORDER BY id",
         [],
         |r| {
@@ -93,6 +95,7 @@ fn episodes(db: &Connection) -> Result<Vec<(i64, Episode)>> {
                     choice: r.get(10)?,
                     intro: r.get(11)?,
                     delay: r.get(12)?,
+                    ending: r.get(13)?,
                 },
             ))
         },
@@ -107,6 +110,7 @@ pub fn save(db: &Connection, path: &Path) -> Result<usize> {
             e.started()
                 || e.choice.is_some()
                 || e.intro.is_some()
+                || e.ending.is_some()
                 || e.delay.is_some()
                 || e.corrected()
         })
@@ -241,11 +245,11 @@ pub fn restore(db: &mut Connection, path: &Path, keep: Keep) -> Result<()> {
         let Some((id, m)) = mine else {
             // Espera sin archivo. Al añadir su carpeta recupera el enlace.
             tx.execute(
-                "INSERT OR IGNORE INTO media(path,title,season,episode,position,duration,watched,played,reviewed,choice,intro,delay,missing)
-                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,1)",
+                "INSERT OR IGNORE INTO media(path,title,season,episode,position,duration,watched,played,reviewed,choice,intro,ending,delay,missing)
+                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
                 params![
                     e.file, e.title, e.season, e.episode, e.position, e.duration, e.watched, e.played,
-                    e.reviewed, e.choice, e.intro, e.delay
+                    e.reviewed, e.choice, e.intro, e.ending, e.delay
                 ],
             )
             .map_err(err)?;
@@ -278,12 +282,13 @@ pub fn restore(db: &mut Connection, path: &Path, keep: Keep) -> Result<()> {
         };
         tx.execute(
             &format!(
-                "UPDATE media SET {},{},{} WHERE id=?",
+                "UPDATE media SET {},{},{},{} WHERE id=?",
                 first("choice"),
                 first("intro"),
+                first("ending"),
                 first("delay")
             ),
-            params![e.choice, e.intro, e.delay, id],
+            params![e.choice, e.intro, e.ending, e.delay, id],
         )
         .map_err(err)?;
     }
@@ -344,6 +349,9 @@ mod tests {
         change(&mut a, one, Change::Pause { on: true }).unwrap();
         a.execute("UPDATE series SET paused=1", []).unwrap();
         progress(&a, two, 300., 1400., false).unwrap();
+        let ending = r#"{"from":1290,"to":1380}"#;
+        a.execute("UPDATE media SET ending=? WHERE id=?", params![ending, two])
+            .unwrap();
         change(&mut a, one, Change::Watched).unwrap();
         a.execute("UPDATE series SET paused=1", []).unwrap();
         // El episodio 3 no tiene nada que recordar.
@@ -362,6 +370,10 @@ mod tests {
         assert_eq!(snap.items.len(), 3);
         assert!(!snap.items[0].watched && snap.items[0].position == 700.);
         assert_eq!(snap.items[1].position, 300.);
+        let kept: String = b
+            .query_row("SELECT ending FROM media WHERE episode=2", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(kept, ending);
         assert_eq!(
             (snap.items[2].title.as_str(), snap.items[2].season),
             ("Serie", 2)

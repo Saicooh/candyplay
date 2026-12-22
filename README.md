@@ -10,7 +10,7 @@ Abre [Candyplay.exe](build/Candyplay/Candyplay.exe). Conserva el ejecutable junt
 - **Añadir carpeta** cuenta las series y los episodios antes de añadirlos y permite dejar fuera las subcarpetas. En **Carpetas** puedes actualizar el índice, reintentar una conexión o cambiar la ubicación de una carpeta que se movió, sin perder el progreso. Quitar una carpeta elimina sus registros y su progreso de Candyplay. No borra los archivos del disco.
 - **Explorar biblioteca de ejemplo** muestra las doce series de la demostración sin añadirlas a la biblioteca real. Para salir, pulsa la X junto a **Ejemplo**. La demostración solo contiene imágenes y datos de muestra.
 - Selecciona una portada para abrir la temporada. El menú de cada episodio permite cambiar las pistas, ver los detalles, marcarlo como visto, abrir su carpeta, corregir la serie y el número, volver a vincular el archivo o quitarlo de la biblioteca.
-- El menú **···** de la serie permite ponerla en pausa, elegir una portada, cambiarle el nombre o indicar cuántos episodios tiene la temporada. Una serie en pausa sale de **En curso**, conserva el minuto y vuelve al reproducirla. Si le pones el nombre de otra serie, las dos se unen.
+- El menú **···** de la serie permite ponerla en pausa, buscar la introducción y los créditos, elegir una portada, cambiarle el nombre o indicar cuántos episodios tiene la temporada. Una serie en pausa sale de **En curso**, conserva el minuto y vuelve al reproducirla. Si le pones el nombre de otra serie, las dos se unen.
 - **Añadir a la cola** reúne episodios de distintas series. La cola se ordena desde la cabecera y se vacía al cerrar Candyplay.
 - **Ocultar spoilers** esconde el nombre del archivo y la imagen de los episodios que no has empezado. **Revelar detalles** los muestra de uno en uno.
 - La búsqueda encuentra series, episodios, archivos y carpetas. La biblioteca se puede ver como cuadrícula o como lista, y las flechas recorren las portadas.
@@ -20,7 +20,7 @@ Abre [Candyplay.exe](build/Candyplay/Candyplay.exe). Conserva el ejecutable junt
 
 La detección reconoce nombres como `Frieren S02E07.mkv`, `Frieren - 07.mkv`, `Frieren 2nd Season - 07.mkv` o `Frieren/Temporada 2/07.mp4`. Los OVA y especiales se guardan aparte, como temporada 0. Si el nombre no indica la serie, como `T02E09.mkv` en una carpeta de descargas, el archivo queda en **Carpetas → Por identificar** hasta que elijas a qué episodio corresponde. Los vídeos no se renombran ni se mueven.
 
-Si tienes varios archivos del mismo episodio, comparten una fila y el progreso. Candyplay abre el último que viste y sigue con los de la misma carpeta. **Elegir versión** permite cambiar.
+Si tienes varios archivos del mismo episodio, comparten una fila y el progreso. Candyplay abre el último que viste y sigue con los de la misma carpeta. **Elegir versión** permite cambiar. Si las dos versiones duran distinto, por ejemplo porque una tiene un resumen al principio, Candyplay busca en la nueva el mismo momento comparando el sonido. Cuando no lo encuentra, pregunta por dónde seguir.
 
 Cuando los episodios se numeran desde el principio de la serie, **Editar serie y número → Aplicar también a los siguientes** los pasa a la temporada que corresponde, también a los que lleguen después. Si has indicado el total de la temporada, la ficha avisa al encontrar un número mayor.
 
@@ -34,7 +34,13 @@ En **Historial** puedes guardar una copia del progreso y restaurarla en otro equ
 
 ## Reproductor
 
-Candyplay abre un proceso mpv con sus propios controles Lua y oculta la biblioteca cuando el archivo está listo. Al salir se restaura la biblioteca. Las preferencias de pista se aplican por idioma y nombre, y las pistas de carteles y canciones no desplazan a los diálogos. Si dos pistas de subtítulos no se distinguen por el nombre, el panel **Pistas** permite probarlas. Desde ahí también se añaden subtítulos externos. **Saltar introducción** aparece cuando existe un capítulo reconocible o una marca tuya, y el salto se puede deshacer durante 8 segundos. La tecla K permite fijar dónde empieza y termina en ese archivo.
+Candyplay abre un proceso mpv con sus propios controles Lua y oculta la biblioteca cuando el archivo está listo. Al salir se restaura la biblioteca. Las preferencias de pista se aplican por idioma y nombre, y las pistas de carteles y canciones no desplazan a los diálogos. Si dos pistas de subtítulos no se distinguen por el nombre, el panel **Pistas** permite probarlas. Desde ahí también se añaden subtítulos externos. 
+
+**Saltar introducción**, **Saltar créditos** y **Saltar avance** aparecen cuando el archivo tiene un capítulo reconocible, y el salto se puede deshacer durante 8 segundos. Cada bloque de créditos se salta por separado, así que una escena que venga después se ve completa. La tecla K permite fijar dónde empiezan y terminan la introducción y los créditos en ese archivo.
+
+Si los archivos no traen capítulos, **··· → Introducción y créditos** compara el sonido de los episodios de la temporada y encuentra las canciones que se repiten. Se necesitan al menos dos episodios, y a partir de tres solo se acepta lo que coincide en dos o más, para no confundir un resumen con una canción. Todo ocurre en tu equipo y los archivos no cambian. Al añadir episodios, vuelve a buscar y solo se leerán los nuevos y sus vecinos.
+
+**Buscar una frase** (P) encuentra lo que se ha dicho en los subtítulos hasta donde has llegado. Las frases posteriores no aparecen. **Repetir la última frase** (A) vuelve un segundo antes de ella, y si se pulsa otra vez pasa a la anterior. Con archivos en red solo se buscan las frases oídas en esta sesión, para no leer el vídeo entero. Los subtítulos en imagen no se pueden buscar.
 
 En **Pistas**, **Sincronía** adelanta o retrasa los subtítulos de un archivo. Después de ajustarla se puede usar en todos los del mismo grupo dentro de la serie.
 
@@ -53,7 +59,8 @@ Con **Reproducir el siguiente episodio** activado, al terminar aparece una cuent
 | S | Abrir las pistas de audio y subtítulos |
 | N | Pasar al siguiente episodio disponible de la serie |
 | L | Abrir la lista de episodios y la cola |
-| O / K | Saltar la introducción o deshacer el salto, y marcar dónde está |
+| O / K | Saltar la introducción o los créditos, o deshacerlo, y marcar dónde están |
+| P / A | Buscar una frase o repetir la última |
 | C / B | Guardar el fotograma en Imágenes\Candyplay o marcar un defecto |
 | T | Mostrar el tiempo y lo que queda |
 | W | Ventana flotante |
@@ -84,6 +91,7 @@ npm.cmd run desktop
 | `src/pages`, `src/dialogs`, `src/settings`, `src/parts` y `src/shell` | Pantallas, diálogos y piezas compartidas |
 | `src/styles` | Estilos por zona. El orden de `index.css` importa |
 | `src-tauri/src/catalog` | Biblioteca: nombres, búsqueda de archivos y cambios |
+| `src-tauri/src/sound` | Huella del sonido: canciones que se repiten y el mismo momento en otra versión |
 | `src-tauri/src/player` | Proceso de mpv y lo que se guarda al terminar |
 | `src-tauri/src/player/lua` | Controles del reproductor. `player.lua` los reúne |
 

@@ -53,6 +53,8 @@ local function pill(text, y, icon)
     local a = B.length(text)*8.4+44+(icon and 26 or 0)
     -- Con un panel abierto se centra en lo que queda libre
     local mid = S.panel and math.max(a/2+12, (D.w-400)/2) or D.w/2
+    -- Un aviso largo junto a un panel taparía el título
+    if S.panel and y < 60 and mid-a/2 < 320 then y = y+46 end
     D.rounded(mid-a/2, y, a, 38, 9, T.over.panel, 12)
     if icon then D.glyph(mid-a/2+18, y+20, icon, 17, 'FFFFFF', 4) end
     D.label(mid+(icon and 13 or 0), y+18, text, 17, 'FFFFFF')
@@ -115,7 +117,7 @@ function M.draw()
             if S.undo then
                 W.button('bar:undo', w-206, y, 176, 38, 'Deshacer el salto', marks.undo, {fill='1B1B21', size=16, icon=G.undo, width=150})
             else
-                W.button('bar:intro', w-206, y, 176, 38, 'Saltar introducción', marks.skip, {fill='1B1B21', size=16, icon=G.next, width=160})
+                W.button('bar:intro', w-206, y, 176, 38, skip.kind.skip, marks.skip, {fill='1B1B21', size=16, icon=G.next, width=skip.kind.width})
             end
         end)
     end

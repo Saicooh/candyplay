@@ -272,7 +272,7 @@ pub fn link(db: &mut Connection, from: i64, to: i64) -> Result<()> {
     tx.execute("DELETE FROM media WHERE id=?", [from])
         .map_err(err)?;
     tx.execute(
-        "UPDATE media SET path=?1,folder=?2,missing=0,unsure=0,info=NULL WHERE id=?3",
+        "UPDATE media SET path=?1,folder=?2,missing=0,unsure=0,info=NULL,found=NULL WHERE id=?3",
         params![path, folder, to],
     )
     .map_err(err)?;

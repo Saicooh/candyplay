@@ -4,8 +4,10 @@ use crate::catalog::{err, names::edition, rows, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::path::Path;
+use std::{collections::HashMap, path::Path};
 
+/// Tramos que se pueden fijar a mano. Cada uno tiene su columna.
+const KINDS: [&str; 2] = ["intro", "ending"];
 /// Un episodio y las preferencias con las que se abre.
 pub struct Episode {
     pub path: String,
@@ -16,10 +18,23 @@ pub struct Episode {
     pub watched: bool,
     pub sub: Option<String>,
     pub choice: Option<Value>,
-    pub intro: Option<Value>,
+    /// Introducción y créditos que fijó el usuario y los que se encontraron por el sonido.
+    pub marks: HashMap<&'static str, Value>,
+    pub found: Option<Value>,
+    duration: f64,
     /// Desfase propio de los subtítulos y el que comparte su grupo.
     pub delay: Option<f64>,
     pub shared_delay: Option<f64>,
+}
+impl Episode {
+    /// Hasta dónde se ha visto alguna vez. Lo que viene después no se adelanta.
+    pub fn reached(&self) -> f64 {
+        if self.watched {
+            self.duration.max(self.position)
+        } else {
+            self.position
+        }
+    }
 }
 fn object(text: Option<String>) -> Option<Value> {
     serde_json::from_str(&text?).ok().filter(Value::is_object)
@@ -28,7 +43,7 @@ pub fn load(db: &Connection, id: i64, remember: bool) -> Result<Episode> {
     let mut own = None;
     let mut e = db
         .query_row(
-            "SELECT path,title,season,episode,position,watched,sub,choice,intro,delay FROM media WHERE id=?",
+            "SELECT path,title,season,episode,position,watched,sub,choice,delay,duration,found,intro,ending FROM media WHERE id=?",
             [id],
             |r| {
                 own = r.get(7)?;
@@ -41,8 +56,14 @@ pub fn load(db: &Connection, id: i64, remember: bool) -> Result<Episode> {
                     watched: r.get(5)?,
                     sub: r.get(6)?,
                     choice: None,
-                    intro: object(r.get(8)?),
-                    delay: r.get(9)?,
+                    marks: KINDS
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, kind)| Some((*kind, object(r.get(11 + i).ok()?)?)))
+                        .collect(),
+                    found: object(r.get(10)?),
+                    duration: r.get(9)?,
+                    delay: r.get(8)?,
                     shared_delay: None,
                 })
             },
@@ -153,12 +174,15 @@ pub fn finish(db: &Connection, id: i64, e: &Episode, r: &Report, private: bool) 
         )
         .map_err(err)?;
     }
-    if let Some(intro) = &r.intro {
-        db.execute(
-            "UPDATE media SET intro=?1 WHERE id=?2",
-            params![intro.is_object().then(|| intro.to_string()), id],
-        )
-        .map_err(err)?;
+    for (kind, mark) in r.marks.iter().flatten() {
+        // El nombre de la columna sale de la lista y no del reproductor
+        if let Some(column) = KINDS.iter().find(|k| *k == kind) {
+            db.execute(
+                &format!("UPDATE media SET {column}=?1 WHERE id=?2"),
+                params![mark.is_object().then(|| mark.to_string()), id],
+            )
+            .map_err(err)?;
+        }
     }
     if let Some(delay) = r.delay.as_ref().filter(|d| d.value.is_finite()) {
         save_delay(db, id, e, delay)?;

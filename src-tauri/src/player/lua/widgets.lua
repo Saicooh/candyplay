@@ -55,11 +55,13 @@ function W.header(x, y, a, title, close)
 end
 
 -- Panel de filas con desplazamiento. Cada fila tiene alto propio.
-function W.list(a, title, rows, close, foot)
+-- `top` es una zona fija bajo el título.
+function W.list(a, title, rows, close, foot, top)
     local C, w, h = T.C, D.w, D.h
     local total = 0
     for _, r in ipairs(rows) do total = total+r.h end
-    local limit = h-118-(C.bar and 20 or 0)-62-(foot and 50 or 12)
+    local high = 62+(top and top.h or 0)
+    local limit = h-118-(C.bar and 20 or 0)-high-(foot and 50 or 12)
     local x, y = w-a-28, 26
     local visible, count, skip = 0, 0, 0
     if total > limit then
@@ -83,9 +85,10 @@ function W.list(a, title, rows, close, foot)
         visible = visible+rows[i].h
         count = count+1
     end
-    W.box(x, y, a, 62+visible+(foot and 50 or 12))
+    W.box(x, y, a, high+visible+(foot and 50 or 12))
     W.header(x, y, a, title, close)
-    local cy = y+58
+    if top then top.draw(x, y+56, a) end
+    local cy = y+high-4
     for i = skip+1, skip+count do
         local r, from = rows[i], #W.hits
         -- Una separación al final se juntaría con el borde
@@ -95,8 +98,8 @@ function W.list(a, title, rows, close, foot)
     end
     if total > limit then
         local track = visible-8
-        D.rounded(x+a-9, y+62, 3, track, 1.5, C.edge)
-        D.rounded(x+a-9, y+62+track*skip/#rows, 3, track*count/#rows, 1.5, C.dim)
+        D.rounded(x+a-9, y+high, 3, track, 1.5, C.edge)
+        D.rounded(x+a-9, y+high+track*skip/#rows, 3, track*count/#rows, 1.5, C.dim)
     end
     -- Las filas ocultas siguen disponibles para el teclado
     for i, r in ipairs(rows) do
@@ -136,10 +139,11 @@ function W.row(id, text, fn, o)
         elseif o.arrow then D.glyph(x+a-34, y+r.h/2, G.right, 12, C.dim) end
     end}
 end
-function W.section(text, code)
-    return {h=34, draw=function(x, y)
+function W.section(text, code, note)
+    return {h=34, draw=function(x, y, a)
         D.glyph(x+24, y+17, code, 17, T.C.dim, 4)
         D.label(x+52, y+16, text, 16, T.C.dim, 4)
+        if note then D.label(x+a-24, y+16, note, 14, T.C.dim, 6, T.TEXT) end
     end}
 end
 W.divider = {h=15, draw=function(x, y, a) D.rect(x+24, y+7, a-48, 1, T.C.edge) end}

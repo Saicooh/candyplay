@@ -7,6 +7,8 @@ local A = require 'actions'
 local image = require 'image'
 local episode = require 'episode'
 local marks = require 'marks'
+local dialogue = require 'dialogue'
+local lines = require 'panel_lines'
 local panels = require 'panels'
 local screen = require 'screen'
 local speech = require 'speech'
@@ -109,6 +111,7 @@ local function dismiss()
     S.card = nil
 end
 local ORIGIN = {tracks='bar:tracks', doubt='bar:tracks', more='bar:more', list='bar:list'}
+local WRITTEN = {SPACE=' ', SHARP='#'}
 local function escape()
     local card = S.card
     if card and (card.kind == 'fluid' or (card.kind == 'next' and not card.done)) then dismiss()
@@ -143,9 +146,9 @@ local actions = {
     mute=A.mute, tracks=function() panels.open('tracks') end, list=function() panels.open('list') end,
     next=episode.next, time=A.time, defect=A.defect, float=window.float,
     intro=function()
-        if not (S.undo and marks.undo() or marks.skip()) then S.say('No hay una introducción que saltar aquí') end
+        if not (S.undo and marks.undo() or marks.skip()) then S.say('Aquí no hay nada que saltar') end
     end,
-    marks=function() panels.open('marks') end,
+    marks=function() panels.open('marks') end, phrase=function() panels.open('lines') end, again=dialogue.again,
     smooth=function() if not S.compare then image.set(not image.on()) end end,
     compare=function() panels.compare(); image.replay(not image.on()) end,
     full=window.fullscreen, shot=A.capture, diagnosis=function() panels.open('diagnosis') end, help=function() panels.open('help') end,
@@ -157,7 +160,9 @@ local repeated = {back=true, forward=true, louder=true, quieter=true}
 for name, fn in pairs(actions) do
     local key = cfg.keys[name]
     if key and key ~= '' then
+        local letter = WRITTEN[key] or (B.length(key) == 1 and key)
         mp.add_forced_key_binding(key, 'candy-'..name, function()
+            if S.panel == 'lines' and letter then lines.type(letter); return screen.draw() end
             if S.card and S.card.kind ~= 'fluid' and not always[name] then return end
             if not quiet[name] then S.wake() end
             fn()
@@ -170,7 +175,7 @@ local function bind(key, fn, options)
 end
 bind('TAB', function() move_focus(1) end, {repeatable=true})
 bind('Shift+TAB', function() move_focus(-1) end, {repeatable=true})
-bind('ENTER', function() if S.focus then activate() elseif S.card then move_focus(1) else window.fullscreen() end end)
+bind('ENTER', function() if S.focus then activate() elseif S.panel == 'lines' then lines.first() elseif S.card then move_focus(1) else window.fullscreen() end end)
 bind('KP_ENTER', function() if S.focus then activate() end end)
 bind('ESC', escape)
 bind('HOME', function() if S.focus == 'bar:time' then A.seek_to(0) end end)

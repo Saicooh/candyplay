@@ -1,74 +1,121 @@
--- Apertura de este archivo: la que fijó el usuario o la que indican los capítulos.
+-- Introducción, créditos y avance de este archivo. Manda lo que fijó el usuario, después los capítulos y
+-- por último lo que se encontró por el sonido.
 local B = require 'base'
 local S = require 'state'
 local M = {}
-local LENGTH = 90 -- Lo que dura casi cualquier apertura, hasta que se ajusta el final
+local LENGTH = 90 -- Lo que dura casi cualquier canción, hasta que se ajusta el otro extremo
+local END = 3     -- Si después queda menos que esto, el episodio se da por terminado
 
-local chapters, index = {}, -1
-mp.observe_property('chapter-list', 'native', function(_, v) chapters = v or {}; S.dirty = true end)
-mp.observe_property('chapter', 'number', function(_, v) index = v or -1; S.dirty = true end)
-local function opening(c)
-    local title = (c and c.title or ''):lower()
-    return title:find('opening') or title:find('intro') or title:match('^op%d*%s*$')
-end
--- La apertura según los capítulos del archivo
-local function chapter(at)
+M.KINDS = {
+    {id='intro', name='Introducción', skip='Saltar introducción', done='Introducción saltada', width=160,
+        words={'opening', 'intro'}, short='^op%d*%s*$'},
+    {id='ending', name='Créditos', skip='Saltar créditos', done='Créditos saltados', width=132,
+        words={'ending', 'credit', 'crédit', 'cierre'}, short='^ed%d*%s*$'},
+    -- Solo se reconoce por los capítulos
+    {id='preview', name='Avance', skip='Saltar avance', done='Avance saltado', width=122, chapters=true,
+        words={'preview', 'avance', 'next episode', 'próximo episodio'}, short='^pv%d*%s*$'},
+}
+local found = B.session.found or {}
+local chapters, known, length = {}, nil, nil
+local function refresh() known = nil; S.dirty = true end
+mp.observe_property('chapter-list', 'native', function(_, v) chapters = v or {}; refresh() end)
+
+-- Cada bloque de créditos va por separado, así que lo que hay entre dos no se pierde
+local function from_chapters(kind)
+    local list = {}
     for i, c in ipairs(chapters) do
-        if (not at or i == at) and opening(c) and chapters[i+1] then return {from=c.time, to=chapters[i+1].time} end
+        local title = (c.title or ''):lower()
+        local to = chapters[i+1] and chapters[i+1].time or S.duration
+        if (B.has(title, kind.words) or title:match(kind.short)) and to > c.time then
+            list[#list+1] = {kind=kind, from=c.time, to=to, source='chapter'}
+        end
     end
+    return list
 end
-function M.range()
-    local own = S.intro
-    if own then return not own.off and own or nil, true end
-    return chapter(), false
+local function from_sound(kind)
+    local s = found[kind.id]
+    return s and {{kind=kind, from=s.from, to=s.to, source='sound'}} or {}
 end
--- Punto al que se puede saltar ahora mismo
+local function automatic(kind)
+    local list = from_chapters(kind)
+    return #list > 0 and list or from_sound(kind)
+end
+function M.all()
+    if known and length == S.duration then return known end
+    known, length = {}, S.duration
+    for _, kind in ipairs(M.KINDS) do
+        local own = S.marks[kind.id]
+        local list = own and (own.off and {} or {{kind=kind, from=own.from, to=own.to, source='own'}}) or automatic(kind)
+        for _, s in ipairs(list) do known[#known+1] = s end
+    end
+    return known
+end
+-- Tramo en el que está el vídeo ahora mismo
 function M.target()
     if not B.cfg.skipIntro then return end
-    local own = S.intro
-    if own then
-        if not own.off and S.position >= own.from and S.position < own.to-0.5 then return own.to end
-        return
+    for _, s in ipairs(M.all()) do
+        if S.position >= s.from and S.position < s.to-0.5 then return s end
     end
-    local c = chapter(index+1)
-    return c and c.to
 end
 function M.skip()
-    local to = M.target()
-    if not to then return false end
+    local s = M.target()
+    if not s then return false end
+    if S.duration > 0 and s.to > S.duration-END then
+        -- Detrás no hay nada, así que se pasa al final del episodio
+        mp.commandv('seek', S.duration-0.2, 'absolute+exact')
+        mp.set_property_bool('pause', false)
+        return true
+    end
     S.undo = {pos=S.position, till=B.now()+8}
-    mp.commandv('seek', to, 'absolute+exact')
+    mp.commandv('seek', s.to, 'absolute+exact')
     S.wake()
-    S.say('Introducción saltada')
+    S.say(s.kind.id == 'ending' and s.kind.done..'  ·  Queda una parte final' or s.kind.done, 2.5)
     return true
 end
 function M.undo()
     if not S.undo then return false end
     mp.commandv('seek', S.undo.pos, 'absolute+exact')
-    -- Tras deshacer no se ofrece otra vez hasta salir de la apertura
+    -- Tras deshacer no se ofrece otra vez hasta salir del tramo
     S.undo = nil
     S.wake()
     return true
 end
-local function store(range)
-    S.intro = range
-    S.new_intro = range or false
-    S.save()
-    S.dirty = true
-end
-function M.set(edge, at)
-    local r = M.range() or {}
-    r = {from=r.from, to=r.to}
-    r[edge] = math.max(0, math.min(at, S.duration > 0 and S.duration or at))
-    if edge == 'from' and (not r.to or r.to <= r.from) then
-        r.to = math.min(r.from+LENGTH, S.duration > 0 and S.duration or r.from+LENGTH)
-    elseif edge == 'to' and (not r.from or r.from >= r.to) then
-        r.from = math.max(0, r.to-LENGTH)
+
+-- Edición -----------------------------------------------------------------------
+
+-- El tramo de un tipo. Si hay varios, el que se está viendo.
+function M.of(id)
+    local first
+    for _, s in ipairs(M.all()) do
+        if s.kind.id == id then
+            if S.position >= s.from and S.position < s.to then return s end
+            first = first or s
+        end
     end
-    store(r)
+    return first
 end
--- Sin capítulos no hay nada que ocultar, así que basta con olvidar la marca
-function M.clear() store(chapter() and {off=true} or nil) end
-function M.reset() store(nil) end
-function M.has_chapter() return chapter() ~= nil end
+local function store(id, range)
+    S.marks[id] = range
+    S.new_marks = S.new_marks or {}
+    S.new_marks[id] = range or false
+    refresh()
+    S.save()
+end
+function M.set(id, edge, at)
+    local s = M.of(id) or {}
+    local r = {from=s.from, to=s.to}
+    local last = S.duration > 0 and S.duration or math.huge
+    r[edge] = math.max(0, math.min(at, last))
+    if edge == 'from' and (not r.to or r.to <= r.from) then r.to = math.min(r.from+LENGTH, last)
+    elseif edge == 'to' and (not r.from or r.from >= r.to) then r.from = math.max(0, r.to-LENGTH) end
+    store(id, r)
+end
+local function kind_of(id)
+    for _, k in ipairs(M.KINDS) do if k.id == id then return k end end
+end
+-- Lo que se usaría sin la marca del usuario
+function M.fallback(id) return S.marks[id] and automatic(kind_of(id))[1] end
+-- Si no hay nada que ocultar basta con olvidar la marca
+function M.clear(id) store(id, #automatic(kind_of(id)) > 0 and {off=true} or nil) end
+function M.reset(id) store(id, nil) end
 return M

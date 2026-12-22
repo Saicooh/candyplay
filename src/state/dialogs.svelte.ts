@@ -18,6 +18,8 @@ export type DialogName =
   | 'Episodios de la temporada'
   | 'Cola de reproducción'
   | 'Restaurar historial'
+  | 'Introducción y créditos'
+  | 'Seguir en otra versión'
 /** Selector del control que recibe el foco cuando no es el botón principal. */
 const focus: Partial<Record<DialogName, string>> = {
   'Editar episodio': 'form input',

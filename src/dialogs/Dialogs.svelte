@@ -7,10 +7,12 @@
   import AddFolder from './AddFolder.svelte'
   import Details from './Details.svelte'
   import EditEpisode from './EditEpisode.svelte'
+  import FindMarks from './FindMarks.svelte'
   import ForgetFolder from './ForgetFolder.svelte'
   import Interrupted from './Interrupted.svelte'
   import LocateEpisode from './LocateEpisode.svelte'
   import OfflineFolder from './OfflineFolder.svelte'
+  import OtherVersion from './OtherVersion.svelte'
   import Queue from './Queue.svelte'
   import RemoveEpisode from './RemoveEpisode.svelte'
   import RenameSeries from './RenameSeries.svelte'
@@ -37,6 +39,8 @@
     'Episodios de la temporada': SeasonTotal,
     'Cola de reproducción': Queue,
     'Restaurar historial': RestoreHistory,
+    'Introducción y créditos': FindMarks,
+    'Seguir en otra versión': OtherVersion,
   }
   /** Diálogos que indican a qué episodio se refieren bajo el título. */
   const located: DialogName[] = [
@@ -45,6 +49,7 @@
     'Editar episodio',
     'Quitar episodio',
     'Elegir versión',
+    'Seguir en otra versión',
   ]
   let { name, media } = $derived(dialogs)
   let View = $derived(name && views[name])

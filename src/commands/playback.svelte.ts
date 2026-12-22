@@ -12,6 +12,7 @@ import { preferences } from '../state/preferences.svelte'
 import { queue } from '../state/queue.svelte'
 import { router } from '../state/router.svelte'
 import { locate } from './episodes'
+import { otherVersion } from './sound'
 
 type Outcome = {
   open: number | null
@@ -30,6 +31,8 @@ type Start = {
 }
 /** Punto en el que se cortó la última reproducción. */
 export const interrupted = $state({ at: 0 })
+/** Dónde se seguiría en una versión con otra duración, y cuánto más dura. */
+export const elsewhere = $state({ at: 0, apart: 0 })
 
 const video = shortcuts.filter((s) => s.where === 'Vídeo')
 /** La temporada y la cola, para la lista lateral del reproductor. */
@@ -56,16 +59,12 @@ function lists(m: Media) {
 /** Lo que el reproductor necesita saber para un episodio. */
 function options(m: Media, { restart, at, hidden }: Start, carried: Partial<Outcome>) {
   const prefs = preferences.saved
-  // Otra versión del mismo episodio puede ir por un minuto distinto.
-  const shown = library.sameEpisode(m)
-  const shared = shown?.variants && !shown.watched && shown.position > 0 ? shown.position : undefined
-  const resume = prefs.resume && !restart
   return {
     ...prefs,
     ...lists(m),
     skin: prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin,
-    resume,
-    start: at ?? (resume ? shared : undefined),
+    resume: prefs.resume && !restart,
+    start: at,
     private: !!hidden,
     fullscreen: carried.fullscreen ?? prefs.fullscreen,
     volume: carried.volume ?? prefs.volume,
@@ -101,8 +100,17 @@ export async function play(media: Media, start: Start = {}) {
         locate(m)
         break
       }
-      notices.busy = 'Abriendo ' + m.title + '…'
       last = m
+      if (preferences.saved.resume && !start.restart && start.at === undefined) {
+        const point = await otherVersion(m)
+        if (point && !point.sure) {
+          Object.assign(elsewhere, point)
+          dialogs.show('Seguir en otra versión', { m })
+          break
+        }
+        if (point) start = { ...start, at: point.at }
+      }
+      notices.busy = 'Abriendo ' + m.title + '…'
       const result: Outcome = await invoke('play', { id: m.id, options: options(m, start, carried) })
       await library.reload()
       // Durante el vídeo pudo añadirse un archivo de subtítulos.

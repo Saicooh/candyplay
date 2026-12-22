@@ -4,6 +4,7 @@ mod catalog;
 mod commands;
 mod covers;
 mod player;
+mod sound;
 use catalog::{connect, err, import, Result};
 use rusqlite::Connection;
 use std::{
@@ -20,6 +21,8 @@ use tauri::{DragDropEvent, Emitter, Manager, WebviewWindow, WindowEvent};
 pub struct Library {
     pub file: PathBuf,
     pub playing: Arc<AtomicBool>,
+    /// Pide que se deje de escuchar episodios.
+    pub stop: Arc<AtomicBool>,
 }
 impl Library {
     pub fn dir(&self) -> PathBuf {
@@ -90,6 +93,7 @@ fn main() {
             app.manage(Library {
                 file,
                 playing: Arc::new(AtomicBool::new(false)),
+                stop: Arc::new(AtomicBool::new(false)),
             });
             Ok(())
         })

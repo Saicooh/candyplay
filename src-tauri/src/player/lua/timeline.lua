@@ -1,4 +1,4 @@
--- Línea de tiempo: lo visto, lo que ya está leído, la apertura y la miniatura.
+-- Línea de tiempo: lo visto, lo que ya está leído, los tramos que se pueden saltar y la miniatura.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
@@ -39,10 +39,11 @@ function M.draw(x0, x1, line)
         end
     end
     D.rounded(x0, line-2, math.max(4, width*ratio), 4, 2, C.accent)
-    local range = S.duration > 0 and marks.range()
-    if range then
-        for _, at in ipairs({range.from, range.to}) do
-            D.rounded(x0+width*math.min(1, at/S.duration)-1, line-5, 2, 10, 1, C.fg, 40)
+    if S.duration > 0 then
+        for _, s in ipairs(marks.all()) do
+            for _, at in ipairs({s.from, s.to}) do
+                D.rounded(x0+width*math.min(1, at/S.duration)-1, line-5, 2, 10, 1, C.fg, 40)
+            end
         end
     end
     local hover, focused = false, false
