@@ -1,0 +1,2 @@
+# El modelo se copia tal cual al ejecutable
+*.glsl text eol=lf

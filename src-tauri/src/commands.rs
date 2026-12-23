@@ -8,7 +8,7 @@ use crate::{
 };
 use rusqlite::{params, Connection};
 use std::{path::PathBuf, sync::atomic::Ordering};
-use tauri::{ipc::Invoke, State, WebviewWindow, Wry};
+use tauri::{ipc::Invoke, Emitter, State, WebviewWindow, Wry};
 
 pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
@@ -36,6 +36,8 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         sound::find_marks,
         sound::stop_listening,
         sound::same_moment,
+        screen,
+        measure,
         play
     ]
 }
@@ -338,6 +340,28 @@ async fn restore(state: State<'_, Library>, path: PathBuf, keep: backup::Keep) -
         snapshot(db)
     })
     .await
+}
+
+// Ajuste de la imagen a este equipo
+
+/// La pantalla en la que está la ventana y las tarjetas gráficas del equipo.
+#[tauri::command]
+fn screen(window: WebviewWindow) -> Result<player::Screen> {
+    player::Screen::of(&window)
+}
+/// Lo que tarda cada modelo de escalado en este equipo. Se cancela como la escucha de episodios.
+#[tauri::command]
+async fn measure(window: WebviewWindow, state: State<'_, Library>) -> Result<Vec<player::Cost>> {
+    let (base, stop) = (state.dir(), state.stop.clone());
+    stop.store(false, Ordering::Relaxed);
+    let height = player::Screen::of(&window)?.source();
+    tauri::async_runtime::spawn_blocking(move || {
+        player::measure(&base, height, &stop, &|done, total| {
+            let _ = window.emit("measuring", (done, total));
+        })
+    })
+    .await
+    .map_err(err)?
 }
 
 #[tauri::command]

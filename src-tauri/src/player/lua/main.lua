@@ -10,6 +10,8 @@ elseif B.session.probe then
         mp.commandv('quit')
     end)
     mp.register_event('end-file', function() mp.commandv('quit') end)
+elseif B.session.measure then
+    require 'measure'
 elseif not B.session.mute then
     require 'player'
 end

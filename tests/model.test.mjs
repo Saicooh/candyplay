@@ -7,6 +7,7 @@ import { clock, description, dayName } from '../src/lib/format.ts'
 import { pick, chosen, trackLabel } from '../src/lib/tracks.ts'
 import { keyName, keyCaps } from '../src/lib/shortcuts.ts'
 import { readSettings, defaults } from '../src/lib/settings.ts'
+import { advice, even, room, sameScreen } from '../src/lib/picture.ts'
 const base = example().items[0]
 const ep = (season, episode, extra = {}) => ({
   ...base,
@@ -175,4 +176,17 @@ test('Los ajustes de la versión anterior se conservan', () => {
   assert.deepEqual(readSettings('no es json'), defaults)
   const now = new Date(2026, 11, 22, 1).getTime()
   assert.equal(dayName(new Date(2026, 11, 21, 23).getTime(), now), 'Ayer')
+})
+test('La recomendación de imagen depende de la pantalla y de la tarjeta gráfica', () => {
+  const costs = (lines) => [{ mode: 'off', ms: 0.4 }, { mode: 'lines', ms: lines }]
+  const m = (hz, lines) => ({ cards: 'RTX', width: 1920, height: 1080, hz, costs: costs(lines) })
+  // 24 imágenes por segundo encajan en 120, 144 y 240 Hz, pero no en 60 ni en 165
+  for (const hz of [120, 143, 144, 239, 240]) assert.equal(even(hz), true, String(hz))
+  for (const hz of [59, 60, 75, 165]) assert.equal(even(hz), false, String(hz))
+  assert.deepEqual(advice(m(239, 5)), { smooth: false, scale: 'lines' })
+  assert.deepEqual(advice(m(60, 25)), { smooth: true, scale: 'off' })
+  assert.deepEqual(advice(m(0, null)), { smooth: false, scale: 'off' })
+  assert.equal(room({ mode: 'lines', ms: 25 }), 'Va justo')
+  assert.equal(sameScreen(m(60, 1), m(60, 9)), true)
+  assert.equal(sameScreen(m(60, 1), m(144, 1)), false)
 })

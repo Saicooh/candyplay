@@ -1,5 +1,6 @@
 -- Original o Fluido, y la comparación del mismo fragmento en los dos modos.
 local S = require 'state'
+local scaler = require 'scaler'
 local M = {wanted=require('base').session.smooth}
 
 function M.on() return mp.get_property_bool('interpolation', false) end
@@ -41,7 +42,8 @@ end
 -- Cómo se está mostrando la imagen, para acompañar a un defecto marcado
 function M.profile()
     local hwdec = mp.get_property('hwdec-current') or 'no'
-    return table.concat({M.on() and 'Fluido' or 'Original', mp.get_property_number('height', 0)..'p',
+    local scale = scaler.active()
+    return table.concat({M.on() and 'Fluido' or 'Original', mp.get_property_number('height', 0)..'p'..(scale ~= 'off' and ' '..scaler.NAMES[scale] or ''),
         mp.get_property('video-format') or '', hwdec ~= 'no' and 'GPU '..hwdec or 'CPU'}, ' · ')
 end
 

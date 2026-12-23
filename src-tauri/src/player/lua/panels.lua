@@ -7,6 +7,8 @@ local W = require 'widgets'
 local A = require 'actions'
 local tracks = require 'tracks'
 local image = require 'image'
+local scaler = require 'scaler'
+local models = require 'models'
 local episode = require 'episode'
 local window = require 'window'
 local speech = require 'speech'
@@ -21,7 +23,7 @@ function M.close()
     S.dirty = true
 end
 local TITLES = {tracks='Pistas', doubt='Subtítulos', more='Más opciones', smooth='Fluidez', diagnosis='Diagnóstico', help='Atajos de teclado',
-    list='Episodios', marks='Introducción y créditos', lines='Buscar una frase'}
+    list='Episodios', marks='Introducción y créditos', lines='Buscar una frase', scale='Escalado'}
 function M.open(name)
     local same = S.panel == name
     M.close()
@@ -109,6 +111,7 @@ function panels.more()
         rows[#rows+1] = W.row('panel:'..id, text, function() if not keep then M.close() end; fn() end, {h=42, icon=icon, arrow=true})
     end
     add('image', G.moon, 'Imagen  ·  '..(image.on() and 'Fluido' or 'Original'), image.open_compare)
+    add('scale', G.scale, 'Escalado  ·  '..scaler.NAMES[scaler.wanted], function() M.open('scale') end)
     if episode.upcoming() then add('next', G.next, 'Siguiente episodio', episode.next) end
     if #S.queue > 0 or #(cfg.episodes or {}) > 1 then add('list', G.list, 'Episodios y cola', function() M.open('list') end) end
     add('full', G.full, S.fullscreen and 'Salir de pantalla completa' or 'Pantalla completa', window.fullscreen)
@@ -157,6 +160,8 @@ function panels.diagnosis()
         W.fact('Modo solicitado', image.wanted and 'Fluido' or 'Original'),
         W.fact('Modo activo', on and (sync and 'Fluido · mpv' or 'Fluido · En espera') or 'Original'),
         W.fact('Sincronía con la pantalla', sync and 'Activa' or 'Inactiva'),
+        W.fact('Escalado', scaler.NAMES[scaler.wanted]..(scaler.active() ~= scaler.wanted and ' · Sin efecto' or '')),
+        W.fact('Tarjeta gráfica por imagen', (string.format('%.1f ms', (models.cost())):gsub('%.', ','))),
         W.divider,
         W.fact('Perdidos al presentar', count('frame-drop-count')),
         W.fact('Perdidos al descodificar', count('decoder-frame-drop-count')),
@@ -181,7 +186,7 @@ function panels.help()
     list(410, S.rows)
 end
 -- Los paneles más largos tienen su propio archivo
-for name, draw in pairs({marks=require 'panel_marks', list=require 'panel_list', lines=lines.draw}) do
+for name, draw in pairs({marks=require 'panel_marks', list=require 'panel_list', scale=require 'panel_scale', lines=lines.draw}) do
     panels[name] = function() draw(M) end
 end
 return M

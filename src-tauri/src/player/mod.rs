@@ -1,10 +1,14 @@
 //! Reproducción con mpv: qué se le pide y qué se guarda al terminar.
+mod display;
 mod listen;
+mod scaler;
 mod session;
 mod store;
 mod system;
 
+pub use display::Screen;
 pub use listen::listen;
+pub use scaler::{measure, Cost};
 pub use store::{defects, remember, Defect};
 pub use system::{remote, subtitle_dialog};
 
@@ -159,6 +163,7 @@ fn settings(e: &store::Episode, opts: &Options, smooth: bool, remote: bool) -> R
         "path": e.path, "folder": folder.to_string_lossy(), "remote": remote,
         "delay": e.delay.or(e.shared_delay).unwrap_or(0.), "group": crate::catalog::names::edition(video),
         "marks": e.marks, "found": e.found, "reached": e.reached(), "mpv": executable()?, "announce": opts.announce || system::screen_reader(),
+        "gpu": display::cards(),
     }))
 }
 fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
@@ -166,6 +171,8 @@ fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
         "--input-default-bindings=yes",
         "--title=Candyplay",
         "--autofit-larger=94%x92%",
+        // Un vídeo antiguo no se abre en una ventana diminuta
+        "--autofit-smaller=70%x70%",
         "--osd-level=0",
         "--volume-max=100",
         // El final y los cortes se resuelven en el guion antes de cerrar la ventana.
@@ -236,6 +243,7 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
     let remote = remote(video);
     let session = Session::new(&window.state::<crate::Library>().dir())?;
     let mut cmd = session.command(&settings(&e, &opts, smooth, remote)?)?;
+    scaler::cache(&mut cmd, &window.state::<crate::Library>().dir())?;
     arguments(&mut cmd, &opts, smooth, remote);
     if let Some(sub) = e.sub.as_ref().filter(|s| Path::new(s).is_file()) {
         cmd.arg(format!("--sub-files-append={sub}"));

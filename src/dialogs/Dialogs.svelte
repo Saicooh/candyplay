@@ -11,6 +11,7 @@
   import ForgetFolder from './ForgetFolder.svelte'
   import Interrupted from './Interrupted.svelte'
   import LocateEpisode from './LocateEpisode.svelte'
+  import Measure from './Measure.svelte'
   import OfflineFolder from './OfflineFolder.svelte'
   import OtherVersion from './OtherVersion.svelte'
   import Queue from './Queue.svelte'
@@ -41,6 +42,7 @@
     'Restaurar historial': RestoreHistory,
     'Introducción y créditos': FindMarks,
     'Seguir en otra versión': OtherVersion,
+    'Ajustar la imagen a este equipo': Measure,
   }
   /** Diálogos que indican a qué episodio se refieren bajo el título. */
   const located: DialogName[] = [

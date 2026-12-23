@@ -19,6 +19,7 @@ export const shortcuts: Shortcut[] = [
   { id: 'again', name: 'Repetir la última frase', where: 'Vídeo', key: 'a' },
   { id: 'smooth', name: 'Alternar Original y Fluido', where: 'Vídeo', key: 'i' },
   { id: 'compare', name: 'Comparar los últimos diez segundos', where: 'Vídeo', key: 'r' },
+  { id: 'scale', name: 'Alternar el escalado de vídeos pequeños', where: 'Vídeo', key: 'e' },
   { id: 'full', name: 'Pantalla completa', where: 'Vídeo', key: 'f' },
   { id: 'float', name: 'Ventana flotante', where: 'Vídeo', key: 'w' },
   { id: 'shot', name: 'Guardar fotograma', where: 'Vídeo', key: 'c' },

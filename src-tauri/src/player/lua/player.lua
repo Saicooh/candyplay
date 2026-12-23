@@ -3,6 +3,7 @@ local B = require 'base'
 local S = require 'state'
 local tracks = require 'tracks'
 local image = require 'image'
+local scaler = require 'scaler'
 local speech = require 'speech'
 require 'screen'
 require 'input'
@@ -20,6 +21,7 @@ mp.register_event('file-loaded', function()
     S.wake()
     S.save()
     if image.wanted then image.verify() end
+    scaler.verify()
     if not first then return end
     speech.tell('Reproduciendo '..session.title..', '..session.label)
     if #tracks.list('sub') > 0 and not found then

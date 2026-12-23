@@ -5,6 +5,7 @@ local D = require 'draw'
 local W = require 'widgets'
 local A = require 'actions'
 local image = require 'image'
+local scaler = require 'scaler'
 local episode = require 'episode'
 local marks = require 'marks'
 local dialogue = require 'dialogue'
@@ -150,6 +151,7 @@ local actions = {
     end,
     marks=function() panels.open('marks') end, phrase=function() panels.open('lines') end, again=dialogue.again,
     smooth=function() if not S.compare then image.set(not image.on()) end end,
+    scale=scaler.toggle,
     compare=function() panels.compare(); image.replay(not image.on()) end,
     full=window.fullscreen, shot=A.capture, diagnosis=function() panels.open('diagnosis') end, help=function() panels.open('help') end,
     hide=function() panels.close(); S.focus = nil; S.hidden = true; S.last = -math.huge end, quit=S.quit,

@@ -28,7 +28,7 @@ La duración y las pistas del episodio actual se leen al abrir la ficha de la se
 
 Las doce series del ejemplo tienen portadas integradas. Para otros títulos puedes colocar junto al vídeo una imagen con el mismo nombre base, o un archivo llamado `poster`, `cover` o `folder`, también en la carpeta de la serie. Con **Elegir portada** puedes usar cualquier otra imagen. Admite JPG, JPEG, PNG y WebP de menos de 20 MB. Si no hay una portada, se usa el título. Los títulos de tu biblioteca no se envían a ningún servicio de metadatos.
 
-El índice, el historial y las preferencias de pistas por serie están en `%LOCALAPPDATA%\cl.jesscandy.candyplay\library.sqlite`. La variable `CANDYPLAY_DATA_DIR` permite usar otro directorio para pruebas. Los ajustes generales se guardan en el almacenamiento local de la ventana WebView2.
+El índice, el historial y las preferencias de pistas por serie están en `%LOCALAPPDATA%\cl.jesscandy.candyplay\library.sqlite`. La carpeta `shaders` del mismo lugar guarda los modelos de escalado ya preparados y se puede borrar. La variable `CANDYPLAY_DATA_DIR` permite usar otro directorio para pruebas. Los ajustes generales se guardan en el almacenamiento local de la ventana WebView2.
 
 En **Historial** puedes guardar una copia del progreso y restaurarla en otro equipo. Antes de cambiar nada se muestra cuántos episodios recuperarán su progreso, y qué se hará con los que tengan uno distinto. La copia no incluye vídeos ni portadas. **Reproducir sin historial** abre un episodio sin guardar la posición ni la fecha, y **Quitar del historial** oculta una entrada sin borrar su progreso.
 
@@ -66,6 +66,7 @@ Con **Reproducir el siguiente episodio** activado, al terminar aparece una cuent
 | W | Ventana flotante |
 | I | Alternar Original y Fluido durante la reproducción |
 | R | Comparar los diez segundos anteriores en Original y Fluido |
+| E | Alternar el escalado de vídeos pequeños |
 | H / D / F1 | Ocultar los controles, ver el diagnóstico o la ayuda |
 | F / Esc / Q | Pantalla completa, cerrar el panel o volver a la biblioteca |
 
@@ -73,7 +74,13 @@ Tab recorre los controles del reproductor e Intro los activa. Las teclas se pued
 
 Con un lector de pantalla abierto, el reproductor anuncia en el título de la ventana el control que tiene el foco, las pistas elegidas y el tiempo al saltar. También se puede activar en Ajustes.
 
-**Fluido** usa la interpolación temporal de mpv con sincronización con la pantalla. Si no se puede activar, el vídeo sigue en Original y el reproductor indica el motivo. La integración de LSFG, la consulta automática de metadatos y el instalador firmado quedan pendientes. Una carpeta de red tiene que estar accesible desde Windows. La prueba de desconexión se hizo con una carpeta temporal local.
+**Fluido** usa la interpolación temporal de mpv con sincronización con la pantalla. Si no se puede activar, el vídeo sigue en Original y el reproductor indica el motivo.
+
+El **escalado** mejora los vídeos más pequeños que la pantalla. **Normal** es el de mpv, **Definido** marca mejor las líneas y **Nítido** además compensa los vídeos algo borrosos. Los dos últimos usan [ArtCNN](https://github.com/Artoriuz/ArtCNN), se notan sobre todo en 480p y no hacen nada si el vídeo se amplía menos de 1,3 veces. Se elige para todo en **Ajustes → Reproducción** o para una serie en **Más opciones → Escalado**. La primera vez, la tarjeta gráfica tiene que preparar el modelo. Tarda unos segundos y el vídeo sigue mientras tanto. Si después no llega a tiempo, el reproductor vuelve a Normal y lo avisa.
+
+**Ajustes → Reproducción → Ajustar la imagen a este equipo** mide cuánto tarda la tarjeta gráfica con cada escalado, mira la frecuencia de la pantalla y recomienda los dos ajustes. No cambia nada hasta que lo aceptas y guardas.
+
+La integración de LSFG, la consulta automática de metadatos y el instalador firmado quedan pendientes. Una carpeta de red tiene que estar accesible desde Windows. La prueba de desconexión se hizo con una carpeta temporal local.
 
 ## Desarrollo
 
@@ -94,6 +101,7 @@ npm.cmd run desktop
 | `src-tauri/src/sound` | Huella del sonido: canciones que se repiten y el mismo momento en otra versión |
 | `src-tauri/src/player` | Proceso de mpv y lo que se guarda al terminar |
 | `src-tauri/src/player/lua` | Controles del reproductor. `player.lua` los reúne |
+| `src-tauri/src/player/shaders` | Modelos de escalado de ArtCNN 1.6.2, con licencia MIT en cada archivo |
 
 En una copia nueva, los scripts de desarrollo y compilación descargan los recursos de ejemplo de [Frieren](https://frieren-anime.jp/) y [MyAnimeList](https://myanimelist.net/) y la compilación de [mpv para Windows](https://mpv.io/installation/). Las URLs y sumas SHA-256 están en [art.json](scripts/art.json) y [build.ps1](scripts/build.ps1). Se necesita curl y una versión de tar compatible con 7z para la primera descarga. Los recursos locales y binarios no se incluyen en Git. Esta carpeta está preparada para uso personal. Antes de distribuirla hay que revisar los derechos sobre las ilustraciones y los requisitos de redistribución de los componentes de terceros.
 

@@ -11,7 +11,7 @@ export type Track = {
 }
 export type Info = { tracks: Track[]; duration: number; width: number; height: number; fps: number }
 export type Picked = { lang?: string; title?: string; id?: number; signs?: boolean; off?: boolean }
-export type Choice = { audio?: Picked; sub?: Picked; smooth?: boolean }
+export type Choice = { audio?: Picked; sub?: Picked; smooth?: boolean; scale?: string }
 export type Media = {
   id: number
   path: string

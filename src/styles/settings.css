@@ -65,10 +65,23 @@
 .settings-layout.even {
   grid-template-columns: 50% 50%;
 }
-.even label {
+.even label,
+.even .line {
   min-height: 5.75rem;
   margin: 0;
   border-bottom: 1px solid var(--line);
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.4rem;
+  font-size: 1.04rem;
+}
+.line small {
+  display: block;
+  margin-top: 0.28rem;
+  line-height: 1.4;
 }
 .even section:first-child label:last-child {
   border: 0;

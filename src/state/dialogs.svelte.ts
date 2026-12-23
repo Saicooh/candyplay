@@ -20,6 +20,7 @@ export type DialogName =
   | 'Restaurar historial'
   | 'Introducción y créditos'
   | 'Seguir en otra versión'
+  | 'Ajustar la imagen a este equipo'
 /** Selector del control que recibe el foco cuando no es el botón principal. */
 const focus: Partial<Record<DialogName, string>> = {
   'Editar episodio': 'form input',
