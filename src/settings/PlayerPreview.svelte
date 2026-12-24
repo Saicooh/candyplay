@@ -13,32 +13,47 @@
     ListVideo,
     PictureInPicture2,
   } from '@lucide/svelte'
+  import { demoArt } from '../lib/example'
+  import { clock, tag, progress } from '../lib/format'
+  import { library } from '../state/library.svelte'
+  import { artwork, cached } from '../state/artwork.svelte'
+  import { router } from '../state/router.svelte'
+  import Still from '../parts/Still.svelte'
   import type { Settings } from '../lib/settings'
   let {
     prefs,
     skin,
-    image = '/art/ep35_2.jpg',
     wide = false,
     bar = true,
     subtitles = true,
   }: {
     prefs: Settings
     skin: string
-    image?: string
     wide?: boolean
     bar?: boolean
     subtitles?: boolean
   } = $props()
+  let item = $derived(library.series[0]?.current)
+  let picture = $derived(
+    item &&
+      (cached(artwork.of(item)?.banner) || cached(artwork.of(item)?.poster) || item.sample?.banner),
+  )
+  let showFrame = $derived(item && !router.hidden(item) && (item.watched || item.position > 0))
+  let current = $derived(item?.duration ? clock(item.position) : '08:14')
+  let duration = $derived(item?.duration ? clock(item.duration) : '23:40')
 </script>
 
 <div
   class={['pv', skin, { wide }]}
   style:--scale={wide ? 0.72 : prefs.size / 100}
   style:--tint={prefs.accent}
-  style:background-image={`url(${image})`}
+  style:background-image={`url(${picture || demoArt.preview})`}
   aria-hidden="true"
 >
-  {#if bar && !wide}<div class="pv-top"><ArrowLeft /> Frieren <small>T2 E7</small></div>{/if}
+  {#if item && showFrame}<div class="scene"><Still m={item} large /></div>{/if}
+  {#if bar && !wide}<div class="pv-top">
+      <ArrowLeft /><b>{item?.title || 'Candyplay'}</b> <small>{item ? tag(item) : 'Vista previa'}</small>
+    </div>{/if}
   {#if subtitles && !wide}
     <div
       class={['pv-sub', { low: !bar }]}
@@ -47,15 +62,15 @@
       style:--edge={prefs.subtitleBorder}
     >
       <span class={{ back: prefs.subtitleBack }}>
-        Por aquí, maestra Frieren.<br />Ya casi llegamos al pueblo.
+        Vamos por aquí.<br />Ya casi llegamos al pueblo.
       </span>
     </div>
   {/if}
   {#if bar}
     <div class="pv-bar">
-      <div class="pv-line"><i></i></div>
+      <div class="pv-line"><i style:width={item?.duration ? progress(item) + '%' : '34.8%'}></i></div>
       <div class="pv-row">
-        <div><Volume2 />08:14 <span>/ 23:40</span></div>
+        <div><Volume2 />{current} <span>/ {duration}</span></div>
         <div class="pv-mid">
           <RotateCcw /><b><Pause fill="currentColor" stroke="none" /></b><RotateCw />
           {#if prefs.controls[0] === 'next'}<SkipForward />{/if}
@@ -92,6 +107,21 @@
     color: white;
     --bar-fg: white;
     --dark: var(--tint);
+  }
+  .scene {
+    position: absolute;
+    inset: 0;
+  }
+  .scene :global(.thumb.large) {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .pv-top b {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 72%;
   }
   .pv.wide {
     aspect-ratio: 3.2;

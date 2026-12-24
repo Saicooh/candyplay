@@ -16,8 +16,8 @@
 
 <div class="settings-layout">
   <section>
-    <h2>Pista preferida</h2>
-    <select class="wide" aria-label="Pista preferida" bind:value={prefs.subs}>
+    <h2>Idioma preferido</h2>
+    <select class="wide" aria-label="Idioma preferido" bind:value={prefs.subs}>
       {#each Object.entries(preferred) as [v, n]}<option value={v}>
           {v === 'auto' ? n : n + ' completo'}
         </option>{/each}<option value="no">Desactivados</option>
@@ -25,10 +25,10 @@
     <Toggle
       name="subtitleStyle"
       title="Respetar el estilo original"
-      note="Conserva la posición y el diseño de las pistas ASS."
+      note="Mantiene el diseño y la posición de los subtítulos."
     />
     <hr />
-    <h2>{prefs.subtitleStyle ? 'Subtítulos sin estilo propio' : 'Estilo de los subtítulos'}</h2>
+    <h2>{prefs.subtitleStyle ? 'Para subtítulos sin estilo' : 'Estilo personalizado'}</h2>
     <label>
       Tamaño<select bind:value={prefs.subtitleSize}>
         {#each [40, 50, 60, 70] as s, i}<option value={s}>
@@ -49,7 +49,7 @@
   </section>
   <section>
     <h2>Vista previa</h2>
-    <PlayerPreview {prefs} {skin} image="/art/ep35_8.jpg" bar={false} />
+    <PlayerPreview {prefs} {skin} bar={false} />
     <label>
       Fondo del texto<input type="checkbox" role="switch" bind:checked={prefs.subtitleBack} />
     </label>

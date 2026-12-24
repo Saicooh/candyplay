@@ -7,7 +7,7 @@
     Equal,
     Gauge,
     ListVideo,
-    Lock,
+    GripVertical,
     Maximize,
     Moon,
     PictureInPicture2,
@@ -108,11 +108,8 @@
     </div>
     <PlayerPreview {prefs} {skin} subtitles={false} />
     <div class="hint">
-      <Lock />
-      <p>
-        <b>El tiempo, la pausa, los saltos y las pistas se mantienen en su sitio.</b><br />Arrastra los
-        demás botones o usa las flechas para cambiar el orden.
-      </p>
+      <GripVertical />
+      <p>Arrastra los botones o usa las flechas para ordenarlos.</p>
     </div>
   </section>
 </div>

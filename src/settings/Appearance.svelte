@@ -15,7 +15,7 @@
 
 <div class="settings-layout">
   <section>
-    <h2>Tema de la aplicación</h2>
+    <h2>Tema</h2>
     <div class="modes">
       {#each modes as m}
         <button
@@ -28,12 +28,14 @@
       {/each}
     </div>
     <hr />
-    <h2>Skin del reproductor</h2>
+    <h2>Estilo del reproductor</h2>
     <label>
-      Usar el tema de la aplicación<input type="checkbox" role="switch" bind:checked={prefs.skinAuto} />
+      Usar el mismo tema<input type="checkbox" role="switch" bind:checked={prefs.skinAuto} />
     </label>
     <button class="chooser" disabled={prefs.skinAuto} onclick={onskins}>
-      <Moon size={18} />{skins[skin]}<ChevronRight size={18} />
+      {#if skin === 'sakura'}<Sun size={18} />{:else}<Moon size={18} />{/if}{skins[skin]}<ChevronRight
+        size={18}
+      />
     </button>
     <hr />
     <div class="field">
@@ -63,10 +65,10 @@
       <h2>Vista previa</h2>
       {skins[skin]}
     </div>
-    <PlayerPreview {prefs} {skin} image="/art/ep35_8.jpg" />
+    <PlayerPreview {prefs} {skin} />
     <div class="field under">
       <label>
-        Ocultar tras<select bind:value={prefs.hide}>
+        Ocultar controles tras<select bind:value={prefs.hide}>
           {#each [1, 2, 3, 5, 8] as n}<option value={n}>
               {n}
               {n === 1 ? 'segundo' : 'segundos'}

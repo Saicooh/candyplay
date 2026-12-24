@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowLeft, Check, Info } from '@lucide/svelte'
+  import { ArrowLeft, Check } from '@lucide/svelte'
   import { skins } from '../lib/settings'
   import { preferences } from '../state/preferences.svelte'
   import PlayerPreview from './PlayerPreview.svelte'
@@ -15,10 +15,9 @@
 
 <button class="back" onclick={onclose}><ArrowLeft />Apariencia</button>
 <div class="heading skins-title">
-  <h1>Elige una skin</h1>
-  <span>Frieren · T2 E7 · 08:14</span>
+  <h1>Estilo del reproductor</h1>
 </div>
-<div class="skins" role="radiogroup" aria-label="Skin del reproductor">
+<div class="skins" role="radiogroup" aria-label="Estilo del reproductor">
   {#each Object.entries(skins) as [id, name]}
     <label class={[{ chosen: candidate === id }]}>
       <PlayerPreview {prefs} skin={id} wide />
@@ -27,9 +26,9 @@
   {/each}
 </div>
 <div class="settings-foot">
-  <span><Info size={18} />Se mantienen el progreso, las pistas y los atajos.</span>
+  <span>{skins[candidate]}</span>
   <div class="actions">
     <button class="btn plain" onclick={onclose}>Cancelar</button>
-    <button class="btn primary" onclick={use}><Check />Usar esta skin</button>
+    <button class="btn primary" onclick={use}><Check />Usar este estilo</button>
   </div>
 </div>

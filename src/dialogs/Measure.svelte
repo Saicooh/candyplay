@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Gauge, RotateCcw } from '@lucide/svelte'
+  import { ChevronDown, Gauge, RotateCcw } from '@lucide/svelte'
   import { tick } from 'svelte'
   import { equipment } from '../commands/measure.svelte'
   import { stopListening } from '../commands/sound'
@@ -51,32 +51,36 @@
   </p>
   <div class="bar wide"><i style:width={(100 * step[0]) / (step[1] || 1) + '%'}></i></div>
 {:else if result && best}
-  <p class="crumbs">{describe(result)}</p>
-  <table>
-    <thead><tr><th>Escalado</th><th>Tiempo por imagen</th><th>Resultado</th></tr></thead>
-    <tbody>
-      {#each result.costs as c (c.mode)}
-        <tr>
-          <td>{scales[c.mode]}</td>
-          <td>{c.ms === null ? '—' : `${comma(c.ms)} de ${comma(BUDGET)} ms`}</td>
-          <td>{room(c)}</td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-  <p>
-    <b>Recomendado: {best.smooth ? 'Fluido' : 'Original'} y escalado {scales[best.scale]}.</b>
-    {#if !result.hz}Windows no indica la frecuencia de la pantalla.
-    {:else if even(result.hz)}En esta pantalla cada imagen dura lo mismo, así que Original ya va parejo.
-    {:else}En esta pantalla unas imágenes duran más que otras, y Fluido reparte la diferencia.{/if}
+  <p role="status">
+    Te recomendamos <b>{best.smooth ? 'Fluido' : 'Original'}</b> con escalado
+    <b>{scales[best.scale]}</b>.
   </p>
-  <p>Si cambias de pantalla, de resolución o de tarjeta gráfica, conviene repetir la prueba.</p>
+  <details class="fold">
+    <summary>Resultados de la prueba<ChevronDown /></summary>
+    <p>{describe(result)}</p>
+    <table>
+      <thead><tr><th>Escalado</th><th>Tiempo por imagen</th><th>Resultado</th></tr></thead>
+      <tbody>
+        {#each result.costs as c (c.mode)}
+          <tr>
+            <td>{scales[c.mode]}</td>
+            <td>{c.ms === null ? '—' : `${comma(c.ms)} de ${comma(BUDGET)} ms`}</td>
+            <td>{room(c)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <p>
+      {#if !result.hz}Windows no indica la frecuencia de la pantalla.
+      {:else if even(result.hz)}Tu pantalla muestra los fotogramas a intervalos regulares.
+      {:else}Fluido compensa la diferencia entre la frecuencia de tu pantalla y la del vídeo.{/if}
+    </p>
+  </details>
 {:else}
   <p>
-    Mide cuánto tarda tu tarjeta gráfica con cada tipo de escalado y mira la frecuencia de la pantalla.
-    Con eso recomienda los ajustes de imagen que no pierden fotogramas.
+    Candyplay probará qué ajustes funcionan mejor en tu equipo. Tarda unos 30 segundos y tú decides si
+    aplicarlos.
   </p>
-  <p>Usa un vídeo de prueba que no se ve. Puedes cancelar cuando quieras y todo seguirá como estaba.</p>
 {/if}
 <div class="actions end">
   {#if result}
