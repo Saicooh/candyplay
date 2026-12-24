@@ -76,7 +76,7 @@
           <RotateCcw /><b><Pause fill="currentColor" stroke="none" /></b><RotateCw />
           {#if prefs.controls[0] === 'next'}<SkipForward />{/if}
         </div>
-        <div>
+        <div class={{ tight: prefs.controls.length > 5 }}>
           <Captions />
           {#each prefs.controls as c, i}
             {#if c === 'next' && i}<SkipForward />
@@ -252,6 +252,13 @@
     background: var(--dark);
     color: var(--on, #17121a);
   }
+  /* Con muchos botones, el reproductor también muestra solo el modo activo. */
+  .tight em:not(.on) {
+    display: none;
+  }
+  .tight em + em {
+    margin-left: 0;
+  }
   em :global(svg) {
     width: 1.2em;
     height: 1.2em;
@@ -289,16 +296,16 @@
         0.9cqw repeat-y,
       #1f0d38f2;
   }
-  .sakura b,
-  .candy b {
+  .sakura .pv-mid b,
+  .candy .pv-mid b {
     border-radius: 50%;
     background: var(--dark);
     color: white;
   }
-  .candy b {
+  .candy .pv-mid b {
     color: #2b1836;
   }
-  .manga b {
+  .manga .pv-mid b {
     border-radius: 1cqw;
     background: #ffe03a;
     color: #17121a;

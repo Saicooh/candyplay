@@ -19,15 +19,16 @@ local M, panels = {}, {}
 function M.close()
     if S.panel == 'smooth' then image.stop_compare() elseif S.panel == 'lines' then lines.stop() end
     S.panel, S.scroll, S.rows, S.sure = nil, 0, nil, nil
-    S.focus, S.follow, S.parent = nil, nil, nil
+    S.focus, S.follow, S.parent, S.keyboard = nil, nil, nil, nil
     S.dirty = true
 end
 local TITLES = {tracks='Pistas', doubt='Subtítulos', more='Más opciones', speed='Velocidad', smooth='Fluidez', diagnosis='Diagnóstico', help='Atajos de teclado',
     list='Episodios', marks='Introducción y créditos', lines='Buscar una frase', scale='Escalado'}
 function M.open(name)
-    local same = S.panel == name
+    local same, keyboard = S.panel == name, S.focus ~= nil
     M.close()
     if not same then
+        S.keyboard = keyboard -- Para devolver el foco al botón de la barra
         S.opened_at = B.now()
         S.panel = name
         if name == 'lines' then lines.start() elseif name == 'smooth' then image.open_compare() end
@@ -95,19 +96,25 @@ function panels.doubt()
     local found = tracks.ambiguous()
     if #found == 0 then M.open('tracks'); return end
     local rows, current = {}, 1
+    local language = tracks.NAMES[tracks.language(found[1])]
     for i, t in ipairs(found) do
         if t.selected then current = i end
         local detail = t.external and B.filename(t['external-filename'] or t.title or '') or (t.codec or '')..' · n.º '..t.id
-        rows[i] = W.row('panel:try'..i, 'Probar pista '..i, function()
+        rows[i] = W.row('panel:try'..i, (language or 'Subtítulos')..'  ·  Pista '..i, function()
             mp.set_property('sid', tostring(t.id))
-        end, {note=detail, h=50, icon=G.cc, on=t.selected})
+        end, {note=(t.selected and 'En prueba' or 'Probar pista')..'  ·  '..detail, h=50, icon=t.selected and G.cc or G.play, on=t.selected})
     end
+    -- En ventanas muy bajas el sitio es para las pistas
+    local top = D.h > 420 and {h=48, draw=function(x, y)
+        D.label(x+24, y+14, 'Hay '..#found..' pistas en '..(language or 'el mismo idioma'):lower()..' sin descripción.', 16, T.C.dim, 4, T.TEXT)
+        D.label(x+24, y+36, 'Prueba cuál incluye los diálogos.', 16, T.C.dim, 4, T.TEXT)
+    end} or nil
     list(384, rows, function(x, y, a)
         W.checkbox('panel:remember', x+18, y, 176, 'Para toda la serie', S.remember, A.toggle_remember)
         W.button('panel:use', x+a-154, y-18, 130, 36, 'Usar pista '..current,
             function() A.pick(found[current]); M.close() end,
             {size=16, fill=T.C.solid, color=T.C.solid_fg, icon=G.check, width=106})
-    end)
+    end, top)
 end
 -- Las seis velocidades caben incluso si la ventana mide 360 px de alto.
 function panels.speed()

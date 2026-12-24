@@ -96,7 +96,7 @@
       </label>
       <p>
         El modo Fluido suaviza el movimiento. Compara los últimos 10 segundos con
-        <kbd>{keyCaps(prefs.keys.compare).join(' + ') || 'Más opciones → Imagen'}</kbd>.
+        <kbd>{keyCaps(prefs.keys.compare).join(' + ') || 'Más opciones → Fluidez'}</kbd>.
       </p>
     </details>
   </section>

@@ -119,7 +119,7 @@ function M.hint(enabled, skip)
     local width = B.length(text)*8+26
     local x = math.max(12, math.min(D.w-width-12, target.x+(target.w-width)/2))
     local y = target.y < 80 and 70 or D.h-(T.skin.bar and 142 or 128)
-    if skip and x+width > D.w-218 then y = D.h-196 end
+    if skip and target.y >= 80 and x+width > D.w-218 then y = D.h-196 end
     D.rounded(x, y, width, 30, 7, '19191F', 8, '424249')
     D.label(x+width/2, y+15, text, 15, 'FFFFFF')
 end
@@ -166,7 +166,11 @@ function M.draw()
         if free < 52+44+(with_full and 42 or 0) then
             with_next, free = false, free+next_width
         end
-        rest = with_full and {'full'} or {}
+        -- Sin separador y con Pistas como icono se ganan 68. Si aún falta sitio, se quitan botones desde el final.
+        for i = #rest, 1, -1 do
+            if needed(false)-68 <= free then break end
+            if rest[i] ~= 'full' then table.remove(rest, i) end
+        end
     end
 
     local tx = volume(x0, y, mid-100-x0 > 305)

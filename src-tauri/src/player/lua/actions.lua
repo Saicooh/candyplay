@@ -13,7 +13,8 @@ function A.seek(d) mp.commandv('seek', d, 'relative+exact'); S.wake(); tell_time
 function A.seek_to(v) mp.commandv('seek', math.max(0, math.min(v, S.duration)), 'absolute+exact'); S.wake(); tell_time() end
 function A.mute()
     mp.commandv('cycle', 'mute')
-    S.say(mp.get_property_bool('mute') and 'Silenciado' or 'Sonido activado', 1)
+    -- Con el volumen a cero sigue sin oírse nada, igual que indica el icono.
+    S.say(mp.get_property_bool('mute') and 'Silenciado' or S.volume == 0 and 'Volumen  0 %' or 'Sonido activado', 1)
 end
 function A.set_volume(value, unmute)
     local v = math.max(0, math.min(100, value))

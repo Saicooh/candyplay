@@ -30,6 +30,10 @@ test(
     local panels=require 'panels'
     S.ready=true
     S.duration,S.position=1420,494
+    local chosen=B.cfg.controls
+    local every={'next','smooth','speed','full','shot','list','float'}
+    for _,controls in ipairs({chosen,every}) do
+    B.cfg.controls=controls
     for _,width in ipairs({620,640,680,810,900,1024,1280,1920}) do
       w,h=width,math.floor(width*9/16)
       for _,size in ipairs({85,100,115}) do
@@ -63,6 +67,24 @@ test(
         end
       end
     end
+    end
+    -- Los botones elegidos solo desaparecen cuando no caben.
+    local function bar_at(width,height,controls)
+      w,h,B.cfg.size,B.cfg.controls=width,height,100,controls
+      S.last=B.now()
+      screen.draw()
+      local ids={}
+      for _,b in ipairs(W.hits) do ids[b.id]=true end
+      return ids
+    end
+    for _,width in ipairs({1280,1920}) do
+      local ids=bar_at(width,width*9/16,every)
+      for _,name in ipairs({'next','speed','full','shot','list','float'}) do assert(ids['bar:'..name], 'Falta '..name) end
+      assert(ids['bar:fluid'] or ids['bar:original'], 'Falta Fluidez')
+    end
+    local compact=bar_at(900,506,chosen)
+    assert(compact['bar:fluid'] or compact['bar:original'], 'Falta Fluidez en la barra compacta')
+    B.cfg.size=115
     -- Probar los manejadores reales sin generar pulsaciones en el escritorio.
     local keys={}
     mp.add_forced_key_binding=function(key, _, fn) keys[key]=fn end
@@ -76,9 +98,23 @@ test(
     S.last=-math.huge
     screen.draw()
     assert(not screen.visible)
-    keys.mouse_move()
-    screen.draw()
-    assert(screen.visible, 'Mover el puntero debe revelar los controles')
+    local native=mp.get_property_native
+    local mouse={x=340,y=230,hover=true}
+    mp.get_property_native=function(name, ...)
+      if name=='mouse-pos' then return mouse end
+      return native(name, ...)
+    end
+    local function move(y)
+      mouse.y=y
+      screen.draw()
+      keys.mouse_move()
+      screen.draw()
+    end
+    move(230)
+    assert(not screen.visible, 'El centro del vídeo debe quedar despejado')
+    move(440)
+    assert(screen.visible, 'Acercarse al borde debe revelar los controles')
+    mp.get_property_native=native
     B.cfg.keys.full='v'
     S.focus='bar:full'
     screen.draw()
@@ -100,12 +136,28 @@ test(
     assert(S.panel=='more' and S.scroll==offset and S.focus=='panel:help')
     keys.ESC()
     assert(not S.panel and S.focus=='bar:more')
+    -- Sin moverse por el panel, el primer Esc también devuelve el foco y el segundo no cierra el vídeo.
+    local quits=0
+    local quit=S.quit
+    S.quit=function() quits=quits+1 end
+    for _,id in ipairs({'bar:more','bar:tracks'}) do
+      S.focus=id
+      screen.draw()
+      keys.ENTER()
+      assert(S.panel and not S.focus)
+      keys.ESC()
+      assert(not S.panel and S.focus==id)
+      keys.ESC()
+      assert(not S.focus and quits==0)
+    end
+    S.quit=quit
+    S.focus='bar:more'
     keys.mouse_move()
     assert(not S.focus)
     S.focus='bar:more'
+    screen.draw()
     keys.ENTER()
-    local native=mp.get_property_native
-    local mouse={x=(W.panel.x+5)*D.scale,y=(W.panel.y+5)*D.scale}
+    mouse={x=(W.panel.x+5)*D.scale,y=(W.panel.y+5)*D.scale}
     mp.get_property_native=function(name, ...)
       if name=='mouse-pos' then return mouse end
       return native(name, ...)
@@ -141,6 +193,42 @@ test(
     assert(mp.get_property_bool('mute') and S.volume==37)
     A.volume(5)
     assert(not mp.get_property_bool('mute') and S.volume==42)
+    A.set_volume(0)
+    A.mute()
+    assert(S.toast.text=='Silenciado')
+    A.mute()
+    assert(S.toast.text=='Volumen  0 %')
+    A.set_volume(42)
+    -- La ayuda de los botones de la ventana no baja hasta «Saltar introducción».
+    local bar=require 'bar'
+    screen.draw()
+    S.focus='window:close'
+    for _,skip in ipairs({false,true}) do
+      D.data={}
+      bar.hint(true,skip)
+      local text=table.concat(D.data,'|')
+      local y=tonumber(text:match('pos%([%d.-]+,([%d.-]+)%)[^|]*Cerrar'))
+      assert(y and y/D.scale<100, 'Ayuda lejos de su botón: '..tostring(y))
+    end
+    S.focus=nil
+    -- El panel de pistas sin nombre explica por qué aparece y cuál se está oyendo.
+    local tracks=require 'tracks'
+    local ambiguous=tracks.ambiguous
+    tracks.ambiguous=function()
+      return {{id=1,type='sub',lang='spa',codec='ass',selected=true},{id=2,type='sub',lang='spa',codec='subrip'}}
+    end
+    for _,height in ipairs({460,360}) do
+      h=height
+      panels.open('doubt')
+      screen.draw()
+      assert((overlay.data:find('Hay 2 pistas en español',1,true)~=nil)==(D.h>420))
+      assert(overlay.data:find('Español  ·  Pista 1',1,true) and overlay.data:find('En prueba  ·  ass',1,true))
+      assert(overlay.data:find('Probar pista  ·  subrip',1,true))
+      for _,b in ipairs(W.hits) do assert(b.w==0 or b.y+b.h<=D.h+1, b.id..' fuera del vídeo') end
+      panels.close()
+    end
+    h=460
+    tracks.ambiguous=ambiguous
     panels.open('lines')
     require('panel_lines').type(string.rep('x',60))
     screen.draw()

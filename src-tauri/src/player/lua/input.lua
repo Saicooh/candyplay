@@ -35,7 +35,7 @@ local function slide_to(done)
     s.set(S.drag.value, done)
 end
 local function press()
-    S.focus = nil
+    S.focus, S.keyboard = nil, nil
     local b = under_mouse()
     if b and b.slide then
         S.drag = {id=b.id, slide=b.slide}
@@ -64,9 +64,10 @@ mp.add_forced_key_binding('mouse_move', 'candy-move', function()
         under_mouse()
         slide_to(false)
     else
+        -- El centro del vídeo queda despejado: la barra aparece al acercarse a un borde.
+        if screen.near or S.focus then S.wake() end
         -- Al volver al ratón, la barra vuelve a ocultarse y Espacio vuelve a pausar.
         if not S.panel and not S.card then S.focus = nil end
-        S.wake()
     end
     S.dirty = true
 end)
@@ -128,7 +129,7 @@ local function escape()
     elseif S.panel and S.parent then S.parent()
     elseif S.panel then
         -- El foco vuelve al botón que abrió el panel
-        local from, keyboard = ORIGIN[S.panel], S.focus ~= nil
+        local from, keyboard = ORIGIN[S.panel], S.focus ~= nil or S.keyboard
         panels.close()
         if keyboard then S.focus = from end
     elseif S.focus then S.focus = nil; S.last = -math.huge
