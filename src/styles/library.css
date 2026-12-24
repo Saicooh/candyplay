@@ -301,9 +301,19 @@
   .heading:not(.home) .layouts:before {
     display: block;
   }
-  .layouts button:not(.current),
-  .heading .add {
-    display: none;
+  .heading:has(.layouts) {
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+  .heading:has(.layouts) .sort {
+    margin-left: 0;
+  }
+  .layouts {
+    gap: 0.2rem;
+    margin-right: 0;
+  }
+  .heading .filter {
+    padding-left: 0.45rem;
   }
 }
 @media (max-width: 735px) {

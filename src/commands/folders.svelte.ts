@@ -3,6 +3,8 @@ import { plural } from '../lib/format'
 import { dialogs } from '../state/dialogs.svelte'
 import { library } from '../state/library.svelte'
 import { notices } from '../state/notices.svelte'
+import { preferences } from '../state/preferences.svelte'
+import { router } from '../state/router.svelte'
 import { apply, needsApp } from './episodes'
 import { open } from './open'
 
@@ -10,6 +12,7 @@ import { open } from './open'
 export const adding = $state({ path: '', deep: true, found: '', note: '', error: '' })
 
 export async function addFolder() {
+  if (preferences.dirty) return router.ask(addFolder)
   dialogs.close()
   if (notices.busy || needsApp()) return
   try {
@@ -60,7 +63,12 @@ const real = (work: () => void) =>
   library.sample ? notices.show('Las carpetas del ejemplo no existen en tu equipo.') : work()
 export const refresh = (id: number) =>
   real(async () => {
-    if (await library.run('Buscando episodios…', 'refresh', { id })) library.scans++
+    const result = await library.run('Buscando episodios…', 'refresh', { id })
+    if (!result) return
+    library.scans++
+    if (!result.warnings?.length && result.folders.some((f) => f.id === id && f.online)) {
+      notices.show('Carpeta actualizada')
+    }
   })
 export const relocate = (id: number) => real(() => apply(id, 'relocate'))
 export function forget(id: number) {

@@ -7,6 +7,7 @@ import { library } from '../state/library.svelte'
 import { native } from '../state/native'
 import { notices } from '../state/notices.svelte'
 import { queue } from '../state/queue.svelte'
+import { preferences } from '../state/preferences.svelte'
 import { router } from '../state/router.svelte'
 import { needsApp } from './episodes'
 import { play } from './playback.svelte'
@@ -14,6 +15,7 @@ import { play } from './playback.svelte'
 /** Muestra lo que se acaba de abrir y lo reproduce si es un solo vídeo. */
 async function land(data: Snapshot) {
   await tick()
+  if (preferences.dirty) return router.ask(() => land(data))
   router.go('Inicio')
   const m = data.items.find((i) => i.id === data.opened)
   if (m) await play(m)
@@ -23,10 +25,12 @@ export async function open(label: string, command: string, args: Record<string, 
   if (data) await land(data)
 }
 export function chooseFile() {
+  if (preferences.dirty) return router.ask(chooseFile)
   dialogs.close()
   if (!needsApp()) open('Abriendo archivo…', 'choose')
 }
 export function toggleExample() {
+  if (preferences.dirty) return router.ask(toggleExample)
   library.toggleSample()
   queue.clear()
   router.go('Inicio')

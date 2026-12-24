@@ -54,6 +54,12 @@
   margin-top: -0.95rem;
   padding-bottom: 1.4rem;
 }
+.summary button {
+  display: inline-flex;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .folder {
   padding: 2.15rem 0;
 }
@@ -97,6 +103,7 @@
   margin-top: 0.8rem;
 }
 .unsure-title {
+  scroll-margin-block-start: 0.4rem;
   margin: 0;
   padding: 2.4rem 0 1.4rem;
   border-top: 1px solid var(--line);
@@ -181,9 +188,6 @@
 .big ~ .bar {
   width: 100%;
   margin: 1.6rem 0 2.1rem;
-}
-.more {
-  margin-top: 1.4rem;
 }
 .results-tabs + .empty {
   justify-content: start;
@@ -334,6 +338,19 @@
   }
 }
 @media (max-width: 900px) {
+  .folder {
+    padding-block: 1.2rem;
+  }
+  .folder .covers {
+    width: 10rem;
+    height: 5.6rem;
+  }
+  .folder p {
+    margin-top: 0.35rem;
+  }
+  .results {
+    padding-top: 1.2rem;
+  }
   .results section + section {
     padding: 2rem 0 0;
   }
@@ -350,8 +367,11 @@
   .history + .history:before {
     left: 0;
   }
-  .file .btn {
+  .file .btn span {
     display: none;
+  }
+  .file .btn {
+    padding-inline: 0.8rem;
   }
   .big {
     display: flex;

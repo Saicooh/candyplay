@@ -2,19 +2,20 @@
   import { SearchX, FunnelX, GalleryVerticalEnd, File, FolderOpen } from '@lucide/svelte'
   import { reveal } from '../commands/episodes'
   import { addFolder } from '../commands/folders.svelte'
+  import { arrows } from '../commands/keys'
   import { playOrLocate } from '../commands/playback.svelte'
   import { basename, clock, dirname, place, plural, progress } from '../lib/format'
   import { find, nextEpisode, started } from '../lib/series'
-  import { key } from '../lib/titles'
   import type { Media } from '../lib/types'
   import Artwork from '../parts/Artwork.svelte'
+  import More from '../parts/More.svelte'
   import PlayButton from '../parts/PlayButton.svelte'
   import SeriesCard from '../parts/SeriesCard.svelte'
   import Still from '../parts/Still.svelte'
   import { library } from '../state/library.svelte'
   import { artwork } from '../state/artwork.svelte'
   import { preferences } from '../state/preferences.svelte'
-  import { router } from '../state/router.svelte'
+  import { PAGE, router } from '../state/router.svelte'
   let query = $derived(router.query)
   let tab = $derived(router.searchTab)
   let raw = $derived(find(library.series, library.episodes, query, (m) => artwork.of(m)?.aliases ?? []))
@@ -29,11 +30,8 @@
   )
   let count = $derived(series.length + episodes.length + files.length)
   const hidden = (m: Media) => preferences.saved.spoilers && !started(m) && !m.unsure
-  // Si lo escrito coincide con el nombre del archivo, mostrarlo no revela nada nuevo.
-  const fileName = (m: Media) =>
-    hidden(m) && !key(basename(m.path)).includes(key(query))
-      ? m.title + ' · ' + place(m)
-      : basename(m.path)
+  // Una coincidencia como «mkv» tampoco debe revelar el título de un episodio.
+  const fileName = (m: Media) => (hidden(m) ? m.title + ' · ' + place(m) : basename(m.path))
 </script>
 
 {#if raw.series.length || raw.files.length}
@@ -42,7 +40,10 @@
     {#each library.filters as t}<button
         class={[{ active: tab === t }]}
         aria-current={tab === t ? 'true' : undefined}
-        onclick={() => (router.searchTab = t)}
+        onclick={() => {
+          router.searchTab = t
+          router.rows = PAGE
+        }}
       >
         {t}
       </button>{/each}
@@ -77,7 +78,8 @@
             <GalleryVerticalEnd />Ver episodios
           </button>
         {:else}
-          <div class="shelf">
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="shelf" onkeydown={arrows}>
             {#each series as s (s.title)}
               <SeriesCard {s} plain />
             {/each}
@@ -108,21 +110,26 @@
       {/if}
       {#if files.length}
         <h2>{files.length === 1 ? 'Archivo' : 'Archivos'}</h2>
-        {#each files.slice(0, 30) as m (m.id)}
+        {#each files.slice(0, router.rows) as m (m.id)}
           <div class="row file">
             <File />
             <button class="grow" title="Reproducir" onclick={() => playOrLocate(m)}>
               <h3>{fileName(m)}</h3>
               <p>{dirname(m.path).split(/[/\\]/).filter(Boolean).slice(-3).join(' / ')}</p>
             </button>
-            <button class="btn outline" onclick={() => reveal(m.id)}>
-              <FolderOpen />Ver carpeta
+            <button
+              class="btn outline"
+              aria-label="Ver carpeta"
+              title="Ver carpeta"
+              onclick={() => reveal(m.id)}
+            >
+              <FolderOpen /><span>Ver carpeta</span>
             </button>
           </div>
         {/each}
-        {#if files.length > 30}<p class="more">
-            Hay {files.length - 30} archivos más. Escribe algo más para acotar la búsqueda.
-          </p>{/if}
+        {#if files.length > router.rows}
+          {#key router.rows}<More onmore={() => (router.rows += PAGE)} />{/key}
+        {/if}
       {/if}
     </section>
   </div>
@@ -150,7 +157,7 @@
     <button
       class="btn"
       onclick={() => {
-        router.query = ''
+        router.clearSearch()
         router.searchbox.focus()
       }}
     >

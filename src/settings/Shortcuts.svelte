@@ -21,11 +21,17 @@
     return 'Reproducción'
   }
   let groups = $derived.by(() => {
-    const q = normalize(filter)
+    const q = normalize(filter) || filter.trim()
     const result = new Map<string, Shortcut[]>()
     for (const s of shortcuts) {
       const title = group(s)
-      if (q && ![s.name, title, s.where].some((term) => normalize(term).includes(q))) continue
+      const keys = keyCaps(prefs.keys[s.id]).join(' + ')
+      if (
+        q &&
+        !keys.includes(q) &&
+        ![s.name, title, s.where, keys].some((term) => normalize(term).includes(q))
+      )
+        continue
       if (!result.has(title)) result.set(title, [])
       result.get(title)!.push(s)
     }
@@ -66,7 +72,13 @@
   <div class="finder">
     <Search size={18} /><input
       aria-label="Buscar una acción"
-      placeholder="Buscar una acción"
+      placeholder="Buscar acción o tecla"
+      onkeydown={(event) => {
+        if (event.key === 'Escape' && filter) {
+          event.preventDefault()
+          filter = ''
+        }
+      }}
       onfocus={() => (editing = '')}
       bind:value={filter}
     />

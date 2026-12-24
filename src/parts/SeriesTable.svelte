@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Ellipsis, FolderX, Play } from '@lucide/svelte'
+  import { Ellipsis, FolderX, Play, RefreshCw, FolderSearch } from '@lucide/svelte'
   import { arrows } from '../commands/keys'
   import { playOrLocate } from '../commands/playback.svelte'
   import { dayName, hour, progress, remaining, tag } from '../lib/format'
@@ -27,6 +27,7 @@
   {#each list as s (s.title)}
     {const m = $derived(s.current)}
     {const started = $derived(m.position > 0 && !m.watched && s.status !== 'Pausadas')}
+    {const action = $derived(library.offline(m) ? 'Reintentar' : m.missing ? 'Localizar' : started ? 'Continuar' : 'Reproducir')}
     <div class="table-row">
       <button data-series={s.title} onclick={() => router.open(s)}>
         <div class="poster"><Artwork item={m} /></div>
@@ -35,6 +36,7 @@
       <b>{tag(m)}</b>
       <div>
         {#if library.offline(m)}<span class="status offline"><FolderX />Sin conexión</span>
+        {:else if m.missing}<span class="status offline"><FolderSearch />Sin archivo</span>
         {:else if started}<div class="bar"><i style:width={progress(m) + '%'}></i></div>
           <small>{remaining(m)}</small>
         {:else}<small>{note(s)}</small>{/if}
@@ -43,12 +45,21 @@
       <button
         class="icon"
         data-media={m.id}
-        aria-label={(started ? 'Continuar ' : 'Reproducir ') + s.title}
+        title={action}
+        aria-label={action + ' ' + s.title}
         onclick={() => playOrLocate(m)}
       >
-        <Play fill="currentColor" size={18} />
+        {#if library.offline(m)}<RefreshCw />
+        {:else if m.missing}<FolderSearch />
+        {:else}<Play fill="currentColor" size={18} />{/if}
       </button>
-      <button class="icon" aria-label={'Opciones de ' + s.title} onclick={(e) => menu.open(e, { m })}>
+      <button
+        class="icon"
+        title="Opciones del episodio"
+        aria-label={'Opciones de ' + s.title}
+        aria-haspopup="menu"
+        onclick={(e) => menu.open(e, { m })}
+      >
         <Ellipsis />
       </button>
     </div>

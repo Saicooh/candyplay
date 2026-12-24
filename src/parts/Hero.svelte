@@ -98,6 +98,7 @@
       {#if compact}<button
           class="btn square"
           aria-label={'Opciones de ' + s.title}
+          aria-haspopup="menu"
           title="Opciones de la serie"
           onclick={(e) => menu.open(e, { series: { ...s, current: m } })}
         >

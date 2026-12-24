@@ -61,6 +61,7 @@
 
 <dialog
   bind:this={dialogs.element}
+  aria-label={name}
   class={{
     large: name === 'Pistas de la serie' || name === 'Ficha e imágenes',
     picture: name === 'Detalles',

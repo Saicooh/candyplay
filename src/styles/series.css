@@ -177,6 +177,33 @@
   .details {
     display: block;
   }
+  .details > .back {
+    margin-block: 0.6rem 0.9rem;
+  }
+  .details .hero.compact {
+    height: 11.5rem;
+  }
+  .details .hero.compact .copy {
+    height: 86%;
+    gap: 0.45rem;
+  }
+  .details .hero.compact .head {
+    max-height: 3.5rem;
+  }
+  .details .hero.compact h1 {
+    font-size: 1.55rem;
+  }
+  .details .season {
+    height: 4.4rem;
+    position: sticky;
+    top: -0.36rem;
+    background: var(--bg);
+    z-index: 1;
+    border-bottom: 1px solid var(--line);
+  }
+  .details .episode {
+    scroll-margin-top: 4.4rem;
+  }
   .episodes {
     overflow: visible;
   }

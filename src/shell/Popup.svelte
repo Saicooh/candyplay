@@ -7,6 +7,7 @@
 <div
   class="popup menu"
   role="menu"
+  aria-label={title}
   tabindex="-1"
   bind:clientHeight={menu.height}
   style:right={menu.right + 'px'}

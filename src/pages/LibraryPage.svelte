@@ -44,17 +44,14 @@
           </button>{/each}
       </div>
     {/if}
-    {#if folder}<button class="demo" onclick={() => (router.within = 0)} title="Ver todas las carpetas">
-        {basename(folder.path)}
-        <X size={15} />
-      </button>{/if}
-    {#if !home && !router.compact}<select class="sort" aria-label="Ordenar por" bind:value={router.sort}>
+    {#if !home}<select class="sort" aria-label="Ordenar por" bind:value={router.sort}>
         <option>Actividad reciente</option><option>Nombre</option>
       </select>{/if}
     <div class="layouts">
       <button
         class={['icon', { current: !router.listing }]}
-        onclick={() => (router.listing = router.compact && !router.listing)}
+        onclick={() => (router.listing = false)}
+        title="Cuadrícula"
         aria-pressed={!router.listing}
         aria-label="Cuadrícula"
       >
@@ -62,7 +59,8 @@
       </button>
       <button
         class={['icon', { current: router.listing }]}
-        onclick={() => (router.listing = !router.compact || !router.listing)}
+        onclick={() => (router.listing = true)}
+        title="Lista"
         aria-pressed={router.listing}
         aria-label="Lista"
       >
@@ -79,6 +77,16 @@
       </button>{/if}
   {/if}
 </div>
+{#if folder}
+  <button
+    class="demo folder-filter"
+    onclick={() => (router.within = 0)}
+    title={folder.path}
+    aria-label={'Quitar filtro de carpeta ' + folder.path}
+  >
+    <FolderOpen size={16} /><span>{basename(folder.path)}</span><X size={15} />
+  </button>
+{/if}
 {#if list.length && router.listing}
   <SeriesTable {list} />
 {:else if list.length && list.length <= 2 && !library.sample}
@@ -113,6 +121,15 @@
 {/if}
 
 <style>
+  .folder-filter {
+    max-width: 100%;
+    margin-bottom: 1rem;
+  }
+  .folder-filter span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .collection-list {
     display: grid;
     gap: 2rem 2.8rem;

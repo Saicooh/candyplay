@@ -28,7 +28,11 @@ class Router {
   rows = $state(PAGE)
   compact = $state(narrow.matches)
   drawer = $state(false)
-  identifying = $state.raw<{ m: Media; as?: Media }>()
+  identifying = $state.raw<{
+    m: Media
+    as?: Media
+    draft?: { query: string; title: string; season: number; episode: number }
+  }>()
   /** Episodios cuyos detalles se han pedido en esta visita. */
   revealed = $state<number[]>([])
   active = $derived(library.series.find((s) => s.title === this.selected))
@@ -43,12 +47,53 @@ class Router {
   )
   #next = () => {}
   #scroll = 0
+  #historyId?: number
+  #beforeSearch?: () => void
+
+  /** Una búsqueda temporal conserva la serie, la temporada y el punto de lectura. */
+  search(value: string) {
+    if (!value.trim()) {
+      this.clearSearch()
+      return
+    }
+    if (!this.query) {
+      const { selected, season, identifying, revealed, rows } = this
+      const top = this.body.scrollTop
+      const episodes = this.body.querySelector('.episodes')?.scrollTop ?? 0
+      const scroll = this.#scroll
+      const history = this.#historyId
+      this.#beforeSearch = async () => {
+        this.selected = selected
+        this.season = season
+        this.identifying = identifying
+        this.revealed = revealed
+        this.rows = rows
+        this.#scroll = scroll
+        this.#historyId = history
+        await tick()
+        this.body.scrollTop = top
+        this.body.querySelector('.episodes')?.scrollTo(0, episodes)
+      }
+    }
+    this.query = value
+    this.selected = ''
+    this.identifying = undefined
+    this.searchTab = 'Todas'
+    this.rows = PAGE
+    this.body.scrollTop = 0
+  }
+  clearSearch() {
+    this.query = ''
+    this.#beforeSearch?.()
+    this.#beforeSearch = undefined
+  }
 
   hidden = (m: Media) => preferences.saved.spoilers && !started(m) && !this.revealed.includes(m.id)
 
   go(view: View, section = 'Apariencia') {
     if (preferences.dirty) return this.ask(() => this.go(view, section))
     this.drawer = false
+    this.#beforeSearch = undefined
     this.query = ''
     this.selected = ''
     this.identifying = undefined
@@ -75,19 +120,32 @@ class Router {
       return
     }
     preferences.discard()
+    // El selector de archivos se puede cancelar y dejar Ajustes a la vista.
+    if (this.view === 'Ajustes') preferences.edit()
     dialogs.close()
     this.#next()
   }
-  async open(s: Series) {
+  async open(s: Series, history?: Media) {
     this.#scroll = this.body.scrollTop
+    this.#historyId = history?.id
     this.selected = s.title
-    this.season = s.current.season
+    this.season = history?.season ?? s.current.season
     this.revealed = []
     this.body.scrollTop = 0
     await tick()
+    this.body.querySelector<HTMLElement>('.back')?.focus({ preventScroll: true })
+    if (history) await this.focusEpisode(history)
+    else this.scrollToEpisode()
+  }
+  scrollToEpisode(changedSeason = false) {
     const row = this.body.querySelector<HTMLElement>('.episode.now')
-    if (row?.parentElement && row.offsetTop > row.offsetHeight) {
-      row.parentElement.scrollTop = row.offsetTop - row.offsetHeight
+    if (row?.parentElement) {
+      // En ventanas bajas se desplaza toda la ficha. Al abrirla dejamos la portada a la vista.
+      if (changedSeason && getComputedStyle(row.parentElement).overflowY === 'visible') {
+        row.scrollIntoView({ block: 'nearest' })
+        return
+      }
+      row.parentElement.scrollTop = Math.max(0, row.offsetTop - row.offsetHeight)
     }
   }
   async back() {
@@ -95,9 +153,11 @@ class Router {
     this.selected = ''
     await tick()
     this.body.scrollTop = this.#scroll
-    this.body
-      .querySelector<HTMLElement>(`[data-series="${CSS.escape(from)}"]`)
-      ?.focus({ preventScroll: true })
+    const selector =
+      this.page === 'Historial' && this.#historyId != null
+        ? `[data-history="${this.#historyId}"]`
+        : `[data-series="${CSS.escape(from)}"]`
+    this.body.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })
   }
   /** Devuelve el foco al episodio que se acaba de ver. */
   async focusEpisode(m: Media) {

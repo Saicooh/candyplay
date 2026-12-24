@@ -27,6 +27,11 @@
   let busy = $derived(!!notices.busy)
   let unsure = $derived(db.items.filter((m) => m.unsure && !m.missing))
   let total = $derived(library.series.length)
+  let pendingTitle = $state<HTMLHeadingElement>()
+  function showPending() {
+    pendingTitle?.focus({ preventScroll: true })
+    pendingTitle?.scrollIntoView({ block: 'start' })
+  }
 </script>
 
 <div class="heading">
@@ -37,9 +42,10 @@
 </div>
 {#if db.folders.length || unsure.length}
   <p class="summary">
-    {plural(db.folders.length, 'carpeta')} · {plural(total, 'serie')}{unsure.length
-      ? ' · ' + plural(unsure.length, 'archivo') + ' por identificar'
-      : ''}
+    {plural(db.folders.length, 'carpeta')} · {plural(total, 'serie')}
+    {#if unsure.length}
+      · <button onclick={showPending}>{plural(unsure.length, 'archivo')} por identificar</button>
+    {/if}
   </p>
 {/if}
 {#each db.folders as f (f.id)}
@@ -122,7 +128,7 @@
   </div>
 {/if}
 {#if unsure.length}
-  <h2 class="unsure-title">Por identificar</h2>
+  <h2 class="unsure-title" tabindex="-1" bind:this={pendingTitle}>Por identificar</h2>
   {#each unsure as m (m.id)}
     <div class="row unsure">
       <File />

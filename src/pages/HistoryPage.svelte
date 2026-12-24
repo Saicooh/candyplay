@@ -57,9 +57,10 @@
     <Still {m} hidden={router.hidden(m)} />
     <button
       class="grow"
+      data-history={m.id}
       onclick={() => {
         const s = library.ownerOf(m)
-        if (s) router.open(s)
+        if (s) router.open(s, m)
       }}
     >
       <h3>{m.title}</h3>
@@ -73,6 +74,8 @@
     <button
       class="icon"
       aria-label={'Opciones de ' + m.title + ', ' + place(m)}
+      title="Opciones del episodio"
+      aria-haspopup="menu"
       onclick={(e) => menu.open(e, { m })}
     >
       <Ellipsis />

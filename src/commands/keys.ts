@@ -7,14 +7,16 @@ import { chooseFile } from './open'
 
 /** Atajos de la biblioteca. Los del vídeo los atiende el reproductor. */
 export function shortcut(e: KeyboardEvent) {
-  if (dialogs.element.open || menu.shown) return
+  if (e.defaultPrevented || e.isComposing || dialogs.element.open || menu.shown) return
   const { keys } = preferences.saved
   const pressed = keyName(e)
-  const id = shortcuts.find((s) => s.where === 'Biblioteca' && keys[s.id] === pressed)?.id
+  // Las teclas reservadas y los modificadores no deben activar un atajo sin asignar.
+  const id = pressed && shortcuts.find((s) => s.where === 'Biblioteca' && keys[s.id] === pressed)?.id
   const typing = e.target instanceof HTMLInputElement && !e.ctrlKey && !e.altKey && !/^F\d/.test(e.key)
   if (id && !typing) {
     e.preventDefault()
     if (id === 'search') {
+      router.drawer = false
       router.searchbox.focus()
       router.searchbox.select()
     } else if (id === 'open') chooseFile()
@@ -26,11 +28,14 @@ function leave() {
   if (router.drawer) {
     router.drawer = false
     document.querySelector<HTMLElement>('.burger')?.focus()
+  } else if (document.activeElement === router.searchbox) {
+    router.clearSearch()
+    router.searchbox.blur()
   } else if (router.identifying) router.identifying = undefined
   else if (router.active) router.back()
   else if (router.query) {
-    router.query = ''
-    router.searchbox.blur()
+    router.clearSearch()
+    router.searchbox.focus()
   } else if (router.view !== 'Inicio') router.go('Inicio')
 }
 /** Las flechas recorren las portadas según su posición en pantalla. */

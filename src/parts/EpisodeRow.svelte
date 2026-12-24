@@ -29,13 +29,17 @@
       </p>
     {/if}
   </div>
-  <span class={['status', { muted: !started(m), running: !m.watched && started(m) }]}>
-    {#if m.watched}<CheckCircle2 />Visto{:else}<Clock3 />{started(m) ? 'En curso' : 'Pendiente'}{/if}
-  </span>
+  {#if library.unavailable(m)}
+    <span class="status offline">
+      {#if library.offline(m)}<FolderX />Sin conexión{:else}<TriangleAlert />Sin archivo{/if}
+    </span>
+  {:else}
+    <span class={['status', { muted: !started(m), running: !m.watched && started(m) }]}>
+      {#if m.watched}<CheckCircle2 />Visto{:else}<Clock3 />{started(m) ? 'En curso' : 'Pendiente'}{/if}
+    </span>
+  {/if}
   <div class="extra">
-    {#if library.unavailable(m)}<span class="status offline">
-        {#if library.offline(m)}<FolderX />Sin conexión{:else}<TriangleAlert />Sin archivo{/if}
-      </span>{:else if veiled}<button onclick={() => details(m)}>
+    {#if veiled && !library.unavailable(m)}<button onclick={() => details(m)}>
         <Eye size={17} />Revelar detalles
       </button>{:else if !m.watched && m.duration && m.position}<div class="bar">
         <i style:width={progress(m) + '%'}></i>
@@ -45,6 +49,8 @@
   <button
     class="icon"
     aria-label={'Opciones del episodio ' + m.episode}
+    title="Opciones del episodio"
+    aria-haspopup="menu"
     onclick={(e) => menu.open(e, { m })}
   >
     <Ellipsis />

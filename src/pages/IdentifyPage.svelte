@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte'
   import { ArrowLeft, File, Search, CheckCircle2, Info, Link, Plus } from '@lucide/svelte'
   import { link } from '../commands/episodes'
   import { basename, clock, dirname, plural, seasonName } from '../lib/format'
@@ -24,14 +25,23 @@
   // Si solo una serie espera este episodio, es la propuesta más probable.
   // svelte-ignore state_referenced_locally
   const known = as || !m.unsure ? start.title : waiting.length === 1 ? waiting[0].title : ''
-  let query = $state(known)
-  let title = $state(known)
-  let season = $state(start.season)
-  let episode = $state(start.episode)
+  // Una búsqueda en la cabecera puede interrumpir la identificación del archivo.
+  // svelte-ignore state_referenced_locally
+  const editing = router.identifying!
+  let query = $state(editing.draft?.query ?? known)
+  let title = $state(editing.draft?.title ?? known)
+  let season = $state(editing.draft?.season ?? start.season)
+  let episode = $state(editing.draft?.episode ?? start.episode)
+  onDestroy(() => {
+    editing.draft = { query, title, season, episode }
+  })
   let info = $derived(files.of(m))
   let audio = $derived(info?.tracks.filter((t) => t.type === 'audio') ?? [])
-  let options = $derived(query.trim() ? find(all, [], query).series.slice(0, 4) : all.slice(0, 4))
-  let exact = $derived(options.some((s) => key(s.title) === key(query)))
+  let exact = $derived(all.find((s) => key(s.title) === key(query)))
+  let options = $derived.by(() => {
+    const matches = query.trim() ? find(all, [], query).series : all
+    return exact ? [exact, ...matches.filter((s) => s !== exact).slice(0, 3)] : matches.slice(0, 4)
+  })
   function note(s: Series) {
     const seasons = new Set(s.items.map((e) => e.season).filter(Boolean)).size
     const total = plural(seasons || 1, 'temporada') + ' · '

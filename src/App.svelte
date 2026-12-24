@@ -52,7 +52,12 @@
 >
   <Header />
   <Rail />
-  <main bind:this={router.body} class={{ details: router.page === 'Serie' }} onscroll={menu.close}>
+  <main
+    bind:this={router.body}
+    inert={router.drawer}
+    class={{ details: router.page === 'Serie' }}
+    onscroll={menu.close}
+  >
     {#if router.identifying}
       {#key router.identifying}<IdentifyPage {...router.identifying} />{/key}
     {:else if router.active}
@@ -76,7 +81,9 @@
   <Toast />
 </div>
 {#if playback.active}
-  <div class="video-background" role="status" aria-label="Abriendo vídeo"></div>
+  <div class="video-background" role="status">
+    <span><img src="/candy.svg" alt="" width="40" />Abriendo vídeo…</span>
+  </div>
 {/if}
 
 <style>
@@ -85,5 +92,22 @@
     inset: 0;
     z-index: 100;
     background: #000;
+    display: grid;
+    place-items: center;
+  }
+  .video-background span {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    color: #eeeef3;
+    animation: loading-video 0s 0.45s backwards;
+  }
+  @keyframes loading-video {
+    from {
+      visibility: hidden;
+    }
+    to {
+      visibility: visible;
+    }
   }
 </style>

@@ -72,24 +72,30 @@ class Menu {
     const box = this.#from.getBoundingClientRect()
     this.media = about.m
     this.series = about.series
-    this.right = innerWidth - box.right
+    this.right = Math.max(8, innerWidth - box.right)
     this.top = box.bottom + 6
     await tick()
+    const popup = document.querySelector<HTMLElement>('.popup')
+    if (!popup) return
+    this.right = Math.min(this.right, innerWidth - popup.offsetWidth - 8)
     this.top = Math.max(8, Math.min(box.bottom + 6, innerHeight - this.height - 12))
-    document.querySelector<HTMLElement>('.popup button')?.focus()
+    popup.querySelector<HTMLElement>('button:enabled')?.focus({ preventScroll: true })
   }
   close = () => {
+    if (document.activeElement?.closest('.popup')) this.#from?.focus({ preventScroll: true })
+    this.#from = undefined
     this.media = this.series = undefined
   }
   keys = (e: KeyboardEvent) => {
-    const list = [...document.querySelectorAll<HTMLElement>('.popup button')]
+    const list = [...document.querySelectorAll<HTMLElement>('.popup button:enabled')]
+    if (!list.length) return
     const at = list.indexOf(document.activeElement as HTMLElement)
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
     if (step) list[(at + step + list.length) % list.length].focus()
-    else if (e.key === 'Escape' || e.key === 'Tab') {
-      this.#from?.focus()
-      this.close()
-    } else return
+    else if (e.key === 'Home') list[0].focus()
+    else if (e.key === 'End') list.at(-1)?.focus()
+    else if (e.key === 'Escape' || e.key === 'Tab') this.close()
+    else return
     e.preventDefault()
     e.stopPropagation()
   }

@@ -16,17 +16,13 @@
     await tick()
     if (router.drawer) document.querySelector<HTMLElement>('nav .active')?.focus()
   }
-  function searched() {
-    router.selected = ''
-    router.identifying = undefined
-    router.searchTab = 'Todas'
-    router.body.scrollTop = 0
-  }
   function searchKeys(e: KeyboardEvent) {
+    if (e.isComposing) return
     const first = (selector: string) => router.body.querySelector<HTMLElement>(selector)
     if (e.key === 'Enter' && router.page === 'Resultados') {
-      first('.results [data-series], .results button')?.click()
-      router.searchbox.blur()
+      // El foco se mueve al abrir la serie. Evita que Intro active también «Volver».
+      e.preventDefault()
+      first('.results button')?.click()
     } else if (e.key === 'ArrowDown') {
       e.preventDefault()
       first('.results button, [data-series]')?.focus()
@@ -43,8 +39,8 @@
     >
       <Menu />
     </button>{/if}
-  <button class="brand" onclick={() => router.go('Inicio')}>
-    <img src="/candy.svg" alt="" />candyplay
+  <button class="brand" aria-label="Candyplay · Inicio" onclick={() => router.go('Inicio')}>
+    <img src="/candy.svg" alt="" /><span>candyplay</span>
   </button>
   {#if library.sample}<button class="demo" onclick={toggleExample} title="Salir del ejemplo">
       Ejemplo <X size={15} />
@@ -54,15 +50,16 @@
       aria-label="Buscar en mi biblioteca"
       placeholder="Buscar en mi biblioteca"
       bind:this={router.searchbox}
-      bind:value={router.query}
-      oninput={searched}
+      value={router.query}
+      onfocus={() => (router.drawer = false)}
+      oninput={(event) => router.search(event.currentTarget.value)}
       onkeydown={searchKeys}
     />
     {#if router.query}<button
         aria-label="Borrar búsqueda"
         onclick={() => {
-          router.query = ''
-          router.selected = ''
+          router.clearSearch()
+          router.searchbox.focus()
         }}
       >
         <X />
@@ -78,7 +75,12 @@
     >
       <ListVideo /><span>Cola</span><b>{queue.items.length}</b>
     </button>{/if}
-  {#if !welcome}<button class="open" onclick={chooseFile} title="Abrir archivo">
+  {#if !welcome}<button
+      class="open"
+      onclick={chooseFile}
+      title="Abrir archivo"
+      aria-label="Abrir archivo"
+    >
       <FolderOpen /><span>Abrir archivo</span>
     </button>{/if}
   {#if win}<div class="window">

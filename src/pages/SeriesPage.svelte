@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import { ArrowLeft, EyeOff } from '@lucide/svelte'
   import { artwork } from '../state/artwork.svelte'
   import { safeTotal } from '../lib/artwork'
@@ -41,7 +42,14 @@
 <button class="back" onclick={() => router.back()}><ArrowLeft />{from}</button>
 <Hero s={series} {featured} compact />
 <div class="season">
-  <select bind:value={router.season} aria-label="Temporada">
+  <select
+    bind:value={router.season}
+    aria-label="Temporada"
+    onchange={async () => {
+      await tick()
+      router.scrollToEpisode(true)
+    }}
+  >
     {#each seasons as s}<option value={s}>{seasonName(s)}</option>{/each}
   </select>
   <span>
