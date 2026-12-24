@@ -33,6 +33,7 @@ export const defaults = {
   volume: 80,
   spoilers: true,
   thumbs: 'local',
+  metadata: true,
   mediaKeys: 'episode',
   announce: false,
   keys: Object.fromEntries(shortcuts.map((s) => [s.id, s.key])) as Record<string, string>,
@@ -42,6 +43,7 @@ export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 /** Ajustes de cada sección. «Restablecer» solo cambia los suyos. */
 export const sections: Record<string, (keyof Settings)[]> = {
   Apariencia: ['theme', 'skin', 'skinAuto', 'accent', 'size', 'hide', 'controls'],
+  Biblioteca: ['metadata'],
   Reproducción: [
     'resume',
     'fullscreen',

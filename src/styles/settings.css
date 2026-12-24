@@ -1,6 +1,7 @@
 .prefs-tabs {
   border-bottom: 1px solid var(--line);
-  gap: 3rem;
+  gap: clamp(0.8rem, 3vw, 3rem);
+  overflow-x: auto;
 }
 .prefs-tabs button {
   font-size: 1.12rem;
@@ -55,6 +56,14 @@
   color: var(--muted);
   align-items: center;
 }
+.settings-foot .save {
+  min-width: 11rem;
+}
+.settings-foot .save.confirmed {
+  background: transparent;
+  color: var(--info);
+  opacity: 1;
+}
 .keys-note {
   display: flex;
   align-items: center;
@@ -65,9 +74,11 @@
 .settings-layout.even {
   grid-template-columns: 50% 50%;
 }
-.even label,
+.even section > label,
+.even .fold > label,
 .even .line {
-  min-height: 5.75rem;
+  min-height: clamp(4.1rem, 7.6vh, 5rem);
+  padding-block: 0.52rem;
   margin: 0;
   border-bottom: 1px solid var(--line);
 }
@@ -83,8 +94,56 @@
   margin-top: 0.28rem;
   line-height: 1.4;
 }
-.even section:first-child label:last-child {
+.even section label:last-child {
   border: 0;
+}
+.fold {
+  border-bottom: 1px solid var(--line);
+}
+.fold:last-child {
+  border-bottom: 0;
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 3.9rem;
+  list-style: none;
+  border-radius: 0.4rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.fold summary svg {
+  color: var(--secondary);
+  width: 1.18rem;
+}
+.fold summary svg:last-child {
+  margin-left: auto;
+}
+.fold[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.fold summary:hover,
+.fold summary:hover svg,
+.fold[open] summary,
+.fold[open] summary svg {
+  color: var(--accent);
+}
+.fold p {
+  margin: 0 0 1.1rem;
+  max-width: 58ch;
+  line-height: 1.55;
+  color: var(--secondary);
+  user-select: text;
+}
+.settings-layout .fold summary + p {
+  margin-left: 2rem;
+}
+.fold label + p {
+  margin: 1rem 0;
+}
+.fold label {
+  font-size: 1rem;
 }
 .even h2 {
   margin-bottom: 0.7rem;

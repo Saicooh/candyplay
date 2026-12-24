@@ -3,6 +3,7 @@ import { place } from '../lib/format'
 import { key } from '../lib/titles'
 import type { Choice, Info, Media } from '../lib/types'
 import { dialogs, menu } from '../state/dialogs.svelte'
+import { artwork } from '../state/artwork.svelte'
 import { files } from '../state/files.svelte'
 import { library } from '../state/library.svelte'
 import { native } from '../state/native'
@@ -86,7 +87,10 @@ export async function relink(m: Media) {
 }
 export async function rename(m: Media, title: string) {
   const { selected, season } = router
-  if ((await change(m.id, { action: 'rename', title })) && selected) follow(title, season)
+  if (await change(m.id, { action: 'rename', title })) {
+    artwork.rename(m.title, title)
+    if (selected) follow(title, season)
+  }
 }
 /** Lee una vez las pistas y la duración del archivo. La ficha funciona sin esta información. */
 export async function inspect(m: Media) {

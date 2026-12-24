@@ -14,15 +14,14 @@
       | 'remember'
       | 'subtitleStyle'
       | 'announce'
+      | 'metadata'
     title: string
-    note: string
+    note?: string
   } = $props()
 </script>
 
 <label class="described">
-  <span>{title}<small>{note}</small></span><input
-    type="checkbox"
-    role="switch"
-    bind:checked={preferences.draft![name]}
-  />
+  <span
+    >{title}{#if note}<small>{note}</small>{/if}</span
+  ><input type="checkbox" role="switch" bind:checked={preferences.draft![name]} />
 </label>

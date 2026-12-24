@@ -64,11 +64,16 @@ class Router {
   }
   /** Pregunta qué hacer con los ajustes sin guardar antes de seguir. */
   ask(next: () => void) {
+    if (preferences.saving) return
     this.#next = next
     dialogs.show('¿Guardar los cambios?')
   }
-  settle(save: boolean) {
-    if (save) preferences.save()
+  async settle(save: boolean) {
+    if (preferences.saving) return
+    if (save && !(await preferences.save())) {
+      dialogs.close()
+      return
+    }
     preferences.discard()
     dialogs.close()
     this.#next()

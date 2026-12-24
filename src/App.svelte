@@ -18,12 +18,17 @@
   import SeriesMenu from './shell/SeriesMenu.svelte'
   import Toast from './shell/Toast.svelte'
   import { menu } from './state/dialogs.svelte'
+  import { artwork } from './state/artwork.svelte'
   import { library } from './state/library.svelte'
   import { preferences } from './state/preferences.svelte'
   import { router } from './state/router.svelte'
   $effect(() => localStorage.setItem('prefs', JSON.stringify(preferences.saved)))
   $effect(() => localStorage.setItem('layout', router.listing ? 'list' : 'grid'))
   onMount(start)
+  $effect(() => {
+    const focus = router.active?.items.find((m) => m.season === router.season)
+    void artwork.sync(library.series, focus, preferences.saved.metadata && !library.sample)
+  })
 </script>
 
 <svelte:window

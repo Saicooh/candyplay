@@ -13,6 +13,15 @@ export type Info = { tracks: Track[]; duration: number; width: number; height: n
 export type Picked = { lang?: string; title?: string; id?: number; signs?: boolean; off?: boolean }
 export type Choice = { audio?: Picked; sub?: Picked; smooth?: boolean; scale?: string }
 export type Media = {
+  sample?: {
+    poster: string
+    banner?: string
+    day?: string
+    logo?: string
+    frame?: string
+    aliases: string[]
+    detail?: { title: string; text?: string }
+  }
   id: number
   path: string
   folder: number | null
