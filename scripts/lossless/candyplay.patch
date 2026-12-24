@@ -1,0 +1,71 @@
+--- a/video/out/d3d11/context.c
++++ b/video/out/d3d11/context.c
+@@ -309,14 +309,13 @@
+     int64_t now = mp_time_ns();
+     if (!p->pace_start || ++p->pace_count >= PACE_SAMPLES) {
+         int64_t elapsed = p->pace_start ? now - p->pace_start : INT64_MAX;
+-        // Frames queued ahead of the display only explain a few percent. Asking
+-        // for the refresh rate involves the window thread: normally done once.
++        // Frames queued ahead of the display only explain a few percent.
+         if (p->pace_active || !p->pace_interval ||
+             elapsed < PACE_SAMPLES * p->pace_interval * 0.9)
+         {
+-            double fps = 0;
+-            int events = 0;
+-            vo_w32_control(sw->ctx->vo, &events, VOCTRL_GET_DISPLAY_FPS, &fps);
++            // Asking the window thread would also take its pending events, and
++            // a resize among them would be lost.
++            double fps = vo_get_display_fps(sw->ctx->vo);
+             p->pace_interval = fps > 0 ? MP_TIME_S_TO_NS(1) / fps : 0;
+             bool active = p->pace_interval && (p->pace_active ||
+                 elapsed < PACE_SAMPLES * p->pace_interval * 0.9);
+--- a/video/out/gpu_next/video.c
++++ b/video/out/gpu_next/video.c
+@@ -1994,6 +1994,8 @@
+     p->osd_res = osd;
+     p->src = src;
+     p->dst = dst;
++    // While paused, LSFG shows its last texture again, laid out for the old size
++    mpv_lsfg_adapter_invalidate_video(p->lsfg);
+ }
+ 
+ void mppl_video_config(struct mppl_video *p, struct mp_image_params *params)
+--- a/video/out/lsfg/lsfg_dll.c
++++ b/video/out/lsfg/lsfg_dll.c
+@@ -360,7 +360,7 @@
+     uint16_t sec_count = rd16(dll + coff + 2);
+     uint16_t opt_size = rd16(dll + coff + 16);
+     size_t opt = coff + 20;
+-    if (!bounds_ok(opt, opt_size, dll_size) || opt_size < 128 || rd16(dll + opt) != 0x20B)
++    if (!bounds_ok(opt, opt_size, dll_size) || opt_size < 136 || rd16(dll + opt) != 0x20B)
+         return false;
+ 
+     uint32_t rsrc_rva = rd32(dll + opt + 112 + 8 * 2);
+--- a/video/out/lsfg/lsfg_mpv_adapter.c
++++ b/video/out/lsfg/lsfg_mpv_adapter.c
+@@ -17,6 +17,7 @@
+     pl_tex cur_rgb;
+     pl_tex gen_rgb;
+     pl_tex visible_tex; // borrowed from the three owned targets
++    uint64_t visible_frame_id; // of the vo_frame that showed it
+     struct pl_color_space visible_target_color;
+     pl_fmt work_fmt;
+ 
+@@ -560,7 +561,9 @@
+     // OSD-only/paused redraws deliberately have still=true and no new source
+     // pair. Re-present the exact last native image instead of falling back to
+     // the original source between generated phases (visible flicker).
++    // Stepping also sets still, but with another frame.
+     if (rp->frame->still && rp->frame->current && a->visible_tex &&
++        a->visible_frame_id == rp->frame->frame_id &&
+         pl_color_space_equal(&a->visible_target_color, &rp->target->color)) {
+         if (!present_to_swapchain(rp, a->visible_tex, &a->work_color, a->managed_target))
+             return false;
+@@ -710,6 +713,7 @@
+         return false;
+     }
+     a->visible_tex = present;
++    a->visible_frame_id = rp->frame->frame_id;
+     a->visible_target_color = rp->target->color;
+     // Phases only advance within a pair, so an image is new exactly when its
+     // (pair, phase) differs from the last one presented. A bitmask cannot hold

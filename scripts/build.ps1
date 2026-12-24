@@ -6,15 +6,7 @@ $mingw = $env:CANDYPLAY_MINGW_BIN
 if (!$mingw -and (Test-Path .tools/mingw-bin.txt)) { $mingw = (Get-Content .tools/mingw-bin.txt -Raw).Trim() }
 if ($mingw) { $env:Path = "$mingw;$env:Path" }
 
-function Get-VerifiedAsset($Url,$Path,$Sha256) {
-    if ((Test-Path -LiteralPath $Path) -and ((Get-FileHash -LiteralPath $Path).Hash -eq $Sha256)) {return}
-    $temp = "$Path.part"
-    & curl.exe --fail --silent --show-error --location --retry 2 --output $temp $Url
-    if ($LASTEXITCODE -ne 0 -or (Get-FileHash -LiteralPath $temp).Hash -ne $Sha256) {
-        throw "No se pudo verificar $Url"
-    }
-    Move-Item -LiteralPath $temp -Destination $Path -Force
-}
+. "$PSScriptRoot/assets.ps1"
 
 New-Item -ItemType Directory -Force -Path public/art,.tools/mpv | Out-Null
 $art = Get-Content -Raw scripts/art.json | ConvertFrom-Json
@@ -26,6 +18,8 @@ if (!(Test-Path .tools/mpv/mpv.exe) -or !(Test-Path .tools/mpv/d3dcompiler_43.dl
     & tar.exe -xf .tools/mpv.7z -C .tools/mpv mpv.exe d3dcompiler_43.dll
     if ($LASTEXITCODE -ne 0) { throw 'No se pudo extraer mpv.' }
 }
+# Es opcional. Sin este segundo mpv, el modo Fluido usa la interpolacion del primero.
+try { & "$PSScriptRoot/lossless/build.ps1" } catch { Write-Warning "No se pudo preparar el reproductor para Lossless Scaling. $_" }
 if ($AssetsOnly) {return}
 if ($Dev) {
     & .\node_modules\.bin\tauri.cmd dev
@@ -42,4 +36,10 @@ if (Test-Path src-tauri/target/release/WebView2Loader.dll) {
     Copy-Item -LiteralPath src-tauri/target/release/WebView2Loader.dll -Destination $out -Force
 }
 Copy-Item -LiteralPath .tools/mpv/mpv.exe,.tools/mpv/d3dcompiler_43.dll -Destination "$out/mpv" -Force
+if (Test-Path "$out/mpv-lossless") { Remove-Item -LiteralPath "$out/mpv-lossless" -Recurse -Force }
+if (Test-Path .tools/mpv-lossless/receta.txt) {
+    Copy-Item -LiteralPath .tools/mpv-lossless -Destination $out -Recurse
+} else {
+    Write-Warning 'Esta copia no podra usar Lossless Scaling porque falta .tools/mpv-lossless.'
+}
 Write-Output "Listo: $((Resolve-Path "$out/Candyplay.exe").Path)"

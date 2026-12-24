@@ -1,2 +1,6 @@
 # El modelo se copia tal cual al ejecutable
 *.glsl text eol=lf
+# MSYS2 y patch no admiten los finales de línea de Windows. Los ps1 no pueden cambiar porque su hash decide si se recompila mpv
+*.sh text eol=lf
+*.patch text eol=lf
+*.ps1 text eol=lf
