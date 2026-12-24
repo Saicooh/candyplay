@@ -30,6 +30,8 @@ static DASH_NUMBER: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\s+-\s*(\d{1,4})(?:v\d+)?\b").unwrap());
 static BRACKET_EPISODE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)\[(\d{1,3})(?:v\d+)?\]").unwrap());
+static JAPANESE_EPISODE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?:第\s*(\d{1,2})\s*期\s*)?第\s*(\d{1,4})\s*[話话回]").unwrap());
 static SPECIAL: LazyLock<Regex> = LazyLock::new(|| {
     const KIND: &str = "(?:ovas?|oads?|sp|specials?|especial(?:es)?|ncop|nced)";
     Regex::new(&format!(
@@ -92,7 +94,13 @@ pub fn infer(p: &Path) -> Guess {
     }
     let mut title = s.clone();
     let mut episode = 1;
-    if let Some(m) = PAIR.captures(&s).or_else(|| SEASON_EPISODE.captures(&s)) {
+    if let Some(m) = JAPANESE_EPISODE.captures(&s) {
+        if let Some(n) = m.get(1) {
+            season = n.as_str().parse().unwrap_or(season);
+        }
+        episode = m[2].parse().unwrap_or(1);
+        title = cleaned(&s[..m.get(0).unwrap().start()]);
+    } else if let Some(m) = PAIR.captures(&s).or_else(|| SEASON_EPISODE.captures(&s)) {
         season = m
             .get(1)
             .or_else(|| m.get(2))
@@ -166,6 +174,8 @@ mod tests {
             ("SPY×FAMILY - 04.mkv", "SPY×FAMILY", 1, 4),
             ("Special A - 05.mkv", "Special A", 1, 5),
             ("Suzume (2022).mkv", "Suzume", 1, 1),
+            ("夜空の旅 第2期 第03話 「星」.mkv", "夜空の旅", 2, 3),
+            ("夜空の旅/Season 2/第07話.mp4", "夜空の旅", 2, 7),
         ] {
             let g = infer(Path::new(s));
             assert_eq!((g.title.as_str(), g.season, g.episode), (t, a, b), "{s}");
