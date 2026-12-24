@@ -3,7 +3,18 @@ local B = require 'base'
 local T = require 'theme'
 local D = {data={}, w=980, h=525, scale=1}
 
-local function put(s) D.data[#D.data+1] = s end
+-- La opacidad se calcula en cada fotograma, también para trazos y letras.
+D.opacity = 1
+local function alpha_hex(alpha)
+    return string.format('%02X', 255-math.floor((255-(alpha or 0))*D.opacity+0.5))
+end
+local function put(s)
+    if D.opacity < 1 then
+        s = s:gsub('\\1a&H(%x%x)&', function(a) return '\\1a&H'..alpha_hex(tonumber(a, 16))..'&' end)
+        s = '{\\alpha&H'..alpha_hex(0)..'&}'..s
+    end
+    D.data[#D.data+1] = s
+end
 local function bgr(hex) return hex:sub(5, 6)..hex:sub(3, 4)..hex:sub(1, 2) end
 local function shape(x, y, path, color, alpha, border, thick)
     put(string.format('{\\an7\\pos(%.3f,%.3f)\\shad0\\bord%g\\3c&H%s&\\1c&H%s&\\1a&H%02X&\\p1}%s{\\p0}', x, y,

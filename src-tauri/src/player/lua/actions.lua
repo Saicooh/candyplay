@@ -79,7 +79,7 @@ local waiting
 function A.add_subtitle()
     if waiting then return end
     os.remove('answer.json')
-    B.write('request.json', {window=mp.get_property_number('window-id')})
+    B.write('request.json', {subtitle=true})
     waiting = mp.add_periodic_timer(0.2, function()
         local answer = B.read('answer.json')
         if not answer then return end

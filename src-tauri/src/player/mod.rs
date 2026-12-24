@@ -1,5 +1,6 @@
 //! Reproducción con mpv: qué se le pide y qué se guarda al terminar.
 mod display;
+mod host;
 mod listen;
 mod scaler;
 mod session;
@@ -16,7 +17,8 @@ use crate::catalog::{absent, err, path_of, progress, upsert, Result};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use session::{executable, Session};
+pub(crate) use session::executable;
+use session::Session;
 use std::{
     collections::HashMap,
     path::Path,
@@ -101,11 +103,6 @@ pub struct Outcome {
     volume: f64,
     speed: f64,
 }
-/// Lo que el reproductor pide a la aplicación. mpv no tiene un selector de archivos propio.
-#[derive(Deserialize)]
-struct Request {
-    window: Option<i64>,
-}
 
 /// Lee las pistas y la duración sin abrir una ventana.
 pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
@@ -170,9 +167,9 @@ fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
     cmd.args([
         "--input-default-bindings=yes",
         "--title=Candyplay",
-        "--autofit-larger=94%x92%",
-        // Un vídeo antiguo no se abre en una ventana diminuta
-        "--autofit-smaller=70%x70%",
+        "--input-vo-keyboard=yes",
+        "--input-cursor=yes",
+        "--window-dragging=no",
         "--osd-level=0",
         "--volume-max=100",
         // El final y los cortes se resuelven en el guion antes de cerrar la ventana.
@@ -209,9 +206,6 @@ fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
     }
     if remote {
         cmd.args(["--cache=yes", "--demuxer-readahead-secs=60"]);
-    }
-    if opts.fullscreen {
-        cmd.arg("--fullscreen");
     }
     if smooth {
         cmd.args(["--video-sync=display-resample", "--interpolation=yes"]);
@@ -258,24 +252,15 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
     if let Some(start) = opts.start.or(resumed) {
         cmd.arg(format!("--start={start:.3}"));
     }
-    let mut child = cmd.arg("--").arg(video).spawn().map_err(err)?;
-    let mut shown = true;
+    let mut player = host::Player::start(&window, cmd, video, opts.fullscreen)?;
     let mut last = Instant::now();
     let mut report: Option<Report> = None;
     let success = loop {
-        let exit = child.try_wait().map_err(err)?;
-        if shown || last.elapsed() > Duration::from_secs(2) || exit.is_some() {
+        let exit = player.child.try_wait().map_err(err)?;
+        if report.is_none() || last.elapsed() > Duration::from_secs(2) || exit.is_some() {
             if let Some(r) = session.read::<Report>("status.json") {
-                if shown && exit.is_none() {
-                    let _ = window.hide();
-                    shown = false;
-                }
                 if !opts.private && (r.pos > 0. || r.ended) {
-                    if let Err(e) = progress(db, id, r.pos.max(0.), r.dur, r.ended) {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                        return Err(e);
-                    }
+                    progress(db, id, r.pos.max(0.), r.dur, r.ended)?;
                 }
                 report = Some(r);
                 last = Instant::now();
@@ -284,11 +269,12 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
         if let Some(exit) = exit {
             break exit.success();
         }
-        if let Some(request) = session.take::<Request>("request.json") {
-            let picked = system::pick_subtitle(&e.path, request.window)?;
+        player.update(&session)?;
+        if session.take::<Value>("request.json").is_some() {
+            let picked = subtitle_dialog(&e.path).set_parent(&window).pick_file();
             session.write("answer.json", &json!({"path": picked}))?;
         }
-        sleep(Duration::from_millis(130));
+        sleep(Duration::from_millis(50));
     };
     let Some(r) = report else {
         // El archivo pudo desaparecer mientras se abría.

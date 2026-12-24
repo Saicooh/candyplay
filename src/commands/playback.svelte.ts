@@ -31,6 +31,8 @@ type Start = {
 }
 /** Punto en el que se cortó la última reproducción. */
 export const interrupted = $state({ at: 0 })
+/** Mantiene la biblioteca montada detrás del vídeo, incluso al encadenar episodios. */
+export const playback = $state({ active: false })
 /** Dónde se seguiría en una versión con otra duración, y cuánto más dura. */
 export const elsewhere = $state({ at: 0, apart: 0 })
 
@@ -62,6 +64,7 @@ function options(m: Media, { restart, at, hidden }: Start, carried: Partial<Outc
   return {
     ...prefs,
     ...lists(m),
+    reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     skin: prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin,
     resume: prefs.resume && !restart,
     start: at,
@@ -86,7 +89,7 @@ function follow(m: Media) {
 export async function play(media: Media, start: Start = {}) {
   dialogs.close()
   menu.close()
-  if (notices.busy) return
+  if (notices.busy || playback.active) return
   if (media.id < 0) {
     dialogs.show('Ejemplo', { m: media })
     return
@@ -94,6 +97,7 @@ export async function play(media: Media, start: Start = {}) {
   let m: Media | undefined = media
   let carried: Partial<Outcome> = {}
   let last = media
+  let originalFullscreen = false
   try {
     while (m) {
       if (library.unavailable(m)) {
@@ -101,6 +105,7 @@ export async function play(media: Media, start: Start = {}) {
         break
       }
       last = m
+      notices.busy = 'Abriendo ' + m.title + '…'
       if (preferences.saved.resume && !start.restart && start.at === undefined) {
         const point = await otherVersion(m)
         if (point && !point.sure) {
@@ -110,7 +115,10 @@ export async function play(media: Media, start: Start = {}) {
         }
         if (point) start = { ...start, at: point.at }
       }
-      notices.busy = 'Abriendo ' + m.title + '…'
+      if (!playback.active) {
+        originalFullscreen = (await win?.isFullscreen()) ?? false
+        playback.active = true
+      }
       const result: Outcome = await invoke('play', { id: m.id, options: options(m, start, carried) })
       await library.reload()
       // Durante el vídeo pudo añadirse un archivo de subtítulos.
@@ -132,9 +140,11 @@ export async function play(media: Media, start: Start = {}) {
     notices.fail(e)
     await library.reload().catch(() => {})
   } finally {
+    if (playback.active) {
+      await win?.setFullscreen(originalFullscreen).catch(notices.fail)
+      playback.active = false
+    }
     notices.busy = ''
-    // La ventana sigue oculta si falla el paso de un episodio a otro.
-    if (carried.open) win?.show()
     if (!dialogs.element.open) router.focusEpisode(last)
   }
 }

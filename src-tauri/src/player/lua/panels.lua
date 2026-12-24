@@ -28,6 +28,7 @@ function M.open(name)
     local same = S.panel == name
     M.close()
     if not same then
+        S.opened_at = B.now()
         S.panel = name
         if name == 'lines' then lines.start() end
         speech.tell(TITLES[name])
@@ -75,7 +76,7 @@ function panels.tracks()
     end
     rows[#rows+1] = W.row('panel:add', 'Añadir archivo externo', A.add_subtitle, {icon=G.add})
     sync_rows(rows)
-    list(330, rows, function(x, y, a)
+    list(356, rows, function(x, y, a)
         W.checkbox('panel:remember', x+18, y, a-40, 'Recordar para esta serie', S.remember, A.toggle_remember)
     end)
 end

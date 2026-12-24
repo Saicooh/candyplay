@@ -46,8 +46,10 @@ function W.checkbox(id, x, y, a, text, on, fn)
     if focused then W.ring(x, y-17, a, 34, 6) end
 end
 function W.box(x, y, a, b)
-    D.rounded(x-4, y+3, a+8, b+7, 17, '000000', 190)
-    D.rounded(x, y, a, b, 14, T.C.panel, 5, T.C.edge)
+    for i = 3, 1, -1 do
+        D.rounded(x-i*3, y+5-i*2, a+i*6, b+i*5, 14+i*3, '000000', 231)
+    end
+    D.rounded(x, y, a, b, 14, T.C.panel, 2, T.C.edge)
 end
 function W.header(x, y, a, title, close)
     D.label(x+24, y+31, title, 22, T.C.fg, 4)
@@ -63,6 +65,9 @@ function W.list(a, title, rows, close, foot, top)
     local high = 62+(top and top.h or 0)
     local limit = h-118-(C.bar and 20 or 0)-high-(foot and 50 or 12)
     local x, y = w-a-28, 26
+    if not B.cfg.reducedMotion and S.opened_at then
+        x = x + 14*math.max(0, 1-(B.now()-S.opened_at)/0.16)^2
+    end
     local visible, count, skip = 0, 0, 0
     if total > limit then
         -- La fila con el foco del teclado siempre queda a la vista
@@ -130,8 +135,8 @@ function W.row(id, text, fn, o)
         if o.icon then D.glyph(left, y+r.h/2, o.icon, 18, o.on and C.accent or C.dim, 4); left = left+36 end
         local ty = o.note and y+15 or y+r.h/2-1
         local max = a-46-(left-x)-room
-        D.label(left, ty, B.cut(text, math.floor(max/7.1)), 17, o.on and C.accent or C.fg, 4, o.on and T.BOLD or T.TEXT)
-        if o.note then D.label(left, y+34, B.cut(o.note, math.floor(max/6)), 14, C.dim, 4, T.TEXT) end
+        D.label(left, ty, B.fit(text, math.floor((max-(o.on and 20 or 0))/7.6)), 17, o.on and C.accent or C.fg, 4, o.on and T.BOLD or T.TEXT)
+        if o.note then D.label(left, y+34, B.fit(o.note, math.floor(max/6.4)), 14, C.dim, 4, T.TEXT) end
         for i, b in ipairs(o.buttons or {}) do
             W.button(id..':'..i, x+a-16-room+(i-1)*34, y+(r.h-34)/2, 32, 32, '', b.fn, {icon=b.icon, size=b.size or 11, color=C.dim, name=b.name})
         end

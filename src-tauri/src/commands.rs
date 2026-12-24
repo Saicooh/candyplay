@@ -374,13 +374,7 @@ async fn play(
     if state.playing.swap(true, Ordering::AcqRel) {
         return Err("Ya hay un vídeo abierto.".into());
     }
-    let w = window.clone();
-    let result = with_db(&state, move |db| player::run(db, w, id, options)).await;
+    let result = with_db(&state, move |db| player::run(db, window, id, options)).await;
     state.playing.store(false, Ordering::Release);
-    // Entre dos episodios seguidos la biblioteca permanece oculta.
-    if !result.as_ref().is_ok_and(|r| r.open.is_some()) {
-        let _ = window.show();
-        let _ = window.set_focus();
-    }
     result
 }

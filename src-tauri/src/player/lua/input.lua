@@ -43,7 +43,7 @@ local function press()
     elseif S.card then
         if S.card.kind == 'fluid' then S.card = nil end
     elseif S.panel then panels.close()
-    elseif S.floating then S.wake(); mp.commandv('begin-vo-dragging')
+    elseif S.floating or (not S.fullscreen and W.my < 76) then S.wake(); window.drag()
     elseif screen.near then S.wake()
     else A.pause() end
     screen.draw()
@@ -64,8 +64,8 @@ mp.add_forced_key_binding('mouse_move', 'candy-move', function()
 end)
 -- Las secciones que se activan después tienen prioridad en su zona
 mp.set_key_bindings({{'mbtn_left', press}, {'mbtn_left_dbl', function() if not S.card and not S.panel then window.fullscreen() end end}}, 'candy-video', 'force')
-mp.enable_key_bindings('candy-video', 'allow-hide-cursor+allow-vo-dragging')
-for _, name in ipairs({'candy-bar', 'candy-panel'}) do
+mp.enable_key_bindings('candy-video', 'allow-hide-cursor')
+for _, name in ipairs({'candy-head', 'candy-bar', 'candy-panel'}) do
     mp.set_key_bindings({{'mbtn_left', release, press}, {'mbtn_left_dbl', 'ignore'}}, name, 'force')
     mp.set_mouse_area(0, 0, 0, 0, name)
     mp.enable_key_bindings(name)
@@ -180,6 +180,7 @@ bind('Shift+TAB', function() move_focus(-1) end, {repeatable=true})
 bind('ENTER', function() if S.focus then activate() elseif S.panel == 'lines' then lines.first() elseif S.card then move_focus(1) else window.fullscreen() end end)
 bind('KP_ENTER', function() if S.focus then activate() end end)
 bind('ESC', escape)
+bind('Alt+ENTER', window.fullscreen)
 bind('HOME', function() if S.focus == 'bar:time' then A.seek_to(0) end end)
 bind('END', function() if S.focus == 'bar:time' then A.seek_to(S.duration-1) end end)
 for key, dir in pairs({WHEEL_UP=1, WHEEL_DOWN=-1}) do

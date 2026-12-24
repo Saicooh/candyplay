@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { shortcut } from './commands/keys'
   import { start } from './commands/open'
+  import { playback } from './commands/playback.svelte'
   import Dialogs from './dialogs/Dialogs.svelte'
   import FoldersPage from './pages/FoldersPage.svelte'
   import HistoryPage from './pages/HistoryPage.svelte'
@@ -26,7 +27,9 @@
 </script>
 
 <svelte:window
-  onkeydown={shortcut}
+  onkeydown={(event) => {
+    if (!playback.active) shortcut(event)
+  }}
   onresize={() => {
     menu.close()
     router.resized()
@@ -38,6 +41,7 @@
   }}
 />
 <div
+  inert={playback.active}
   class={['shell', { light: preferences.light, drawer: router.drawer }]}
   style:--pink={preferences.look.accent}
 >
@@ -66,3 +70,15 @@
   <Dialogs />
   <Toast />
 </div>
+{#if playback.active}
+  <div class="video-background" role="status" aria-label="Abriendo vídeo"></div>
+{/if}
+
+<style>
+  .video-background {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: #000;
+  }
+</style>

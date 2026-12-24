@@ -1,29 +1,8 @@
 //! Lo que solo puede responder Windows.
-use crate::catalog::Result;
-use std::{num::NonZeroIsize, path::Path};
+use std::path::Path;
 
 pub const SUBTITLES: &[&str] = &["ass", "ssa", "srt", "vtt", "sub", "sup"];
 
-/// Ventana de mpv como propietaria del selector, para que no quede oculto en pantalla completa.
-pub struct Owner(pub NonZeroIsize);
-impl raw_window_handle::HasWindowHandle for Owner {
-    fn window_handle(
-        &self,
-    ) -> std::result::Result<raw_window_handle::WindowHandle<'_>, raw_window_handle::HandleError>
-    {
-        let raw = raw_window_handle::Win32WindowHandle::new(self.0);
-        // La ventana pertenece a mpv y sigue abierta mientras espera la respuesta.
-        Ok(unsafe { raw_window_handle::WindowHandle::borrow_raw(raw.into()) })
-    }
-}
-impl raw_window_handle::HasDisplayHandle for Owner {
-    fn display_handle(
-        &self,
-    ) -> std::result::Result<raw_window_handle::DisplayHandle<'_>, raw_window_handle::HandleError>
-    {
-        Ok(raw_window_handle::DisplayHandle::windows())
-    }
-}
 pub fn subtitle_dialog(video: &str) -> rfd::FileDialog {
     let dialog = rfd::FileDialog::new()
         .set_title("Añadir subtítulos")
@@ -77,12 +56,4 @@ pub fn screen_reader() -> bool {
     }
     #[cfg(not(windows))]
     false
-}
-/// Selector de subtítulos sobre la ventana del reproductor.
-pub fn pick_subtitle(video: &str, window: Option<i64>) -> Result<Option<std::path::PathBuf>> {
-    let mut dialog = subtitle_dialog(video);
-    if let Some(owner) = window.and_then(|w| NonZeroIsize::new(w as isize)) {
-        dialog = dialog.set_parent(&Owner(owner));
-    }
-    Ok(dialog.pick_file())
 }

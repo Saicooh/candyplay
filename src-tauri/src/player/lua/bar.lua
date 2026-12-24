@@ -31,6 +31,7 @@ local function pause_button(mid, y)
     local still = S.pause or stopped
     local hover, focused = W.hit('bar:pause', mid-26, y-22, 52, 44, stopped and episode.retry or A.pause, still and 'Reproducir' or 'Pausar')
     local color = hover and C.fg or C.pause
+    if hover and not C.shape then D.rounded(mid-21, y-21, 42, 42, 21, C.accent, 195) end
     if C.shape then
         D.rounded(mid-19, y-19, 38, 38, C.shape == 'circle' and 19 or 8, C.pause, hover and 40 or 0)
         color = C.pause_fg
@@ -49,13 +50,13 @@ local function volume(x0, y, slider)
     local x = x0+42
     if not slider then return x end
     local v = S.drag and S.drag.id == 'bar:volume' and S.drag.value or S.volume/100
-    local _, focused = W.hit('bar:volume', x-6, y-12, 76, 24, function() end, 'Volumen, '..math.floor(v*100+0.5)..' por ciento',
-        {x=x, w=64, set=function(n) mp.set_property_number('volume', math.floor(n*100+0.5)) end})
-    D.rounded(x, y-1.5, 64, 3, 1.5, C.rail, 90)
-    D.rounded(x, y-1.5, math.max(3, 64*v), 3, 1.5, C.fg)
-    D.rounded(x+64*v-4.5, y-4.5, 9, 9, 4.5, C.fg)
-    if focused then W.ring(x-6, y-10, 76, 20, 6) end
-    return x+88
+    local _, focused = W.hit('bar:volume', x-6, y-12, 92, 24, function() end, 'Volumen, '..math.floor(v*100+0.5)..' por ciento',
+        {x=x, w=80, set=function(n) mp.set_property_number('volume', math.floor(n*100+0.5)) end})
+    D.rounded(x, y-1.5, 80, 3, 1.5, C.rail, 90)
+    D.rounded(x, y-1.5, math.max(3, 80*v), 3, 1.5, C.fg)
+    D.rounded(x+80*v-4.5, y-4.5, 9, 9, 4.5, C.fg)
+    if focused then W.ring(x-6, y-10, 92, 20, 6) end
+    return x+108
 end
 -- Cada control opcional se dibuja a la izquierda del anterior
 local optional = {}
@@ -93,7 +94,7 @@ optional.float = simple('float', G.float, window.float, 'Ventana flotante')
 
 function M.draw()
     local C, w, h = T.C, D.w, D.h
-    local y, line, x0, x1 = h-31, h-65, 32, w-32
+    local y, line, x0, x1 = h-41, h-83, 40, w-40
     if C.bar then
         y, line, x0, x1 = h-48, h-82, 56, w-56
         D.rounded(24, h-100, w-48, 82, C.radius, C.bar, 6, C.border or C.bar, C.border and 3 or 1)
@@ -117,21 +118,25 @@ function M.draw()
         elseif optional[key] and (key ~= 'next' or upcoming) then rest[#rest+1] = key end
     end
     local function needed(segmented)
-        local sum = 100
+        local sum = 108
         for _, key in ipairs(rest) do sum = sum+(key == 'smooth' and not segmented and 84 or WIDTH[key]) end
         return sum
     end
     local right = x1+10
-    local free = right-(mid+(with_next and 140 or 92))
+    local free = right-(mid+(with_next and 165 or 100))
     local segmented = needed(true) <= free
     local compact = not segmented and needed(false) > free
 
-    local tx = volume(x0, y, mid-100-x0 > 262)
-    D.pair(tx, y, B.clock(pos)..'  ', 17, '/  '..(S.duration > 0 and B.clock(S.duration) or '--:--'), 17, C.fg, C.dim)
-    jump('bar:back', mid-54, y, -1)
+    local tx = volume(x0, y, mid-100-x0 > 305)
+    if mid-tx > 235 then
+        D.pair(tx, y, B.clock(pos)..'  ', 18, '/  '..(S.duration > 0 and B.clock(S.duration) or '--:--'), 18, C.fg, C.dim)
+    else
+        D.label(tx, y, B.clock(pos), 17, C.fg, 4)
+    end
+    jump('bar:back', mid-66, y, -1)
     pause_button(mid, y)
-    jump('bar:forward', mid+54, y, 1)
-    if with_next and not compact then W.icon('bar:next', mid+108, y, G.next, episode.next, 'Siguiente episodio', 21) end
+    jump('bar:forward', mid+66, y, 1)
+    if with_next and not compact then W.icon('bar:next', mid+133, y, G.next, episode.next, 'Siguiente episodio', 21) end
 
     local x = right
     local function toggle(id, a, text, panel, on, style)
@@ -146,7 +151,9 @@ function M.draw()
         for i = #rest, 1, -1 do x = x-optional[rest[i]](x, y, segmented) end
         if #rest > 0 then D.rect(x-7, y-11, 1, 22, C.dim, 130); x = x-14 end
     end
-    toggle('bar:tracks', 92, 'Pistas', 'tracks', S.panel == 'tracks' or S.panel == 'doubt', {icon=G.cc, width=80, base=C.bar or C.panel})
+    local narrow = compact and x-mid < 205
+    toggle('bar:tracks', narrow and 44 or 98, narrow and '' or 'Pistas', 'tracks', S.panel == 'tracks' or S.panel == 'doubt',
+        {icon=G.cc, width=76, base=C.bar or C.panel, name='Audio y subtítulos'})
 
     -- Orden de tabulación de izquierda a derecha
     table.sort(W.hits, function(a, b)

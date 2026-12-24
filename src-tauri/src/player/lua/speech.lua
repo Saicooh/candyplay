@@ -3,7 +3,7 @@
 local B = require 'base'
 local M = {}
 function M.tell(text)
-    if B.session.announce and text and text ~= '' then mp.set_property('title', text) end
+    if B.session.announce and text and text ~= '' then B.write('title.json', text) end
 end
 local pending
 -- Al mantener pulsada una tecla solo se dice el tiempo al que se llega

@@ -10,7 +10,7 @@ local S = {
     delay=session.delay or 0, scroll=0, last=now(), hidden=false,
     furthest=session.reached or 0, -- Hasta dónde se ha visto alguna vez
     -- Propiedades de mpv que se consultan al dibujar
-    pause=false, mute=false, volume=80, speed=1, fullscreen=false,
+    pause=false, mute=false, volume=80, speed=1, fullscreen=cfg.fullscreen or false, floating=false,
 }
 function S.wake() S.last = now(); S.hidden = false; S.dirty = true end
 function S.save()
@@ -30,7 +30,7 @@ function S.moved(to)
     S.furthest = math.max(S.furthest, to)
 end
 
-for name, kind in pairs({pause='bool', mute='bool', fullscreen='bool', volume='number', speed='number'}) do
+for name, kind in pairs({pause='bool', mute='bool', volume='number', speed='number'}) do
     mp.observe_property(name, kind, function(_, v)
         if v ~= nil then S[name] = v end
         S.dirty = true

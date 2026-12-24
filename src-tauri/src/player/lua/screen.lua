@@ -29,7 +29,7 @@ local function area(name, on, x, y, a, b)
 end
 local subtitle_pos = 100
 local function lift_subtitles(visible)
-    local lift = visible and (T.skin.bar and 108 or 104) or 0
+    local lift = visible and (T.skin.bar and 122 or 118) or 0
     local target = math.floor(100-lift/D.h*100)
     if target ~= subtitle_pos then
         mp.set_property_number('sub-pos', target)
@@ -40,14 +40,15 @@ local function shade()
     -- Franjas de píxeles enteros, para que no se noten las uniones
     local w, h = D.w, D.h
     local band = math.max(1, math.floor(3*D.scale+0.5))/D.scale
-    local count = math.floor(96/band)
-    for i = 0, count-1 do D.rect(0, band*i, w, band, '000000', 60+math.floor(195*i/count)) end
+    local count = math.floor(125/band)
+    for i = 0, count-1 do D.rect(0, band*i, w, band, '000000', 32+math.floor(223*(i/count)^1.45)) end
     if T.skin.bar then return end
-    -- Corto, para no oscurecer los subtítulos que quedan justo encima
-    local base = math.floor((h-87)*D.scale)/D.scale
-    local short = math.floor(38/band)
-    for i = 1, short do D.rect(0, base-band*i, w, band, '000000', 50+math.floor(205*i/short)) end
-    D.rect(0, base, w, h-base, '000000', 50)
+    -- Degradado continuo bajo el diálogo y los controles de Medianoche.
+    local count_bottom = math.floor(math.min(224, h*0.36)/band)
+    for i = 1, count_bottom do
+        local t = i/count_bottom
+        D.rect(0, h-band*i, w, band, '05040B', 12+math.floor(243*t*t*(3-2*t)))
+    end
 end
 local function pill(text, y, icon)
     local a = B.length(text)*8.4+44+(icon and 26 or 0)
@@ -80,7 +81,8 @@ local function measure()
     local ow, oh = mp.get_osd_size()
     if not ow or ow < 1 or oh < 1 then return false end
     local hidpi = mp.get_property_number('display-hidpi-scale', 1)
-    D.scale = math.max(math.min(ow/980, oh/525), hidpi*(S.floating and 0.8 or 0.95))*cfg.size/100
+    D.scale = math.max(math.min(ow/1280, oh/720), hidpi*(S.floating and 0.8 or 0.95))*cfg.size/100
+    if not S.floating then D.scale = math.min(D.scale, ow/620, oh/360) end
     D.w, D.h = ow/D.scale, oh/D.scale
     local mouse = mp.get_property_native('mouse-pos', {})
     W.mouse_in = mouse.hover == true
@@ -102,12 +104,23 @@ function M.draw()
     M.visible = visible
     lift_subtitles(visible)
     if visible then
+        if not cfg.reducedMotion and not (S.panel or S.drag or S.focus or S.pause or modal) then
+            D.opacity = math.max(0, math.min(1, (cfg.hide-(now()-S.last))/0.18))
+        end
         shade()
         T.with(T.over, function()
             W.icon('bar:quit', 42, 40, G.back, S.quit, 'Volver a la biblioteca', 20)
-            D.pair(72, 39, B.cut(session.title, 60)..'   ', 21, session.label..(cfg.private and '   ·   Sin historial' or ''), 17, 'FFFFFF', 'C4C4CE')
+            local reserve = S.panel and 630 or (S.fullscreen and 255 or 360)
+            if cfg.private then reserve = reserve+120 end
+            D.pair(72, 39, B.fit(session.title, math.max(8, math.floor((w-reserve)/11)))..'   ', 21, session.label..(cfg.private and '   ·   Sin historial' or ''), 17, 'FFFFFF', 'C4C4CE')
+            if not S.fullscreen and not S.panel and not card then
+                W.icon('window:minimize', w-132, 40, G.minimize, window.minimize, 'Minimizar', 14)
+                W.icon('window:maximize', w-86, 40, G.maximize, window.maximize, 'Maximizar o restaurar', 14)
+                W.icon('window:close', w-40, 40, G.close, S.quit, 'Cerrar el vídeo', 15)
+            end
         end)
         bar.draw()
+        D.opacity = 1
     else thumbs.hide() end
     if S.floating and not card then floating(active) end
     local skip = not card and not S.panel and not S.floating and (S.undo or marks.target())
@@ -124,7 +137,11 @@ function M.draw()
     if S.panel then
         -- La barra sigue activa con un panel abierto, pero Tab recorre solo el panel
         for _, b in ipairs(W.hits) do b.under = true end
+        if not cfg.reducedMotion then
+            D.opacity = math.min(1, (now()-(S.opened_at or 0))/0.14)
+        end
         panels.draw()
+        D.opacity = 1
     end
     if card then
         if modal then W.hits = {} end
@@ -142,8 +159,9 @@ function M.draw()
         for _, b in ipairs(W.hits) do if b.id == S.focus then found = true end end
         if not found and not S.drag then S.focus = nil end
     end
-    area('candy-bar', visible and not modal, 0, h-105, w, 105)
-    if modal or S.floating then area('candy-panel', modal or false, 0, 0, w, h)
+    area('candy-head', visible and not S.fullscreen and not modal, 0, 0, w, 76)
+    area('candy-bar', visible and not modal, 0, h-108, w, 108)
+    if modal or S.floating then area('candy-panel', true, 0, 0, w, h)
     elseif S.panel or card then area('candy-panel', true, w-450, 0, 450, h)
     elseif skip then area('candy-panel', true, w-215, visible and h-160 or h-70, 215, 50)
     else area('candy-panel', false) end

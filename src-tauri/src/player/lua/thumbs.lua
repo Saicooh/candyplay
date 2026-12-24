@@ -20,7 +20,8 @@ local function make(job)
     local file = 'mini-'..count..'.bgra'
     count = count+1
     mp.command_native_async({name='subprocess', playback_only=false, capture_stdout=false, capture_stderr=false, args={
-        B.session.mpv, '--no-config', '--load-scripts=no', '--no-terminal', '--audio=no', '--sub=no', '--hr-seek=no', '--hwdec=no',
+        B.session.mpv, '--no-config', '--load-scripts=no', '--no-terminal', '--no-idle', '--keep-open=no', '--force-window=no',
+        '--audio=no', '--sub=no', '--hr-seek=no', '--hwdec=no',
         '--vd-lavc-threads=2', '--vd-lavc-skiploopfilter=all', '--demuxer-readahead-secs=0', '--demuxer-max-bytes=8MiB', '--sws-scaler=fast-bilinear',
         '--start='..job.at, '--frames=1', '--vf=lavfi=[scale='..job.w..':'..job.h..':flags=fast_bilinear,format=bgra]',
         '--ovc=rawvideo', '--of=rawvideo', '--o='..file, '--', B.session.path}},

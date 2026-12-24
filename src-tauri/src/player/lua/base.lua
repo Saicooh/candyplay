@@ -46,6 +46,16 @@ function B.cut(text, max)
     end
     return table.concat(out)
 end
+-- Una línea japonesa o coreana ocupa aproximadamente el doble por carácter.
+function B.fit(text, units)
+    local n, out = 0, {}
+    for c in B.clean(text):gmatch(CHAR) do
+        n = n + ((#c >= 3 and c:byte() >= 0xE3) and 2 or 1)
+        if n > units then return table.concat(out)..'…' end
+        out[#out+1] = c
+    end
+    return table.concat(out)
+end
 function B.filename(path) return (path:match('[^/\\]*$')) end
 function B.seconds(v) return (string.format('%+.1f s', v):gsub('%.', ',')) end
 
