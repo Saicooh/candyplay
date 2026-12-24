@@ -31,7 +31,9 @@
 
 <div class="heading">
   <h1>Carpetas</h1>
-  <button class="btn primary" onclick={addFolder}><FolderPlus />Añadir carpeta</button>
+  {#if db.folders.length || unsure.length}
+    <button class="btn primary" onclick={addFolder}><FolderPlus />Añadir carpeta</button>
+  {/if}
 </div>
 {#if db.folders.length || unsure.length}
   <p class="summary">
@@ -110,14 +112,15 @@
       <Trash2 />
     </button>
   </div>
-{:else}
+{/each}
+{#if !db.folders.length && !unsure.length}
   <div class="empty">
     <FolderOpen />
-    <h2>Organiza tus series por carpetas</h2>
-    <p>Añade una carpeta local o una unidad de red para buscar episodios.</p>
+    <h2>¿Dónde guardas tus series?</h2>
+    <p>Elige una carpeta de tu equipo o de la red.</p>
     <button class="btn primary" onclick={addFolder}><FolderPlus />Añadir carpeta</button>
   </div>
-{/each}
+{/if}
 {#if unsure.length}
   <h2 class="unsure-title">Por identificar</h2>
   {#each unsure as m (m.id)}
@@ -127,7 +130,6 @@
         <h3>{basename(m.path)}</h3>
         <p title={m.path}>{dirname(m.path).split(/[/\\]/).slice(-2).join(' / ')}</p>
       </div>
-      <p>Elige la serie y el episodio.</p>
       <button class="btn outline" onclick={() => identify(m)}><Search />Identificar</button>
       <button
         class="icon"

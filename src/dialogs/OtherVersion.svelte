@@ -8,9 +8,9 @@
 
 <p>
   Esta versión dura {clock(Math.round(Math.abs(elsewhere.apart)))}
-  {elsewhere.apart > 0 ? 'más' : 'menos'} que la que estabas viendo, y no se encontró en ella el mismo momento.
+  {elsewhere.apart > 0 ? 'más' : 'menos'}. Si continúas en el mismo minuto, podrías saltarte o repetir
+  una escena.
 </p>
-<p>Si sigues en el mismo minuto puedes ver algo por adelantado o repetido.</p>
 <div class="actions end">
   <button class="btn" onclick={() => play(m, { restart: true })}><SkipBack />Desde el principio</button>
   <button class="btn primary" onclick={() => play(m, { at: elsewhere.at })}>

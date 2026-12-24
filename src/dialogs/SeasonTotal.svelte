@@ -22,11 +22,10 @@
       type="number"
       min="0"
       max="9999"
-      placeholder="Sin indicar"
+      placeholder="Opcional"
       bind:value={total}
     />
   </label>
-  <p>Sirve para saber cuántos te faltan. Déjalo vacío si no lo sabes.</p>
   <div class="actions end">
     <button class="btn plain" type="button" onclick={dialogs.close}>Cancelar</button>
     <button class="btn primary" type="submit">Guardar</button>

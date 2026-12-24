@@ -69,16 +69,10 @@
     </tbody>
   </table>
 {:else if episodes.length > 1}
-  <p>
-    Compara el sonido de los episodios para encontrar las canciones que se repiten. Sirve cuando el
-    archivo no trae capítulos. Tus marcas y los capítulos se siguen usando antes.
-  </p>
-  <p>
-    Se leerán {plural(filesOf(episodes).length, 'archivo')} sin cambiar ninguno.
-    {#if episodes.length === 2}Con solo dos episodios el resultado es menos seguro.{/if}
-  </p>
+  <p>Se comparará el audio de {plural(filesOf(episodes).length, 'archivo')} para detectar la introducción y los créditos. Tus marcas se conservan.</p>
+  {#if episodes.length === 2}<p>Con dos episodios la detección es menos precisa.</p>{/if}
 {:else}
-  <p>Hacen falta al menos dos episodios de la temporada para compararlos.</p>
+  <p>Necesitas dos episodios de la misma temporada.</p>
 {/if}
 <div class="actions end">
   {#if found}

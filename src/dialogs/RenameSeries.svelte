@@ -18,9 +18,8 @@
 >
   <label>Nombre<input required maxlength={120} bind:value={title} /></label>
   <p>
-    {#if other}Ya tienes «{other.title}». Las dos series se unirán en una sola, con el progreso de ambas.
-    {:else}Los episodios que lleguen con el nombre anterior también aparecerán aquí. Los archivos no
-      cambian.{/if}
+    {#if other}Esta serie se unirá a «{other.title}». Conservarás el progreso de ambas.
+    {:else}Candyplay seguirá reconociendo el nombre anterior. Los archivos no cambian.{/if}
   </p>
   <div class="actions end">
     <button class="btn plain" type="button" onclick={dialogs.close}>Cancelar</button>

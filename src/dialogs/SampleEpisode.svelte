@@ -1,10 +1,11 @@
 <script lang="ts">
   import { FolderOpen } from '@lucide/svelte'
   import { chooseFile } from '../commands/open'
+  import { dialogs } from '../state/dialogs.svelte'
 </script>
 
-<p>
-  Esta biblioteca muestra las portadas y el progreso del ejemplo. Para reproducir un episodio, abre un
-  vídeo de tu equipo.
-</p>
-<button class="btn primary" onclick={chooseFile}><FolderOpen />Abrir archivo</button>
+<p>El ejemplo no incluye vídeos. Puedes abrir uno de tu equipo.</p>
+<div class="actions end">
+  <button class="btn plain" onclick={dialogs.close}>Seguir explorando</button>
+  <button class="btn primary" onclick={chooseFile}><FolderOpen />Abrir archivo</button>
+</div>

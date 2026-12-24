@@ -39,8 +39,13 @@ export async function examine() {
     if (!same()) return
     if (r.episodes + r.unsure === 0) adding.error = 'No hay vídeos compatibles en esta ubicación.'
     else {
-      adding.found = `${plural(r.series, 'serie')} y ${plural(r.episodes, 'episodio')} ${r.episodes === 1 ? 'encontrado' : 'encontrados'}`
-      if (r.unsure) adding.note = `${plural(r.unsure, 'archivo')} por identificar.`
+      adding.found = r.episodes
+        ? `${plural(r.series, 'serie')} · ${plural(r.episodes, 'episodio')}`
+        : plural(r.unsure, 'vídeo')
+      if (r.unsure)
+        adding.note = r.episodes
+          ? `${plural(r.unsure, 'archivo')} por identificar en Carpetas.`
+          : 'Elige la serie y el episodio en Carpetas.'
     }
   } catch (e) {
     if (same()) adding.error = String(e)

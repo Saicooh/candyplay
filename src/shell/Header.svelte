@@ -3,12 +3,14 @@
   import { tick } from 'svelte'
   import { chooseFile, toggleExample } from '../commands/open'
   import { plural } from '../lib/format'
+  import { keyCaps } from '../lib/shortcuts'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { win } from '../state/native'
   import { preferences } from '../state/preferences.svelte'
   import { queue } from '../state/queue.svelte'
   import { router } from '../state/router.svelte'
+  let welcome = $derived(router.page === 'Inicio' && !library.db.items.length)
   async function toggleDrawer() {
     router.drawer = !router.drawer
     await tick()
@@ -64,7 +66,9 @@
         }}
       >
         <X />
-      </button>{:else}<kbd>Ctrl + K</kbd>{/if}
+      </button>{:else if preferences.saved.keys.search}<kbd
+        >{keyCaps(preferences.saved.keys.search).join(' + ')}</kbd
+      >{/if}
   </div>
   {#if queue.items.length}<button
       class="queue"
@@ -74,9 +78,9 @@
     >
       <ListVideo /><span>Cola</span><b>{queue.items.length}</b>
     </button>{/if}
-  <button class="open" onclick={chooseFile} title="Abrir archivo">
-    <FolderOpen /><span>Abrir archivo</span>
-  </button>
+  {#if !welcome}<button class="open" onclick={chooseFile} title="Abrir archivo">
+      <FolderOpen /><span>Abrir archivo</span>
+    </button>{/if}
   {#if win}<div class="window">
       <button aria-label="Minimizar" onclick={() => win?.minimize()}><Minus /></button><button
         aria-label="Maximizar"

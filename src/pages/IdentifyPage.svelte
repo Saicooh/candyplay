@@ -62,12 +62,16 @@
       if (title.trim()) link(title.trim(), season, episode)
     }}
   >
-    <h2>Buscar en mi biblioteca</h2>
+    <h2>Elegir serie</h2>
     <div class="finder">
       <Search size={18} /><input
         aria-label="Nombre de la serie"
         placeholder="Nombre de la serie"
         bind:value={query}
+        oninput={(event) => {
+          const typed = key(event.currentTarget.value)
+          title = typed ? all.find((s) => key(s.title) === typed)?.title ?? '' : ''
+        }}
       />
     </div>
     <div class="options" role="radiogroup" aria-label="Serie">
@@ -91,7 +95,7 @@
           onclick={() => (title = query.trim())}
         >
           <Plus /><span>
-            <b>Crear «{query.trim()}»</b><small>Una serie nueva en tu biblioteca</small>
+            <b>Crear la serie «{query.trim()}»</b>
           </span>
           {#if title === query.trim()}<CheckCircle2 />{/if}
         </button>
@@ -102,7 +106,7 @@
       <label>Episodio<input required type="number" min="0" max="99999" bind:value={episode} /></label>
     </div>
     <p class="keys-note">
-      <Info size={17} />Se conservan el nombre del archivo y su ubicación.{season === 0
+      <Info size={17} />El archivo no cambia.{season === 0
         ? ` La temporada 0 aparece como ${seasonName(0)}.`
         : ''}
     </p>

@@ -33,7 +33,7 @@
     </button>
   </div>
 {:else}
-  <p>Selecciona el archivo de este episodio para recuperar el enlace sin perder el progreso.</p>
+  <p>Elige el archivo para retomar el episodio sin perder tu progreso.</p>
   <p>{m.path}</p>
   <div class="actions end">
     <button class="btn plain" onclick={dialogs.close}>Cancelar</button>
