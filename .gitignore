@@ -10,7 +10,6 @@
 *.sqlite*
 /output/
 /propuestas-visuales/
-/docs/*.pdf
-/docs/*.xlsx
+/docs/
 /public/art/
 .DS_Store
