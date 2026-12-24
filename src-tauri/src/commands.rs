@@ -13,6 +13,12 @@ use tauri::{ipc::Invoke, Emitter, State, WebviewWindow, Wry};
 pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         startup,
+        crate::artwork::artwork_index,
+        crate::artwork::token::set_tmdb_token,
+        crate::artwork::token::reveal_tmdb_token,
+        crate::artwork::resolve_art,
+        crate::artwork::search_art,
+        crate::frames::episode_frame,
         library,
         choose,
         browse,

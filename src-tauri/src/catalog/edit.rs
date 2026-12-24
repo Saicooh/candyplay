@@ -224,7 +224,14 @@ fn rename(db: &mut Connection, from: &str, to: &str) -> Result<()> {
         }
         alias(db, from, to)?;
         // Lo que ya tuviera la serie de destino se respeta.
-        for table in ["series", "seasons", "delays", "tracks", "numbering"] {
+        for table in [
+            "series",
+            "seasons",
+            "delays",
+            "tracks",
+            "numbering",
+            "artwork",
+        ] {
             db.execute(
                 &format!("UPDATE OR IGNORE {table} SET title=?2 WHERE title=?1 COLLATE NOCASE"),
                 [from, to],

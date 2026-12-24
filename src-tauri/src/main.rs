@@ -1,8 +1,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod artwork;
 mod backup;
 mod catalog;
 mod commands;
 mod covers;
+mod frames;
 mod player;
 mod sound;
 use catalog::{connect, err, import, Result};

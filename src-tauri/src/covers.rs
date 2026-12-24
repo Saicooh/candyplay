@@ -78,7 +78,54 @@ fn find(db: &Connection, covers: &Path, id: i64) -> Result<Option<PathBuf>> {
         None => beside(db, id, Path::new(&path)),
     }
 }
-/// Responde a `cover://localhost/<episodio>`.
+fn resolve(file: &Path, covers: &Path, request: &str) -> Option<PathBuf> {
+    let parts = request.split('/').collect::<Vec<_>>();
+    match parts.as_slice() {
+        [kind @ ("artwork" | "frames"), name] => {
+            let (hash, ext) = name.split_once('.')?;
+            if hash.len() != 16
+                || !hash.bytes().all(|c| c.is_ascii_hexdigit())
+                || !IMAGES.contains(&ext)
+            {
+                return None;
+            }
+            let path = file.parent()?.join(kind).join(name);
+            usable(&path).then_some(path)
+        }
+        [kind @ ("banner" | "logo"), id] => {
+            let db = crate::catalog::connect(file).ok()?;
+            let video = PathBuf::from(path_of(&db, id.parse().ok()?).ok()?);
+            let dir = video.parent()?;
+            let names: &[&str] = if *kind == "logo" {
+                &["logo", "clearlogo"]
+            } else {
+                &["banner", "fanart", "backdrop", "background"]
+            };
+            for folder in [Some(dir), dir.parent().filter(|_| season_dir(dir))]
+                .into_iter()
+                .flatten()
+            {
+                for n in names {
+                    for ext in IMAGES {
+                        let p = folder.join(format!("{n}.{ext}"));
+                        if usable(&p) {
+                            return Some(p);
+                        }
+                    }
+                }
+            }
+            None
+        }
+        [id] => find(
+            &crate::catalog::connect(file).ok()?,
+            covers,
+            id.parse().ok()?,
+        )
+        .ok()?,
+        _ => None,
+    }
+}
+/// Solo rutas relativas verificadas de caché o recursos asociados a un episodio.
 pub fn serve(
     ctx: UriSchemeContext<'_, Wry>,
     request: tauri::http::Request<Vec<u8>>,
@@ -86,16 +133,13 @@ pub fn serve(
 ) {
     let library = ctx.app_handle().state::<Library>();
     let (file, covers) = (library.file.clone(), library.covers());
-    let id = request.uri().path().trim_matches('/').parse::<i64>();
+    let path = request.uri().path().trim_matches('/').to_string();
     tauri::async_runtime::spawn_blocking(move || {
-        let found = id
-            .ok()
-            .and_then(|id| find(&crate::catalog::connect(&file).ok()?, &covers, id).ok()?)
-            .and_then(|p| {
-                let ext = p.extension()?.to_str()?.to_lowercase();
-                let kind = if ext == "jpg" { "jpeg".into() } else { ext };
-                Some((fs::read(&p).ok()?, kind))
-            });
+        let found = resolve(&file, &covers, &path).and_then(|p| {
+            let ext = p.extension()?.to_str()?.to_lowercase();
+            let kind = if ext == "jpg" { "jpeg".into() } else { ext };
+            Some((fs::read(&p).ok()?, kind))
+        });
         let response = match found {
             Some((bytes, kind)) => Response::builder()
                 .header(header::CONTENT_TYPE, format!("image/{kind}"))
@@ -151,6 +195,37 @@ pub fn choose(db: &Connection, covers: &Path, id: i64, image: Option<&Path>) -> 
 mod tests {
     use super::*;
     use crate::catalog::{memory, upsert};
+    #[test]
+    fn local_and_cached_art() {
+        let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let season = dir.join("Serie/Season 2");
+        fs::create_dir_all(&season).unwrap();
+        let file = dir.join("library.sqlite");
+        let covers = dir.join("covers");
+        let db = crate::catalog::connect(&file).unwrap();
+        crate::catalog::init(&db).unwrap();
+        let id = upsert(&db, &season.join("Serie - 03.mkv"), None).unwrap();
+        fs::write(dir.join("Serie/fanart.jpg"), b"bg").unwrap();
+        fs::write(season.join("clearlogo.png"), b"logo").unwrap();
+        assert_eq!(
+            resolve(&file, &covers, &format!("banner/{id}")),
+            Some(dir.join("Serie/fanart.jpg"))
+        );
+        assert_eq!(
+            resolve(&file, &covers, &format!("logo/{id}")),
+            Some(season.join("clearlogo.png"))
+        );
+        for kind in ["artwork", "frames"] {
+            fs::create_dir_all(dir.join(kind)).unwrap();
+            let name = format!("{kind}/0123456789abcdef.jpg");
+            fs::write(dir.join(&name), b"img").unwrap();
+            assert_eq!(resolve(&file, &covers, &name), Some(dir.join(name)));
+        }
+        assert!(resolve(&file, &covers, "artwork/../library.sqlite").is_none());
+        assert!(resolve(&file, &covers, "frames/library.sqlite").is_none());
+        drop(db);
+        let _ = fs::remove_dir_all(dir);
+    }
     #[test]
     fn lookup() {
         let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
