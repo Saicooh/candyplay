@@ -204,6 +204,10 @@
   .details .episode {
     scroll-margin-top: 4.4rem;
   }
+  /* El foco del teclado no queda debajo de la barra de temporada. */
+  .details .episode button {
+    scroll-margin-top: 4.8rem;
+  }
   .episodes {
     overflow: visible;
   }
@@ -216,6 +220,10 @@
 @media (max-width: 1040px) {
   .using {
     display: none;
+  }
+  .episode .extra:has(.offline) {
+    display: block;
+    width: auto;
   }
 }
 @media (max-width: 900px) {

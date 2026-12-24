@@ -29,7 +29,8 @@ function leave() {
     router.drawer = false
     document.querySelector<HTMLElement>('.burger')?.focus()
   } else if (document.activeElement === router.searchbox) {
-    router.clearSearch()
+    // En una serie abierta desde los resultados, el siguiente Esc vuelve a ellos.
+    if (router.page === 'Resultados') router.clearSearch()
     router.searchbox.blur()
   } else if (router.identifying) router.identifying = undefined
   else if (router.active) router.back()

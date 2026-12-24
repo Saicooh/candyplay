@@ -58,7 +58,7 @@
     </div>
     <div class="grow">
       <h3>
-        {#if f.path.startsWith('\\\\')}<Server />{:else}<Folder />{/if}{basename(f.path)}
+        {#if f.path.startsWith('\\\\')}<Server />{:else}<Folder />{/if}<span>{basename(f.path)}</span>
       </h3>
       <p title={f.path}>{f.path}</p>
       <p>
@@ -139,7 +139,9 @@
       <button class="btn outline" onclick={() => identify(m)}><Search />Identificar</button>
       <button
         class="icon"
+        title="Opciones del archivo"
         aria-label={'Opciones de ' + basename(m.path)}
+        aria-haspopup="menu"
         onclick={(e) => menu.open(e, { m })}
       >
         <Ellipsis />

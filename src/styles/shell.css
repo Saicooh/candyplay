@@ -210,12 +210,16 @@ main:has(> .settings-foot) ~ .toast {
     font-size: 1.6rem;
   }
 }
+@media (max-width: 1100px) {
+  .queue span {
+    display: none;
+  }
+}
 @media (max-width: 1040px) {
   .window button {
     width: 2.55rem;
   }
   .open span,
-  .queue span,
   .extra {
     display: none;
   }

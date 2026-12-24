@@ -32,7 +32,9 @@
       <button onclick={() => router.open(s)}><h2 title={s.title}>{s.title}</h2></button>
       <button
         class="icon"
+        title="Opciones de la serie"
         aria-label={'Opciones de ' + s.title}
+        aria-haspopup="menu"
         onclick={(e) => menu.open(e, { series: s })}><Ellipsis /></button
       >
     </div>

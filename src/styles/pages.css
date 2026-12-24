@@ -92,6 +92,11 @@
   gap: 0.95rem;
   font-size: 1.3rem;
 }
+.folder h3 span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .folder p {
   margin-top: 0.8rem;
 }

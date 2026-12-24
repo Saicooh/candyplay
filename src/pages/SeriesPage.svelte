@@ -68,6 +68,10 @@
       type="checkbox"
       role="switch"
       bind:checked={preferences.saved.spoilers}
+      onchange={() => {
+        // Ajustes puede seguir abierto debajo de una búsqueda.
+        if (preferences.draft) preferences.draft.spoilers = preferences.saved.spoilers
+      }}
     />
   </label>
 </div>

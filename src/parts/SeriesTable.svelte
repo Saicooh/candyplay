@@ -36,7 +36,9 @@
       <b>{tag(m)}</b>
       <div>
         {#if library.offline(m)}<span class="status offline"><FolderX />Sin conexión</span>
-        {:else if m.missing}<span class="status offline"><FolderSearch />Sin archivo</span>
+        {:else if m.missing && s.status !== 'Terminadas' && s.status !== 'Pausadas'}<span
+            class="status offline"><FolderSearch />Sin archivo</span
+          >
         {:else if started}<div class="bar"><i style:width={progress(m) + '%'}></i></div>
           <small>{remaining(m)}</small>
         {:else}<small>{note(s)}</small>{/if}

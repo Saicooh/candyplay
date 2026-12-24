@@ -54,18 +54,23 @@ class Router {
   search(value: string) {
     if (!value.trim()) {
       this.clearSearch()
+      this.searchbox.value = ''
       return
     }
-    if (!this.query) {
+    // Una serie abierta desde los resultados también es un punto al que volver.
+    if (this.page !== 'Resultados') {
       const { selected, season, identifying, revealed, rows } = this
       const top = this.body.scrollTop
       const episodes = this.body.querySelector('.episodes')?.scrollTop ?? 0
       const scroll = this.#scroll
       const history = this.#historyId
       this.#beforeSearch = async () => {
-        this.selected = selected
-        this.season = season
-        this.identifying = identifying
+        // Durante la búsqueda la serie puede cambiar de nombre y el archivo quedar identificado.
+        const s = library.series.find((x) => x.title === selected)
+        this.selected = s?.title ?? ''
+        this.season = !s || s.items.some((m) => m.season === season) ? season : s.current.season
+        this.identifying =
+          identifying && library.find(identifying.m.id)?.unsure ? identifying : undefined
         this.revealed = revealed
         this.rows = rows
         this.#scroll = scroll
@@ -82,16 +87,20 @@ class Router {
     this.rows = PAGE
     this.body.scrollTop = 0
   }
+  /** Con una serie o un archivo abierto desde los resultados, solo se vacía el buscador. */
   clearSearch() {
+    const restore = this.page === 'Resultados' ? this.#beforeSearch : undefined
     this.query = ''
-    this.#beforeSearch?.()
     this.#beforeSearch = undefined
+    restore?.()
   }
 
   hidden = (m: Media) => preferences.saved.spoilers && !started(m) && !this.revealed.includes(m.id)
 
   go(view: View, section = 'Apariencia') {
-    if (preferences.dirty) return this.ask(() => this.go(view, section))
+    // Volver a Ajustes desde una búsqueda no abandona los cambios sin guardar.
+    const returning = view === 'Ajustes' && this.view === view && this.page !== view
+    if (preferences.dirty && !returning) return this.ask(() => this.go(view, section))
     this.drawer = false
     this.#beforeSearch = undefined
     this.query = ''
@@ -103,6 +112,7 @@ class Router {
     this.body.scrollTop = 0
     const current = library.series.some((s) => s.status === 'En curso')
     this.tab = view === 'Inicio' && current ? 'En curso' : 'Todas'
+    if (returning) return
     if (view === 'Ajustes') preferences.edit()
     else preferences.discard()
     this.settingsTab = section
