@@ -1,19 +1,18 @@
 <script lang="ts">
   import { EyeOff, Play, X } from '@lucide/svelte'
   import { play } from '../commands/playback.svelte'
-  import { demoDetails } from '../lib/example'
+  import { artwork } from '../state/artwork.svelte'
   import { files } from '../state/files.svelte'
   import { basename, clock, dirname, episodeName, seasonName } from '../lib/format'
   import { started } from '../lib/series'
   import { trackLabel } from '../lib/tracks'
-  import Artwork from '../parts/Artwork.svelte'
+  import Still from '../parts/Still.svelte'
   import { dialogs } from '../state/dialogs.svelte'
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import Defects from './Defects.svelte'
   let m = $derived(dialogs.media!)
-  let demo = $derived(m.id < 0 && m.title === 'Frieren')
-  let known = $derived(demo ? demoDetails[m.episode] : undefined)
+  let known = $derived(artwork.detail(m))
   let info = $derived(files.of(m))
   let facts = $derived([
     m.duration ? clock(m.duration) : '',
@@ -23,18 +22,16 @@
 </script>
 
 <div class="cover">
-  {#if demo}<img src={m.episode === 7 ? '/art/ep35_2.jpg' : '/art/art3.jpg'} alt="" />
-  {:else}<Artwork item={m} />{/if}
+  <Still {m} large hidden={router.hidden(m)} />
   <button aria-label="Cerrar diálogo" class="icon" onclick={dialogs.close}><X /></button>
 </div>
 <div class="text">
   <p class="crumbs">{m.title}{m.season ? ' / ' + seasonName(m.season) : ''} / {episodeName(m)}</p>
-  <h2>{known?.title || basename(m.path)}</h2>
+  <h2>{known?.title || episodeName(m)}</h2>
   {#if known?.text}<p>{known.text}</p>
-  {:else}
-    <p>{facts.filter(Boolean).join(' · ')}</p>
-    <p>{dirname(m.path)}</p>
   {/if}
+  <p>{facts.filter(Boolean).join(' · ')}</p>
+  {#if m.id > 0}<p title={dirname(m.path)}>{basename(m.path)}</p>{/if}
   <Defects {m} />
   <hr />
   <div class="actions end">

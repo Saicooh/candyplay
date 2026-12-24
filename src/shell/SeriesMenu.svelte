@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { AudioLines, Hash, Image, ImageOff, Pause, Pencil, Play } from '@lucide/svelte'
+  import { AudioLines, Hash, Image, ImageOff, Pause, Pencil, Play, ScanSearch } from '@lucide/svelte'
   import { change, setCover } from '../commands/episodes'
   import type { Series } from '../lib/types'
   import { dialogs } from '../state/dialogs.svelte'
@@ -11,6 +11,11 @@
 </script>
 
 <Popup title={s.title}>
+  {#if m.id > 0}
+    <button role="menuitem" onclick={() => dialogs.show('Ficha e imágenes', { m })}>
+      <ScanSearch />Ficha e imágenes
+    </button>
+  {/if}
   {#if s.status !== 'Terminadas'}
     <button role="menuitem" onclick={() => change(m.id, { action: 'pause', on: !paused })}>
       {#if paused}<Play />Retomar la serie{:else}<Pause />Poner en pausa{/if}

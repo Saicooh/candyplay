@@ -1,5 +1,7 @@
 <script lang="ts">
   import { ArrowLeft, EyeOff } from '@lucide/svelte'
+  import { artwork } from '../state/artwork.svelte'
+  import { safeTotal } from '../lib/artwork'
   import { inspect } from '../commands/episodes'
   import { episodeName, plural, seasonName } from '../lib/format'
   import type { Series } from '../lib/types'
@@ -12,8 +14,16 @@
   let { series }: { series: Series } = $props()
   let seasons = $derived([...new Set(series.items.map((m) => m.season))])
   let episodes = $derived(series.items.filter((m) => m.season === router.season))
+  let featured = $derived(
+    series.current.season === router.season
+      ? series.current
+      : (episodes.find((m) => !m.watched && !library.unavailable(m)) ?? episodes[0] ?? series.current),
+  )
   let watched = $derived(episodes.filter((m) => m.watched).length)
-  let total = $derived(library.totalOf(series.title, router.season))
+  let manual = $derived(library.totalOf(series.title, router.season))
+  let total = $derived(
+    safeTotal(manual, episodes.length ? artwork.of(episodes[0])?.episodes : null, episodes),
+  )
   /** El primer episodio que cuenta desde el principio de la serie y no de la temporada. */
   let beyond = $derived(total ? episodes.find((m) => m.episode > total) : undefined)
   let from = $derived(
@@ -24,24 +34,27 @@
         : 'Mi biblioteca',
   )
   $effect(() => {
-    inspect(series.current)
+    inspect(featured)
   })
 </script>
 
 <button class="back" onclick={() => router.back()}><ArrowLeft />{from}</button>
-<Hero s={series} compact />
+<Hero s={series} {featured} compact />
 <div class="season">
   <select bind:value={router.season} aria-label="Temporada">
     {#each seasons as s}<option value={s}>{seasonName(s)}</option>{/each}
   </select>
   <span>
-    {#if total}{plural(watched, 'visto')} · {plural(
-        episodes.filter((m) => !m.missing).length,
-        'disponible',
-      )} · de {total}
-    {:else}{watched} de {episodes.length} vistos{/if}
+    {watched} de {total || episodes.length} vistos
+    {#if total && episodes.filter((m) => !m.missing).length < total}
+      <span class="availability"
+        >  ·  {plural(episodes.filter((m) => !m.missing).length, 'disponible')}</span
+      >
+    {/if}
   </span>
-  <div class="bar"><i style:width={(100 * watched) / (total || episodes.length) + '%'}></i></div>
+  <div class="bar">
+    <i style:width={(100 * watched) / Math.max(total, episodes.length, 1) + '%'}></i>
+  </div>
   <label>
     <EyeOff />Ocultar spoilers<input
       type="checkbox"
@@ -59,5 +72,5 @@
   </p>
 {/if}
 <div class="episodes" onscroll={menu.close}>
-  {#each episodes as m (m.id)}<EpisodeRow {m} now={m.id === series.current.id} />{/each}
+  {#each episodes as m (m.id)}<EpisodeRow {m} now={m.id === featured.id} />{/each}
 </div>

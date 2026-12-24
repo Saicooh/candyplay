@@ -1,8 +1,8 @@
 <script lang="ts">
   import { CheckCircle2, Clock3, Ellipsis, Eye, FolderX, TriangleAlert } from '@lucide/svelte'
   import { details } from '../commands/episodes'
-  import { demoDetails } from '../lib/example'
-  import { basename, clock, episodeName, progress, reached } from '../lib/format'
+  import { artwork } from '../state/artwork.svelte'
+  import { clock, episodeName, progress, reached } from '../lib/format'
   import { started } from '../lib/series'
   import type { Media } from '../lib/types'
   import { menu } from '../state/dialogs.svelte'
@@ -12,13 +12,9 @@
   import Still from './Still.svelte'
   let { m, now }: { m: Media; now: boolean } = $props()
   let veiled = $derived(router.hidden(m))
-  let known = $derived(m.id < 0 && !veiled && m.title === 'Frieren' && demoDetails[m.episode]?.title)
+  let known = $derived(!veiled && artwork.detail(m)?.title)
   let time = $derived(
-    m.position && !m.watched && m.duration
-      ? reached(m)
-      : m.duration
-        ? clock(m.duration)
-        : 'Duración desconocida',
+    m.position && !m.watched && m.duration ? reached(m) : m.duration ? clock(m.duration) : '',
   )
 </script>
 
@@ -27,11 +23,11 @@
   <Still {m} hidden={veiled} />
   <div class="grow">
     <h3>{known || episodeName(m)}</h3>
-    <p title={veiled ? '' : m.path}>
-      {time}{m.variants ? ` · ${m.variants.length} versiones` : ''}{veiled || m.id < 0
-        ? ''
-        : ' · ' + basename(m.path)}
-    </p>
+    {#if time || m.variants}
+      <p title={veiled ? '' : m.path}>
+        {time}{m.variants ? `${time ? ' · ' : ''}${m.variants.length} versiones` : ''}
+      </p>
+    {/if}
   </div>
   <span class={['status', { muted: !started(m), running: !m.watched && started(m) }]}>
     {#if m.watched}<CheckCircle2 />Visto{:else}<Clock3 />{started(m) ? 'En curso' : 'Pendiente'}{/if}

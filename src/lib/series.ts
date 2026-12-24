@@ -116,10 +116,17 @@ export function group(items: Media[], notes: SeriesNote[] = [], usable = usableF
 }
 export type Results = { series: Series[]; files: Media[] }
 /** Series por título o alias y archivos por nombre o carpeta. */
-export function find(all: Series[], items: Media[], query: string): Results {
+export function find(
+  all: Series[],
+  items: Media[],
+  query: string,
+  aliases?: (m: Media) => string[],
+): Results {
   const q = key(query)
   if (!q) return { series: [], files: [] }
-  const series = all.filter((s) => matches(s.title, q))
+  const series = all.filter((s) =>
+    matches(s.title, q, s.current.sample?.aliases ?? aliases?.(s.current)),
+  )
   const known = new Map(series.flatMap((s) => s.items.map((m) => [m.id, s.current.id] as const)))
   const files = items.filter((m) => {
     // De una serie que ya aparece solo interesa el archivo del episodio en curso.

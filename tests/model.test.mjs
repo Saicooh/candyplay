@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { artKey } from '../src/lib/titles.ts'
+import { artKey } from '../src/lib/example.ts'
 import { group, nextEpisode, find, sameEdition } from '../src/lib/series.ts'
 import { example } from '../src/lib/example.ts'
 import { clock, description, dayName } from '../src/lib/format.ts'
@@ -178,7 +178,10 @@ test('Los ajustes de la versión anterior se conservan', () => {
   assert.equal(dayName(new Date(2026, 11, 21, 23).getTime(), now), 'Ayer')
 })
 test('La recomendación de imagen depende de la pantalla y de la tarjeta gráfica', () => {
-  const costs = (lines) => [{ mode: 'off', ms: 0.4 }, { mode: 'lines', ms: lines }]
+  const costs = (lines) => [
+    { mode: 'off', ms: 0.4 },
+    { mode: 'lines', ms: lines },
+  ]
   const m = (hz, lines) => ({ cards: 'RTX', width: 1920, height: 1080, hz, costs: costs(lines) })
   // 24 imágenes por segundo encajan en 120, 144 y 240 Hz, pero no en 60 ni en 165
   for (const hz of [120, 143, 144, 239, 240]) assert.equal(even(hz), true, String(hz))

@@ -1,6 +1,48 @@
-import { names } from './titles.ts'
+import { key } from './titles.ts'
 import type { Info, Media, Snapshot, Track } from './types.ts'
 
+/** Recursos de la biblioteca ficticia, aislados de las series del usuario. */
+export const names = [
+  'Frieren',
+  'Jujutsu Kaisen',
+  'SPY×FAMILY',
+  'Demon Slayer',
+  'Bocchi the Rock!',
+  'DAN DA DAN',
+  'One Piece',
+  'Chainsaw Man',
+  'Los diarios de la boticaria',
+  'Attack on Titan',
+  'Solo Leveling',
+  'Death Note',
+]
+const art = ['art3', 'm1', 'm2', 'm8', 'm4', 'm3', 'm10', 'm6', 'm7', 'm9', 'm5', 'm14']
+const aliases = [
+  ['sousounofrieren', 'frierenbeyondjourneysend', 'frierenmasalladelfinaldelviaje'],
+  [],
+  ['spyxfamily'],
+  ['kimetsunoyaiba', 'demonslayerkimetsunoyaiba'],
+  [],
+  [],
+  [],
+  [],
+  ['kusuriyanohitorigoto', 'theapothecarydiaries'],
+  ['shingekinokyojin'],
+  ['oredakelevelupnaken'],
+  [],
+]
+const known = (slug: string) => names.findIndex((n, i) => key(n) === slug || aliases[i].includes(slug))
+export function artKey(title: string) {
+  return art[known(key(title))]
+}
+
+export const demoArt = {
+  banner: '/art/art3.jpg',
+  day: '/art/art4.jpg',
+  logo: '/art/frieren.png',
+  frame: '/art/ep35_2.jpg',
+  preview: '/art/ep35_8.jpg',
+}
 const demoTracks: Track[] = (
   [
     ['audio', 1, 'ja', '', 'aac'],
@@ -53,6 +95,17 @@ export function example(): Snapshot {
       const absent = !i && n === 9
       items.push({
         ...blank,
+        sample: {
+          poster: '/art/' + artKey(title) + '.jpg',
+          aliases: aliases[i],
+          ...(i === 0
+            ? {
+                ...demoArt,
+                frame: ({ 6: demoArt.preview, 7: demoArt.frame } as Record<number, string>)[n],
+                detail: demoDetails[n],
+              }
+            : {}),
+        },
         id: -items.length - 1,
         title,
         season,
@@ -91,6 +144,6 @@ export function example(): Snapshot {
     ],
     choices: {},
     series: [],
-    seasons: [],
+    seasons: names.map((title, i) => ({ title, season: i ? 1 : 2, total: 10 })),
   }
 }

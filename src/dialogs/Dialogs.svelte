@@ -6,6 +6,7 @@
   import { dialogs, type DialogName } from '../state/dialogs.svelte'
   import AddFolder from './AddFolder.svelte'
   import Details from './Details.svelte'
+  import MatchAnime from './MatchAnime.svelte'
   import EditEpisode from './EditEpisode.svelte'
   import FindMarks from './FindMarks.svelte'
   import ForgetFolder from './ForgetFolder.svelte'
@@ -30,6 +31,7 @@
     Ejemplo: SampleEpisode,
     'Pistas de la serie': Tracks,
     Detalles: Details,
+    'Ficha e imágenes': MatchAnime,
     'Reproducción interrumpida': Interrupted,
     'Carpeta sin conexión': OfflineFolder,
     'Editar episodio': EditEpisode,
@@ -59,7 +61,10 @@
 
 <dialog
   bind:this={dialogs.element}
-  class={{ large: name === 'Pistas de la serie', picture: name === 'Detalles' }}
+  class={{
+    large: name === 'Pistas de la serie' || name === 'Ficha e imágenes',
+    picture: name === 'Detalles',
+  }}
 >
   {#if name && name !== 'Detalles'}
     <div class="dialog-title">

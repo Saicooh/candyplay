@@ -8,6 +8,7 @@ export type DialogName =
   | 'Ejemplo'
   | 'Pistas de la serie'
   | 'Detalles'
+  | 'Ficha e imágenes'
   | 'Reproducción interrumpida'
   | 'Carpeta sin conexión'
   | 'Editar episodio'
@@ -24,6 +25,7 @@ export type DialogName =
 /** Selector del control que recibe el foco cuando no es el botón principal. */
 const focus: Partial<Record<DialogName, string>> = {
   'Editar episodio': 'form input',
+  'Ficha e imágenes': 'form input',
   'Cambiar nombre': 'form input',
   'Episodios de la temporada': 'form input',
   'Pistas de la serie': 'input:checked',

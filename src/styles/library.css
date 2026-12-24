@@ -68,28 +68,86 @@
   background: var(--control);
   isolation: isolate;
 }
-.no-art {
-  background: linear-gradient(158deg, hsl(var(--hue) 31% 34%), hsl(var(--hue) 28% 13%));
-  color: white;
-  padding: 12%;
+.sky {
+  position: relative;
+  display: block;
+  overflow: hidden;
   width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: start;
-  justify-content: end;
-  gap: 10%;
-  font-size: 1.48rem;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1.15;
-  overflow-wrap: anywhere;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 60% 78%, hsl(calc(var(--hue) + 75) 85% 78%), transparent 44%),
+    linear-gradient(
+      177deg,
+      hsl(var(--hue) 44% 16%),
+      hsl(calc(var(--hue) + 22) 52% 58%) 70%,
+      hsl(var(--hue) 46% 22%)
+    );
 }
-.no-art img {
-  width: 2.7rem;
-  filter: grayscale(1) brightness(2);
-  opacity: 0.78;
-  margin-bottom: auto;
+.sky:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 17% 18%, #fff9 0.7px, transparent 1.3px) 0 0/61px 57px,
+    radial-gradient(circle at 75% 33%, #fffd 0.9px, transparent 1.5px) 0 0/137px 96px;
+  mask-image: linear-gradient(#000, transparent 76%);
+}
+.sky .moon {
+  display: block;
+  position: absolute;
+  top: 17%;
+  right: 16%;
+  height: 22%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: linear-gradient(#fff, #ffe2bbab);
+  box-shadow: 0 0 45px #ffecd671;
+}
+.sky .ridge,
+.sky:after {
+  content: '';
+  display: block;
+  position: absolute;
+  inset: 34% 0 0;
+  clip-path: polygon(
+    0 28%,
+    11% 14%,
+    17% 20%,
+    22% 13%,
+    32% 28%,
+    46% 33%,
+    62% 17%,
+    67% 19%,
+    84% 2%,
+    100% 24%,
+    100% 100%,
+    0 100%
+  );
+  background: linear-gradient(hsl(var(--hue) 32% 29% / 0.65), hsl(var(--hue) 42% 14%));
+}
+.sky:after {
+  top: 49%;
+  transform: scaleX(-1);
+  background: linear-gradient(hsl(var(--hue) 36% 19% / 0.68), hsl(var(--hue) 46% 10%));
+}
+.no-art strong {
+  position: absolute;
+  bottom: 10%;
+  left: 10%;
+  right: 10%;
+  z-index: 1;
+  color: #fff;
+  font-size: 1.45em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-align: left;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .poster:after {
   content: '';
@@ -106,7 +164,17 @@
   border-radius: 0;
   background: #ffffff50;
 }
+.poster > img,
+.card .poster {
+  transition:
+    transform 0.23s ease-out,
+    box-shadow 0.2s;
+}
+.card:hover .poster > img {
+  transform: scale(1.035);
+}
 .card:hover .poster {
+  box-shadow: 0 0.65rem 1.5rem #08041038;
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }

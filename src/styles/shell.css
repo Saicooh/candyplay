@@ -89,6 +89,9 @@ header {
   align-items: center;
   padding-right: 0.15rem;
 }
+header:not(:has(.open)) .window {
+  margin-left: auto;
+}
 .window:before,
 .layouts:before,
 .season > span:before {
@@ -176,8 +179,9 @@ main {
 main > h1 {
   margin: 1.65rem 0;
 }
-.toast {
+.shell .toast {
   position: fixed;
+  z-index: 4;
   left: 50%;
   transform: translateX(-50%);
   bottom: 2rem;
@@ -188,6 +192,9 @@ main > h1 {
   align-items: center;
   gap: 1rem;
   overflow-wrap: anywhere;
+}
+main:has(> .settings-foot) ~ .toast {
+  bottom: 6rem;
 }
 .toast > svg {
   animation: spin 1s linear infinite;
@@ -304,6 +311,27 @@ main > h1 {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      box-shadow 0.15s;
+  }
+  .hero .feature,
+  .poster > img,
+  .thumb > img,
+  dialog[open],
+  .popup {
+    animation: appear 0.21s ease-out;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
   nav {
     transition: transform 0.14s ease-out;
   }

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { SearchX, FunnelX, GalleryVerticalEnd, File, FolderOpen } from '@lucide/svelte'
   import { reveal } from '../commands/episodes'
+  import { addFolder } from '../commands/folders.svelte'
   import { playOrLocate } from '../commands/playback.svelte'
   import { basename, clock, dirname, place, plural, progress } from '../lib/format'
   import { find, nextEpisode, started } from '../lib/series'
@@ -11,12 +12,14 @@
   import SeriesCard from '../parts/SeriesCard.svelte'
   import Still from '../parts/Still.svelte'
   import { library } from '../state/library.svelte'
+  import { artwork } from '../state/artwork.svelte'
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   let query = $derived(router.query)
   let tab = $derived(router.searchTab)
-  let raw = $derived(find(library.series, library.episodes, query))
+  let raw = $derived(find(library.series, library.episodes, query, (m) => artwork.of(m)?.aliases ?? []))
   let series = $derived(raw.series.filter((s) => tab === 'Todas' || s.status === tab))
+  let primary = $derived(series[0])
   let files = $derived(raw.files.filter((m) => tab === 'Todas' || library.ownerOf(m)?.status === tab))
   let episodes = $derived(
     series.slice(0, 3).flatMap((s) => {
@@ -33,40 +36,44 @@
       : basename(m.path)
 </script>
 
-<div class="heading results-title"><h1>Resultados para «{query.trim()}»</h1></div>
-<div class="tabs results-tabs">
-  {#each library.filters as t}<button
-      class={[{ active: tab === t }]}
-      aria-current={tab === t ? 'true' : undefined}
-      onclick={() => (router.searchTab = t)}
-    >
-      {t}
-    </button>{/each}
-  <span role="status">{count ? plural(count, 'resultado') : 'Sin coincidencias'}</span>
-</div>
+{#if raw.series.length || raw.files.length}
+  <div class="heading results-title"><h1>Resultados</h1></div>
+  <div class="tabs results-tabs">
+    {#each library.filters as t}<button
+        class={[{ active: tab === t }]}
+        aria-current={tab === t ? 'true' : undefined}
+        onclick={() => (router.searchTab = t)}
+      >
+        {t}
+      </button>{/each}
+    {#if count}<span role="status">{plural(count, 'resultado')}</span>{/if}
+  </div>
+{/if}
 {#if count}
   <div class={['results', { single: !series.length }]}>
     {#if series.length}
       <section>
         <h2>{series.length === 1 ? 'Serie' : 'Series'}</h2>
         {#if series.length === 1}
-          {const s = $derived(series[0])}
-          <button class="big" data-series={s.title} onclick={() => router.open(s)}>
-            <div class="poster"><Artwork item={s.current} /></div>
-            <h3>{s.title}</h3>
+          <button class="big" data-series={primary.title} onclick={() => router.open(primary)}>
+            <div class="poster"><Artwork item={primary.current} /></div>
+            <h3>{primary.title}</h3>
           </button>
           <p>
-            {plural(new Set(s.items.map((m) => m.season).filter(Boolean)).size || 1, 'temporada')} · {s.status ===
-            'En curso'
+            {plural(new Set(primary.items.map((m) => m.season).filter(Boolean)).size || 1, 'temporada')} ·
+            {primary.status === 'En curso'
               ? 'En curso'
-              : s.status === 'Pausadas'
+              : primary.status === 'Pausadas'
                 ? 'En pausa'
-                : s.status.slice(0, -1)}
+                : primary.status.slice(0, -1)}
           </p>
           <div class="bar">
-            <i style:width={(100 * s.items.filter((m) => m.watched).length) / s.items.length + '%'}></i>
+            <i
+              style:width={(100 * primary.items.filter((m) => m.watched).length) / primary.items.length +
+                '%'}
+            ></i>
           </div>
-          <button class="btn" onclick={() => router.open(s)}>
+          <button class="btn" onclick={() => router.open(primary)}>
             <GalleryVerticalEnd />Ver episodios
           </button>
         {:else}
@@ -124,24 +131,22 @@
     {#if raw.series.length}<div class="thumb">
         <Artwork item={raw.series[0].current} />
       </div>{:else}<SearchX />{/if}
-    <h2>
-      Ninguna serie {{
-        'En curso': 'en curso',
-        Pendientes: 'pendiente',
-        Pausadas: 'en pausa',
-        Terminadas: 'terminada',
-      }[tab]} coincide con «{query.trim()}»
-    </h2>
-    <p>Puedes buscar en toda la biblioteca sin cambiar lo que escribiste.</p>
+    <h2 role="status">Sin resultados en «{tab}»</h2>
     <button class="btn primary" onclick={() => (router.searchTab = 'Todas')}>
       <FunnelX />Quitar filtros
     </button>
   </div>
+{:else if !library.db.items.length}
+  <div class="empty">
+    <FolderOpen />
+    <h2 role="status">Tu biblioteca está vacía</h2>
+    <button class="btn primary" onclick={addFolder}>Añadir carpeta</button>
+  </div>
 {:else}
   <div class="empty">
     <SearchX />
-    <h2>Sin resultados para «{query.trim()}»</h2>
-    <p>Prueba con otro título, con el nombre del archivo o con su carpeta.</p>
+    <h2 role="status">Sin resultados para «{query.trim()}»</h2>
+    <p>Prueba otro título, archivo o carpeta.</p>
     <button
       class="btn"
       onclick={() => {

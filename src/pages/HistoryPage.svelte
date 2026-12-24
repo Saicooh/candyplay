@@ -1,6 +1,7 @@
 <script lang="ts">
   import { CheckCircle2, Download, Ellipsis, History, Upload } from '@lucide/svelte'
   import { readCopy, saveCopy } from '../commands/history'
+  import { chooseFile } from '../commands/open'
   import { dayName, hour, place, progress, reached, seen } from '../lib/format'
   import More from '../parts/More.svelte'
   import PlayButton from '../parts/PlayButton.svelte'
@@ -48,11 +49,12 @@
   </button>
 </div>
 {#each shown as m, i (m.id)}
-  {const day = $derived(dayName(seen(m)))}
-  {#if !i || day !== dayName(seen(shown[i - 1]))}<h2 class="date">{day}</h2>{/if}
+  {#if !i || dayName(seen(m)) !== dayName(seen(shown[i - 1]))}<h2 class="date">
+      {dayName(seen(m))}
+    </h2>{/if}
   <div class="row history">
     <time>{hour(seen(m))}</time>
-    <Still {m} cover />
+    <Still {m} hidden={router.hidden(m)} />
     <button
       class="grow"
       onclick={() => {
@@ -83,9 +85,12 @@
       <h2>Sin reproducciones en este periodo</h2>
       <button class="btn" onclick={() => (router.days = 0)}>Ver todo el historial</button>
     {:else}
-      <h2>Aún no has visto ningún episodio</h2>
-      <p>Aquí podrás retomar tus últimas reproducciones.</p>
-      <button class="btn" onclick={() => router.go('Biblioteca')}>Ir a mi biblioteca</button>
+      <h2>Aquí verás tus últimas reproducciones</h2>
+      {#if library.series.length}
+        <button class="btn" onclick={() => router.go('Biblioteca')}>Ir a mi biblioteca</button>
+      {:else}
+        <button class="btn primary" onclick={chooseFile}>Abrir archivo</button>
+      {/if}
     {/if}
   </div>
 {/each}
