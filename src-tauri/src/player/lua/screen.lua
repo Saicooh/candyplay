@@ -96,16 +96,18 @@ function M.draw()
     local card = S.card
     if card and card.till and now() >= card.till then card.till = nil; return episode.go_next() end
     if S.undo and now() > S.undo.till then S.undo = nil end
-    D.data, W.hits = {}, {}
+    D.data, W.hits, W.panel = {}, {}, nil
     local w, h = D.w, D.h
     local modal = card and card.kind ~= 'fluid'
     local active = S.panel or S.drag or S.focus or modal or (S.pause and not S.hidden) or now()-S.last < cfg.hide
     local visible = not (card and card.kind == 'next') and not S.floating and active
     M.visible = visible
     lift_subtitles(visible)
+    local bar_opacity = 1
     if visible then
         if not cfg.reducedMotion and not (S.panel or S.drag or S.focus or S.pause or modal) then
-            D.opacity = math.max(0, math.min(1, (cfg.hide-(now()-S.last))/0.18))
+            bar_opacity = math.max(0, math.min(1, (cfg.hide-(now()-S.last))/0.18))
+            D.opacity = bar_opacity
         end
         shade()
         T.with(T.over, function()
@@ -134,6 +136,9 @@ function M.draw()
             end
         end)
     end
+    D.opacity = bar_opacity
+    bar.hint(visible and not card and not S.panel, skip)
+    D.opacity = 1
     if S.panel then
         -- La barra sigue activa con un panel abierto, pero Tab recorre solo el panel
         for _, b in ipairs(W.hits) do b.under = true end

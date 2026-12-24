@@ -46,13 +46,17 @@ function W.checkbox(id, x, y, a, text, on, fn)
     if focused then W.ring(x, y-17, a, 34, 6) end
 end
 function W.box(x, y, a, b)
+    if S.panel then W.panel = {x=x, y=y, w=a, h=b} end
     for i = 3, 1, -1 do
         D.rounded(x-i*3, y+5-i*2, a+i*6, b+i*5, 14+i*3, '000000', 231)
     end
     D.rounded(x, y, a, b, 14, T.C.panel, 2, T.C.edge)
 end
 function W.header(x, y, a, title, close)
-    D.label(x+24, y+31, title, 22, T.C.fg, 4)
+    if S.parent then
+        W.button('panel:back', x+12, y+13, 36, 36, '', S.parent, {icon=G.back, size=13, name='Volver al menú anterior'})
+    end
+    D.label(x+(S.parent and 56 or 24), y+31, title, S.parent and 20 or 22, T.C.fg, 4)
     W.button('panel:close', x+a-52, y+13, 36, 36, '', close, {icon=G.close, size=12, color=T.C.dim, name='Cerrar panel'})
 end
 
@@ -108,8 +112,14 @@ function W.list(a, title, rows, close, foot, top)
     end
     -- Las filas ocultas siguen disponibles para el teclado
     for i, r in ipairs(rows) do
-        if r.id and (i <= skip or i > skip+count) then
-            W.hits[#W.hits+1] = {id=r.id, x=-1, y=0, w=0, h=0, fn=r.fn, name=r.name, order=i+0.1}
+        if i <= skip or i > skip+count then
+            if r.id then
+                W.hits[#W.hits+1] = {id=r.id, x=-1, y=0, w=0, h=0, fn=r.fn, name=r.name, order=i+0.1}
+            elseif r.controls then
+                for j, button in ipairs(r.controls) do
+                    W.hits[#W.hits+1] = {id=button.id, x=-1, y=0, w=0, h=0, fn=button.fn, name=button.name, order=i+j/10}
+                end
+            end
         end
     end
     if foot then
@@ -154,9 +164,9 @@ end
 W.divider = {h=15, draw=function(x, y, a) D.rect(x+24, y+7, a-48, 1, T.C.edge) end}
 -- Dato que solo se lee. Con identificador también se recorre con el teclado.
 function W.fact(name, value, id)
-    return {h=30, id=id, fn=function() end, name=name..', '..value, draw=function(x, y, a)
-        if id then
-            local _, focused = W.hit(id, x+12, y-1, a-24, 28, function() end, name..', '..value)
+    return {h=30, id=id, fn=function() end, name=name..', '..value, draw=function(x, y, a, r)
+        if r.id then
+            local _, focused = W.hit(r.id, x+12, y-1, a-24, 28, r.fn, r.name)
             if focused then W.ring(x+14, y+1, a-28, 24, 6) end
         end
         D.label(x+24, y+14, name, 16, T.C.dim, 4, T.TEXT)
@@ -165,18 +175,21 @@ function W.fact(name, value, id)
 end
 -- Un valor con botones para bajarlo y subirlo
 function W.stepper(id, text, value, change, extra)
-    return {h=40, within=id, draw=function(x, y, a)
+    local controls = {
+        {id=id..':less', name=text..', menos', fn=function() change(-1) end},
+        {id=id..':more', name=text..', más', fn=function() change(1) end},
+    }
+    if extra then controls[3] = {id=id..':extra', name=extra.name, fn=extra.fn} end
+    return {h=40, within=id..':', controls=controls, draw=function(x, y, a)
         local C = T.C
         D.label(x+24, y+19, text, 17, C.fg, 4, T.TEXT)
-        local right = x+a-20
-        if extra then
-            right = right-extra.w
-            W.button(id..':extra', right, y+3, extra.w, 32, extra.text, extra.fn, {size=14, fill=C.soft, name=extra.name})
-            right = right-8
-        end
-        W.button(id..':more', right-32, y+3, 32, 32, '', function() change(1) end, {icon=G.add, size=9, fill=C.soft, name=text..', más'})
+        local right = x+a-20-(extra and extra.w+8 or 0)
+        W.button(controls[1].id, right-136, y+3, 32, 32, '', controls[1].fn, {icon=G.minus, size=9, fill=C.soft, name=controls[1].name})
         D.label(right-68, y+19, value, 16, C.fg)
-        W.button(id..':less', right-136, y+3, 32, 32, '', function() change(-1) end, {icon=G.minus, size=9, fill=C.soft, name=text..', menos'})
+        W.button(controls[2].id, right-32, y+3, 32, 32, '', controls[2].fn, {icon=G.add, size=9, fill=C.soft, name=controls[2].name})
+        if extra then
+            W.button(controls[3].id, right+8, y+3, extra.w, 32, extra.text, extra.fn, {size=14, fill=C.soft, name=extra.name})
+        end
     end}
 end
 return W

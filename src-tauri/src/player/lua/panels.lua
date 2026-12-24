@@ -19,10 +19,10 @@ local M, panels = {}, {}
 function M.close()
     if S.panel == 'smooth' then image.stop_compare() elseif S.panel == 'lines' then lines.stop() end
     S.panel, S.scroll, S.rows, S.sure = nil, 0, nil, nil
-    if S.focus and not S.focus:find('^bar') then S.focus = nil end
+    S.focus, S.follow, S.parent = nil, nil, nil
     S.dirty = true
 end
-local TITLES = {tracks='Pistas', doubt='Subtítulos', more='Más opciones', smooth='Fluidez', diagnosis='Diagnóstico', help='Atajos de teclado',
+local TITLES = {tracks='Pistas', doubt='Subtítulos', more='Más opciones', speed='Velocidad', smooth='Fluidez', diagnosis='Diagnóstico', help='Atajos de teclado',
     list='Episodios', marks='Introducción y créditos', lines='Buscar una frase', scale='Escalado'}
 function M.open(name)
     local same = S.panel == name
@@ -30,10 +30,21 @@ function M.open(name)
     if not same then
         S.opened_at = B.now()
         S.panel = name
-        if name == 'lines' then lines.start() end
+        if name == 'lines' then lines.start() elseif name == 'smooth' then image.open_compare() end
         speech.tell(TITLES[name])
     end
     S.wake()
+end
+-- Volver al menú conserva la posición, incluso si la opción estaba al final de la lista.
+local function submenu(name)
+    return function()
+        local parent, scroll, focus = S.panel, S.scroll, S.focus
+        M.open(name)
+        S.parent = function()
+            M.open(parent)
+            S.scroll, S.focus = scroll, focus
+        end
+    end
 end
 function M.compare()
     if not S.compare then M.close(); image.open_compare() end
@@ -72,7 +83,7 @@ function panels.tracks()
     end
     rows[#rows+1] = W.row('panel:off', 'Desactivados', A.subs_off, {on=mp.get_property('sid') == 'no'})
     if next(doubts) then
-        rows[#rows+1] = W.row('panel:doubt', 'Probar las pistas sin nombre', function() M.open('doubt') end, {icon=G.help, arrow=true})
+        rows[#rows+1] = W.row('panel:doubt', 'Probar las pistas sin nombre', submenu('doubt'), {icon=G.help, arrow=true})
     end
     rows[#rows+1] = W.row('panel:add', 'Añadir archivo externo', A.add_subtitle, {icon=G.add})
     sync_rows(rows)
@@ -82,48 +93,59 @@ function panels.tracks()
 end
 function panels.doubt()
     local found = tracks.ambiguous()
-    if #found == 0 then S.panel = 'tracks'; return end
-    local C = T.C
-    local a, x, y = 384, D.w-412, 26
-    W.box(x, y, a, 134+#found*66+58)
-    W.header(x, y, a, 'Subtítulos', M.close)
-    D.label(x+24, y+72, 'Hay '..#found..' pistas en '..(tracks.NAMES[tracks.language(found[1])] or 'el mismo idioma'):lower()..' sin descripción.', 16, C.dim, 4, T.TEXT)
-    D.label(x+24, y+94, 'Prueba cuál incluye los diálogos.', 16, C.dim, 4, T.TEXT)
-    local cy, current = y+118, 1
+    if #found == 0 then M.open('tracks'); return end
+    local rows, current = {}, 1
     for i, t in ipairs(found) do
-        local on = t.selected
-        if on then current = i; D.rounded(x+12, cy, a-24, 58, 8, C.accent, 205) end
-        D.label(x+24, cy+19, (tracks.NAMES[tracks.language(t)] or 'Subtítulos')..'  ·  Pista '..i, 17, C.fg, 4)
-        D.label(x+24, cy+40, B.cut(t.external and B.filename(t['external-filename'] or t.title or '') or (t.codec or '')..' · n.º '..t.id, 24), 14, C.dim, 4, T.TEXT)
-        W.button('panel:try'..i, x+a-142, cy+12, 118, 34, on and 'En prueba' or 'Probar pista',
-            function() mp.set_property('sid', tostring(t.id)) end,
-            {size=15, fill=on and C.accent or C.soft, color=on and C.on or C.fg, icon=on and G.cc or G.play, width=on and 92 or 104,
-                name=(on and 'En prueba, pista ' or 'Probar pista ')..i})
-        cy = cy+66
+        if t.selected then current = i end
+        local detail = t.external and B.filename(t['external-filename'] or t.title or '') or (t.codec or '')..' · n.º '..t.id
+        rows[i] = W.row('panel:try'..i, 'Probar pista '..i, function()
+            mp.set_property('sid', tostring(t.id))
+        end, {note=detail, h=50, icon=G.cc, on=t.selected})
     end
-    D.rect(x+24, cy+4, a-48, 1, C.edge)
-    W.checkbox('panel:remember', x+18, cy+35, 176, S.remember and 'Para toda la serie' or 'Solo este episodio', S.remember, A.toggle_remember)
-    W.button('panel:use', x+a-154, cy+17, 130, 36, 'Usar pista '..current, function() A.pick(found[current]); M.close() end,
-        {size=16, fill=C.solid, color=C.solid_fg, icon=G.check, width=106})
+    list(384, rows, function(x, y, a)
+        W.checkbox('panel:remember', x+18, y, 176, 'Para toda la serie', S.remember, A.toggle_remember)
+        W.button('panel:use', x+a-154, y-18, 130, 36, 'Usar pista '..current,
+            function() A.pick(found[current]); M.close() end,
+            {size=16, fill=T.C.solid, color=T.C.solid_fg, icon=G.check, width=106})
+    end)
+end
+-- Las seis velocidades caben incluso si la ventana mide 360 px de alto.
+function panels.speed()
+    local x, y, width, C = D.w-344, 26, 316, T.C
+    W.box(x, y, width, 160)
+    W.header(x, y, width, TITLES.speed, M.close)
+    for i, value in ipairs({0.75, 1, 1.25, 1.5, 1.75, 2}) do
+        local on = S.speed == value
+        local text = B.rate(value)
+        W.button('panel:rate'..i, x+20+94*((i-1)%3), y+60+44*math.floor((i-1)/3), 88, 36, text, function()
+            M.close()
+            A.speed(value)
+        end, {fill=on and C.accent or C.soft, color=on and C.on or C.fg, name=text..(on and ', seleccionada' or '')})
+        W.hits[#W.hits].order = i
+    end
 end
 function panels.more()
     local rows = {}
-    local function add(id, icon, text, fn, keep)
-        rows[#rows+1] = W.row('panel:'..id, text, function() if not keep then M.close() end; fn() end, {h=42, icon=icon, arrow=true})
+    local function add(id, icon, text, fn)
+        local nested = type(fn) == 'string'
+        local action = nested and submenu(fn) or function() M.close(); fn() end
+        rows[#rows+1] = W.row('panel:'..id, text, action, {h=42, icon=icon, arrow=nested})
     end
-    add('image', G.moon, 'Imagen  ·  '..(image.on() and 'Fluido' or 'Original'), image.open_compare)
-    add('scale', G.scale, 'Escalado  ·  '..scaler.NAMES[scaler.wanted], function() M.open('scale') end)
     if episode.upcoming() then add('next', G.next, 'Siguiente episodio', episode.next) end
-    if #S.queue > 0 or #(cfg.episodes or {}) > 1 then add('list', G.list, 'Episodios y cola', function() M.open('list') end) end
+    if #S.queue > 0 or #(cfg.episodes or {}) > 1 then add('list', G.list, 'Episodios y cola', 'list') end
+    add('speed', G.speed, 'Velocidad  ·  '..B.rate(S.speed), 'speed')
     add('full', G.full, S.fullscreen and 'Salir de pantalla completa' or 'Pantalla completa', window.fullscreen)
     add('float', G.float, 'Ventana flotante', window.float)
-    add('speed', G.speed, 'Velocidad  ·  '..string.format('%g×', S.speed), A.speed, true)
-    add('lines', G.search, 'Buscar una frase', function() M.open('lines') end)
-    add('marks', G.cut, 'Introducción y créditos', function() M.open('marks') end)
+    rows[#rows+1] = W.divider
+    add('lines', G.search, 'Buscar una frase', 'lines')
+    add('marks', G.cut, 'Introducción y créditos', 'marks')
     add('shot', G.camera, 'Guardar fotograma', A.capture)
+    rows[#rows+1] = W.divider
+    add('image', G.moon, 'Fluidez  ·  '..(image.on() and 'Fluido' or 'Original'), 'smooth')
+    add('scale', G.scale, 'Escalado  ·  '..scaler.NAMES[scaler.wanted], 'scale')
     add('defect', G.flag, 'Marcar un defecto de imagen', A.defect)
-    add('diag', G.chart, 'Diagnóstico', function() M.open('diagnosis') end)
-    add('help', G.help, 'Atajos de teclado', function() M.open('help') end)
+    add('diag', G.chart, 'Diagnóstico', 'diagnosis')
+    add('help', G.help, 'Atajos de teclado', 'help')
     list(326, rows)
 end
 function panels.smooth()
@@ -172,6 +194,9 @@ function panels.diagnosis()
     if B.session.remote then
         rows[#rows+1] = W.divider
         rows[#rows+1] = W.fact('Leído por adelantado', math.floor(mp.get_property_number('demuxer-cache-duration', 0))..' s')
+    end
+    for i, row in ipairs(rows) do
+        if row ~= W.divider then row.id = 'panel:metric'..i end
     end
     list(410, rows)
 end

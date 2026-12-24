@@ -18,12 +18,15 @@ local cfg = B.cfg
 
 -- Ratón -------------------------------------------------------------------------
 
+local function contains(b)
+    return b and b.w > 0 and W.mx >= b.x and W.mx <= b.x+b.w and W.my >= b.y and W.my <= b.y+b.h
+end
 local function under_mouse()
     local mouse = mp.get_property_native('mouse-pos', {})
     W.mx, W.my = (mouse.x or 0)/D.scale, (mouse.y or 0)/D.scale
     for i = #W.hits, 1, -1 do
         local b = W.hits[i]
-        if b.w > 0 and W.mx >= b.x and W.mx <= b.x+b.w and W.my >= b.y and W.my <= b.y+b.h then return b end
+        if contains(b) then return b end
     end
 end
 local function slide_to(done)
@@ -42,7 +45,8 @@ local function press()
         S.wake()
     elseif S.card then
         if S.card.kind == 'fluid' then S.card = nil end
-    elseif S.panel then panels.close()
+    elseif S.panel then
+        if not contains(W.panel) then panels.close() end
     elseif S.floating or (not S.fullscreen and W.my < 76) then S.wake(); window.drag()
     elseif screen.near then S.wake()
     else A.pause() end
@@ -59,7 +63,11 @@ mp.add_forced_key_binding('mouse_move', 'candy-move', function()
     if S.drag then
         under_mouse()
         slide_to(false)
-    elseif screen.near then S.wake() end
+    else
+        -- Al volver al ratón, la barra vuelve a ocultarse y Espacio vuelve a pausar.
+        if not S.panel and not S.card then S.focus = nil end
+        S.wake()
+    end
     S.dirty = true
 end)
 -- Las secciones que se activan después tienen prioridad en su zona
@@ -111,12 +119,13 @@ local function dismiss()
     if S.card.resume then mp.set_property_bool('pause', false) end
     S.card = nil
 end
-local ORIGIN = {tracks='bar:tracks', doubt='bar:tracks', more='bar:more', list='bar:list'}
+local ORIGIN = {tracks='bar:tracks', doubt='bar:tracks', more='bar:more', list='bar:list', speed='bar:speed'}
 local WRITTEN = {SPACE=' ', SHARP='#'}
 local function escape()
     local card = S.card
     if card and (card.kind == 'fluid' or (card.kind == 'next' and not card.done)) then dismiss()
     elseif card then S.quit()
+    elseif S.panel and S.parent then S.parent()
     elseif S.panel then
         -- El foco vuelve al botón que abrió el panel
         local from, keyboard = ORIGIN[S.panel], S.focus ~= nil
@@ -131,12 +140,16 @@ end
 -- Teclas ------------------------------------------------------------------------
 
 local function horizontal(dir)
-    if S.card then return move_focus(dir) end
+    if S.card or S.panel == 'speed' then return move_focus(dir) end
     if S.focus == 'bar:volume' then return A.volume(dir*5) end
     if S.compare then return end
     A.seek(dir*cfg.seek)
 end
 local function vertical(dir)
+    if S.panel == 'speed' and S.focus and S.focus:match('^panel:rate') then
+        local index = tonumber(S.focus:sub(-1))
+        return move_focus(index <= 3 and 3 or -3)
+    end
     if S.panel or S.card then return move_focus(-dir) end
     A.volume(dir*5)
 end
@@ -177,8 +190,14 @@ local function bind(key, fn, options)
 end
 bind('TAB', function() move_focus(1) end, {repeatable=true})
 bind('Shift+TAB', function() move_focus(-1) end, {repeatable=true})
-bind('ENTER', function() if S.focus then activate() elseif S.panel == 'lines' then lines.first() elseif S.card then move_focus(1) else window.fullscreen() end end)
-bind('KP_ENTER', function() if S.focus then activate() end end)
+local function enter()
+    if S.focus then activate()
+    elseif S.panel == 'lines' then lines.first()
+    elseif S.panel or S.card then move_focus(1)
+    else window.fullscreen() end
+end
+bind('ENTER', enter)
+bind('KP_ENTER', enter)
 bind('ESC', escape)
 bind('Alt+ENTER', window.fullscreen)
 bind('HOME', function() if S.focus == 'bar:time' then A.seek_to(0) end end)

@@ -11,15 +11,26 @@ function A.pause() if not S.card then mp.commandv('cycle', 'pause') end end
 local function tell_time() speech.later(function() return speech.time(S.position, S.duration) end) end
 function A.seek(d) mp.commandv('seek', d, 'relative+exact'); S.wake(); tell_time() end
 function A.seek_to(v) mp.commandv('seek', math.max(0, math.min(v, S.duration)), 'absolute+exact'); S.wake(); tell_time() end
-function A.mute() mp.commandv('cycle', 'mute'); speech.tell(S.mute and 'Con sonido' or 'Silenciado') end
+function A.mute()
+    mp.commandv('cycle', 'mute')
+    S.say(mp.get_property_bool('mute') and 'Silenciado' or 'Sonido activado', 1)
+end
+function A.set_volume(value, unmute)
+    local v = math.max(0, math.min(100, value))
+    mp.set_property_number('volume', v)
+    S.volume = mp.get_property_number('volume', v)
+    if v > 0 and unmute ~= false and mp.get_property_bool('mute') then mp.set_property_bool('mute', false) end
+end
 function A.volume(d)
-    mp.commandv('add', 'volume', d)
-    S.say('Volumen  '..math.floor(mp.get_property_number('volume', 0)+0.5)..' %', 1)
+    A.set_volume(mp.get_property_number('volume', S.volume)+d, d > 0)
+    S.say((mp.get_property_bool('mute') and 'Silenciado  ' or 'Volumen  ')..math.floor(S.volume+0.5)..' %', 1)
     S.save()
 end
-function A.speed()
-    mp.set_property_number('speed', S.speed >= 2 and 0.75 or S.speed+0.25)
-    speech.tell('Velocidad '..string.format('%g', mp.get_property_number('speed', 1)))
+function A.speed(value)
+    mp.set_property_number('speed', value)
+    S.speed = mp.get_property_number('speed', 1)
+    S.say('Velocidad  '..B.rate(S.speed), 1)
+    S.save()
 end
 function A.capture()
     if mp.commandv('screenshot', 'subtitles') then

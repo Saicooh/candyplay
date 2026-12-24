@@ -30,7 +30,7 @@ test(
     local panels=require 'panels'
     S.ready=true
     S.duration,S.position=1420,494
-    for _,width in ipairs({640,810,1024,1280,1920}) do
+    for _,width in ipairs({620,640,680,810,900,1024,1280,1920}) do
       w,h=width,math.floor(width*9/16)
       for _,size in ipairs({85,100,115}) do
         B.cfg.size=size
@@ -48,15 +48,123 @@ test(
           end
         end
         assert(ids['bar:pause'] and ids['bar:tracks'] and ids['bar:time'])
+        assert(ids['bar:more'] and ids['bar:full'], 'Falta un acceso en la barra')
         assert(ids['bar:quit'] and ids['window:minimize'] and ids['window:maximize'] and ids['window:close'])
-        for _,panel in ipairs({'tracks','more','list'}) do
+        for _,panel in ipairs({'tracks','more','list','speed'}) do
           panels.open(panel)
           screen.draw()
           assert(#W.hits>0)
+          for _,b in ipairs(W.hits) do
+            if b.w>0 then
+              assert(b.x>=0 and b.x+b.w<=D.w+1 and b.y>=0 and b.y+b.h<=D.h+1, b.id..' fuera del vídeo')
+            end
+          end
           panels.close()
         end
       end
     end
+    -- Probar los manejadores reales sin generar pulsaciones en el escritorio.
+    local keys={}
+    mp.add_forced_key_binding=function(key, _, fn) keys[key]=fn end
+    local click
+    mp.set_key_bindings=function(bindings, name)
+      if name=='candy-panel' then click=bindings[1][3] end
+    end
+    mp.enable_key_bindings=function() end
+    require 'input'
+    w,h=680,460
+    S.last=-math.huge
+    screen.draw()
+    assert(not screen.visible)
+    keys.mouse_move()
+    screen.draw()
+    assert(screen.visible, 'Mover el puntero debe revelar los controles')
+    B.cfg.keys.full='v'
+    S.focus='bar:full'
+    screen.draw()
+    assert(overlay.data:find('Pantalla completa   ·   V',1,true))
+    S.focus='bar:more'
+    keys.ENTER()
+    assert(S.panel=='more' and not S.focus)
+    keys.KP_ENTER()
+    assert(S.focus and S.panel=='more' and not S.fullscreen)
+    for i=1,24 do
+      if S.focus=='panel:help' then break end
+      keys.DOWN()
+    end
+    assert(S.focus=='panel:help' and S.scroll>0)
+    local offset=S.scroll
+    keys.ENTER()
+    assert(S.panel=='help' and S.parent)
+    keys.ESC()
+    assert(S.panel=='more' and S.scroll==offset and S.focus=='panel:help')
+    keys.ESC()
+    assert(not S.panel and S.focus=='bar:more')
+    keys.mouse_move()
+    assert(not S.focus)
+    S.focus='bar:more'
+    keys.ENTER()
+    local native=mp.get_property_native
+    local mouse={x=(W.panel.x+5)*D.scale,y=(W.panel.y+5)*D.scale}
+    mp.get_property_native=function(name, ...)
+      if name=='mouse-pos' then return mouse end
+      return native(name, ...)
+    end
+    click()
+    assert(S.panel=='more')
+    mouse.x=1
+    click()
+    assert(not S.panel)
+    mp.get_property_native=native
+    panels.open('more')
+    screen.draw()
+    S.focus='panel:speed'
+    keys.ENTER()
+    assert(S.panel=='speed' and S.parent)
+    keys.RIGHT()
+    keys.DOWN()
+    assert(S.focus=='panel:rate4')
+    keys.ENTER()
+    assert(not S.panel and S.speed==1.5 and S.toast.text:find('1,5×',1,true))
+    panels.open('speed')
+    keys.RIGHT()
+    keys.RIGHT()
+    keys.ENTER()
+    assert(S.speed==1 and B.read('status.json').speed==1)
+    S.focus=nil
+    mp.set_property_bool('mute',true)
+    require('actions').set_volume(42)
+    assert(not mp.get_property_bool('mute') and mp.get_property_number('volume')==42)
+    mp.set_property_bool('mute',true)
+    local A=require 'actions'
+    A.volume(-5)
+    assert(mp.get_property_bool('mute') and S.volume==37)
+    A.volume(5)
+    assert(not mp.get_property_bool('mute') and S.volume==42)
+    panels.open('lines')
+    require('panel_lines').type(string.rep('x',60))
+    screen.draw()
+    assert(not overlay.data:find(string.rep('x',45),1,true))
+    S.focus='panel:clear'
+    keys.ENTER()
+    assert(overlay.data:find('Escribe parte de la frase',1,true))
+    keys.ENTER()
+    assert(S.panel=='tracks')
+    panels.open('diagnosis')
+    for i=1,13 do keys.TAB() end
+    assert(S.focus=='panel:metric15' and S.scroll>0)
+    panels.open('tracks')
+    local draw=panels.draw
+    local rows={}
+    for i=1,12 do rows[i]=W.fact('Pista',tostring(i)) end
+    rows[13]=W.stepper('panel:sync','Sincronía','0',function()end)
+    panels.draw=function() W.list(410,'Pistas',rows,panels.close) end
+    keys.TAB()
+    assert(S.focus=='panel:sync:less' and S.scroll>0)
+    keys.TAB()
+    assert(S.focus=='panel:sync:more')
+    panels.close()
+    panels.draw=draw
     local window=require 'window'
     window.fullscreen()
     assert(B.read('window.json').fullscreen and not B.read('window.json').floating)

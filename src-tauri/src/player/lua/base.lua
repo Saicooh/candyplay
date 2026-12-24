@@ -58,6 +58,7 @@ function B.fit(text, units)
 end
 function B.filename(path) return (path:match('[^/\\]*$')) end
 function B.seconds(v) return (string.format('%+.1f s', v):gsub('%.', ',')) end
+function B.rate(v) return (string.format('%g×', v):gsub('%.', ',')) end
 
 local KEYS = {SPACE='Espacio', LEFT='←', RIGHT='→', UP='↑', DOWN='↓', ESC='Esc', ENTER='Intro', TAB='Tab', PGUP='Re Pág',
     PGDWN='Av Pág', HOME='Inicio', END='Fin', INS='Insert', DEL='Supr', BS='Retroceso', SHARP='#'}

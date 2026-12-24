@@ -12,6 +12,7 @@
     RotateCw,
     ListVideo,
     PictureInPicture2,
+    Ellipsis,
   } from '@lucide/svelte'
   import { demoArt } from '../lib/example'
   import { clock, tag, progress } from '../lib/format'
@@ -83,13 +84,14 @@
             {:else if c === 'shot'}<Camera />
             {:else if c === 'list'}<ListVideo />
             {:else if c === 'float'}<PictureInPicture2 />
-            {:else if c === 'speed'}{prefs.speed}×
+            {:else if c === 'speed'}{String(prefs.speed).replace('.', ',')}×
             {:else if c === 'smooth'}
               <em class={{ on: !prefs.smooth }}>Original</em><em class={{ on: prefs.smooth }}>
                 {#if prefs.smooth}<Moon />{/if}Fluido
               </em>
             {/if}
           {/each}
+          <Ellipsis />
         </div>
       </div>
     </div>

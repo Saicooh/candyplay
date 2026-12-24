@@ -51,7 +51,7 @@ local function volume(x0, y, slider)
     if not slider then return x end
     local v = S.drag and S.drag.id == 'bar:volume' and S.drag.value or S.volume/100
     local _, focused = W.hit('bar:volume', x-6, y-12, 92, 24, function() end, 'Volumen, '..math.floor(v*100+0.5)..' por ciento',
-        {x=x, w=80, set=function(n) mp.set_property_number('volume', math.floor(n*100+0.5)) end})
+        {x=x, w=80, set=function(n) A.set_volume(math.floor(n*100+0.5)) end})
     D.rounded(x, y-1.5, 80, 3, 1.5, C.rail, 90)
     D.rounded(x, y-1.5, math.max(3, 80*v), 3, 1.5, C.fg)
     D.rounded(x+80*v-4.5, y-4.5, 9, 9, 4.5, C.fg)
@@ -67,7 +67,8 @@ function optional.smooth(x, y, segmented)
         return extra
     end
     if not segmented then
-        W.button('bar:fluid', x-84, y-17, 80, 34, on and 'Fluido' or 'Original', function() image.set(not on) end, style(on, {}))
+        W.button('bar:fluid', x-84, y-17, 80, 34, on and 'Fluido' or 'Original', function() image.set(not on) end,
+            style(on, {name=on and 'Cambiar a Original' or 'Cambiar a Fluido'}))
         return 84
     end
     W.button('bar:original', x-158, y-17, 74, 34, 'Original', function() if on then image.set(false) end end, style(not on, {}))
@@ -75,8 +76,9 @@ function optional.smooth(x, y, segmented)
     return 158
 end
 function optional.speed(x, y)
-    local text = string.format('%g×', S.speed)
-    W.button('bar:speed', x-54, y-18, 50, 36, text, A.speed, {name='Velocidad '..text})
+    local text = B.rate(S.speed)
+    W.button('bar:speed', x-54, y-18, 50, 36, text, function() require('panels').open('speed') end,
+        {name='Velocidad '..text, color=S.speed ~= 1 and T.C.accent or T.C.fg})
     return 54
 end
 local function simple(id, code, fn, name, size)
@@ -91,6 +93,36 @@ optional.shot = simple('shot', G.camera, A.capture, 'Guardar fotograma')
 optional.next = simple('next', G.next, episode.next, 'Siguiente episodio', 21)
 optional.list = simple('list', G.list, function() require('panels').open('list') end, 'Lista de episodios')
 optional.float = simple('float', G.float, window.float, 'Ventana flotante')
+
+-- La ayuda aparece al detener el puntero o al recorrer la barra con Tab.
+local hovering, since
+local shortcuts = {tracks='tracks', original='smooth', fluid='smooth', intro='intro', undo='intro'}
+function M.hint(enabled, skip)
+    local target
+    if enabled and not S.drag then
+        for _, b in ipairs(W.hits) do
+            if b.id ~= 'bar:time' and b.name and b.name ~= '' then
+                if S.focus == b.id then target = b; break end
+                if W.mouse_in and W.mx >= b.x and W.mx <= b.x+b.w and W.my >= b.y and W.my <= b.y+b.h then
+                    target = b
+                end
+            end
+        end
+    end
+    if not target then hovering = nil; return end
+    if hovering ~= target.id then hovering, since = target.id, B.now() end
+    if S.focus ~= target.id and B.now()-since < 0.4 then return end
+    local id = target.id:match('^bar:(.+)')
+    local key = cfg.keys[shortcuts[id] or id]
+    local text = target.name
+    if key and key ~= '' then text = text..'   ·   '..B.keyname(key) end
+    local width = B.length(text)*8+26
+    local x = math.max(12, math.min(D.w-width-12, target.x+(target.w-width)/2))
+    local y = target.y < 80 and 70 or D.h-(T.skin.bar and 142 or 128)
+    if skip and x+width > D.w-218 then y = D.h-196 end
+    D.rounded(x, y, width, 30, 7, '19191F', 8, '424249')
+    D.label(x+width/2, y+15, text, 15, 'FFFFFF')
+end
 
 function M.draw()
     local C, w, h = T.C, D.w, D.h
@@ -112,20 +144,30 @@ function M.draw()
 
     -- Los controles de la derecha se resumen antes que la pausa o las pistas
     local mid = w/2
-    local upcoming, with_next, rest = episode.upcoming(), false, {}
+    local upcoming, with_next, with_full, rest = episode.upcoming(), false, false, {}
     for i, key in ipairs(cfg.controls) do
+        if key == 'full' then with_full = true end
         if key == 'next' and i == 1 then with_next = upcoming ~= nil
         elseif optional[key] and (key ~= 'next' or upcoming) then rest[#rest+1] = key end
     end
     local function needed(segmented)
-        local sum = 108
+        local sum = 52+98+(#rest > 0 and 14 or 0) -- Más, Pistas y el separador
         for _, key in ipairs(rest) do sum = sum+(key == 'smooth' and not segmented and 84 or WIDTH[key]) end
         return sum
     end
     local right = x1+10
-    local free = right-(mid+(with_next and 165 or 100))
+    local free = right-mid-100
+    local next_width = with_next and 65 or 0
+    free = free-next_width
     local segmented = needed(true) <= free
     local compact = not segmented and needed(false) > free
+    if compact then
+        -- Incluso a 620 px caben los tres iconos. El siguiente episodio también está en Más.
+        if free < 52+44+(with_full and 42 or 0) then
+            with_next, free = false, free+next_width
+        end
+        rest = with_full and {'full'} or {}
+    end
 
     local tx = volume(x0, y, mid-100-x0 > 305)
     if mid-tx > 235 then
@@ -136,7 +178,7 @@ function M.draw()
     jump('bar:back', mid-66, y, -1)
     pause_button(mid, y)
     jump('bar:forward', mid+66, y, 1)
-    if with_next and not compact then W.icon('bar:next', mid+133, y, G.next, episode.next, 'Siguiente episodio', 21) end
+    if with_next then W.icon('bar:next', mid+133, y, G.next, episode.next, 'Siguiente episodio', 21) end
 
     local x = right
     local function toggle(id, a, text, panel, on, style)
@@ -144,14 +186,11 @@ function M.draw()
         style.color = on and C.accent or C.fg
         W.button(id, x-a, y-(style.high or 18), a-2, (style.high or 18)*2, text, function() require('panels').open(panel) end, style)
     end
-    if compact then
-        toggle('bar:more', 46, '', 'more', S.panel == 'more', {icon=G.more, size=17, high=19, name='Más opciones'})
-        x = x-52
-    else
-        for i = #rest, 1, -1 do x = x-optional[rest[i]](x, y, segmented) end
-        if #rest > 0 then D.rect(x-7, y-11, 1, 22, C.dim, 130); x = x-14 end
-    end
-    local narrow = compact and x-mid < 205
+    toggle('bar:more', 46, '', 'more', S.panel == 'more', {icon=G.more, size=17, high=19, name='Más opciones'})
+    x = x-52
+    for i = #rest, 1, -1 do x = x-optional[rest[i]](x, y, segmented) end
+    if #rest > 0 and not compact then D.rect(x-7, y-11, 1, 22, C.dim, 130); x = x-14 end
+    local narrow = x-98 < mid+(with_next and 165 or 100)
     toggle('bar:tracks', narrow and 44 or 98, narrow and '' or 'Pistas', 'tracks', S.panel == 'tracks' or S.panel == 'doubt',
         {icon=G.cc, width=76, base=C.bar or C.panel, name='Audio y subtítulos'})
 
