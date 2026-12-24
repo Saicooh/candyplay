@@ -1,13 +1,17 @@
 -- Original o Fluido, y la comparación del mismo fragmento en los dos modos.
 local S = require 'state'
 local scaler = require 'scaler'
+local lossless = require 'lossless'
 local M = {wanted=require('base').session.smooth}
 
 function M.on() return mp.get_property_bool('interpolation', false) end
 local function apply(on)
     mp.set_property('video-sync', on and 'display-resample' or 'audio')
     mp.set_property_bool('interpolation', on)
+    lossless.use(on)
 end
+-- Quién hace las imágenes intermedias
+function M.engine() return lossless.on() and 'Lossless Scaling' or 'Interpolación de mpv' end
 local function reason()
     if not mp.get_property_number('display-fps') then
         return 'mpv no conoce la frecuencia de esta pantalla.'
@@ -36,16 +40,20 @@ function M.set(on, quiet)
     S.changed = true
     apply(on)
     if on then M.verify() end
-    if not quiet then S.say(on and 'Fluido · Interpolación de mpv' or 'Original') end
+    if not quiet then S.say(on and 'Fluido · '..M.engine() or 'Original') end
     S.save()
 end
 -- Cómo se está mostrando la imagen, para acompañar a un defecto marcado
 function M.profile()
     local hwdec = mp.get_property('hwdec-current') or 'no'
     local scale = scaler.active()
-    return table.concat({M.on() and 'Fluido' or 'Original', mp.get_property_number('height', 0)..'p'..(scale ~= 'off' and ' '..scaler.NAMES[scale] or ''),
+    local mode = not M.on() and 'Original' or lossless.on() and 'Fluido con Lossless Scaling' or 'Fluido'
+    return table.concat({mode, mp.get_property_number('height', 0)..'p'..(scale ~= 'off' and ' '..scaler.NAMES[scale] or ''),
         mp.get_property('video-format') or '', hwdec ~= 'no' and 'GPU '..hwdec or 'CPU'}, ' · ')
 end
+
+-- Al abrir ya se pidió a mpv el modo elegido, pero no la generación de imágenes
+lossless.use(M.wanted)
 
 function M.stop_compare()
     local compare = S.compare

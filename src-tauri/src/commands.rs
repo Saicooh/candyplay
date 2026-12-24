@@ -43,6 +43,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         sound::stop_listening,
         sound::same_moment,
         screen,
+        lossless,
         measure,
         play
     ]
@@ -355,14 +356,26 @@ async fn restore(state: State<'_, Library>, path: PathBuf, keep: backup::Keep) -
 fn screen(window: WebviewWindow) -> Result<player::Screen> {
     player::Screen::of(&window)
 }
+/// Si Lossless Scaling está instalado y se puede usar. Vuelve a buscarlo en el equipo.
+#[tauri::command]
+async fn lossless() -> Result<player::Lossless> {
+    tauri::async_runtime::spawn_blocking(player::Lossless::look)
+        .await
+        .map_err(err)
+}
 /// Lo que tarda cada modelo de escalado en este equipo. Se cancela como la escucha de episodios.
 #[tauri::command]
-async fn measure(window: WebviewWindow, state: State<'_, Library>) -> Result<Vec<player::Cost>> {
+async fn measure(
+    window: WebviewWindow,
+    state: State<'_, Library>,
+    lossless: bool,
+) -> Result<Vec<player::Cost>> {
     let (base, stop) = (state.dir(), state.stop.clone());
     stop.store(false, Ordering::Relaxed);
     let height = player::Screen::of(&window)?.source();
     tauri::async_runtime::spawn_blocking(move || {
-        player::measure(&base, height, &stop, &|done, total| {
+        let engine = player::Engine::pick(lossless)?;
+        player::measure(&base, &engine, height, &stop, &|done, total| {
             let _ = window.emit("measuring", (done, total));
         })
     })

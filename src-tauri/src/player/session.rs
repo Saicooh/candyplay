@@ -19,6 +19,7 @@ const SCRIPT: &[(&str, &str)] = &[
     ("image.lua", include_str!("lua/image.lua")),
     ("input.lua", include_str!("lua/input.lua")),
     ("main.lua", include_str!("lua/main.lua")),
+    ("lossless.lua", include_str!("lua/lossless.lua")),
     ("marks.lua", include_str!("lua/marks.lua")),
     ("measure.lua", include_str!("lua/measure.lua")),
     ("models.lua", include_str!("lua/models.lua")),
@@ -42,18 +43,25 @@ const SCRIPT: &[(&str, &str)] = &[
 ];
 
 pub fn executable() -> Result<PathBuf> {
-    let exe = std::env::current_exe().map_err(err)?;
-    let bin = exe.parent().unwrap_or(Path::new("")).join("mpv/mpv.exe");
-    if bin.is_file() {
-        return Ok(bin);
+    bundled("mpv").ok_or_else(|| {
+        "Falta mpv/mpv.exe junto a Candyplay. Vuelve a preparar el reproductor.".into()
+    })
+}
+/// El mpv que genera fotogramas con Lossless Scaling. Es opcional y va en su propia carpeta.
+pub fn generator() -> Option<PathBuf> {
+    bundled("mpv-lossless")
+}
+fn bundled(folder: &str) -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let beside = exe.parent()?.join(folder).join("mpv.exe");
+    if beside.is_file() {
+        return Some(beside);
     }
-    if exe.ancestors().any(|p| p.ends_with("target")) {
-        let dev = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.tools/mpv/mpv.exe");
-        if dev.is_file() {
-            return Ok(dev);
-        }
+    if !exe.ancestors().any(|p| p.ends_with("target")) {
+        return None;
     }
-    Err("Falta mpv/mpv.exe junto a Candyplay. Vuelve a preparar el reproductor.".into())
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.tools");
+    Some(tools.join(folder).join("mpv.exe")).filter(|p| p.is_file())
 }
 /// Directorio de intercambio con mpv. Se borra al terminar, también si hay un error.
 pub struct Session(PathBuf);
@@ -84,10 +92,13 @@ impl Session {
     pub fn write(&self, name: &str, data: &Value) -> Result<()> {
         fs::write(self.0.join(name), data.to_string()).map_err(err)
     }
-    /// Los ajustes van en un archivo porque la lista de episodios no cabe en una variable de entorno.
     pub fn command(&self, settings: &Value) -> Result<Command> {
+        self.command_for(&executable()?, settings)
+    }
+    /// Los ajustes van en un archivo porque la lista de episodios no cabe en una variable de entorno.
+    pub fn command_for(&self, mpv: &Path, settings: &Value) -> Result<Command> {
         self.write("session.json", settings)?;
-        let mut cmd = Command::new(executable()?);
+        let mut cmd = Command::new(mpv);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;

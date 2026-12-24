@@ -187,6 +187,7 @@ test('La recomendación de imagen depende de la pantalla y de la tarjeta gráfic
   for (const hz of [120, 143, 144, 239, 240]) assert.equal(even(hz), true, String(hz))
   for (const hz of [59, 60, 75, 165]) assert.equal(even(hz), false, String(hz))
   assert.deepEqual(advice(m(239, 5)), { smooth: false, scale: 'lines' })
+  assert.deepEqual(advice(m(239, 5), true), { smooth: true, scale: 'lines' })
   assert.deepEqual(advice(m(60, 25)), { smooth: true, scale: 'off' })
   assert.deepEqual(advice(m(0, null)), { smooth: false, scale: 'off' })
   assert.equal(room({ mode: 'lines', ms: 25 }), 'Va justo')

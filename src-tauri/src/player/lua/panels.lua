@@ -7,6 +7,7 @@ local W = require 'widgets'
 local A = require 'actions'
 local tracks = require 'tracks'
 local image = require 'image'
+local lossless = require 'lossless'
 local scaler = require 'scaler'
 local models = require 'models'
 local episode = require 'episode'
@@ -188,15 +189,15 @@ function panels.diagnosis()
         W.fact('Descodificación', hwdec ~= 'no' and 'GPU · '..hwdec or 'CPU'),
         W.divider,
         W.fact('Modo solicitado', image.wanted and 'Fluido' or 'Original'),
-        W.fact('Modo activo', on and (sync and 'Fluido · mpv' or 'Fluido · En espera') or 'Original'),
+        W.fact('Modo activo', on and (sync and 'Fluido · '..(lossless.on() and 'Lossless Scaling' or 'mpv') or 'Fluido · En espera') or 'Original'),
         W.fact('Sincronía con la pantalla', sync and 'Activa' or 'Inactiva'),
         W.fact('Escalado', scaler.NAMES[scaler.wanted]..(scaler.active() ~= scaler.wanted and ' · Sin efecto' or '')),
-        W.fact('Tarjeta gráfica por imagen', (string.format('%.1f ms', (models.cost())):gsub('%.', ','))),
+        W.fact('Tarjeta gráfica por imagen', (string.format('%.1f ms', (models.cost())):gsub('%.', ','))..(lossless.on() and ' + Lossless Scaling' or '')),
         W.divider,
         W.fact('Perdidos al presentar', count('frame-drop-count')),
         W.fact('Perdidos al descodificar', count('decoder-frame-drop-count')),
         W.fact('Fuera de tiempo', count('mistimed-frame-count')),
-        W.fact('Imágenes distintas por segundo', 'Sin medir'),
+        W.fact('Imágenes distintas por segundo', lossless.on() and lossless.rate and string.format('%.0f', lossless.rate) or 'Sin medir'),
     }
     if B.session.remote then
         rows[#rows+1] = W.divider

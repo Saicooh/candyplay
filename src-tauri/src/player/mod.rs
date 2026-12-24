@@ -2,6 +2,7 @@
 mod display;
 mod host;
 mod listen;
+mod lossless;
 mod scaler;
 mod session;
 mod store;
@@ -9,6 +10,7 @@ mod system;
 
 pub use display::Screen;
 pub use listen::listen;
+pub use lossless::{Engine, Lossless};
 pub use scaler::{measure, Cost};
 pub use store::{defects, remember, Defect};
 pub use system::{remote, subtitle_dialog};
@@ -41,6 +43,9 @@ pub struct Options {
     subtitle_back: bool,
     subtitle_style: bool,
     smooth: bool,
+    /// Usar Lossless Scaling en el modo Fluido, si está instalado.
+    #[serde(default)]
+    lossless: bool,
     speed: f64,
     volume: f64,
     /// Ver sin dejar rastro en el historial ni mover el punto guardado.
@@ -144,7 +149,13 @@ pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
 }
 
 /// Lo que necesitan los controles además de las preferencias.
-fn settings(e: &store::Episode, opts: &Options, smooth: bool, remote: bool) -> Result<Value> {
+fn settings(
+    e: &store::Episode,
+    opts: &Options,
+    engine: &Engine,
+    smooth: bool,
+    remote: bool,
+) -> Value {
     let label = if e.season == 0 {
         format!("Especial {}", e.episode)
     } else {
@@ -155,13 +166,13 @@ fn settings(e: &store::Episode, opts: &Options, smooth: bool, remote: bool) -> R
         .parent()
         .and_then(|p| p.file_name())
         .unwrap_or_default();
-    Ok(json!({
+    json!({
         "title": e.title, "label": label, "choice": e.choice, "smooth": smooth, "opts": opts,
         "path": e.path, "folder": folder.to_string_lossy(), "remote": remote,
         "delay": e.delay.or(e.shared_delay).unwrap_or(0.), "group": crate::catalog::names::edition(video),
-        "marks": e.marks, "found": e.found, "reached": e.reached(), "mpv": executable()?, "announce": opts.announce || system::screen_reader(),
+        "marks": e.marks, "found": e.found, "reached": e.reached(), "mpv": engine.mpv, "lossless": engine.generates(), "announce": opts.announce || system::screen_reader(),
         "gpu": display::cards(),
-    }))
+    })
 }
 fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
     cmd.args([
@@ -223,12 +234,17 @@ fn hex(color: &str) -> &str {
     }
 }
 
-pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Result<Outcome> {
-    let e = store::load(db, id, opts.remember)?;
+/// Reproduce hasta que se cierra el vídeo. Deja en `report` lo último que contó el guion y dice si mpv terminó bien.
+fn watch(
+    db: &Connection,
+    window: &WebviewWindow,
+    id: i64,
+    e: &store::Episode,
+    opts: &Options,
+    engine: &Engine,
+    report: &mut Option<Report>,
+) -> Result<bool> {
     let video = Path::new(&e.path);
-    if !video.is_file() || !video.is_absolute() || !crate::catalog::video(video) {
-        return Err(absent(db, id)?);
-    }
     let smooth = e
         .choice
         .as_ref()
@@ -236,9 +252,10 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
         .unwrap_or(opts.smooth);
     let remote = remote(video);
     let session = Session::new(&window.state::<crate::Library>().dir())?;
-    let mut cmd = session.command(&settings(&e, &opts, smooth, remote)?)?;
+    let mut cmd = session.command_for(&engine.mpv, &settings(e, opts, engine, smooth, remote))?;
+    engine.arguments(&mut cmd);
     scaler::cache(&mut cmd, &window.state::<crate::Library>().dir())?;
-    arguments(&mut cmd, &opts, smooth, remote);
+    arguments(&mut cmd, opts, smooth, remote);
     if let Some(sub) = e.sub.as_ref().filter(|s| Path::new(s).is_file()) {
         cmd.arg(format!("--sub-files-append={sub}"));
     }
@@ -252,30 +269,51 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
     if let Some(start) = opts.start.or(resumed) {
         cmd.arg(format!("--start={start:.3}"));
     }
-    let mut player = host::Player::start(&window, cmd, video, opts.fullscreen)?;
+    let mut player = host::Player::start(window, cmd, video, opts.fullscreen)?;
     let mut last = Instant::now();
-    let mut report: Option<Report> = None;
-    let success = loop {
+    loop {
         let exit = player.child.try_wait().map_err(err)?;
         if report.is_none() || last.elapsed() > Duration::from_secs(2) || exit.is_some() {
             if let Some(r) = session.read::<Report>("status.json") {
                 if !opts.private && (r.pos > 0. || r.ended) {
                     progress(db, id, r.pos.max(0.), r.dur, r.ended)?;
                 }
-                report = Some(r);
+                *report = Some(r);
                 last = Instant::now();
             }
         }
         if let Some(exit) = exit {
-            break exit.success();
+            return Ok(exit.success());
         }
         player.update(&session)?;
         if session.take::<Value>("request.json").is_some() {
-            let picked = subtitle_dialog(&e.path).set_parent(&window).pick_file();
+            let picked = subtitle_dialog(&e.path).set_parent(window).pick_file();
             session.write("answer.json", &json!({"path": picked}))?;
         }
         sleep(Duration::from_millis(50));
-    };
+    }
+}
+pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Result<Outcome> {
+    let e = store::load(db, id, opts.remember)?;
+    let video = Path::new(&e.path);
+    if !video.is_file() || !video.is_absolute() || !crate::catalog::video(video) {
+        return Err(absent(db, id)?);
+    }
+    let engine = Engine::pick(opts.lossless)?;
+    let mut report = None;
+    let mut end = watch(db, &window, id, &e, &opts, &engine, &mut report);
+    if engine.generates() && !matches!(end, Ok(true)) {
+        // Si no llegó a abrir el vídeo, todavía puede hacerlo el mpv normal
+        if report.is_none() && video.is_file() {
+            let plain = Engine::plain()?;
+            end = watch(db, &window, id, &e, &opts, &plain, &mut report);
+        }
+        // Ni «Reintentar» ni el siguiente vuelven a pasar por lo mismo, salvo que el dañado sea el vídeo
+        if report.is_some() {
+            Engine::distrust();
+        }
+    }
+    let success = end?;
     let Some(r) = report else {
         // El archivo pudo desaparecer mientras se abría.
         if !video.is_file() {

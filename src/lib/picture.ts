@@ -3,6 +3,8 @@ import type { Settings } from './settings.ts'
 /** Cómo se amplían los vídeos más pequeños que la pantalla. */
 export const scales: Record<string, string> = { off: 'Normal', lines: 'Definido', sharp: 'Nítido' }
 export type Screen = { cards: string; width: number; height: number; hz: number }
+/** Lossless Scaling en este equipo, y si esta copia de Candyplay sabe usarlo. */
+export type Lossless = { installed: boolean; supported: boolean }
 /** Milisegundos de tarjeta gráfica por imagen, o nada si el modelo no funciona. */
 export type Cost = { mode: string; ms: number | null }
 export type Measured = Screen & { costs: Cost[] }
@@ -28,8 +30,11 @@ export function room({ ms }: Cost) {
   if (ms < 0.4 * BUDGET) return 'Va sobrado'
   return ms < 0.7 * BUDGET ? 'Va justo' : 'No llega a tiempo'
 }
-/** Definido es el que más se parece al original. Nítido queda a gusto de cada uno. */
-export function advice(m: Measured): Pick<Settings, 'smooth' | 'scale'> {
+/**
+ * Definido es el que más se parece al original. Nítido queda a gusto de cada uno.
+ * Con Lossless Scaling, Fluido también mejora las pantallas que ya reparten bien los fotogramas.
+ */
+export function advice(m: Measured, generates = false): Pick<Settings, 'smooth' | 'scale'> {
   const lines = m.costs.find((c) => c.mode === 'lines')?.ms ?? Infinity
-  return { smooth: !!m.hz && !even(m.hz), scale: lines < 0.4 * BUDGET ? 'lines' : 'off' }
+  return { smooth: generates || (!!m.hz && !even(m.hz)), scale: lines < 0.4 * BUDGET ? 'lines' : 'off' }
 }

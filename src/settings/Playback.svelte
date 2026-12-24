@@ -9,6 +9,7 @@
   import Toggle from './Toggle.svelte'
   let prefs = $derived(preferences.draft!)
   equipment.look()
+  equipment.find()
 </script>
 
 <div class="settings-layout even">
@@ -94,6 +95,22 @@
           {#each Object.entries(scales) as [v, n]}<option value={v}>{n}</option>{/each}
         </select>
       </label>
+      {#if equipment.lossless?.installed && equipment.lossless.supported}
+        <Toggle
+          name="lossless"
+          title="Usar Lossless Scaling"
+          note="Está instalado en este equipo. El modo Fluido lo usa para generar más imágenes."
+        />
+      {:else if equipment.lossless?.installed}
+        <p>
+          Lossless Scaling está instalado, pero esta copia de Candyplay no incluye el reproductor que lo
+          usa.
+        </p>
+      {:else if equipment.lossless?.supported}
+        <p>
+          Si instalas Lossless Scaling desde Steam, el modo Fluido lo usará para generar más imágenes.
+        </p>
+      {/if}
       <p>
         El modo Fluido suaviza el movimiento. Compara los últimos 10 segundos con
         <kbd>{keyCaps(prefs.keys.compare).join(' + ') || 'Más opciones → Fluidez'}</kbd>.

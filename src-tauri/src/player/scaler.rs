@@ -1,8 +1,5 @@
 //! Modelos de escalado. Los controles los aplican y aquí se dejan los archivos y se mide lo que tardan.
-use super::{
-    display,
-    session::{executable, Session},
-};
+use super::{display, lossless::Engine, session::Session};
 use crate::catalog::{err, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -54,8 +51,10 @@ struct Measured {
     ms: f64,
 }
 /// Prueba cada modelo con un vídeo sintético, en una ventana que no se ve.
+/// Los modelos quedan preparados para el mpv que se mida, así que tiene que ser el que luego reproduce.
 pub fn measure(
     base: &Path,
+    engine: &Engine,
     height: u32,
     stop: &AtomicBool,
     progress: &dyn Fn(usize, usize),
@@ -65,8 +64,8 @@ pub fn measure(
     for (i, mode) in MODES.into_iter().enumerate() {
         progress(i, MODES.len());
         let session = Session::new(base)?;
-        let settings = json!({"measure": mode, "gpu": display::cards(), "mpv": executable()?});
-        let mut cmd = session.command(&settings)?;
+        let settings = json!({"measure": mode, "gpu": display::cards(), "mpv": engine.mpv});
+        let mut cmd = session.command_for(&engine.mpv, &settings)?;
         cache(&mut cmd, base)?;
         cmd.args([
             "--ao=null",

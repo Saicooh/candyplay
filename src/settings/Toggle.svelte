@@ -14,6 +14,7 @@
       | 'remember'
       | 'subtitleStyle'
       | 'announce'
+      | 'lossless'
       | 'metadata'
     title: string
     note?: string

@@ -10,7 +10,7 @@
   import { preferences } from '../state/preferences.svelte'
   let result = $state.raw<Measured>()
   let step = $state.raw<[done: number, total: number]>()
-  let best = $derived(result && advice(result))
+  let best = $derived(result && advice(result, equipment.generates))
   const comma = (n: number) => n.toFixed(1).replace('.', ',')
   async function start() {
     if (!native) {
