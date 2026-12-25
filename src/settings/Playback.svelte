@@ -114,6 +114,11 @@
           Si instalas Lossless Scaling desde Steam, el modo Fluido lo usará para generar más imágenes.
         </p>
       {/if}
+      <Toggle
+        name="fps"
+        title="Mostrar FPS"
+        note="En una esquina del vídeo. Con Lossless Scaling salen los originales y los que se ven, como 24 / 240."
+      />
       <p>
         El modo Fluido suaviza el movimiento. Compara los últimos 10 segundos con
         <kbd>{keyCaps(prefs.keys.compare).join(' + ') || 'Más opciones → Fluidez'}</kbd>.

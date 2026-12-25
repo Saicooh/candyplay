@@ -15,6 +15,7 @@
       | 'subtitleStyle'
       | 'announce'
       | 'lossless'
+      | 'fps'
       | 'metadata'
     title: string
     note?: string

@@ -12,6 +12,7 @@ local marks = require 'marks'
 local timeline = require 'timeline'
 local thumbs = require 'thumbs'
 local window = require 'window'
+local fps = require 'fps'
 local G, cfg, session, now = T.G, B.cfg, B.session, B.now
 local M = {}
 local overlay = mp.create_osd_overlay('ass-events')
@@ -125,6 +126,10 @@ function M.draw()
         D.opacity = 1
     else thumbs.hide() end
     if S.floating and not card then floating(active) end
+    if S.fps and not modal then
+        -- Bajo el título, o bajo los botones de la ventana flotante, mientras se ven
+        fps.draw(12, visible and 72 or S.floating and active and 56 or 12)
+    end
     local skip = not card and not S.panel and not S.floating and (S.undo or marks.target())
     if skip then
         local y = visible and h-(T.skin.bar and 156 or 140) or h-64

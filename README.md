@@ -32,6 +32,8 @@ Si tienes Lossless Scaling en Steam, Candyplay lo encuentra solo y genera con é
 
 Candyplay lee los archivos de Lossless Scaling donde están instalados y no los copia. En **Ajustes → Reproducción → Escalado y fluidez** puedes elegir entre LSFG 4, LSFG 3.1 y LSFG 3.1 ligero, o dejar de usarlo. Para compararlos con la misma escena, pulsa `R` durante el vídeo.
 
+Con **Mostrar FPS**, en esa misma sección, verás en una esquina los fotogramas por segundo del vídeo y los que se muestran, por ejemplo 24 / 240.
+
 ## Escalado
 
 Cuando el vídeo es más pequeño que la pantalla, puedes elegir cómo se amplía:

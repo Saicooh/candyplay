@@ -95,6 +95,9 @@ struct Report {
     fullscreen: bool,
     volume: f64,
     speed: f64,
+    /// Si se estaban mostrando los fotogramas por segundo.
+    #[serde(default)]
+    fps: bool,
 }
 #[derive(Serialize)]
 pub struct Outcome {
@@ -107,6 +110,7 @@ pub struct Outcome {
     fullscreen: bool,
     volume: f64,
     speed: f64,
+    fps: bool,
 }
 
 /// Lee las pistas y la duración sin abrir una ventana.
@@ -336,5 +340,6 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
         fullscreen: r.fullscreen,
         volume: r.volume,
         speed: r.speed,
+        fps: r.fps,
     })
 }

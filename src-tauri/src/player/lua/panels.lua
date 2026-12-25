@@ -8,6 +8,7 @@ local A = require 'actions'
 local tracks = require 'tracks'
 local image = require 'image'
 local lossless = require 'lossless'
+local fps = require 'fps'
 local tune = require 'tune'
 local scaler = require 'scaler'
 local episode = require 'episode'
@@ -152,6 +153,7 @@ function panels.more()
     rows[#rows+1] = W.divider
     add('image', G.moon, 'Fluidez  ·  '..(image.on() and 'Fluido' or 'Original'), 'smooth')
     add('scale', G.scale, 'Escalado  ·  '..scaler.NAMES[scaler.wanted], 'scale')
+    rows[#rows+1] = W.row('panel:fps', 'Mostrar FPS', fps.toggle, {h=42, icon=G.screen, on=S.fps, switch=true})
     add('defect', G.flag, 'Marcar un defecto de imagen', A.defect)
     add('diag', G.chart, 'Diagnóstico', 'diagnosis')
     add('help', G.help, 'Atajos de teclado', 'help')
@@ -194,13 +196,13 @@ function panels.smooth()
 end
 function panels.diagnosis()
     local video = tracks.selected('video') or {}
-    local function fps(name)
+    local function rate(name)
         local v = mp.get_property_number(name)
         return v and v > 0 and (string.format('%.3f', v):gsub('%.', ',')) or nil
     end
     local function count(name) return tostring(mp.get_property_number(name) or 'Sin datos') end
     local on, sync = image.on(), mp.get_property_bool('display-sync-active', false)
-    local display, source = fps('display-fps'), fps('container-fps')
+    local display, source = rate('display-fps'), rate('container-fps')
     local hwdec = mp.get_property('hwdec-current') or 'no'
     local rows = {
         W.fact('Fuente', string.format('%d × %d · %s', mp.get_property_number('width', 0), mp.get_property_number('height', 0), video.codec or 'Sin datos')),

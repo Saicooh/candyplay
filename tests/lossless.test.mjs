@@ -149,6 +149,46 @@ test('El modelo elegido a mano no se cambia por otro si falla', { skip }, () => 
     assert(lossless.on() and values['lsfg-version'] == '3.1' and lossless.model() == 'LSFG 3.1')
   `)
 })
+test('El contador muestra los fotogramas del vídeo y los que genera Lossless Scaling', { skip }, () => {
+  run(`
+    local lossless = require 'lossless'
+    local fps = require 'fps'
+    local function second(images, lost)
+      clock = clock+1
+      local old = values['lsfg-stats'].unique_generated
+      values['lsfg-stats'] = {unique_generated=old+images, unique_original=0}
+      values['frame-drop-count'] = (values['frame-drop-count'] or 0)+(lost or 0)
+      fps.measure()
+      return fps.text()
+    end
+    fps.measure()
+    assert(not S.fps and not fps.text(), 'Viene apagado')
+    values['core-idle'] = true
+    fps.toggle()
+    assert(S.fps and fps.text() == '24', 'También se puede activar en pausa')
+    values['core-idle'] = false
+    lossless.use(true)
+    values['lsfg-stats'] = {unique_generated=0, unique_original=0}
+    fps.measure()
+    assert(second(240) == '24 / 240')
+    assert(second(120, 6) == '18 / 120', 'Lo que se pierde se descuenta')
+    -- Tras un salto mpv cuenta desde cero, y en pausa no hay nada que contar
+    values['lsfg-stats'] = {unique_generated=0, unique_original=0}
+    fps.measure()
+    assert(second(240) == '24 / 240')
+    values['core-idle'] = true
+    assert(second(0) == '24 / 240')
+    values['core-idle'] = false
+    S.speed = 1.5
+    second(0)
+    assert(second(240) == '36 / 240')
+    -- La interpolación de mpv no crea fotogramas
+    lossless.use(false)
+    assert(fps.text() == '36')
+    fps.toggle()
+    assert(not S.fps)
+  `)
+})
 test('El mpv normal no recibe ninguna opción de LSFG', { skip }, () => {
   run(
     `

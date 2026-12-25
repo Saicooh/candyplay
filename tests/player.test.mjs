@@ -273,6 +273,22 @@ test(
     assert(S.focus=='panel:sync:more')
     panels.close()
     panels.draw=draw
+    -- El contador no tapa el botón de volver ni los de la ventana flotante.
+    require('fps').text=function() return '24 / 240' end
+    S.fps=true
+    for _,floating in ipairs({false,true}) do
+      S.floating=floating
+      S.last=B.now()
+      screen.draw()
+      local _,y=overlay.data:match('pos%(([%d.]+),([%d.]+)%)[^\\n]*24 / 240')
+      assert(y, 'Falta el contador')
+      for _,b in ipairs(W.hits) do
+        if b.x<120 and b.y<120 then assert(b.y+b.h<=y-13+1, b.id..' bajo el contador') end
+      end
+    end
+    S.floating,S.fps=false,false
+    screen.draw()
+    assert(not overlay.data:find('24 / 240',1,true))
     local window=require 'window'
     window.fullscreen()
     assert(B.read('window.json').fullscreen and not B.read('window.json').floating)

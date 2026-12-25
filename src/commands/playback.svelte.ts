@@ -22,6 +22,7 @@ type Outcome = {
   fullscreen: boolean
   volume: number
   speed: number
+  fps: boolean
 }
 type Start = {
   /** Desde el principio, aunque quedara a medias. */
@@ -74,6 +75,7 @@ function options(m: Media, { restart, at, hidden }: Start, carried: Partial<Outc
     fullscreen: carried.fullscreen ?? prefs.fullscreen,
     volume: carried.volume ?? prefs.volume,
     speed: carried.speed ?? prefs.speed,
+    fps: carried.fps ?? prefs.fps,
     keys: Object.fromEntries(video.map((s) => [s.id, prefs.keys[s.id]])),
     help: video.map((s) => [
       s.id,

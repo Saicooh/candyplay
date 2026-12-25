@@ -11,13 +11,14 @@ local S = {
     furthest=session.reached or 0, -- Hasta dónde se ha visto alguna vez
     -- Propiedades de mpv que se consultan al dibujar
     pause=false, mute=false, volume=80, speed=1, fullscreen=cfg.fullscreen or false, floating=false,
+    fps=cfg.fps == true, -- Contador de fotogramas en una esquina
 }
 function S.wake() S.last = now(); S.hidden = false; S.dirty = true end
 function S.save()
     if not S.ready then return end
     B.write('status.json', {pos=S.position, dur=S.duration, ended=S.ended, open=S.open, queue=S.queue, choice=S.choice,
         changed=S.changed, remember=S.remember, forget=S.forget, sub=S.external, info=S.info, fullscreen=S.fullscreen,
-        delay=S.new_delay, marks=S.new_marks, defects=S.defects, volume=S.volume, speed=S.speed})
+        delay=S.new_delay, marks=S.new_marks, defects=S.defects, volume=S.volume, speed=S.speed, fps=S.fps})
 end
 function S.say(text, seconds)
     S.toast = {text=text, till=now()+(seconds or 1.6)}
