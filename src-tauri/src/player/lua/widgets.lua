@@ -134,7 +134,9 @@ local function ground(x, y, a, b, on, hover, focused)
 end
 function W.row(id, text, fn, o)
     o = o or {}
-    local name = text..(o.on and ', seleccionado' or '')..(o.note and ', '..o.note or '')
+    local state = o.on and ', seleccionado' or ''
+    if o.switch then state = o.on and ', activado' or ', desactivado' end
+    local name = text..state..(o.note and ', '..o.note or '')
     return {id=id, h=o.h or 34, fn=fn, name=name, within=o.within, draw=function(x, y, a, r)
         local C = T.C
         -- Los botones propios de la fila van a la derecha
@@ -189,6 +191,20 @@ function W.stepper(id, text, value, change, extra)
         W.button(controls[2].id, right-32, y+3, 32, 32, '', controls[2].fn, {icon=G.add, size=9, fill=C.soft, name=controls[2].name})
         if extra then
             W.button(controls[3].id, right+8, y+3, extra.w, 32, extra.text, extra.fn, {size=14, fill=C.soft, name=extra.name})
+        end
+    end}
+end
+-- Un valor de una lista, con botones para pasar al anterior y al siguiente
+function W.choice(id, text, value, change)
+    local controls = {
+        {id=id..':less', name=text..', '..value..', anterior', fn=function() change(-1) end},
+        {id=id..':more', name=text..', '..value..', siguiente', fn=function() change(1) end},
+    }
+    return {h=50, within=id..':', controls=controls, draw=function(x, y, a)
+        D.label(x+24, y+15, text, 17, T.C.fg, 4, T.TEXT)
+        D.label(x+24, y+34, value, 15, T.C.accent, 4)
+        for i, icon in ipairs({G.left, G.right}) do
+            W.button(controls[i].id, x+a-128+i*36, y+8, 32, 32, '', controls[i].fn, {icon=icon, size=9, fill=T.C.soft, name=controls[i].name})
         end
     end}
 end

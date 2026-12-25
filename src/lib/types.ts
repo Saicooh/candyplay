@@ -1,3 +1,5 @@
+import type { Tune } from './tuning'
+
 export type Track = {
   type: 'audio' | 'sub'
   id: number
@@ -11,7 +13,13 @@ export type Track = {
 }
 export type Info = { tracks: Track[]; duration: number; width: number; height: number; fps: number }
 export type Picked = { lang?: string; title?: string; id?: number; signs?: boolean; off?: boolean }
-export type Choice = { audio?: Picked; sub?: Picked; smooth?: boolean; scale?: string }
+export type Choice = {
+  audio?: Picked
+  sub?: Picked
+  smooth?: boolean
+  scale?: string
+  tune?: Partial<Tune>
+}
 export type Media = {
   sample?: {
     poster: string

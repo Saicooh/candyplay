@@ -3,14 +3,23 @@
 local B = require 'base'
 local S = require 'state'
 local scaler = require 'scaler'
+local tune = require 'tune'
 local M = {available=B.session.lossless == true}
--- De más a menos trabajo: imágenes por fotograma y parte de la imagen que se analiza
-local STEPS = {{'display', 1}, {'2', 0.5}}
+-- El segundo intento, si la tarjeta no llega con lo elegido, pide menos imágenes y analiza la mitad
+local STEPS = 2
 local wanted, step, broken = false, 1, false
+local older -- El modelo elegido falló y se usa la versión anterior
 local timer, before
 local late = 0
 
 function M.on() return M.available and mp.get_property_bool('lsfg-enable', false) end
+-- El modelo que se está usando. Con una versión antigua de Lossless Scaling mpv cambia el 4 por el 3.1.
+function M.model()
+    local model = older or tune.values('lsfg').model
+    local real = (mp.get_property_native('lsfg-stats') or {}).version
+    if model == '4' and real == '3.1' then model = real end
+    return tune.name('lsfg', 'model', model)
+end
 -- Hacen falta al menos tres refrescos por cada dos fotogramas para que quepan imágenes nuevas
 local function fits()
     local hz = mp.get_property_number('display-fps', 0)
@@ -24,13 +33,17 @@ local function restart() before, late = nil, 0 end
 local function apply()
     if timer then timer:kill(); timer = nil end
     local _, height, _, shown = scaler.sizes()
-    local on = wanted and STEPS[step] ~= nil and height > 0 and shown > 0 and fits()
+    local on = wanted and step <= STEPS and height > 0 and shown > 0 and fits()
     if on == M.on() and not on then return end
     if on then
+        local o = tune.values('lsfg')
+        local model = older or o.model
         -- Ampliar la imagen no añade movimiento que analizar
-        local flow = math.min(1, height/shown)*STEPS[step][2]
-        mp.set_property('lsfg-multiplier', STEPS[step][1])
-        mp.set_property_number('lsfg-flow-scale', math.max(0.25, flow))
+        local flow = o.flow == 'auto' and math.min(1, height/shown) or tonumber(o.flow)/100
+        mp.set_property('lsfg-version', model == '4' and '4' or '3.1')
+        mp.set_property('lsfg-performance-mode', model == 'light' and 'performance' or 'quality')
+        mp.set_property('lsfg-multiplier', step == 1 and o.frames or '2')
+        mp.set_property_number('lsfg-flow-scale', math.max(0.25, step == 1 and flow or flow/2))
     end
     mp.set_property_bool('lsfg-enable', on)
     M.rate = nil
@@ -41,6 +54,11 @@ function M.use(on)
     wanted = on
     apply()
 end
+-- Han cambiado las opciones, así que se intenta otra vez desde el principio
+function M.retune()
+    step, broken, older = 1, false, nil
+    apply()
+end
 local function later()
     if timer then timer:kill() end
     timer = mp.add_timeout(0.4, apply)
@@ -48,7 +66,7 @@ end
 local function lower(why)
     step = step+1
     apply()
-    if not STEPS[step] then S.say(why..'  ·  Sigue la interpolación de mpv', 4) end
+    if step > STEPS then S.say(why..'  ·  Sigue la interpolación de mpv', 4) end
 end
 -- mpv no dice si la generación falla ni cuánto tarda. Se sabe por lo que cuenta en cada refresco.
 local function check()
@@ -74,10 +92,10 @@ local function check()
     if b.fallback-a.fallback > shown/2 then
         if mp.get_property('lsfg-version') == '4' then
             -- La versión anterior pide menos a la tarjeta y a la DLL
-            mp.set_property('lsfg-version', '3.1')
-            restart()
+            older = '3.1'
+            apply()
         else
-            step, broken = #STEPS, true
+            step, broken = STEPS, true
             lower('Lossless Scaling no funciona con este vídeo')
         end
     elseif shown/seconds < 0.9*mp.get_property_number('display-fps', 0) then

@@ -27,6 +27,7 @@ const SCRIPT: &[(&str, &str)] = &[
     ("panel_list.lua", include_str!("lua/panel_list.lua")),
     ("panel_marks.lua", include_str!("lua/panel_marks.lua")),
     ("panel_scale.lua", include_str!("lua/panel_scale.lua")),
+    ("panel_tune.lua", include_str!("lua/panel_tune.lua")),
     ("panels.lua", include_str!("lua/panels.lua")),
     ("player.lua", include_str!("lua/player.lua")),
     ("scaler.lua", include_str!("lua/scaler.lua")),
@@ -38,6 +39,7 @@ const SCRIPT: &[(&str, &str)] = &[
     ("timeline.lua", include_str!("lua/timeline.lua")),
     ("tracks.lua", include_str!("lua/tracks.lua")),
     ("transcript.lua", include_str!("lua/transcript.lua")),
+    ("tune.lua", include_str!("lua/tune.lua")),
     ("widgets.lua", include_str!("lua/widgets.lua")),
     ("window.lua", include_str!("lua/window.lua")),
 ];

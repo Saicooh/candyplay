@@ -30,7 +30,19 @@ El modo Fluido crea imágenes intermedias entre los fotogramas del vídeo. Se ac
 
 Si tienes Lossless Scaling en Steam, Candyplay lo encuentra solo y genera con él una imagen para cada refresco de la pantalla. No hace falta abrirlo ni configurarlo. Sin él, con vídeos HDR o si la tarjeta gráfica no llega, se usa la interpolación de mpv.
 
-Candyplay lee los archivos de Lossless Scaling donde están instalados y no los copia. Puedes dejar de usarlo en **Ajustes → Reproducción → Escalado y fluidez**.
+Candyplay lee los archivos de Lossless Scaling donde están instalados y no los copia. En **Ajustes → Reproducción → Escalado y fluidez** puedes elegir entre LSFG 4, LSFG 3.1 y LSFG 3.1 ligero, o dejar de usarlo. Para compararlos con la misma escena, pulsa `R` durante el vídeo.
+
+## Escalado
+
+Cuando el vídeo es más pequeño que la pantalla, puedes elegir cómo se amplía:
+
+- Definido y Nítido usan [ArtCNN](https://github.com/Artoriuz/ArtCNN), que reconstruye las líneas de los dibujos.
+- FSR, NIS y SGSR son los escaladores de AMD, NVIDIA y Qualcomm. No hace falta una tarjeta gráfica de su marca.
+- [Anime4K](https://github.com/bloc97/Anime4K) repara las líneas, también en vídeos que no se amplían.
+
+Se cambia en **Ajustes → Reproducción → Escalado y fluidez** o, durante el vídeo, en **Más opciones → Escalado**. Ahí están también las opciones de cada uno, como la nitidez de FSR o el modo de Anime4K.
+
+La primera vez que uses un escalador, Candyplay tardará unos segundos en prepararlo. Si la tarjeta gráfica no llega a tiempo, vuelve al escalado normal.
 
 ## Fichas y privacidad
 

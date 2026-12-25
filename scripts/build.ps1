@@ -36,6 +36,11 @@ if (Test-Path src-tauri/target/release/WebView2Loader.dll) {
     Copy-Item -LiteralPath src-tauri/target/release/WebView2Loader.dll -Destination $out -Force
 }
 Copy-Item -LiteralPath .tools/mpv/mpv.exe,.tools/mpv/d3dcompiler_43.dll -Destination "$out/mpv" -Force
+# Los escaladores van dentro del ejecutable y sus licencias piden un aviso que se pueda leer
+$notices = Get-ChildItem src-tauri/src/player/shaders/*.glsl | Group-Object {
+    ((Get-Content -LiteralPath $_.FullName -Encoding UTF8 -Raw) -split '(?m)^(?=//!|[^/\r\n])')[0]
+} | ForEach-Object { ($_.Group.Name -join ', ') + "`r`n`r`n" + ($_.Name -replace '(?m)^// ?', '').Trim() }
+[IO.File]::WriteAllText("$PWD/$out/licencias-escaladores.txt", ($notices -join "`r`n`r`n$('-' * 72)`r`n`r`n"))
 if (Test-Path "$out/mpv-lossless") { Remove-Item -LiteralPath "$out/mpv-lossless" -Recurse -Force }
 if (Test-Path .tools/mpv-lossless/receta.txt) {
     Copy-Item -LiteralPath .tools/mpv-lossless -Destination $out -Recurse

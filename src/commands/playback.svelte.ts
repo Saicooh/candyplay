@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { episodeName, place, reached } from '../lib/format'
 import { nextEpisode, sameEdition } from '../lib/series'
 import { shortcuts } from '../lib/shortcuts'
+import { tuning } from '../lib/tuning'
 import type { Media } from '../lib/types'
 import { dialogs, menu } from '../state/dialogs.svelte'
 import { files } from '../state/files.svelte'
@@ -64,6 +65,7 @@ function options(m: Media, { restart, at, hidden }: Start, carried: Partial<Outc
   return {
     ...prefs,
     ...lists(m),
+    tuning,
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     skin: prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin,
     resume: prefs.resume && !restart,

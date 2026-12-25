@@ -1,12 +1,13 @@
 <script lang="ts">
   import { ChevronDown, Keyboard, SlidersHorizontal } from '@lucide/svelte'
   import { equipment } from '../commands/measure.svelte'
-  import { describe, scales } from '../lib/picture'
+  import { describe, scaleNotes, scales } from '../lib/picture'
   import { keyCaps } from '../lib/shortcuts'
   import { preferred } from '../lib/tracks'
   import { dialogs } from '../state/dialogs.svelte'
   import { preferences } from '../state/preferences.svelte'
   import Toggle from './Toggle.svelte'
+  import Tuning from './Tuning.svelte'
   let prefs = $derived(preferences.draft!)
   equipment.look()
   equipment.find()
@@ -90,17 +91,19 @@
     <details class="fold">
       <summary><SlidersHorizontal />Escalado y fluidez<ChevronDown /></summary>
       <label>
-        <span>Escalado<small>Mejora las líneas en 480p y 720p.</small></span>
+        <span>Escalado<small>{scaleNotes[prefs.scale]}</small></span>
         <select bind:value={prefs.scale}>
           {#each Object.entries(scales) as [v, n]}<option value={v}>{n}</option>{/each}
         </select>
       </label>
+      <Tuning engine={prefs.scale} name={scales[prefs.scale]} />
       {#if equipment.lossless?.installed && equipment.lossless.supported}
         <Toggle
           name="lossless"
           title="Usar Lossless Scaling"
           note="Está instalado en este equipo. El modo Fluido lo usa para generar más imágenes."
         />
+        {#if prefs.lossless}<Tuning engine="lsfg" name="Lossless Scaling" />{/if}
       {:else if equipment.lossless?.installed}
         <p>
           Lossless Scaling está instalado, pero esta copia de Candyplay no incluye el reproductor que lo

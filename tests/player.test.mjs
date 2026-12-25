@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { defaults, skins } from '../src/lib/settings.ts'
+import { tuning } from '../src/lib/tuning.ts'
 const mpv = resolve('.tools/mpv/mpv.exe')
 test(
   'Controles, pistas y menús de cada skin en ventanas grandes y pequeñas',
@@ -65,6 +66,25 @@ test(
           end
           panels.close()
         end
+        -- Cada escalador muestra sus opciones, y Lossless Scaling las suyas
+        for _,case in ipairs({{'scale','fsr'},{'tune','fsr'},{'tune','sgsr'},{'tune','anime4k'},{'lsfg'},{'smooth'}}) do
+          require('scaler').wanted=case[2] or 'off'
+          panels.open(case[1])
+          screen.draw()
+          assert(S.panel==case[1])
+          local box=W.panel
+          assert(box.x>=0 and box.x+box.w<=D.w and box.y+box.h<=D.h, case[1]..' no cabe en '..width..'/'..size)
+          local count=0
+          for _,b in ipairs(W.hits) do
+            if b.id:find('^panel:') then
+              count=count+1
+              if b.w>0 then assert(b.x>=box.x and b.x+b.w<=box.x+box.w and b.y+b.h<=box.y+box.h, b.id..' fuera del panel') end
+            end
+          end
+          assert(count>=6 and (case[1]~='smooth' or D.h<=420 or count==9), case[1]..' tiene '..count..' controles')
+          panels.close()
+        end
+        require('scaler').wanted='off'
       end
     end
     end
@@ -281,7 +301,15 @@ test(
             title: 'Serie internacional · 星空と月',
             label: 'T2 E7',
             path: 'test.mp4',
-            opts: { ...defaults, skin, queue: [], episodes: [], next: { id: 8, label: 'Episodio 8' } },
+            opts: {
+              ...defaults,
+              tuning,
+              skin,
+              queue: [],
+              episodes: [],
+              next: { id: 8, label: 'Episodio 8' },
+            },
+            lossless: true,
           }),
         )
         const proc = spawnSync(

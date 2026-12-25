@@ -1,4 +1,4 @@
-//! Modelos de escalado. Los controles los aplican y aquí se dejan los archivos y se mide lo que tardan.
+//! Escaladores. Los controles los aplican y aquí se dejan los archivos y se mide lo que tardan los de ArtCNN.
 use super::{display, lossless::Engine, session::Session};
 use crate::catalog::{err, Result};
 use serde::{Deserialize, Serialize};
@@ -12,26 +12,63 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// ArtCNN 1.6.2, con licencia MIT: https://github.com/Artoriuz/ArtCNN
-const MODELS: &[(&str, &str)] = &[
-    (
-        "ArtCNN_C4F16.glsl",
-        include_str!("shaders/ArtCNN_C4F16.glsl"),
-    ),
-    (
-        "ArtCNN_C4F16_DS.glsl",
-        include_str!("shaders/ArtCNN_C4F16_DS.glsl"),
-    ),
+macro_rules! shaders {
+    ($($name:literal),* $(,)?) => {
+        &[$((concat!($name, ".glsl"), include_str!(concat!("shaders/", $name, ".glsl")))),*]
+    };
+}
+/// Cada archivo incluye su licencia. Son copias de:
+/// - ArtCNN 1.6.2 (MIT): https://github.com/Artoriuz/ArtCNN
+/// - FSR 1.1 de AMD para mpv, del 2 de diciembre de 2026 (MIT): https://gist.github.com/agyild/82219c545228d70c5604f865ce0b0ce5
+/// - NVIDIA Image Scaling 1.0.3 para mpv (MIT): https://gist.github.com/agyild/7e8951915b2bf24526a9343d951db214
+/// - Snapdragon GSR 1 para mpv (BSD de 3 cláusulas): https://gist.github.com/agyild/7715b6b1f38427839d58f80884902cab
+/// - Anime4K 4.0.1 (MIT, con dos archivos de dominio público): https://github.com/bloc97/Anime4K
+///
+/// En NVScaler y SGSR la nitidez es `DYNAMIC`, para cambiarla sin volver a compilar.
+const SHADERS: &[(&str, &str)] = shaders![
+    "ArtCNN_C4F16",
+    "ArtCNN_C4F16_DS",
+    "FSR",
+    "NVScaler",
+    "SGSR",
+    "Anime4K_Clamp_Highlights",
+    "Anime4K_AutoDownscalePre_x2",
+    "Anime4K_AutoDownscalePre_x4",
+    "Anime4K_Restore_CNN_S",
+    "Anime4K_Restore_CNN_M",
+    "Anime4K_Restore_CNN_L",
+    "Anime4K_Restore_CNN_VL",
+    "Anime4K_Restore_CNN_UL",
+    "Anime4K_Restore_CNN_Soft_S",
+    "Anime4K_Restore_CNN_Soft_M",
+    "Anime4K_Restore_CNN_Soft_L",
+    "Anime4K_Restore_CNN_Soft_VL",
+    "Anime4K_Restore_CNN_Soft_UL",
+    "Anime4K_Upscale_CNN_x2_S",
+    "Anime4K_Upscale_CNN_x2_M",
+    "Anime4K_Upscale_CNN_x2_L",
+    "Anime4K_Upscale_CNN_x2_VL",
+    "Anime4K_Upscale_CNN_x2_UL",
+    "Anime4K_Upscale_Denoise_CNN_x2_M",
+    "Anime4K_Upscale_Denoise_CNN_x2_L",
+    "Anime4K_Upscale_Denoise_CNN_x2_VL",
+    "Anime4K_Upscale_Denoise_CNN_x2_UL",
 ];
-/// Deja los modelos junto a la caché de lo que ya se ha compilado, que mpv comparte entre sesiones.
+/// Deja los escaladores junto a la caché de lo que ya se ha compilado, que mpv comparte entre sesiones.
 pub fn cache(cmd: &mut Command, base: &Path) -> Result<()> {
     let dir = base.join("shaders");
     fs::create_dir_all(dir.join("cache")).map_err(err)?;
-    for (name, text) in MODELS {
+    for (name, text) in SHADERS {
         let file = dir.join(name);
-        if fs::metadata(&file).map_or(true, |m| m.len() != text.len() as u64) {
-            fs::write(file, text).map_err(err)?;
+        let saved = fs::read(&file).ok();
+        if saved.as_deref() == Some(text.as_bytes()) {
+            continue;
         }
+        // Al cambiar un escalador en otra versión hay que prepararlo de nuevo
+        if saved.is_some() {
+            let _ = fs::remove_file(dir.join("ready.json"));
+        }
+        fs::write(file, text).map_err(err)?;
     }
     cmd.arg(format!(
         "--gpu-shader-cache-dir={}",
@@ -99,4 +136,33 @@ pub fn measure(
     }
     progress(MODES.len(), MODES.len());
     Ok(costs)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn changed_scalers_are_prepared_again() {
+        let base = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let dir = base.join("shaders");
+        let (file, ready) = (dir.join("FSR.glsl"), dir.join("ready.json"));
+        let run = || cache(&mut Command::new("mpv"), &base).unwrap();
+        run();
+        let text = fs::read(&file).unwrap();
+        fs::write(&ready, "{}").unwrap();
+        run();
+        assert!(ready.exists());
+        // La versión anterior puede medir lo mismo
+        fs::write(&file, vec![b' '; text.len()]).unwrap();
+        run();
+        assert!(!ready.exists());
+        assert_eq!(fs::read(&file).unwrap(), text);
+        // Si solo falta un archivo nuevo, lo demás sigue preparado
+        fs::write(&ready, "{}").unwrap();
+        fs::remove_file(&file).unwrap();
+        run();
+        assert!(ready.exists());
+        fs::remove_dir_all(base).unwrap();
+    }
 }

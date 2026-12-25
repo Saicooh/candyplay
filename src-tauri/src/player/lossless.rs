@@ -73,9 +73,7 @@ impl Engine {
         let mut path = OsString::from("--lsfg-dll-path=");
         path.push(dll);
         cmd.arg(path).args([
-            // Con una versión antigua de Lossless Scaling mpv usa la 3.1
-            "--lsfg-version=4",
-            // Así también se generan imágenes a partir de lo que ya ha ampliado ArtCNN
+            // Así también se generan imágenes a partir de lo que ya se ha ampliado
             "--lsfg-processing-res=display",
         ]);
     }

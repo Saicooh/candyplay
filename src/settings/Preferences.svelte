@@ -19,7 +19,11 @@
     const main = router.body
     function showDetails(event: Event) {
       const fold = event.target
-      if (fold instanceof HTMLDetailsElement && fold.open && fold.matches('.settings-layout .fold')) {
+      if (
+        fold instanceof HTMLDetailsElement &&
+        fold.open &&
+        fold.matches('.settings-layout :is(.fold, .tuning details)')
+      ) {
         fold.scrollIntoView({ block: 'nearest' })
       }
     }

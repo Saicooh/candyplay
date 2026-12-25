@@ -1,4 +1,5 @@
 import { shortcuts } from './shortcuts.ts'
+import { readTune } from './tuning.ts'
 
 export const skins: Record<string, string> = {
   midnight: 'Medianoche',
@@ -30,6 +31,7 @@ export const defaults = {
   smooth: false,
   lossless: true,
   scale: 'off',
+  tune: readTune(),
   speed: 1,
   volume: 80,
   spoilers: true,
@@ -57,6 +59,7 @@ export const sections: Record<string, (keyof Settings)[]> = {
     'smooth',
     'lossless',
     'scale',
+    'tune',
     'speed',
     'volume',
     'thumbs',
@@ -100,7 +103,7 @@ export function readSettings(text: string | null): Settings {
     if (saved.skin === 'auto') Object.assign(saved, { skin: base.skin, skinAuto: true })
     if (!(saved.skin in skins)) delete saved.skin
     const keys = withoutClashes({ ...base.keys, ...saved.keys }, saved.keys ?? {})
-    return { ...base, ...saved, keys }
+    return { ...base, ...saved, keys, tune: readTune(saved.tune) }
   } catch {
     return base
   }

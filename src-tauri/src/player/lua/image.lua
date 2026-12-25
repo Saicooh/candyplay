@@ -11,7 +11,7 @@ local function apply(on)
     lossless.use(on)
 end
 -- Quién hace las imágenes intermedias
-function M.engine() return lossless.on() and 'Lossless Scaling' or 'Interpolación de mpv' end
+function M.engine() return lossless.on() and lossless.model() or 'Interpolación de mpv' end
 local function reason()
     if not mp.get_property_number('display-fps') then
         return 'mpv no conoce la frecuencia de esta pantalla.'
@@ -47,7 +47,7 @@ end
 function M.profile()
     local hwdec = mp.get_property('hwdec-current') or 'no'
     local scale = scaler.active()
-    local mode = not M.on() and 'Original' or lossless.on() and 'Fluido con Lossless Scaling' or 'Fluido'
+    local mode = not M.on() and 'Original' or lossless.on() and 'Fluido con '..lossless.model() or 'Fluido'
     return table.concat({mode, mp.get_property_number('height', 0)..'p'..(scale ~= 'off' and ' '..scaler.NAMES[scale] or ''),
         mp.get_property('video-format') or '', hwdec ~= 'no' and 'GPU '..hwdec or 'CPU'}, ' · ')
 end

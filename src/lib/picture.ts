@@ -1,7 +1,24 @@
 import type { Settings } from './settings.ts'
 
 /** Cómo se amplían los vídeos más pequeños que la pantalla. */
-export const scales: Record<string, string> = { off: 'Normal', lines: 'Definido', sharp: 'Nítido' }
+export const scales: Record<string, string> = {
+  off: 'Normal',
+  lines: 'Definido',
+  sharp: 'Nítido',
+  fsr: 'FSR',
+  nis: 'NIS',
+  sgsr: 'SGSR',
+  anime4k: 'Anime4K',
+}
+export const scaleNotes: Record<string, string> = {
+  off: 'El de mpv, sin retocar las líneas.',
+  lines: 'ArtCNN. Reconstruye las líneas finas en 480p y 720p.',
+  sharp: 'ArtCNN. Marca más las líneas y quita ruido.',
+  fsr: 'AMD FidelityFX Super Resolution 1. Rápido y con nitidez ajustable.',
+  nis: 'NVIDIA Image Scaling. Rápido, también en otras tarjetas gráficas.',
+  sgsr: 'Snapdragon Game Super Resolution. El más rápido.',
+  anime4k: 'Redes entrenadas con anime. También retoca vídeos que no se amplían.',
+}
 export type Screen = { cards: string; width: number; height: number; hz: number }
 /** Lossless Scaling en este equipo, y si esta copia de Candyplay sabe usarlo. */
 export type Lossless = { installed: boolean; supported: boolean }

@@ -129,6 +129,30 @@
 .fold[open] summary svg {
   color: var(--accent);
 }
+/* Las opciones de lo que se acaba de elegir */
+.tuning {
+  padding: 0.3rem 0 0.8rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+}
+.tuning label {
+  min-height: 3.6rem;
+  padding-block: 0.4rem;
+  margin: 0;
+}
+.tuning .range {
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.fold[open] .tuning summary {
+  min-height: 3.2rem;
+}
+.fold[open] .tuning summary:not(:hover),
+.fold[open] .tuning summary:not(:hover) svg {
+  color: var(--secondary);
+}
+.fold[open] .tuning details:not([open]) svg {
+  transform: none;
+}
 .fold p {
   margin: 0 0 1.1rem;
   max-width: 58ch;

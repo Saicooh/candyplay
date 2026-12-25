@@ -7,7 +7,7 @@ local function utf(c)
 end
 T.G = {back=utf(0xE72B), volume=utf(0xE767), mute=utf(0xE74F), next=utf(0xE893), play=utf(0xF5B0), pause=utf(0xE769), full=utf(0xE740),
     minimize=utf(0xE921), maximize=utf(0xE922),
-    window=utf(0xE73F), cc=utf(0xE7F0), more=utf(0xE712), close=utf(0xE711), check=utf(0xE73E), right=utf(0xE76C),
+    window=utf(0xE73F), cc=utf(0xE7F0), more=utf(0xE712), close=utf(0xE711), check=utf(0xE73E), right=utf(0xE76C), left=utf(0xE76B), sliders=utf(0xE9E9),
     down=utf(0xE70D), up=utf(0xE70E), add=utf(0xE710), minus=utf(0xE738), retry=utf(0xE72C), undo=utf(0xE7A7), info=utf(0xE946),
     speed=utf(0xEC4A), moon=utf(0xE708), camera=utf(0xE722), help=utf(0xE897), chart=utf(0xE9D9), unplug=utf(0xE8CD),
     list=utf(0xE8FD), queue=utf(0xE90B), float=utf(0xE8A7), flag=utf(0xE7C1), cut=utf(0xE8C6), search=utf(0xE721), clock=utf(0xE823), scale=utf(0xE799)}
