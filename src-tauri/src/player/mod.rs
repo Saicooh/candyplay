@@ -15,7 +15,10 @@ pub use scaler::{measure, Cost};
 pub use store::{defects, remember, Defect};
 pub use system::{remote, subtitle_dialog};
 
-use crate::catalog::{absent, err, path_of, progress, upsert, Result};
+use crate::{
+    catalog::{absent, err, path_of, progress, upsert, Result},
+    child::spawn,
+};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -128,7 +131,7 @@ pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
     if let Some(sub) = sub {
         cmd.arg(format!("--sub-files-append={sub}"));
     }
-    let mut child = cmd.arg("--").arg(path).spawn().map_err(err)?;
+    let mut child = spawn(cmd.arg("--").arg(path))?;
     let start = Instant::now();
     while child.try_wait().map_err(err)?.is_none() {
         // Una unidad de red que no responde no debe bloquear la ficha.
@@ -307,7 +310,7 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
     let mut report = None;
     let mut end = watch(db, &window, id, &e, &opts, &engine, &mut report);
     if engine.generates() && !matches!(end, Ok(true)) {
-        // Si no llegó a abrir el vídeo, todavía puede hacerlo el mpv normal
+        // Si no llegó a abrir el vídeo, todavía puede hacerlo sin Lossless Scaling
         if report.is_none() && video.is_file() {
             let plain = Engine::plain()?;
             end = watch(db, &window, id, &e, &opts, &plain, &mut report);

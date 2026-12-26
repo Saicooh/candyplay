@@ -46,25 +46,25 @@ const SCRIPT: &[(&str, &str)] = &[
 ];
 
 pub fn executable() -> Result<PathBuf> {
-    bundled("mpv").ok_or_else(|| {
+    bundled().ok_or_else(|| {
         "Falta mpv/mpv.exe junto a Candyplay. Vuelve a preparar el reproductor.".into()
     })
 }
-/// El mpv que genera fotogramas con Lossless Scaling. Es opcional y va en su propia carpeta.
-pub fn generator() -> Option<PathBuf> {
-    bundled("mpv-lossless")
+/// Si este mpv sabe generar fotogramas. El de Candyplay lleva su receta al lado y el oficial, que basta para desarrollar, no.
+pub fn generates(mpv: &Path) -> bool {
+    mpv.with_file_name("receta.txt").is_file()
 }
-fn bundled(folder: &str) -> Option<PathBuf> {
+fn bundled() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    let beside = exe.parent()?.join(folder).join("mpv.exe");
+    let beside = exe.parent()?.join("mpv/mpv.exe");
     if beside.is_file() {
         return Some(beside);
     }
     if !exe.ancestors().any(|p| p.ends_with("target")) {
         return None;
     }
-    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.tools");
-    Some(tools.join(folder).join("mpv.exe")).filter(|p| p.is_file())
+    let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.tools/mpv/mpv.exe");
+    Some(tools).filter(|p| p.is_file())
 }
 /// Directorio de intercambio con mpv. Se borra al terminar, también si hay un error.
 pub struct Session(PathBuf);
@@ -102,11 +102,6 @@ impl Session {
     pub fn command_for(&self, mpv: &Path, settings: &Value) -> Result<Command> {
         self.write("session.json", settings)?;
         let mut cmd = Command::new(mpv);
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(0x08000000);
-        }
         cmd.current_dir(&self.0).args([
             "--no-config",
             "--load-scripts=no",

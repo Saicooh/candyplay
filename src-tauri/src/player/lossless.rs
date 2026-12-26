@@ -1,5 +1,5 @@
 //! Lossless Scaling, si está instalado. Su DLL se lee donde la dejó Steam: Candyplay no la copia ni la incluye.
-use super::session::{executable, generator};
+use super::session::{executable, generates};
 use crate::catalog::Result;
 use serde::Serialize;
 use std::{
@@ -29,7 +29,7 @@ impl Lossless {
         *KNOWN.lock().unwrap() = None;
         Self {
             installed: known().is_some(),
-            supported: generator().is_some(),
+            supported: executable().is_ok_and(|mpv| generates(&mpv)),
         }
     }
 }
@@ -41,20 +41,19 @@ fn known() -> Option<PathBuf> {
     KNOWN.lock().unwrap().get_or_insert_with(find).clone()
 }
 
-/// Con qué mpv se reproduce y, si genera imágenes, con qué DLL.
+/// El mpv con el que se reproduce y, si genera imágenes, con qué DLL.
 pub struct Engine {
     pub mpv: PathBuf,
     dll: Option<PathBuf>,
 }
 impl Engine {
-    /// Sin la DLL o sin el mpv que la usa se reproduce como siempre.
+    /// Sin la DLL o con un mpv que no la usa se reproduce como siempre.
     pub fn pick(lossless: bool) -> Result<Self> {
-        if let Some(mpv) = lossless.then(generator).flatten() {
-            if let dll @ Some(_) = known().filter(|p| usable(p)) {
-                return Ok(Self { mpv, dll });
-            }
+        let mut engine = Self::plain()?;
+        if lossless && generates(&engine.mpv) {
+            engine.dll = known().filter(|p| usable(p));
         }
-        Self::plain()
+        Ok(engine)
     }
     /// Tras un cierre inesperado no se vuelve a usar Lossless Scaling hasta que se busque de nuevo.
     pub fn distrust() {

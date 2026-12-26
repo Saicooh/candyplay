@@ -5,26 +5,34 @@ edition = "2021"
 description = "Biblioteca local y reproductor de anime"
 license = "GPL-3.0-only"
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
+brotli = "9"
 [dependencies]
-tauri = "2"
+tauri = { version = "2", default-features = false, features = ["wry", "compression", "common-controls-v6"] }
+brotli = "9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.37", features = ["bundled"] }
 raw-window-handle = "0.6"
 rfd = { version = "0.15", default-features = false }
 regex = "1"
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "native-tls", "json"] }
+reqwest = { version = "0.13", default-features = false, features = ["blocking", "native-tls", "json", "query"] }
 unicode-normalization = "0.1"
 walkdir = "2"
 uuid = { version = "1", features = ["v4"] }
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Security_Credentials", "Win32_System_Registry"] }
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_System_JobObjects", "Win32_System_Threading"] }
 [features]
 custom-protocol = ["tauri/custom-protocol"]
 [profile.dev]
 debug = 0
 [profile.release]
-opt-level = 1
-codegen-units = 16
+opt-level = "s"
+lto = true
+codegen-units = 1
 strip = true
+# También acelera la compresión de build.rs
+[profile.release.package.brotli]
+opt-level = 3
+[profile.release.package.brotli-decompressor]
+opt-level = 3

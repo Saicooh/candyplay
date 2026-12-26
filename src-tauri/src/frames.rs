@@ -2,6 +2,7 @@
 use crate::{
     artwork::id_for,
     catalog::{err, video, Result},
+    child::spawn,
     player, with_db, Library,
 };
 use std::{
@@ -42,11 +43,6 @@ fn extract(path: &Path, dir: &Path, at: u64) -> Result<String> {
     fs::create_dir_all(dir).map_err(err)?;
     let tmp = dir.join(format!("{}.jpg", uuid::Uuid::new_v4()));
     let mut cmd = Command::new(player::executable()?);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x08000000);
-    }
     cmd.args([
         "--no-config",
         "--no-terminal",
@@ -71,7 +67,7 @@ fn extract(path: &Path, dir: &Path, at: u64) -> Result<String> {
     .arg(format!("--o={}", tmp.display()))
     .arg("--")
     .arg(path);
-    let mut job = cmd.spawn().map_err(err)?;
+    let mut job = spawn(&mut cmd)?;
     let start = Instant::now();
     let ok = loop {
         match job.try_wait() {

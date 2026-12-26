@@ -189,7 +189,7 @@ test('El contador muestra los fotogramas del vídeo y los que genera Lossless Sc
     assert(not S.fps)
   `)
 })
-test('El mpv normal no recibe ninguna opción de LSFG', { skip }, () => {
+test('Sin Lossless Scaling no se cambia ninguna opción de LSFG', { skip }, () => {
   run(
     `
     local lossless = require 'lossless'

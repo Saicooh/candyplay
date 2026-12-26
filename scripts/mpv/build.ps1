@@ -1,21 +1,22 @@
-# Deja en .tools/mpv-lossless un mpv que genera fotogramas con la Lossless.dll del usuario.
+# Deja en .tools/mpv el reproductor de Candyplay: un mpv que también genera fotogramas con la Lossless.dll del usuario.
 # Se compila con un MSYS2 propio, dentro de .tools, y solo si ha cambiado la receta.
 param([switch]$Force)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../assets.ps1"
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 $tools = Join-Path $root '.tools'
-$out = Join-Path $tools 'mpv-lossless'
+$out = Join-Path $tools 'mpv'
 $commit = 'ec87451370bfe19ad36976bc27658cce1648828d'
 
-$recipe = ('build.ps1', 'build.sh', 'lsfg.patch', 'candyplay.patch' | ForEach-Object { (Get-FileHash "$PSScriptRoot/$_").Hash }) -join ' '
+$files = Get-ChildItem $PSScriptRoot -Recurse -File | Sort-Object FullName
+$recipe = ($files | ForEach-Object { (Get-FileHash $_.FullName).Hash.Substring(0, 16) }) -join ' '
 $stamp = Join-Path $out 'receta.txt'
 if (!$Force -and (Test-Path $stamp) -and ((Get-Content $stamp -Raw).Trim() -eq $recipe)) { return }
 
 if ($tools -match '[^\x21-\x7E]') {
     throw "MSYS2 no funciona en rutas con espacios o acentos: $tools"
 }
-Write-Output 'Preparando el reproductor para Lossless Scaling. La primera vez tarda varios minutos.'
+Write-Output 'Preparando el reproductor. La primera vez tarda varios minutos.'
 New-Item -ItemType Directory -Force -Path $tools | Out-Null
 $msys = Join-Path $tools 'msys64'
 $bash = Join-Path $msys 'usr/bin/bash.exe'
@@ -56,11 +57,13 @@ try {
 
     $source = Join-Path $tools 'mpv-source.tar.gz'
     Get-VerifiedAsset "https://github.com/mpv-player/mpv/archive/$commit.tar.gz" $source 'E6E70EA8FCEC70F6F0FA71230E2936B97064D96902950AB1237F013F7E99AD99'
+    $ffmpeg = Join-Path $tools 'ffmpeg-9.1.tar.xz'
+    Get-VerifiedAsset 'https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz' $ffmpeg '1A4D394AE63D190A526CD052EB4415C156B5C5E2DF37EFAB41A7DE0B8FDE2433'
     # Se compila aparte para no perder el que ya funciona si algo falla
     $new = "$out-nuevo"
-    $paths = "$PSScriptRoot/build.sh", $source, "$out-src", $new | ForEach-Object { $_ -replace '\\', '/' }
+    $paths = "$PSScriptRoot/build.sh", $source, $ffmpeg, "$out-src", $new | ForEach-Object { $_ -replace '\\', '/' }
     & $bash -l @paths $commit
-    if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar mpv con LSFG.' }
+    if ($LASTEXITCODE -ne 0) { throw 'No se pudo compilar mpv.' }
     # Sin las bibliotecas de MSYS2 a mano, como en cualquier otro equipo
     $env:Path = "$env:SystemRoot\System32"
     & "$new/mpv.exe" --version | Out-Null

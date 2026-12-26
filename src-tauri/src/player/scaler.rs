@@ -1,10 +1,14 @@
 //! Escaladores. Los controles los aplican y aquí se dejan los archivos y se mide lo que tardan los de ArtCNN.
 use super::{display, lossless::Engine, session::Session};
-use crate::catalog::{err, Result};
+use crate::{
+    catalog::{err, Result},
+    child::spawn,
+};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use std::{
     fs,
+    io::Read,
     path::Path,
     process::Command,
     sync::atomic::{AtomicBool, Ordering},
@@ -12,11 +16,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-macro_rules! shaders {
-    ($($name:literal),* $(,)?) => {
-        &[$((concat!($name, ".glsl"), include_str!(concat!("shaders/", $name, ".glsl")))),*]
-    };
-}
 /// Cada archivo incluye su licencia. Son copias de:
 /// - ArtCNN 1.6.2 (MIT): https://github.com/Artoriuz/ArtCNN
 /// - FSR 1.1 de AMD para mpv, del 2 de diciembre de 2026 (MIT): https://gist.github.com/agyild/82219c545228d70c5604f865ce0b0ce5
@@ -25,43 +24,26 @@ macro_rules! shaders {
 /// - Anime4K 4.0.1 (MIT, con dos archivos de dominio público): https://github.com/bloc97/Anime4K
 ///
 /// En NVScaler y SGSR la nitidez es `DYNAMIC`, para cambiarla sin volver a compilar.
-const SHADERS: &[(&str, &str)] = shaders![
-    "ArtCNN_C4F16",
-    "ArtCNN_C4F16_DS",
-    "FSR",
-    "NVScaler",
-    "SGSR",
-    "Anime4K_Clamp_Highlights",
-    "Anime4K_AutoDownscalePre_x2",
-    "Anime4K_AutoDownscalePre_x4",
-    "Anime4K_Restore_CNN_S",
-    "Anime4K_Restore_CNN_M",
-    "Anime4K_Restore_CNN_L",
-    "Anime4K_Restore_CNN_VL",
-    "Anime4K_Restore_CNN_UL",
-    "Anime4K_Restore_CNN_Soft_S",
-    "Anime4K_Restore_CNN_Soft_M",
-    "Anime4K_Restore_CNN_Soft_L",
-    "Anime4K_Restore_CNN_Soft_VL",
-    "Anime4K_Restore_CNN_Soft_UL",
-    "Anime4K_Upscale_CNN_x2_S",
-    "Anime4K_Upscale_CNN_x2_M",
-    "Anime4K_Upscale_CNN_x2_L",
-    "Anime4K_Upscale_CNN_x2_VL",
-    "Anime4K_Upscale_CNN_x2_UL",
-    "Anime4K_Upscale_Denoise_CNN_x2_M",
-    "Anime4K_Upscale_Denoise_CNN_x2_L",
-    "Anime4K_Upscale_Denoise_CNN_x2_VL",
-    "Anime4K_Upscale_Denoise_CNN_x2_UL",
-];
+///
+/// `build.rs` los junta y los comprime. Aquí quedan el nombre y el tamaño de cada uno, en el mismo orden.
+const SHADERS: &[(&str, usize)] = include!(concat!(env!("OUT_DIR"), "/shaders.rs"));
+const PACKED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/shaders.br"));
+
 /// Deja los escaladores junto a la caché de lo que ya se ha compilado, que mpv comparte entre sesiones.
 pub fn cache(cmd: &mut Command, base: &Path) -> Result<()> {
     let dir = base.join("shaders");
     fs::create_dir_all(dir.join("cache")).map_err(err)?;
-    for (name, text) in SHADERS {
+    let mut all = vec![];
+    brotli::Decompressor::new(PACKED, 1 << 16)
+        .read_to_end(&mut all)
+        .map_err(err)?;
+    let mut rest = all.as_slice();
+    for (name, size) in SHADERS {
+        let (text, next) = rest.split_at(*size);
+        rest = next;
         let file = dir.join(name);
         let saved = fs::read(&file).ok();
-        if saved.as_deref() == Some(text.as_bytes()) {
+        if saved.as_deref() == Some(text) {
             continue;
         }
         // Al cambiar un escalador en otra versión hay que prepararlo de nuevo
@@ -116,7 +98,7 @@ pub fn measure(
             "av://lavfi:testsrc2=size={}x{height}:rate=24",
             height * 16 / 9
         ));
-        let mut child = cmd.spawn().map_err(err)?;
+        let mut child = spawn(&mut cmd)?;
         let start = Instant::now();
         while child.try_wait().map_err(err)?.is_none() {
             let cancelled = stop.load(Ordering::Relaxed);

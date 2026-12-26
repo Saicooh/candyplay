@@ -1,6 +1,9 @@
 //! mpv dibuja en el área cliente de Candyplay. Solo la vista web cede su sitio.
 use super::session::Session;
-use crate::catalog::{err, Result};
+use crate::{
+    catalog::{err, Result},
+    child::spawn,
+};
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::Deserialize;
 use std::{
@@ -56,7 +59,7 @@ impl<'a> Player<'a> {
         };
         let parent = handle.hwnd.get();
         embed(&mut cmd, parent);
-        let child = cmd.arg("--").arg(video).spawn().map_err(err)?;
+        let child = spawn(cmd.arg("--").arg(video))?;
         let player = Self {
             window,
             parent,

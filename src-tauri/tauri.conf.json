@@ -1,6 +1,6 @@
 {
   "productName": "Candyplay",
-  "version": "0.1.0",
+  "version": "../package.json",
   "identifier": "cl.jesscandy.candyplay",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -27,10 +27,23 @@
     }
   },
   "bundle": {
-    "active": false,
-    "icon": [
-      "icons/icon.ico",
-      "icons/icon.png"
-    ]
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Candyplay",
+    "category": "Video",
+    "shortDescription": "Local anime library and player",
+    "icon": ["icons/icon.ico", "icons/icon.png"],
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../.tools/licencias.txt": "licencias.txt",
+      "../.tools/mpv/": "mpv/"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["English", "Spanish"]
+      }
+    }
   }
 }

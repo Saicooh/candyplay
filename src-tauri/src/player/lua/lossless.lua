@@ -1,4 +1,4 @@
--- Imágenes intermedias de Lossless Scaling. Las genera el mpv de mpv-lossless con la DLL de este equipo.
+-- Imágenes intermedias de Lossless Scaling. Las genera el mpv de Candyplay con la DLL de este equipo.
 -- Van encima de la interpolación de mpv, que sigue ahí para lo que no admiten.
 local B = require 'base'
 local S = require 'state'

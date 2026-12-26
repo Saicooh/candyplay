@@ -1,6 +1,9 @@
 //! Sonido de un tramo de vídeo, sin abrir una ventana.
 use super::session::Session;
-use crate::catalog::{err, Result};
+use crate::{
+    catalog::{err, Result},
+    child::spawn,
+};
 use serde_json::json;
 use std::{
     path::Path,
@@ -37,7 +40,7 @@ pub fn listen(
     .arg(format!("--audio-samplerate={rate}"))
     .arg(format!("--start={from:.3}"))
     .arg(format!("--end={to:.3}"));
-    let mut child = cmd.arg("--").arg(video).spawn().map_err(err)?;
+    let mut child = spawn(cmd.arg("--").arg(video))?;
     let start = Instant::now();
     while child.try_wait().map_err(err)?.is_none() {
         // Una carpeta de red lenta tiene margen, pero no todo el del mundo

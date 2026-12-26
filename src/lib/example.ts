@@ -37,11 +37,11 @@ export function artKey(title: string) {
 }
 
 export const demoArt = {
-  banner: '/art/art3.jpg',
-  day: '/art/art4.jpg',
-  logo: '/art/frieren.png',
-  frame: '/art/ep35_2.jpg',
-  preview: '/art/ep35_8.jpg',
+  banner: '/art/art3.avif',
+  day: '/art/art4.avif',
+  logo: '/art/frieren.avif',
+  frame: '/art/ep35_2.avif',
+  preview: '/art/ep35_8.avif',
 }
 const demoTracks: Track[] = (
   [
@@ -96,7 +96,7 @@ export function example(): Snapshot {
       items.push({
         ...blank,
         sample: {
-          poster: '/art/' + artKey(title) + '.jpg',
+          poster: '/art/' + artKey(title) + '.avif',
           aliases: aliases[i],
           ...(i === 0
             ? {

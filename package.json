@@ -21,10 +21,11 @@
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "latest",
     "@tauri-apps/cli": "^2",
+    "prettier": "^3",
+    "prettier-plugin-svelte": "^3",
+    "sharp": "^0.35.6",
     "svelte-check": "^4",
     "typescript": "~5.9.3",
-    "vite": "^8",
-    "prettier": "^3",
-    "prettier-plugin-svelte": "^3"
+    "vite": "^8"
   }
 }

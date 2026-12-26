@@ -2,6 +2,7 @@
 mod artwork;
 mod backup;
 mod catalog;
+mod child;
 mod commands;
 mod covers;
 mod frames;

@@ -4,3 +4,5 @@
 *.sh text eol=lf
 *.patch text eol=lf
 *.ps1 text eol=lf
+# El hash de estos textos tampoco puede cambiar
+scripts/mpv/licencias/** text eol=lf
