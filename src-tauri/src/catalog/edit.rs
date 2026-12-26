@@ -2,9 +2,9 @@
 use super::{
     err,
     names::{infer, Guess},
-    path_of, rows, Result,
+    rows, Result,
 };
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{params, Connection, Transaction, TransactionBehavior};
 use serde::Deserialize;
 use std::{collections::HashMap, path::Path};
 
@@ -89,7 +89,7 @@ pub fn change(db: &mut Connection, id: i64, change: Change) -> Result<()> {
             };
         }
         Change::Link { target } => return link(db, id, target),
-        Change::Rename { title } => return rename(db, &title_of(db, id)?, named(&title)?),
+        Change::Rename { title } => return rename(db, id, named(&title)?),
         Change::Pause { on } => db.execute(
             "INSERT INTO series(title,paused) VALUES(?1,?2) ON CONFLICT(title) DO UPDATE SET paused=?2",
             params![title_of(db, id)?, on],
@@ -157,24 +157,34 @@ impl Corrections {
         g
     }
 }
+/// Reserva la escritura antes de leer, para que otra conexión no invalide la selección.
+fn begin_edit(db: &mut Connection) -> Result<Transaction<'_>> {
+    db.transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(err)
+}
+/// Si falta algún archivo hay que aplicar los cambios en orden. Un episodio de
+/// origen que esté perdido también puede recibir el archivo de otro al cambiar de número.
+fn may_link(db: &Connection, from: &str, to: &str) -> Result<bool> {
+    db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM media WHERE title COLLATE NOCASE IN (?1,?2) AND missing=1)",
+        [from, to],
+        |r| r.get(0),
+    )
+    .map_err(err)
+}
 /// Enlaza un episodio y los siguientes con otra numeración: del 14 en adelante, T2 E1, T2 E2…
 fn renumber(db: &mut Connection, id: i64, title: &str, season: u32, episode: u32) -> Result<()> {
-    let (old, from, first): (String, i64, i64) = db
+    let tx = begin_edit(db)?;
+    let db = &tx;
+    let (old, from, first, path): (String, i64, i64, String) = db
         .query_row(
-            "SELECT title,season,episode FROM media WHERE id=?",
+            "SELECT title,season,episode,path FROM media WHERE id=?",
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
         .map_err(err)?;
-    let list = rows(
-        db,
-        "SELECT id,episode FROM media WHERE unsure=0 AND title=?1 COLLATE NOCASE AND season=?2 AND episode>=?3 AND id<>?4
-         ORDER BY episode",
-        params![old, from, first, id],
-        |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
-    )?;
     // La regla se guarda con el número que lleva el nombre del archivo.
-    let g = infer(Path::new(&path_of(db, id)?));
+    let g = infer(Path::new(&path));
     if !g.unsure {
         if g.title.to_lowercase() != title.to_lowercase() {
             alias(db, &g.title, title)?;
@@ -185,12 +195,38 @@ fn renumber(db: &mut Connection, id: i64, title: &str, season: u32, episode: u32
         )
         .map_err(err)?;
     }
-    identify(db, id, title, season, episode)?;
-    for (other, n) in list {
-        let to = u32::try_from(n - first + i64::from(episode)).map_err(err)?;
-        identify(db, other, title, season, to)?;
+    if may_link(db, &old, title)? {
+        let list = rows(
+            db,
+            "SELECT id,episode FROM media WHERE unsure=0 AND title=?1 COLLATE NOCASE AND season=?2 AND episode>=?3 AND id<>?4
+             ORDER BY episode",
+            params![old, from, first, id],
+            |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
+        )?;
+        identify_in(db, id, title, season, episode)?;
+        for (other, n) in list {
+            let to = u32::try_from(i128::from(n) - i128::from(first) + i128::from(episode))
+                .map_err(err)?;
+            identify_in(db, other, title, season, to)?;
+        }
+    } else {
+        // La fila elegida se corrige incluso si aún no estaba identificada.
+        // Leer el resultado como u32 comprueba el mismo límite que al enlazar uno a uno.
+        let mut update = db
+            .prepare(
+                "UPDATE media SET title=?5,season=?6,episode=episode-?3+?7,unsure=0
+                 WHERE id=?4 OR (unsure=0 AND title=?1 COLLATE NOCASE AND season=?2 AND episode>=?3)
+                 RETURNING episode",
+            )
+            .map_err(err)?;
+        let mut changed = update
+            .query(params![old, from, first, id, title, season, episode])
+            .map_err(err)?;
+        while let Some(row) = changed.next().map_err(err)? {
+            row.get::<_, u32>(0).map_err(err)?;
+        }
     }
-    Ok(())
+    tx.commit().map_err(err)
 }
 fn alias(db: &Connection, name: &str, title: &str) -> Result<()> {
     db.execute(
@@ -208,11 +244,16 @@ fn alias(db: &Connection, name: &str, title: &str) -> Result<()> {
     Ok(())
 }
 /// Cambia el nombre de una serie. Los archivos nuevos con el nombre anterior también la siguen.
-fn rename(db: &mut Connection, from: &str, to: &str) -> Result<()> {
+fn rename(db: &mut Connection, id: i64, to: &str) -> Result<()> {
+    let tx = begin_edit(db)?;
+    let db = &tx;
+    let from = title_of(db, id)?;
+    let from = from.as_str();
     if from == to {
         return Ok(());
     }
-    if from.to_lowercase() != to.to_lowercase() {
+    let same = from.to_lowercase() == to.to_lowercase();
+    if !same && may_link(db, from, to)? {
         let list = rows(
             db,
             "SELECT id,season,episode FROM media WHERE unsure=0 AND title=? COLLATE NOCASE ORDER BY id",
@@ -220,8 +261,16 @@ fn rename(db: &mut Connection, from: &str, to: &str) -> Result<()> {
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
         for (id, season, episode) in list {
-            identify(db, id, to, season, episode)?;
+            identify_in(db, id, to, season, episode)?;
         }
+    } else {
+        db.execute(
+            "UPDATE media SET title=?2 WHERE title=?1 COLLATE NOCASE AND unsure=0",
+            [from, to],
+        )
+        .map_err(err)?;
+    }
+    if !same {
         alias(db, from, to)?;
         // Lo que ya tuviera la serie de destino se respeta.
         for table in [
@@ -246,24 +295,23 @@ fn rename(db: &mut Connection, from: &str, to: &str) -> Result<()> {
         }
     } else {
         db.execute(
-            "UPDATE media SET title=?2 WHERE title=?1 COLLATE NOCASE AND unsure=0",
-            [from, to],
-        )
-        .map_err(err)?;
-        db.execute(
             "UPDATE OR IGNORE tracks SET title=?2 WHERE title=?1",
             [from, to],
         )
         .map_err(err)?;
     }
-    Ok(())
+    tx.commit().map_err(err)
 }
 /// Usa el archivo de `from` para el episodio `to`, que conserva su progreso.
 pub fn link(db: &mut Connection, from: i64, to: i64) -> Result<()> {
     if from == to {
         return Ok(());
     }
-    let tx = db.transaction().map_err(err)?;
+    let tx = begin_edit(db)?;
+    link_in(&tx, from, to)?;
+    tx.commit().map_err(err)
+}
+fn link_in(tx: &Transaction<'_>, from: i64, to: i64) -> Result<()> {
     let (path, folder): (String, Option<i64>) = tx
         .query_row("SELECT path,folder FROM media WHERE id=?", [from], |r| {
             Ok((r.get(0)?, r.get(1)?))
@@ -283,7 +331,7 @@ pub fn link(db: &mut Connection, from: i64, to: i64) -> Result<()> {
         params![path, folder, to],
     )
     .map_err(err)?;
-    tx.commit().map_err(err)
+    Ok(())
 }
 /// Corrige la serie y el número. Si ese episodio existía sin archivo, recupera su progreso.
 pub fn identify(
@@ -293,26 +341,32 @@ pub fn identify(
     season: u32,
     episode: u32,
 ) -> Result<()> {
+    let tx = begin_edit(db)?;
+    identify_in(&tx, id, title, season, episode)?;
+    tx.commit().map_err(err)
+}
+fn identify_in(
+    db: &Transaction<'_>,
+    id: i64,
+    title: &str,
+    season: u32,
+    episode: u32,
+) -> Result<()> {
     let absent: Option<i64> = db
-        .query_row(
-            "SELECT id FROM media WHERE id<>?1 AND missing=1 AND unsure=0 AND season=?3 AND episode=?4
-             AND title=?2 COLLATE NOCASE ORDER BY played DESC LIMIT 1",
-            params![id, title, season, episode],
-            |r| r.get(0),
+        .prepare_cached(
+            "SELECT CASE WHEN played=0 THEN (
+                SELECT id FROM media WHERE id<>?1 AND missing=1 AND unsure=0 AND season=?3 AND episode=?4
+                AND title=?2 COLLATE NOCASE ORDER BY played DESC LIMIT 1
+             ) END FROM media WHERE id=?1",
         )
-        .optional()
+        .and_then(|mut q| q.query_row(params![id, title, season, episode], |r| r.get(0)))
         .map_err(err)?;
-    let fresh: bool = db
-        .query_row("SELECT played=0 FROM media WHERE id=?", [id], |r| r.get(0))
-        .map_err(err)?;
-    if let Some(to) = absent.filter(|_| fresh) {
-        return link(db, id, to);
+    if let Some(to) = absent {
+        return link_in(db, id, to);
     }
-    db.execute(
-        "UPDATE media SET title=?,season=?,episode=?,unsure=0 WHERE id=?",
-        params![title, season, episode, id],
-    )
-    .map_err(err)?;
+    db.prepare_cached("UPDATE media SET title=?,season=?,episode=?,unsure=0 WHERE id=?")
+        .and_then(|mut q| q.execute(params![title, season, episode, id]))
+        .map_err(err)?;
     Ok(())
 }
 
@@ -418,6 +472,72 @@ mod tests {
         // Los que lleguen después usan la misma equivalencia.
         add(&db, "D:/Serie - 16.mkv");
         assert_eq!(list(&db)[3], s(2, 3));
+    }
+    #[test]
+    fn numbering_versions() {
+        let mut db = memory();
+        let id = add(&db, "D:/[A] Serie - 13.mkv");
+        add(&db, "D:/[B] Serie - 13.mkv");
+        add(&db, "D:/Serie - 14.mkv");
+        add(&db, "D:/Serie - 15.mkv");
+        add(&db, "D:/Serie S02E13.mkv");
+        db.execute("UPDATE media SET unsure=1 WHERE id=? OR episode=15", [id])
+            .unwrap();
+        change(&mut db, id, edit("Nueva", 3, 1)).unwrap();
+        let s = |title: &str, season, episode| (title.to_string(), season, episode);
+        assert_eq!(
+            list(&db),
+            [
+                s("Nueva", 3, 1),
+                s("Nueva", 3, 1),
+                s("Nueva", 3, 2),
+                s("Serie", 1, 15),
+                s("Serie", 2, 13),
+            ]
+        );
+        let snap = snapshot(&db).unwrap();
+        assert!(!snap.items[0].unsure && snap.items[3].unsure);
+    }
+    #[test]
+    fn numbering_rolls_back_alias_and_rule_on_overflow() {
+        let mut db = memory();
+        let id = add(&db, "D:/Serie - 13.mkv");
+        add(&db, "D:/Serie - 14.mkv");
+        let before = list(&db);
+        assert!(change(&mut db, id, edit("Nueva", 2, u32::MAX)).is_err());
+        assert_eq!(list(&db), before);
+        let known = Corrections::load(&db).unwrap();
+        assert!(known.aliases.is_empty() && known.numbering.is_empty());
+    }
+    #[test]
+    fn bulk_changes_reconnect_missing_without_losing_progress() {
+        for renumber in [false, true] {
+            let mut db = memory();
+            let old = add(&db, "D:/Nueva - 01.mkv");
+            let missing = add(&db, "D:/Nueva - 02.mkv");
+            progress(&db, old, 75., 100., false).unwrap();
+            db.execute("UPDATE media SET missing=1", []).unwrap();
+            let from = add(&db, "E:/Serie - 01.mkv");
+            let other = add(&db, "E:/Serie - 02.mkv");
+            progress(&db, other, 22., 100., false).unwrap();
+            let action = if renumber {
+                edit("Nueva", 1, 1)
+            } else {
+                Change::Rename {
+                    title: "Nueva".into(),
+                }
+            };
+            change(&mut db, from, action).unwrap();
+            let snap = snapshot(&db).unwrap();
+            assert_eq!(snap.items.len(), 3);
+            assert!(snap.items.iter().all(|m| m.title == "Nueva"));
+            let first = &snap.items[0];
+            assert_eq!((first.id, first.position, first.missing), (old, 75., false));
+            assert_eq!(first.path, "E:/Serie - 01.mkv");
+            // El segundo archivo ya tenía progreso y se conserva como otra versión.
+            assert!(snap.items[1].id == missing && snap.items[1].missing);
+            assert_eq!((snap.items[2].id, snap.items[2].position), (other, 22.));
+        }
     }
     #[test]
     fn renaming() {

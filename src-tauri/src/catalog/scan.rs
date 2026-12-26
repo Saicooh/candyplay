@@ -7,7 +7,7 @@ use super::{
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use std::{
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     path::{Path, PathBuf},
 };
 use walkdir::WalkDir;
@@ -29,7 +29,31 @@ fn insert(db: &Connection, known: &Corrections, p: &Path, folder: Option<i64>) -
 }
 /// Añade un archivo suelto y devuelve su número.
 pub fn upsert(db: &Connection, p: &Path, folder: Option<i64>) -> Result<i64> {
-    insert(db, &Corrections::load(db)?, p, folder)
+    add_file(db, p, folder, &mut None)
+}
+fn add_file(
+    db: &Connection,
+    p: &Path,
+    folder: Option<i64>,
+    corrections: &mut Option<Corrections>,
+) -> Result<i64> {
+    let path = p.to_str().ok_or("El nombre del archivo no es válido.")?;
+    // Reabrir un archivo presente no requiere inferir el título ni leer todas las correcciones.
+    if let Some(id) = db
+        .prepare_cached(
+            "SELECT id FROM media WHERE path=?1 AND missing=0 AND (?2 IS NULL OR folder IS NOT NULL)",
+        )
+        .and_then(|mut q| q.query_row(params![path, folder], |r| r.get(0)))
+        .optional()
+        .map_err(err)?
+    {
+        return Ok(id);
+    }
+    let known = match corrections {
+        Some(known) => known,
+        None => corrections.insert(Corrections::load(db)?),
+    };
+    insert(db, known, p, folder)
 }
 /// Los vídeos de una carpeta y si alguna subcarpeta no se pudo leer.
 fn videos(dir: &Path, deep: bool) -> Option<(Vec<PathBuf>, bool)> {
@@ -47,7 +71,6 @@ fn videos(dir: &Path, deep: bool) -> Option<(Vec<PathBuf>, bool)> {
             _ => {}
         }
     }
-    files.sort();
     Some((files, unreadable))
 }
 #[derive(Serialize)]
@@ -58,17 +81,52 @@ pub struct Preview {
 }
 pub fn preview(dir: &Path, deep: bool) -> Result<Preview> {
     let (files, _) = videos(dir, deep).ok_or("No se pudo acceder a la carpeta.")?;
-    let guesses: Vec<_> = files.iter().map(|p| infer(p)).collect();
-    let known = guesses.iter().filter(|g| !g.unsure);
+    let mut titles = HashSet::new();
+    let mut unsure = 0;
+    for path in &files {
+        let guess = infer(path);
+        if guess.unsure {
+            unsure += 1;
+        } else {
+            titles.insert(guess.title.to_lowercase());
+        }
+    }
     Ok(Preview {
-        series: known
-            .clone()
-            .map(|g| g.title.to_lowercase())
-            .collect::<HashSet<_>>()
-            .len(),
-        episodes: known.count(),
-        unsure: guesses.iter().filter(|g| g.unsure).count(),
+        series: titles.len(),
+        episodes: files.len() - unsure,
+        unsure,
     })
+}
+/// Descarta los vídeos que ya estaban presentes y marca solo los que acaban de desaparecer.
+fn changes(db: &Connection, folder: i64, files: &mut Vec<PathBuf>, unreadable: bool) -> Result<()> {
+    // NOCASE en la columna path solo ignora las diferencias de mayúsculas en ASCII.
+    let mut previous: HashMap<String, i64> = db
+        .prepare("SELECT path,id FROM media WHERE folder=? AND missing=0")
+        .and_then(|mut q| {
+            q.query_map([folder], |r| {
+                let mut path: String = r.get(0)?;
+                path.make_ascii_lowercase();
+                Ok((path, r.get(1)?))
+            })?
+            .collect()
+        })
+        .map_err(err)?;
+    if previous.is_empty() {
+        return Ok(());
+    }
+    files.retain(|p| {
+        p.to_str()
+            .is_none_or(|path| previous.remove(&path.to_ascii_lowercase()).is_none())
+    });
+    if !unreadable && !previous.is_empty() {
+        let mut mark = db
+            .prepare("UPDATE media SET missing=1 WHERE id=?")
+            .map_err(err)?;
+        for id in previous.into_values() {
+            mark.execute([id]).map_err(err)?;
+        }
+    }
+    Ok(())
 }
 pub fn scan(
     db: &mut Connection,
@@ -87,9 +145,12 @@ pub fn scan(
             .map_err(err)?
             .unwrap_or(true),
     };
-    let Some((files, unreadable)) = videos(dir, deep) else {
-        db.execute("UPDATE folders SET online=0 WHERE path=?1", [name])
-            .map_err(err)?;
+    let Some((mut files, unreadable)) = videos(dir, deep) else {
+        db.execute(
+            "UPDATE folders SET online=0 WHERE path=?1 AND online<>0",
+            [name],
+        )
+        .map_err(err)?;
         warnings.push(format!(
             "No se pudo acceder a {name}. Tu progreso sigue guardado."
         ));
@@ -105,11 +166,22 @@ pub fn scan(
     }
     // No modificar el índice mientras el sistema de archivos o la red estén respondiendo.
     let tx = db.transaction().map_err(err)?;
-    let id:i64=tx.query_row("INSERT INTO folders(path,deep) VALUES (?1,?2) ON CONFLICT(path) DO UPDATE SET online=1,deep=excluded.deep RETURNING id",params![name,deep],|r|r.get(0)).map_err(err)?;
-    if !unreadable {
-        tx.execute("UPDATE media SET missing=1 WHERE folder=?1", [id])
-            .map_err(err)?;
+    tx.execute(
+        "INSERT INTO folders(path,deep) VALUES (?1,?2)
+         ON CONFLICT(path) DO UPDATE SET online=1,deep=excluded.deep
+         WHERE online<>1 OR deep<>excluded.deep",
+        params![name, deep],
+    )
+    .map_err(err)?;
+    let id = tx
+        .query_row("SELECT id FROM folders WHERE path=?", [name], |r| r.get(0))
+        .map_err(err)?;
+    changes(&tx, id, &mut files, unreadable)?;
+    if files.is_empty() {
+        return tx.commit().map_err(err);
     }
+    // El orden de alta se conserva incluso si el sistema entrega las rutas desordenadas.
+    files.sort();
     let last: i64 = tx
         .query_row("SELECT COALESCE(MAX(id),0) FROM media", [], |r| r.get(0))
         .map_err(err)?;
@@ -159,7 +231,7 @@ pub fn relocate(db: &mut Connection, id: i64, dir: &Path) -> Result<Snapshot> {
         .map_err(err)?;
     let tx = db.transaction().map_err(err)?;
     tx.execute("UPDATE folders SET path=?1 WHERE id=?2", params![name, id])
-        .map_err(|_| "Esa carpeta ya está en tu biblioteca.".to_string())?;
+        .map_err(|_| "Esa carpeta ya está en tu biblioteca.")?;
     let items: Vec<(i64, String)> =
         rows(&tx, "SELECT id,path FROM media WHERE folder=?", [id], |r| {
             Ok((r.get(0)?, r.get(1)?))
@@ -209,7 +281,7 @@ pub fn locate(db: &Connection, id: i64, path: &Path) -> Result<()> {
         "UPDATE media SET path=?, folder=?, missing=0, info=NULL, found=NULL WHERE id=?",
         params![path, folder, id],
     )
-    .map_err(|_| "Ese vídeo ya está en tu biblioteca.".to_string())?;
+    .map_err(|_| "Ese vídeo ya está en tu biblioteca.")?;
     Ok(())
 }
 /// Quita una carpeta y sus episodios. Los archivos siguen en el disco.
@@ -234,9 +306,9 @@ pub fn absent(db: &Connection, id: i64) -> Result<String> {
     if let Some((folder, path)) = folder.filter(|(_, path)| !Path::new(path).is_dir()) {
         db.execute("UPDATE folders SET online=0 WHERE id=?", [folder])
             .map_err(err)?;
+        let name = filename(Path::new(&path));
         return Ok(format!(
-            "La carpeta {} no está disponible. Tu progreso sigue guardado.",
-            filename(Path::new(&path))
+            "La carpeta {name} no está disponible. Tu progreso sigue guardado."
         ));
     }
     db.execute("UPDATE media SET missing=1 WHERE id=?", [id])
@@ -246,6 +318,7 @@ pub fn absent(db: &Connection, id: i64) -> Result<String> {
 pub fn import(db: &mut Connection, paths: Vec<PathBuf>, folder: bool) -> Result<Snapshot> {
     let mut warnings = vec![];
     let mut opened = None;
+    let mut corrections = None;
     let one = paths.len() == 1;
     for p in paths {
         if !p.is_absolute() {
@@ -254,7 +327,7 @@ pub fn import(db: &mut Connection, paths: Vec<PathBuf>, folder: bool) -> Result<
         if folder || p.is_dir() {
             scan(db, &p, None, &mut warnings)?;
         } else if video(&p) && p.is_file() {
-            let id = upsert(db, &p, None)?;
+            let id = add_file(db, &p, None, &mut corrections)?;
             if one {
                 opened = Some(id);
             }
@@ -272,6 +345,107 @@ pub fn import(db: &mut Connection, paths: Vec<PathBuf>, folder: bool) -> Result<
 mod tests {
     use super::*;
     use crate::catalog::{progress, store::memory};
+    #[test]
+    #[ignore = "Mide el reescaneo de 2000 vídeos temporales con la base en memoria"]
+    fn measure_rescan() {
+        let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        std::fs::create_dir(&dir).unwrap();
+        for n in 0..2000 {
+            let name = format!("[Grupo] Serie {} S01E{:02} [1080p].mkv", n / 20, n % 20 + 1);
+            std::fs::write(dir.join(name), []).unwrap();
+        }
+        let mut db = memory();
+        let refresh = |db: &mut Connection| scan(db, &dir, None, &mut vec![]).unwrap();
+        refresh(&mut db);
+        let mut times = Vec::new();
+        let before = db.total_changes();
+        for _ in 0..11 {
+            let start = std::time::Instant::now();
+            refresh(&mut db);
+            times.push(start.elapsed());
+        }
+        times.sort();
+        let writes = (db.total_changes() - before) / times.len() as u64;
+        println!(
+            "Mediana del reescaneo: {:?}, {writes} filas modificadas",
+            times[5]
+        );
+        assert_eq!(snapshot(&db).unwrap().items.len(), 2000);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    #[ignore = "Mide el coste de reabrir archivos de la biblioteca con y sin alias"]
+    fn measure_reopen() {
+        let db = memory();
+        let path = Path::new("C:/Serie/[Grupo] Serie S01E02 [1080p].mkv");
+        let id = upsert(&db, path, None).unwrap();
+        for aliases in [0, 1000] {
+            for n in 0..aliases {
+                db.execute(
+                    "INSERT INTO aliases(name,title) VALUES(?1,?2)",
+                    params![format!("Alias {n}"), format!("Otra serie {n}")],
+                )
+                .unwrap();
+            }
+            let mut before = Vec::new();
+            let mut after = Vec::new();
+            for _ in 0..11 {
+                // Antes cada reapertura cargaba las correcciones y ejecutaba el INSERT ON CONFLICT.
+                let start = std::time::Instant::now();
+                for _ in 0..100 {
+                    let known = Corrections::load(&db).unwrap();
+                    assert_eq!(insert(&db, &known, path, None).unwrap(), id);
+                }
+                before.push(start.elapsed());
+                let start = std::time::Instant::now();
+                for _ in 0..100 {
+                    assert_eq!(upsert(&db, path, None).unwrap(), id);
+                }
+                after.push(start.elapsed());
+            }
+            before.sort();
+            after.sort();
+            println!(
+                "Mediana de 100 reaperturas ({aliases} alias): {:?} -> {:?}",
+                before[5], after[5]
+            );
+        }
+    }
+    #[test]
+    fn partial_scan() {
+        let db = memory();
+        upsert(&db, Path::new("D:/Serie - 01.mkv"), Some(1)).unwrap();
+        upsert(&db, Path::new("D:/Serie - 02.mkv"), Some(1)).unwrap();
+        let mut found = vec![
+            PathBuf::from("d:/serie - 01.MKV"),
+            PathBuf::from("D:/Serie - 03.mkv"),
+        ];
+        let before = db.total_changes();
+        changes(&db, 1, &mut found, true).unwrap();
+        assert_eq!(found, [PathBuf::from("D:/Serie - 03.mkv")]);
+        assert_eq!(db.total_changes(), before);
+        assert!(snapshot(&db).unwrap().items.iter().all(|m| !m.missing));
+    }
+    #[test]
+    fn existing_files_keep_their_folder_and_progress() {
+        let db = memory();
+        let path = Path::new("D:/Serie - 01.mkv");
+        let id = upsert(&db, path, None).unwrap();
+        progress(&db, id, 42., 240., false).unwrap();
+        assert_eq!(upsert(&db, path, Some(3)).unwrap(), id);
+        let before = db.total_changes();
+        assert_eq!(upsert(&db, path, Some(4)).unwrap(), id);
+        assert_eq!(db.total_changes(), before);
+        let folder: i64 = db
+            .query_row("SELECT folder FROM media WHERE id=?", [id], |r| r.get(0))
+            .unwrap();
+        assert_eq!(folder, 3);
+        absent(&db, id).unwrap();
+        assert!(snapshot(&db).unwrap().items[0].missing);
+        assert_eq!(upsert(&db, path, None).unwrap(), id);
+        let m = &snapshot(&db).unwrap().items[0];
+        assert_eq!((m.position, m.missing), (42., false));
+    }
     #[test]
     fn moving() {
         let base = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
@@ -333,7 +507,9 @@ mod tests {
         assert!(first.folders.is_empty());
         assert_eq!(first.items[0].id, id);
         progress(&db, id, 99.8, 100., true).unwrap();
+        let before = db.total_changes();
         let fresh = import(&mut db, vec![path.clone()], false).unwrap();
+        assert_eq!(db.total_changes(), before);
         assert_eq!(fresh.items.len(), 1);
         assert!(fresh.items[0].watched);
         assert!(fresh.items[0].played > 0);
@@ -350,9 +526,16 @@ mod tests {
         let load = |db: &mut Connection| import(db, vec![dir.clone()], true).unwrap();
         let id = load(&mut db).items[0].id;
         progress(&db, id, 42., 240., false).unwrap();
+        let before = db.total_changes();
         assert_eq!(load(&mut db).items.len(), 1);
+        assert_eq!(db.total_changes(), before);
         std::fs::remove_file(&f).unwrap();
         assert!(load(&mut db).items[0].missing);
+        assert_eq!(db.total_changes(), before + 1);
+        std::fs::write(&f, []).unwrap();
+        let back = load(&mut db);
+        assert_eq!((back.items[0].id, back.items[0].missing), (id, false));
+        std::fs::remove_file(&f).unwrap();
         std::fs::remove_dir(&dir).unwrap();
         let snap = load(&mut db);
         assert!(!snap.folders[0].online);

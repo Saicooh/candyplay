@@ -4,13 +4,13 @@ use crate::catalog::{
     names::{filename, infer},
     rows, Result,
 };
-use rusqlite::{params, Connection};
+use rusqlite::{params, types::Value, Connection};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, fs, path::Path};
 
 const APP: &str = "candyplay";
 
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize)]
 struct Episode {
     title: String,
     season: i64,
@@ -40,7 +40,8 @@ impl Episode {
     fn same_place(&self, other: &Self) -> bool {
         self.season == other.season
             && self.episode == other.episode
-            && self.title.to_lowercase() == other.title.to_lowercase()
+            && (self.title == other.title
+                || self.title.to_lowercase() == other.title.to_lowercase())
     }
     /// El nombre del archivo no bastaba y alguien lo corrigió.
     fn corrected(&self) -> bool {
@@ -186,24 +187,23 @@ pub struct Comparison {
     conflicts: usize,
     examples: Vec<Conflict>,
 }
-/// El episodio de esta biblioteca que corresponde a cada uno de la copia.
-fn matched(db: &Connection, copy: Vec<Episode>) -> Result<Vec<(Episode, Option<(i64, Episode)>)>> {
-    let mine = episodes(db)?;
+/// Episodio de la copia y, si existe, su versión local antes de restaurar.
+type Pair<'a> = (Episode, Option<&'a (i64, Episode)>);
+fn matched(mine: &[(i64, Episode)], copy: Vec<Episode>) -> Vec<Pair<'_>> {
     let place = |e: &Episode| (e.title.to_lowercase(), e.season, e.episode);
     let by_name: HashMap<_, _> = mine.iter().map(|m| (m.1.name(), m)).collect();
     let by_place: HashMap<_, _> = mine.iter().map(|m| (place(&m.1), m)).collect();
-    Ok(copy
-        .into_iter()
+    copy.into_iter()
         .map(|e| {
             let found = by_name
                 .get(&e.name())
                 // Dos series pueden tener un «01.mkv». Entonces manda el número.
                 .filter(|(_, m)| m.same_place(&e) || (!m.corrected() && e.corrected()))
                 .or_else(|| by_place.get(&place(&e)))
-                .map(|(id, m)| (*id, m.clone()));
+                .copied();
             (e, found)
         })
-        .collect())
+        .collect()
 }
 pub fn compare(db: &Connection, path: &Path) -> Result<Comparison> {
     let copy = load(path)?;
@@ -216,11 +216,12 @@ pub fn compare(db: &Connection, path: &Path) -> Result<Comparison> {
         conflicts: 0,
         examples: vec![],
     };
-    for (e, mine) in matched(db, copy.episodes)? {
+    let local = episodes(db)?;
+    for (e, mine) in matched(&local, copy.episodes) {
         match mine {
             None => res.absent += 1,
             Some((_, m)) if !m.started() && e.started() => res.fresh += 1,
-            Some((_, m)) if e.started() && !e.same_progress(&m) => {
+            Some((_, m)) if e.started() && !e.same_progress(m) => {
                 res.conflicts += 1;
                 if res.examples.len() < 3 {
                     res.examples.push(Conflict {
@@ -237,87 +238,105 @@ pub fn compare(db: &Connection, path: &Path) -> Result<Comparison> {
     }
     Ok(res)
 }
-pub fn restore(db: &mut Connection, path: &Path, keep: Keep) -> Result<()> {
-    let copy = load(path)?;
-    let list = matched(db, copy.episodes)?;
-    let tx = db.transaction().map_err(err)?;
+fn restore_episodes(tx: &Connection, list: Vec<Pair<'_>>, keep: Keep) -> Result<()> {
+    let mut insert = tx.prepare(
+        "INSERT OR IGNORE INTO media(path,title,season,episode,position,duration,watched,played,reviewed,choice,intro,ending,delay,missing)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
+    ).map_err(err)?;
+    let mut rename = tx
+        .prepare("UPDATE media SET title=?,season=?,episode=? WHERE id=?")
+        .map_err(err)?;
+    let mut progress = tx.prepare(
+        "UPDATE media SET position=?,watched=?,played=?,reviewed=?,duration=MAX(duration,?) WHERE id=?",
+    ).map_err(err)?;
+    let first = |a: &str| match keep {
+        Keep::Copy => format!("{a}=COALESCE(?,{a})"),
+        _ => format!("{a}=COALESCE({a},?)"),
+    };
+    let mut options = tx
+        .prepare(&format!(
+            "UPDATE media SET {},{},{},{} WHERE id=?",
+            first("choice"),
+            first("intro"),
+            first("ending"),
+            first("delay")
+        ))
+        .map_err(err)?;
     for (e, mine) in list {
         let Some((id, m)) = mine else {
             // Espera sin archivo. Al añadir su carpeta recupera el enlace.
-            tx.execute(
-                "INSERT OR IGNORE INTO media(path,title,season,episode,position,duration,watched,played,reviewed,choice,intro,ending,delay,missing)
-                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
-                params![
-                    e.file, e.title, e.season, e.episode, e.position, e.duration, e.watched, e.played,
-                    e.reviewed, e.choice, e.intro, e.ending, e.delay
-                ],
-            )
-            .map_err(err)?;
+            insert
+                .execute(params![
+                    e.file, e.title, e.season, e.episode, e.position, e.duration, e.watched,
+                    e.played, e.reviewed, e.choice, e.intro, e.ending, e.delay
+                ])
+                .map_err(err)?;
             continue;
         };
         if !m.same_place(&e) {
-            tx.execute(
-                "UPDATE media SET title=?,season=?,episode=? WHERE id=?",
-                params![e.title, e.season, e.episode, id],
-            )
-            .map_err(err)?;
+            rename
+                .execute(params![e.title, e.season, e.episode, id])
+                .map_err(err)?;
         }
         let theirs = e.started()
             && (!m.started()
                 || match keep {
-                    Keep::Furthest => e.further(&m),
+                    Keep::Furthest => e.further(m),
                     Keep::Mine => false,
                     Keep::Copy => true,
                 });
         if theirs {
-            tx.execute(
-                "UPDATE media SET position=?,watched=?,played=?,reviewed=?,duration=MAX(duration,?) WHERE id=?",
-                params![e.position, e.watched, e.played, e.reviewed, e.duration, id],
-            )
-            .map_err(err)?;
+            progress
+                .execute(params![
+                    e.position, e.watched, e.played, e.reviewed, e.duration, id
+                ])
+                .map_err(err)?;
         }
-        let first = |a: &str| match keep {
-            Keep::Copy => format!("{a}=COALESCE(?,{a})"),
-            _ => format!("{a}=COALESCE({a},?)"),
-        };
-        tx.execute(
-            &format!(
-                "UPDATE media SET {},{},{},{} WHERE id=?",
-                first("choice"),
-                first("intro"),
-                first("ending"),
-                first("delay")
-            ),
-            params![e.choice, e.intro, e.ending, e.delay, id],
-        )
-        .map_err(err)?;
+        if e.choice.is_some() || e.intro.is_some() || e.ending.is_some() || e.delay.is_some() {
+            options
+                .execute(params![e.choice, e.intro, e.ending, e.delay, id])
+                .map_err(err)?;
+        }
     }
+    Ok(())
+}
+pub fn restore(db: &mut Connection, path: &Path, keep: Keep) -> Result<()> {
+    let mut copy = load(path)?;
+    let local = episodes(db)?;
+    let list = matched(&local, copy.episodes);
+    let tx = db.transaction().map_err(err)?;
+    restore_episodes(&tx, list, keep)?;
     let verb = if keep == Keep::Copy {
         "REPLACE"
     } else {
         "IGNORE"
     };
     for (table, columns) in TABLES {
-        for row in copy.tables.get(*table).into_iter().flatten() {
+        let Some(rows) = copy.tables.remove(*table) else {
+            continue;
+        };
+        let mut insert = tx
+            .prepare(&format!(
+                "INSERT OR {verb} INTO {table}({}) VALUES({})",
+                columns.join(","),
+                vec!["?"; columns.len()].join(",")
+            ))
+            .map_err(err)?;
+        for row in rows {
             if row.len() != columns.len() {
                 continue;
             }
-            tx.execute(
-                &format!(
-                    "INSERT OR {verb} INTO {table}({}) VALUES({})",
-                    columns.join(","),
-                    vec!["?"; columns.len()].join(",")
-                ),
-                rusqlite::params_from_iter(row.iter().map(|v| match v {
-                    serde_json::Value::Number(n) => match n.as_i64() {
-                        Some(n) => rusqlite::types::Value::Integer(n),
-                        None => rusqlite::types::Value::Real(n.as_f64().unwrap_or_default()),
-                    },
-                    serde_json::Value::String(s) => rusqlite::types::Value::Text(s.clone()),
-                    _ => rusqlite::types::Value::Null,
-                })),
-            )
-            .map_err(err)?;
+            let values = row.into_iter().map(|v| match v {
+                serde_json::Value::Number(n) => match n.as_i64() {
+                    Some(n) => Value::Integer(n),
+                    None => Value::Real(n.as_f64().unwrap_or_default()),
+                },
+                serde_json::Value::String(s) => Value::Text(s),
+                _ => Value::Null,
+            });
+            insert
+                .execute(rusqlite::params_from_iter(values))
+                .map_err(err)?;
         }
     }
     tx.commit().map_err(err)
@@ -328,6 +347,57 @@ mod tests {
     use crate::catalog::{change, import, memory, progress, snapshot, upsert, Change};
     fn add(db: &Connection, path: &str) -> i64 {
         upsert(db, Path::new(path), None).unwrap()
+    }
+    #[test]
+    fn options_and_series_follow_the_selected_copy() {
+        let file = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let source = memory();
+        add(&source, "D:/Serie - 01.mkv");
+        add(&source, "D:/Serie - 02.mkv");
+        source.execute_batch(
+            "UPDATE media SET choice='copia',ending='final',delay=0.5,played=1,position=40 WHERE episode=1;
+             UPDATE media SET played=1,position=20 WHERE episode=2;
+             INSERT INTO tracks VALUES('Serie','copia');
+             INSERT INTO delays VALUES('Serie','A',0.5),('Serie','B',1.25);",
+        ).unwrap();
+        assert_eq!(save(&source, &file).unwrap(), 2);
+        for keep in [Keep::Mine, Keep::Furthest, Keep::Copy] {
+            let mut db = memory();
+            add(&db, "E:/Serie - 01.mkv");
+            add(&db, "E:/Serie - 02.mkv");
+            db.execute_batch(
+                "UPDATE media SET choice='local', intro='inicio', played=2, position=30;
+                 INSERT INTO tracks VALUES('Serie','local');",
+            )
+            .unwrap();
+            restore(&mut db, &file, keep).unwrap();
+            let picked = if keep == Keep::Copy { "copia" } else { "local" };
+            let first: (String, String, String, f64, f64) = db
+                .query_row(
+                    "SELECT choice,intro,ending,delay,position FROM media WHERE episode=1",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)),
+                )
+                .unwrap();
+            let position = if keep == Keep::Mine { 30. } else { 40. };
+            assert_eq!(first.0, picked);
+            assert_eq!(first.1, "inicio");
+            assert_eq!(first.2, "final");
+            assert_eq!((first.3, first.4), (0.5, position));
+            let second: String = db
+                .query_row("SELECT choice FROM media WHERE episode=2", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(second, "local");
+            let track: String = db
+                .query_row("SELECT choice FROM tracks", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(track, picked);
+            let total: f64 = db
+                .query_row("SELECT SUM(delay) FROM delays", [], |r| r.get(0))
+                .unwrap();
+            assert_eq!(total, 1.75);
+        }
+        fs::remove_file(file).unwrap();
     }
     #[test]
     fn copies() {

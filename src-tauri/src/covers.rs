@@ -5,6 +5,7 @@ use crate::{
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use std::{
+    collections::HashSet,
     fs,
     path::{Path, PathBuf},
 };
@@ -42,23 +43,26 @@ fn beside(db: &Connection, id: i64, video: &Path) -> Result<Option<PathBuf>> {
         .iter()
         .map(|ext| video.with_extension(ext))
         .find(|p| usable(p));
-    let mut seen: Vec<PathBuf> = video.parent().map(PathBuf::from).into_iter().collect();
-    if let Some(found) = own.or_else(|| shared(seen.first()?)) {
+    if let Some(found) = own.or_else(|| shared(video.parent()?)) {
         return Ok(Some(found));
     }
+    // NOCASE permite recorrer by_episode en orden. La segunda comparación mantiene
+    // la coincidencia exacta del título, incluso si dos series solo difieren en mayúsculas.
     let others = rows(
         db,
-        "SELECT path FROM media WHERE unsure=0 AND missing=0
-         AND title=(SELECT title FROM media WHERE id=? AND unsure=0) ORDER BY season,episode",
+        "SELECT m.path FROM media origin JOIN media m
+           ON m.title=origin.title COLLATE NOCASE AND m.title=origin.title COLLATE BINARY
+         WHERE origin.id=? AND origin.unsure=0 AND m.unsure=0 AND m.missing=0
+         ORDER BY m.season,m.episode",
         [id],
         |r| r.get::<_, String>(0),
     )?;
+    let mut seen: HashSet<_> = video.parent().into_iter().collect();
     for dir in others.iter().filter_map(|p| Path::new(p).parent()) {
-        if !seen.iter().any(|s| s == dir) {
+        if seen.insert(dir) {
             if let Some(found) = shared(dir) {
                 return Ok(Some(found));
             }
-            seen.push(dir.into());
         }
     }
     Ok(None)
@@ -250,6 +254,9 @@ mod tests {
         let other = upsert(&db, &other, None).unwrap();
         let found = find(&db, &covers, other).unwrap().unwrap();
         assert_eq!(fs::read(found).unwrap(), b"Serie/poster.jpg");
+        db.execute("UPDATE media SET title='SERIE' WHERE id=?", [other])
+            .unwrap();
+        assert_eq!(find(&db, &covers, other).unwrap(), None);
         fs::remove_dir_all(dir).unwrap();
     }
 }
