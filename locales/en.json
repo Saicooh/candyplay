@@ -1,0 +1,1360 @@
+{
+  "language": "English",
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "addFolder": "Add folder"
+  },
+  "places": {
+    "home": "Home",
+    "library": "Library",
+    "folders": "Folders",
+    "history": "History",
+    "settings": "Settings",
+    "results": "Results",
+    "mine": "My library"
+  },
+  "filters": {
+    "all": "All",
+    "watching": "Watching",
+    "pending": "Not started",
+    "paused": "Paused",
+    "finished": "Finished"
+  },
+  "status": {
+    "watching": "Watching",
+    "pending": "Not started",
+    "paused": "Paused",
+    "finished": "Finished"
+  },
+  "settings": {
+    "sections": {
+      "appearance": "Appearance",
+      "library": "Library",
+      "playback": "Playback",
+      "subtitles": "Subtitles",
+      "shortcuts": "Shortcuts"
+    },
+    "seconds": {
+      "one": "{n} second",
+      "other": "{n} seconds"
+    },
+    "percent": "{n}%",
+    "colors": {
+      "pink": "Pink",
+      "violet": "Violet",
+      "blue": "Blue",
+      "turquoise": "Turquoise",
+      "orange": "Orange",
+      "white": "White",
+      "yellow": "Yellow",
+      "skyBlue": "Sky blue",
+      "black": "Black",
+      "plum": "Plum",
+      "darkBlue": "Dark blue"
+    },
+    "sizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large",
+      "veryLarge": "Very large"
+    },
+    "preview": {
+      "title": "Preview",
+      "firstLine": "Let's go this way.",
+      "secondLine": "We're almost at the village."
+    },
+    "footer": {
+      "resetControls": "Reset controls",
+      "resetSection": "Reset this section",
+      "resetNote": "Only resets the settings in this section",
+      "done": "Done",
+      "save": "Save changes",
+      "saving": "Saving…",
+      "saved": "Saved"
+    },
+    "appearance": {
+      "language": "Language",
+      "languageNote": "Applies when you save.",
+      "theme": "Theme",
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System",
+      "playerStyle": "Player style",
+      "sameTheme": "Match the app theme",
+      "useStyle": "Use this style",
+      "accent": "Accent color",
+      "controlSize": "Control size",
+      "hideAfter": "Hide controls after",
+      "customize": "Customize controls",
+      "controls": {
+        "visible": "Visible",
+        "count": "{shown} of {total}",
+        "up": "Move {name} up",
+        "down": "Move {name} down",
+        "hide": "Hide {name}",
+        "onlyBasic": "Only the basic controls will be shown.",
+        "available": "Available",
+        "add": "Add",
+        "allVisible": "All the buttons are visible.",
+        "sortNote": "Drag the buttons or use the arrows to reorder them."
+      }
+    },
+    "library": {
+      "info": "Series info and artwork",
+      "search": "Find series info automatically",
+      "searchNote": "Looks up each series title online.",
+      "remaining": "Series info pending · {n}",
+      "fix": "Fix wrong series info",
+      "fixNote": "Open the series and choose {menu}. Search for another title or select {local}.",
+      "images": "Use your own images",
+      "imagesNote": "Save {poster}, {banner} or {logo} next to the videos. They take priority over downloaded images.",
+      "privacy": "Privacy and offline use",
+      "privacyNote": "Your videos, file paths and history stay on your PC. Downloaded series info stays available offline.",
+      "providers": "Providers",
+      "anilistNote": "Covers, synopses and genres.",
+      "standard": "Default",
+      "tmdbNote": "Can add images and synopses in English.",
+      "unsaved": "Not saved",
+      "optional": "Optional",
+      "environment": "Environment variable",
+      "tokenSaved": "Token saved",
+      "onlyWindows": "Set up TMDB in the Windows app.",
+      "token": {
+        "title": "Read access token",
+        "name": "TMDB token",
+        "undo": "Undo",
+        "remove": "Remove",
+        "paste": "Paste your API Read Access Token",
+        "show": "Show token",
+        "hide": "Hide token",
+        "removing": "It will be removed from Windows when you save.",
+        "pending": "Save your changes to use this token.",
+        "replace": "Paste another token to replace it.",
+        "priority": "A token saved here will take priority.",
+        "unavailable": "Windows couldn't read the TMDB credentials.",
+        "stored": "It's stored in Windows Credential Manager."
+      }
+    },
+    "playback": {
+      "episodes": "Episodes",
+      "resume": "Resume where I left off",
+      "autoNext": "Play the next episode",
+      "autoNextNote": "After an 8-second countdown.",
+      "skipIntro": "Offer to skip intros and credits",
+      "spoilers": "Hide spoilers",
+      "spoilersNote": "Hides the titles and images of episodes you haven't started.",
+      "fullscreen": "Start in full screen",
+      "remember": "Remember settings for each series",
+      "rememberNote": "Audio, subtitles and picture.",
+      "keyboard": "Keyboard and accessibility",
+      "seek": "Skip forward or back",
+      "mediaKeys": "Previous and next media keys",
+      "mediaEpisode": "Change episode",
+      "mediaSeek": {
+        "one": "Skip {n} second",
+        "other": "Skip {n} seconds"
+      },
+      "mediaOff": "Off",
+      "announce": "Announce changes",
+      "announceNote": "Needs an active screen reader.",
+      "picture": "Picture and sound",
+      "audio": "Preferred audio",
+      "volume": "Starting volume",
+      "speed": "Speed",
+      "mode": "Picture mode",
+      "thumbs": "Thumbnails",
+      "thumbsLocal": "Local files only",
+      "thumbsAlways": "Network files too",
+      "thumbsNever": "Never",
+      "measure": "Recommend picture settings",
+      "measureChanged": "The display or graphics card has changed.",
+      "measured": "Tested on {screen}.",
+      "measureStart": "Test",
+      "measureAgain": "Test again",
+      "scaling": "Upscaling and smoothness",
+      "scale": "Upscaling",
+      "lossless": "Use Lossless Scaling",
+      "losslessNote": "It's installed on this PC. Smooth mode uses it to generate more frames.",
+      "losslessUnsupported": "Lossless Scaling is installed, but this copy of Candyplay doesn't include the player that uses it.",
+      "losslessMissing": "If you install Lossless Scaling from Steam, Smooth mode will use it to generate more frames.",
+      "fps": "Show FPS",
+      "fpsNote": "In a corner of the video. With Lossless Scaling, it shows the original and displayed FPS, such as 24 / 240.",
+      "smoothNote": "Smooth mode makes motion smoother. Compare the last 10 seconds with {keys}.",
+      "tuning": "{name} options",
+      "tuningMore": "More {name} options",
+      "tuningReset": "Use recommended values"
+    },
+    "subtitles": {
+      "language": "Preferred language",
+      "full": "{language} (full)",
+      "off": "Off",
+      "keepStyle": "Keep the original style",
+      "keepStyleNote": "Subtitles keep their own design and position.",
+      "unstyled": "For unstyled subtitles",
+      "custom": "Custom style",
+      "size": "Size",
+      "color": "Color",
+      "border": "Outline",
+      "background": "Text background"
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "search": "Search for an action",
+      "searchHint": "Search actions or keys",
+      "clear": "Clear filter",
+      "video": "Video",
+      "scenes": "Tracks and scenes",
+      "picture": "Picture and window",
+      "extra": "Other controls",
+      "back": {
+        "one": "Skip back {n} second",
+        "other": "Skip back {n} seconds"
+      },
+      "forward": {
+        "one": "Skip forward {n} second",
+        "other": "Skip forward {n} seconds"
+      },
+      "clash": "{keys} is already used by “{name}”.",
+      "replace": "Replace",
+      "press": "Press the new key…",
+      "none": "No key",
+      "change": "Change the key for {name}",
+      "noMatch": "No actions match “{query}”",
+      "showAll": "Show all shortcuts"
+    }
+  },
+  "dialogs": {
+    "close": "Close dialog",
+    "forgetFolder": {
+      "title": "Remove folder",
+      "text": "The episodes in {folder} and their progress will be removed from Candyplay. Your files will stay where they are.",
+      "confirm": "Remove folder"
+    },
+    "saveSettings": {
+      "title": "Save changes?",
+      "edit": "Keep editing",
+      "discard": "Discard"
+    },
+    "addFolder": {
+      "title": "Add folder",
+      "location": "Location",
+      "change": "Change",
+      "subfolders": "Include subfolders",
+      "searching": "Looking for videos…",
+      "kept": "Your videos will stay in their folder."
+    },
+    "sample": {
+      "title": "Example",
+      "text": "The example doesn't include any videos. You can open one from your PC.",
+      "explore": "Keep exploring"
+    },
+    "tracks": {
+      "title": "Tracks for this series",
+      "reading": "Reading the file's tracks…",
+      "unread": "Couldn't read this episode's tracks. They'll be chosen based on your preferences when you play it.",
+      "audio": "Audio",
+      "noAudio": "This video has no audio.",
+      "off": "Off",
+      "add": "Add external file",
+      "remember": "Remember for this series",
+      "apply": "Apply"
+    },
+    "details": {
+      "title": "Details",
+      "hide": "Hide details",
+      "defects": "Marked picture glitches",
+      "see": "Watch this moment",
+      "seeAt": "Watch the glitch at {time}",
+      "forget": "Remove mark",
+      "forgetAt": "Remove the mark at {time}"
+    },
+    "match": {
+      "title": "Series info and artwork",
+      "bothSources": "AniList and TMDB",
+      "noInfo": "No info linked",
+      "animeTitle": "Anime title",
+      "search": "Search",
+      "sources": "Searches {sources} by title.",
+      "searching": "Searching…",
+      "choose": "Choose the result that matches this season.",
+      "noResults": "No results. Try the original title.",
+      "updating": "Updating info…",
+      "unclear": "There's no clear match. Choose a result manually.",
+      "updated": "Info updated",
+      "local": "Local files will be used",
+      "onlyLocal": "Local files only",
+      "auto": "Detect automatically"
+    },
+    "interrupted": {
+      "title": "Playback interrupted",
+      "at": "The video stopped at {time}",
+      "text": "The player closed unexpectedly.",
+      "kept": "Your progress is still saved.",
+      "back": "Back to the series",
+      "retry": "Retry from {time}"
+    },
+    "offline": {
+      "title": "Folder offline",
+      "text": "The folder {folder} isn't available. Your progress is still saved.",
+      "move": "Change location"
+    },
+    "edit": {
+      "title": "Edit episode",
+      "beyond": {
+        "one": "Season {season} has {n} episode.",
+        "other": "Season {season} has {n} episodes."
+      },
+      "use": "Use season {season} · episode {episode}",
+      "following": "Also apply to the episodes after this one",
+      "later": "Any added later will use the same numbering.",
+      "moreAndLater": "{n} more will change, and any added later will use the same numbering.",
+      "note": "Use season 0 for specials. The file name won't change."
+    },
+    "locate": {
+      "title": "Locate episode",
+      "found": "We found a possible file",
+      "chooseAnother": "Choose another file",
+      "review": "Review match",
+      "text": "Choose the file to resume the episode without losing your progress.",
+      "choose": "Choose file"
+    },
+    "remove": {
+      "title": "Remove episode",
+      "version": {
+        "one": "{file} will be removed. The episode will stay in the library with its other version.",
+        "other": "{file} will be removed. The episode will stay in the library with its other versions."
+      },
+      "file": "{file} and its progress will be removed from the library.",
+      "episode": "This episode and its progress will be removed from the library.",
+      "kept": "The file will stay on your PC.",
+      "confirm": "Remove from library"
+    },
+    "versions": {
+      "title": "Choose version",
+      "text": "They all share the same progress. The last one you open will be remembered.",
+      "unavailable": "Unavailable",
+      "open": "Open"
+    },
+    "rename": {
+      "title": "Rename series",
+      "name": "Name",
+      "text": "Candyplay will still recognize the old name. The files won't change.",
+      "joins": "This series will be merged into “{title}”. You'll keep the progress from both.",
+      "join": "Merge series"
+    },
+    "seasonTotal": {
+      "title": "Episodes in this season",
+      "total": "Total episodes",
+      "optional": "Optional"
+    },
+    "queue": {
+      "title": "Playback queue",
+      "count": {
+        "one": "{n} episode. The queue is cleared when you close Candyplay.",
+        "other": "{n} episodes. The queue is cleared when you close Candyplay."
+      },
+      "up": "Move {title} up",
+      "down": "Move {title} down",
+      "remove": "Remove {title}",
+      "clear": "Clear queue",
+      "empty": "The queue is empty. Add episodes from their menu, or drop videos onto the player."
+    },
+    "restore": {
+      "title": "Restore history",
+      "text": {
+        "one": "Backup from {day} with {n} episode.",
+        "other": "Backup from {day} with {n} episodes."
+      },
+      "fresh": {
+        "one": "{count} will get its progress back",
+        "other": "{count} will get their progress back"
+      },
+      "conflicts": {
+        "one": "{count} has different progress in this library",
+        "other": "{count} have different progress in this library"
+      },
+      "absent": {
+        "one": "{count} isn't in this library and won't be added",
+        "other": "{count} aren't in this library and won't be added"
+      },
+      "here": "Here",
+      "inCopy": "In the backup",
+      "watched": "Watched",
+      "unstarted": "Not started",
+      "differ": "When they differ, keep",
+      "keep": {
+        "furthest": "Whichever is further along",
+        "mine": "The one in this library",
+        "copy": "The one in the backup"
+      },
+      "confirm": "Restore"
+    },
+    "marks": {
+      "title": "Intro and credits",
+      "sample": "The example series have no videos to listen to.",
+      "text": {
+        "one": "The audio of {n} file will be compared to find the intro and credits. Your own marks are kept.",
+        "other": "The audio of {n} files will be compared to find the intro and credits. Your own marks are kept."
+      },
+      "onlyTwo": "Detection is less accurate with two episodes.",
+      "needTwo": "You need at least two episodes from the same season.",
+      "starting": "Listening to the episodes…",
+      "listening": {
+        "one": "Listening to {done} of {n} file…",
+        "other": "Listening to {done} of {n} files…"
+      },
+      "comparing": "Comparing…",
+      "found": {
+        "one": "Found the intro in {intros} of {n} episode and the credits in {endings}. The player will offer to skip them.",
+        "other": "Found the intro in {intros} of {n} episodes and the credits in {endings}. The player will offer to skip them."
+      },
+      "none": "No song repeats across these episodes.",
+      "intro": "Intro",
+      "ending": "Credits",
+      "failed": "Couldn't read the file",
+      "again": "Search again",
+      "done": "Done",
+      "search": "Search"
+    },
+    "otherVersion": {
+      "title": "Continue in another version",
+      "longer": "This version is {time} longer.",
+      "shorter": "This version is {time} shorter.",
+      "text": "If you continue from the same time, you might miss or repeat a scene.",
+      "restart": "From the start",
+      "resume": "Continue from {time}"
+    },
+    "measure": {
+      "title": "Tune the picture for this PC",
+      "desktop": "The test needs the desktop app.",
+      "text": "Candyplay will test which settings work best on your PC. It takes about 30 seconds, and you decide whether to apply them.",
+      "start": "Start",
+      "starting": "Starting…",
+      "testing": "Testing {scale}…",
+      "testingResult": "Testing the result…",
+      "firstTime": "The first time takes about half a minute.",
+      "advice": "We recommend {mode} with {scale} upscaling.",
+      "smooth": "Smooth",
+      "original": "Original",
+      "results": "Test results",
+      "scale": "Upscaling",
+      "time": "Time per frame",
+      "result": "Result",
+      "cost": "{ms} of {budget} ms",
+      "unknownRate": "Windows doesn't report the display's refresh rate.",
+      "evenRate": "Your display shows frames at even intervals.",
+      "unevenRate": "Smooth makes up for the difference between your display's refresh rate and the video's.",
+      "again": "Test again",
+      "keep": "Leave as is",
+      "use": "Use recommended",
+      "used": "Recommendation applied. Save the changes to keep it.",
+      "same": "You already had the recommended settings."
+    },
+    "saveChanges": "Save changes"
+  },
+  "format": {
+    "tag": "S{season} E{episode}",
+    "season": "Season {n}",
+    "specials": "Specials",
+    "episode": "Episode {n}",
+    "special": "Special {n}",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "reached": "{at} of {total}",
+    "remaining": "{n} min left"
+  },
+  "gap": {
+    "episode": "Episode {n} is missing",
+    "pair": "Episodes {from} and {to} are missing",
+    "range": "Episodes {from} to {to} are missing",
+    "season": "Season {n} is missing"
+  },
+  "counts": {
+    "videos": {
+      "one": "{n} video",
+      "other": "{n} videos"
+    },
+    "folders": {
+      "one": "{n} folder",
+      "other": "{n} folders"
+    },
+    "series": {
+      "one": "{n} series",
+      "other": "{n} series"
+    },
+    "seasons": {
+      "one": "{n} season",
+      "other": "{n} seasons"
+    },
+    "episodes": {
+      "one": "{n} episode",
+      "other": "{n} episodes"
+    },
+    "versions": {
+      "one": "{n} version",
+      "other": "{n} versions"
+    }
+  },
+  "artwork": {
+    "movie": "Movie",
+    "short": "TV short",
+    "episodes": {
+      "one": "{n} ep",
+      "other": "{n} eps"
+    }
+  },
+  "genres": {
+    "action": "Action",
+    "actionAdventure": "Action & adventure",
+    "adventure": "Adventure",
+    "animation": "Animation",
+    "comedy": "Comedy",
+    "crime": "Crime",
+    "documentary": "Documentary",
+    "drama": "Drama",
+    "ecchi": "Ecchi",
+    "family": "Family",
+    "fantasy": "Fantasy",
+    "history": "History",
+    "horror": "Horror",
+    "kids": "Kids",
+    "mahouShoujo": "Mahou Shoujo",
+    "mecha": "Mecha",
+    "music": "Music",
+    "mystery": "Mystery",
+    "psychological": "Psychological",
+    "romance": "Romance",
+    "sciFi": "Sci-fi",
+    "sciFiFantasy": "Sci-fi & fantasy",
+    "sliceOfLife": "Slice of life",
+    "sports": "Sports",
+    "supernatural": "Supernatural",
+    "thriller": "Thriller",
+    "war": "War",
+    "warPolitics": "War & politics"
+  },
+  "languages": {
+    "auto": "Automatic",
+    "jpn": "Japanese",
+    "spa": "Spanish",
+    "latin": "Latin American Spanish",
+    "eng": "English",
+    "por": "Portuguese",
+    "fra": "French",
+    "deu": "German",
+    "ita": "Italian",
+    "kor": "Korean",
+    "zho": "Chinese"
+  },
+  "tracks": {
+    "number": "Track {n}",
+    "signs": "Signs & songs",
+    "external": "External file",
+    "mono": "Mono",
+    "stereo": "Stereo"
+  },
+  "tuning": {
+    "sharpness": "Sharpness",
+    "denoise": "Don't sharpen noise",
+    "denoiseNote": "Keeps grain and compression from standing out.",
+    "halos": "Avoid halos",
+    "halosNote": "Removes bright edges next to lines.",
+    "limit": "Maximum upscaling",
+    "limitNote": "AMD recommends 2×. mpv does the rest.",
+    "luma": "Process brightness only",
+    "lumaNote": "Faster. mpv upscales the color.",
+    "flat": "Simplify flat areas",
+    "flatNote": "Faster, with slightly softer gradients.",
+    "green": "Use green channel for brightness",
+    "greenNote": "Faster, but worse on red or blue lines.",
+    "fast": "Approximate calculations",
+    "fastNote": "Faster, with almost no difference.",
+    "threshold": "Edge threshold",
+    "thresholdNote": "Lower values sharpen more detail, and more noise too.",
+    "direction": "Follow edge direction",
+    "directionNote": "Turning it off is faster, but lines look worse.",
+    "mode": "Mode",
+    "modeNote": "A repairs blurry lines, B retouches less, and C is for very clean videos that get upscaled. The double modes work best at 2× or more.",
+    "size": "Network size",
+    "sizeNote": "Each step up is harder on the graphics card.",
+    "model": "Model",
+    "modelNote": "LSFG 4 is the newest.",
+    "light": "LSFG 3.1 light",
+    "frames": "Frame multiplier",
+    "display": "Match the display",
+    "flow": "Motion analysis",
+    "flowNote": "Lower values are easier on the graphics card.",
+    "auto": "Automatic"
+  },
+  "scales": {
+    "off": "Normal",
+    "lines": "Crisp",
+    "sharp": "Sharp",
+    "notes": {
+      "off": "mpv's own scaler. Lines are left untouched.",
+      "lines": "ArtCNN. Rebuilds fine lines in 480p and 720p.",
+      "sharp": "ArtCNN. Stronger lines and less noise.",
+      "fsr": "AMD FidelityFX Super Resolution 1. Fast, with adjustable sharpness.",
+      "nis": "NVIDIA Image Scaling. Fast, and works on other graphics cards too.",
+      "sgsr": "Snapdragon Game Super Resolution. The fastest.",
+      "anime4k": "Neural networks trained on anime. Also retouches videos that aren't upscaled."
+    },
+    "room": {
+      "broken": "Doesn't work on this PC",
+      "ample": "Runs easily",
+      "tight": "Barely keeps up",
+      "slow": "Can't keep up"
+    },
+    "unknownCard": "Unknown graphics card"
+  },
+  "shortcuts": {
+    "search": "Find a series",
+    "open": "Open a file",
+    "folder": "Add a folder",
+    "pause": "Play or pause",
+    "back": "Skip back",
+    "forward": "Skip forward",
+    "louder": "Volume up",
+    "quieter": "Volume down",
+    "mute": "Mute",
+    "tracks": "Open tracks",
+    "next": "Next episode",
+    "list": "Episode list and queue",
+    "intro": "Skip intro or credits, or undo the skip",
+    "marks": "Mark intro and credits",
+    "phrase": "Find a line",
+    "again": "Repeat the last line",
+    "smooth": "Switch between Original and Smooth",
+    "compare": "Compare the last ten seconds",
+    "scale": "Toggle upscaling for small videos",
+    "full": "Full screen",
+    "float": "Floating window",
+    "shot": "Save frame",
+    "defect": "Mark a picture glitch",
+    "time": "Show playback time",
+    "hide": "Hide the controls",
+    "diagnosis": "Diagnostics",
+    "help": "Player help",
+    "quit": "Back to the library"
+  },
+  "keys": {
+    "space": "Space",
+    "pageUp": "PgUp",
+    "pageDown": "PgDn",
+    "home": "Home",
+    "end": "End",
+    "insert": "Insert",
+    "delete": "Delete",
+    "backspace": "Backspace",
+    "ctrl": "Ctrl",
+    "shift": "Shift"
+  },
+  "skins": {
+    "midnight": "Midnight"
+  },
+  "controls": {
+    "next": "Next episode",
+    "smooth": "Smoothness",
+    "speed": "Speed",
+    "full": "Full screen",
+    "shot": "Save frame",
+    "list": "Episode list",
+    "float": "Floating window"
+  },
+  "adding": {
+    "empty": "There are no supported videos in this location.",
+    "unsure": {
+      "one": "{n} file to identify in Folders.",
+      "other": "{n} files to identify in Folders."
+    },
+    "allUnsure": "Choose the series and episode in Folders."
+  },
+  "unsaved": {
+    "tokenRemoved": "Saving will remove the TMDB token from Windows.",
+    "tokenAdded": "There's a new TMDB token that hasn't been saved.",
+    "skin": "New player style · {skin}",
+    "keptSkin": "If you discard the changes, you'll keep {skin}.",
+    "some": "Some changes in Settings haven't been saved yet."
+  },
+  "notices": {
+    "needsApp": "Open Candyplay.exe to use your videos.",
+    "exampleSeries": "The example series are read-only.",
+    "exampleSubtitles": "Open a video from your PC to add subtitles.",
+    "exampleFolders": "The example folders don't exist on your PC.",
+    "exampleFolder": "The example folders are read-only.",
+    "saving": "Saving…",
+    "following": "{episode} and the episodes after it",
+    "readingSubtitles": "Reading subtitles…",
+    "addingFolder": "Adding folder…",
+    "findingEpisodes": "Looking for episodes…",
+    "findingVideos": "Looking for videos…",
+    "refreshed": "Folder refreshed",
+    "backupSaved": {
+      "one": "Backup saved with {n} episode.",
+      "other": "Backup saved with {n} episodes."
+    },
+    "restoring": "Restoring…",
+    "restored": "History restored.",
+    "openingFile": "Opening file…",
+    "opening": "Opening {title}…",
+    "sameMoment": "Finding the same moment…"
+  },
+  "example": {
+    "disk": "D:\\Videos\\Anime",
+    "server": "\\\\Server\\Series",
+    "unsorted": "Unsorted",
+    "file": "S{season}E{episode}",
+    "request": "A Demon-Slaying Request",
+    "ending": "A Magnificent End",
+    "endingText": "Stark and Genau face Revolte in the village. In the forest, Frieren and her companions run into two more demons."
+  },
+  "player": {
+    "decimal": ".",
+    "units": {
+      "seconds": "{n} s",
+      "milliseconds": "{n} ms",
+      "hertz": "{n} Hz",
+      "fps": "{n} fps"
+    },
+    "keys": {
+      "none": "No key",
+      "shift": "Shift",
+      "space": "Space",
+      "enter": "Enter",
+      "esc": "Esc",
+      "tab": "Tab",
+      "pageUp": "PgUp",
+      "pageDown": "PgDn",
+      "home": "Home",
+      "end": "End",
+      "insert": "Insert",
+      "delete": "Delete",
+      "backspace": "Backspace",
+      "ctrl": "Ctrl"
+    },
+    "states": {
+      "selected": "{name}, selected",
+      "on": "{name}, on",
+      "off": "{name}, off"
+    },
+    "languages": {
+      "jpn": "Japanese",
+      "spa": "Spanish",
+      "spaLatin": "Latin American Spanish",
+      "eng": "English",
+      "por": "Portuguese",
+      "fra": "French",
+      "deu": "German",
+      "ita": "Italian",
+      "kor": "Korean",
+      "zho": "Chinese"
+    },
+    "languagesInSentence": {
+      "jpn": "Japanese",
+      "spa": "Spanish",
+      "eng": "English",
+      "por": "Portuguese",
+      "fra": "French",
+      "deu": "German",
+      "ita": "Italian",
+      "kor": "Korean",
+      "zho": "Chinese"
+    },
+    "modes": {
+      "original": "Original",
+      "smooth": "Smooth",
+      "smoothWith": "Smooth with {model}"
+    },
+    "scales": {
+      "normal": "Normal",
+      "crisp": "Crisp",
+      "sharp": "Sharp"
+    },
+    "titles": {
+      "tracks": "Tracks",
+      "more": "More options",
+      "speed": "Speed",
+      "smooth": "Smoothness",
+      "diagnosis": "Diagnostics",
+      "help": "Keyboard shortcuts",
+      "list": "Episodes",
+      "marks": "Intro and credits",
+      "lines": "Find a line",
+      "scale": "Upscaling",
+      "tune": "Upscaling options"
+    },
+    "actions": {
+      "play": "Play",
+      "pause": "Pause",
+      "back": "Skip back {n} seconds",
+      "forward": "Skip forward {n} seconds",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "next": "Next episode",
+      "fullScreen": "Full screen",
+      "exitFullScreen": "Exit full screen",
+      "float": "Floating window",
+      "shot": "Save frame",
+      "quit": "Back to the library",
+      "series": "Back to the series",
+      "remember": "Remember for this series"
+    },
+    "bar": {
+      "volume": "Volume, {n} percent",
+      "speed": "Speed {rate}",
+      "toOriginal": "Switch to Original",
+      "toSmooth": "Switch to Smooth",
+      "list": "Episode list",
+      "tracks": "Audio and subtitles",
+      "time": "Timeline, {time}"
+    },
+    "window": {
+      "minimize": "Minimize",
+      "maximize": "Maximize or restore",
+      "close": "Close the video",
+      "unfloat": "Back to the previous size",
+      "unfloated": "Previous size",
+      "noHistory": "No history"
+    },
+    "time": {
+      "of": "{position} of {duration}",
+      "left": "{time}  ·  {n} min left",
+      "paused": "Paused, {time}",
+      "playing": "Playing",
+      "waiting": "Buffering…",
+      "waitingAt": "Buffering…  {n}%"
+    },
+    "sound": {
+      "muted": "Muted",
+      "on": "Sound on",
+      "volume": "Volume  {n}%",
+      "mutedVolume": "Muted  {n}%"
+    },
+    "speed": {
+      "set": "Speed  {rate}",
+      "selected": "{rate}, selected"
+    },
+    "shot": {
+      "saved": "Frame saved to Pictures · Candyplay",
+      "failed": "Couldn't save the frame"
+    },
+    "defect": {
+      "mark": "Mark a picture glitch",
+      "marked": "Glitch marked at {time}  ·  See it in Details"
+    },
+    "start": {
+      "playing": "Playing {title}, {label}",
+      "noSubtitles": "No full subtitles in {language}  ·  {key} to choose others",
+      "yourLanguage": "your language"
+    },
+    "tracks": {
+      "audio": "Audio",
+      "subtitles": "Subtitles",
+      "number": "Track {n}",
+      "noAudio": "This video has no audio",
+      "off": "Off",
+      "try": "Try the unnamed tracks",
+      "add": "Add external file",
+      "signs": "Signs & songs",
+      "full": "{language} (full)"
+    },
+    "subtitles": {
+      "off": "Subtitles off",
+      "delay": "Subtitles {seconds}",
+      "added": "Subtitles added",
+      "unreadable": "Couldn't read that subtitle file"
+    },
+    "sync": {
+      "name": "Sync",
+      "share": "Use for all {group} files",
+      "confirm": "Confirm for {group}",
+      "note": "This group's other files in the series",
+      "shared": "Sync saved for {group} in this series"
+    },
+    "doubt": {
+      "text": "{n} unnamed tracks in {language}.",
+      "sameLanguage": "the same language",
+      "hint": "Find the one with the dialogue.",
+      "trying": "Trying now",
+      "try": "Try track",
+      "number": "no. {n}",
+      "series": "For the whole series",
+      "use": "Use track {n}"
+    },
+    "more": {
+      "list": "Episodes and queue",
+      "fps": "Show FPS",
+      "fpsUnit": "fps"
+    },
+    "smooth": {
+      "compare": "Compare the same scene",
+      "length": {
+        "one": "{n} second",
+        "other": "{n} seconds"
+      },
+      "again": "Replay the clip",
+      "light": "3.1 light",
+      "options": "Lossless Scaling options",
+      "interpolation": "mpv interpolation",
+      "onlyMpv": "Only mpv interpolation works with this video",
+      "unavailable": "Smooth mode isn't available",
+      "stillOriginal": "The video stays in Original mode.",
+      "hide": "Hide",
+      "why": "See why",
+      "ok": "Got it",
+      "noDisplayRate": "mpv doesn't know this display's refresh rate.",
+      "noVideoRate": "The video doesn't report its frame rate.",
+      "noSync": "Display sync didn't turn on."
+    },
+    "graphics": {
+      "late": "The graphics card can't keep up with {name}",
+      "unsupported": "This graphics card can't use {name}"
+    },
+    "lossless": {
+      "broken": "Lossless Scaling doesn't work with this video",
+      "stopped": "{reason}  ·  Using mpv interpolation"
+    },
+    "scale": {
+      "set": "Upscaling  ·  {name}",
+      "setUseless": "Upscaling  ·  {name}  ·  This video is barely upscaled",
+      "ready": "Upscaling  ·  {name} is ready",
+      "preparing": "Preparing {name} for the first time…",
+      "failed": "Couldn't prepare {name}",
+      "rejected": "{reason}  ·  Using Normal",
+      "notes": {
+        "normal": "Lines left untouched",
+        "crisp": "Rebuilds fine lines",
+        "sharp": "Stronger lines and less noise",
+        "fsr": "AMD · Fast, with adjustable sharpness",
+        "nis": "NVIDIA · Fast, with adjustable sharpness",
+        "sgsr": "Qualcomm · The fastest",
+        "anime4k": "Neural networks trained on anime"
+      },
+      "useless": "This video is barely upscaled, so it won't change.",
+      "byMpv": "Upscaled with mpv's own scaler.",
+      "applying": "{name} is being applied.",
+      "cost": "The graphics card uses {used} of {total} ms per frame.",
+      "video": "Video",
+      "screen": "On screen",
+      "options": "{name} options",
+      "saved": "Use the values saved in Settings"
+    },
+    "marks": {
+      "intro": {
+        "name": "Intro",
+        "skip": "Skip intro",
+        "skipped": "Intro skipped",
+        "startsHere": "The intro starts here",
+        "endsHere": "The intro ends here"
+      },
+      "ending": {
+        "name": "Credits",
+        "skip": "Skip credits",
+        "skipped": "Credits skipped  ·  There's still a final part",
+        "startsHere": "The credits start here",
+        "endsHere": "The credits end here"
+      },
+      "preview": {
+        "skip": "Skip preview",
+        "skipped": "Preview skipped"
+      },
+      "undo": "Undo skip",
+      "nothing": "There's nothing to skip here",
+      "own": "Your mark",
+      "chapter": "From the chapters",
+      "sound": "From the audio",
+      "starts": "Starts",
+      "ends": "Ends",
+      "here": "Here",
+      "startsNow": "{name}, set start here",
+      "endsNow": "{name}, set end here",
+      "try": "Test the skip",
+      "remove": "Remove",
+      "endLater": "You can adjust the end later",
+      "startBefore": "The start is set 90 seconds earlier",
+      "useChapters": "Use the chapters",
+      "useSound": "Use the audio match"
+    },
+    "lines": {
+      "problem": {
+        "none": "Turn on subtitles to search",
+        "images": "These subtitles are images, not text"
+      },
+      "choose": "Choose subtitles",
+      "reading": "Reading the subtitles…",
+      "empty": "Nothing has been said yet",
+      "noMatch": "No matches so far",
+      "hint": "Type part of the line",
+      "clear": "Clear search",
+      "nothing": "There's no line to repeat yet"
+    },
+    "list": {
+      "queue": "Queue",
+      "up": "Move up in queue",
+      "down": "Move down in queue",
+      "remove": "Remove from queue",
+      "file": "File",
+      "playing": "Playing",
+      "missing": "File missing",
+      "unavailable": "This episode isn't available right now",
+      "add": "Add to queue",
+      "added": "{label} added to the queue",
+      "videosAdded": {
+        "one": "{n} video added to the queue",
+        "other": "{n} videos added to the queue"
+      },
+      "empty": "No more episodes in this season",
+      "last": "This is the last available episode",
+      "first": "This is the first available episode"
+    },
+    "next": {
+      "title": "Next episode",
+      "titleIn": "Next episode in {n} s",
+      "queued": "Next in the queue",
+      "queuedIn": "Next in the queue, in {n} s",
+      "available": "Available:  {label}",
+      "cancel": "Cancel",
+      "now": "Play now",
+      "play": "Play"
+    },
+    "stopped": {
+      "at": "The video stopped at {time}",
+      "kept": "Your progress is still saved.",
+      "retry": "Retry from {time}",
+      "retrying": "Retrying…",
+      "early": "The file ended earlier than expected.",
+      "offline": "Lost connection to the folder {folder}."
+    },
+    "diagnosis": {
+      "noData": "No data",
+      "source": "Source",
+      "videoRate": "Video frame rate",
+      "displayRate": "Display refresh rate",
+      "decoding": "Decoding",
+      "wanted": "Requested mode",
+      "active": "Active mode",
+      "waiting": "Waiting",
+      "sync": "Display sync",
+      "syncOn": "Active",
+      "syncOff": "Inactive",
+      "noEffect": "No effect",
+      "cost": "GPU time per frame",
+      "dropped": "Frames dropped on display",
+      "undecoded": "Frames dropped in decoding",
+      "mistimed": "Mistimed frames",
+      "distinct": "Distinct frames per second",
+      "unmeasured": "Not measured",
+      "ahead": "Buffered ahead"
+    },
+    "help": {
+      "walk": "Move through the controls",
+      "rightClick": "Right click",
+      "back": "Close the panel or go back"
+    },
+    "panel": {
+      "back": "Back to the previous menu",
+      "close": "Close panel",
+      "less": "{name}, decrease",
+      "more": "{name}, increase",
+      "previous": "{name}, {value}, previous",
+      "next": "{name}, {value}, next"
+    }
+  },
+  "app": {
+    "opening": "Opening video…",
+    "dismiss": "Dismiss"
+  },
+  "header": {
+    "menu": "Menu",
+    "example": "Example",
+    "leaveExample": "Leave the example",
+    "search": "Search my library",
+    "clearSearch": "Clear search",
+    "queue": "Queue",
+    "queued": {
+      "one": "Queue: {n} episode",
+      "other": "Queue: {n} episodes"
+    },
+    "minimize": "Minimize",
+    "maximize": "Maximize"
+  },
+  "fields": {
+    "series": "Series",
+    "season": "Season",
+    "episode": "Episode"
+  },
+  "actions": {
+    "openFile": "Open file",
+    "play": "Play",
+    "resume": "Continue",
+    "again": "Watch again",
+    "retry": "Retry",
+    "locate": "Locate",
+    "identify": "Identify",
+    "tracks": "Change tracks",
+    "reveal": "Reveal details"
+  },
+  "episode": {
+    "watched": "Watched",
+    "watching": "Watching",
+    "pending": "Not started",
+    "offline": "Offline",
+    "missing": "File missing"
+  },
+  "menus": {
+    "file": "File options",
+    "episode": "Episode options",
+    "series": "Series options",
+    "of": "Options for {title}",
+    "ofEpisode": "Options for episode {episode}",
+    "playFromStart": "Play from the start",
+    "playPrivately": "Play without history",
+    "queue": "Add to queue",
+    "unqueue": "Remove from queue",
+    "details": "View details",
+    "markWatched": "Mark as watched",
+    "markPending": "Mark as not started",
+    "unlist": "Remove from history",
+    "showFile": "Show in folder",
+    "edit": "Edit series and number",
+    "locate": "Locate file",
+    "remove": "Remove from library",
+    "pause": "Pause series",
+    "unpause": "Resume series",
+    "cover": "Choose cover",
+    "clearCover": "Remove chosen cover"
+  },
+  "welcome": {
+    "title": "Your library\nstarts here",
+    "drop": "Or drop your videos here",
+    "example": "View example library"
+  },
+  "hero": {
+    "episodeOf": "{episode} of {total}",
+    "noSubtitles": "No subtitles",
+    "watched": {
+      "one": "Watched",
+      "other": "Watched"
+    },
+    "unwatched": "Unwatched",
+    "resumeAt": "Continue from {time}",
+    "episodes": "Episodes"
+  },
+  "library": {
+    "show": "Show",
+    "sort": "Sort by",
+    "recent": "Recent activity",
+    "name": "Name",
+    "grid": "Grid",
+    "list": "List",
+    "clearFolder": "Remove folder filter: {path}",
+    "noneHere": "No series in this section",
+    "viewAll": "View all",
+    "toFolders": "Go to Folders",
+    "empty": "Add your first series",
+    "episodesOf": "View episodes of {title}",
+    "info": "View info",
+    "findingInfo": "Finding info…",
+    "findInfo": "Find info",
+    "progress": "Progress",
+    "lastPlayed": "Last played",
+    "neverPlayed": "Never",
+    "nextEpisode": "Next episode",
+    "action": {
+      "play": "Play {title}",
+      "resume": "Continue {title}",
+      "retry": "Retry {title}",
+      "locate": "Locate {title}"
+    }
+  },
+  "results": {
+    "count": {
+      "one": "{n} result",
+      "other": "{n} results"
+    },
+    "series": {
+      "one": "Series",
+      "other": "Series"
+    },
+    "files": {
+      "one": "File",
+      "other": "Files"
+    },
+    "episodes": "Episodes",
+    "viewEpisodes": "View episodes",
+    "hidden": "Details hidden",
+    "viewFolder": "View folder",
+    "noneIn": "No results in “{filter}”",
+    "clearFilters": "Clear filters",
+    "emptyLibrary": "Your library is empty",
+    "noneFor": "No results for “{query}”",
+    "tryAnother": "Try another title, file or folder."
+  },
+  "series": {
+    "watched": "{watched} of {total} watched",
+    "available": {
+      "one": "{n} available",
+      "other": "{n} available"
+    },
+    "hideSpoilers": "Hide spoilers",
+    "beyond": "{episode} goes beyond the {total} in this season.",
+    "renumber": "Fix numbering"
+  },
+  "history": {
+    "period": "Period",
+    "week": "Last 7 days",
+    "month": "Last 30 days",
+    "all": "All time",
+    "save": "Save a backup",
+    "saveLong": "Save a backup of your history",
+    "restore": "Restore a backup",
+    "restoreLong": "Restore a backup of your history",
+    "noneInPeriod": "Nothing played in this period",
+    "viewAll": "View all history",
+    "empty": "What you play will appear here",
+    "toLibrary": "Go to my library"
+  },
+  "folders": {
+    "unidentified": {
+      "one": "{n} file to identify",
+      "other": "{n} files to identify"
+    },
+    "toIdentify": "Files to identify",
+    "shallow": "Subfolders excluded",
+    "available": "Available",
+    "offline": "Offline",
+    "kept": "Your progress is still saved.",
+    "viewInLibrary": "View in library",
+    "refresh": "Refresh",
+    "explorer": "Open in File Explorer",
+    "move": "Change location",
+    "empty": "Where do you keep your series?",
+    "choose": "Choose a folder on your PC or network."
+  },
+  "identify": {
+    "title": "Identify file",
+    "networkFile": "Network file",
+    "localFile": "Local file",
+    "duration": "Duration",
+    "unknown": "Unknown",
+    "resolution": "Resolution",
+    "audio": "Audio",
+    "choose": "Choose series",
+    "name": "Series name",
+    "create": "Create the series “{title}”",
+    "noSeason": "No season {season}",
+    "noSpecials": "No specials",
+    "episode": {
+      "missing": "Missing episode {episode} of season {season}",
+      "present": "Already has episode {episode} of season {season}"
+    },
+    "special": {
+      "missing": "Missing special {episode}",
+      "present": "Already has special {episode}"
+    },
+    "unchanged": "The file won't be changed.",
+    "seasonZero": "Season 0 appears as {name}.",
+    "link": "Link episode"
+  },
+  "native": {
+    "label": {
+      "episode": "S{season} E{episode}",
+      "special": "Special {episode}"
+    },
+    "picker": {
+      "openVideos": "Open videos",
+      "addFolder": "Add a folder to Candyplay",
+      "moveFolder": "New folder location",
+      "locate": "Locate episode",
+      "cover": "Choose cover",
+      "addSubtitles": "Add subtitles",
+      "saveBackup": "Save a backup of your history",
+      "restore": "Restore history"
+    },
+    "files": {
+      "videos": "Videos",
+      "images": "Images",
+      "subtitles": "Subtitles",
+      "backup": "Candyplay backup",
+      "backupName": "Candyplay history.json"
+    },
+    "folder": {
+      "fullPath": "Enter the full path of the folder.",
+      "gone": "That location isn't available."
+    },
+    "scan": {
+      "badName": "The file name isn't valid.",
+      "badPath": "Invalid path",
+      "noAccess": "Couldn't access the folder.",
+      "offline": "Couldn't access {name}. Your progress is still saved.",
+      "partial": "Some subfolders of {name} couldn't be read.",
+      "empty": "No supported videos in {name}.",
+      "knownFolder": "That folder is already in your library.",
+      "knownVideo": "That video is already in your library.",
+      "notVideo": "Choose a supported video file.",
+      "folderGone": "The folder {name} isn't available. Your progress is still saved.",
+      "videoGone": "The video can't be found. Use Locate to link it again.",
+      "notOpened": "Couldn't open {name}."
+    },
+    "episode": {
+      "badName": "Check the name and numbering.",
+      "badTime": "Invalid time",
+      "gone": "That episode is no longer in the library."
+    },
+    "images": {
+      "badCover": "Choose a JPG, PNG or WebP image under 20 MB.",
+      "noThumbnail": "No thumbnail available."
+    },
+    "backup": {
+      "saveFailed": "Couldn't save the backup there.",
+      "readFailed": "Couldn't read the backup.",
+      "invalid": "That file isn't a Candyplay history backup."
+    },
+    "artwork": {
+      "titleOnly": "Enter only the series title.",
+      "unavailable": "Couldn't use the server's response ({status})",
+      "tooLarge": "The response is too large.",
+      "downloadFailed": "Couldn't download the images.",
+      "noMatch": "No clear match. The previous info was kept.",
+      "moved": "The episode now belongs to another series.",
+      "noAnime": "Couldn't find the anime.",
+      "noInfo": "Couldn't find the series info.",
+      "unknownSource": "Unknown provider."
+    },
+    "anilist": {
+      "unreachable": "Couldn't connect to AniList.",
+      "busy": "AniList is busy. Try again in a few minutes.",
+      "failed": "AniList couldn't complete the request."
+    },
+    "tmdb": {
+      "language": "en-US",
+      "noToken": "The TMDB token is missing.",
+      "unreachable": "Couldn't connect to TMDB.",
+      "rejected": "TMDB rejected the read access token."
+    },
+    "token": {
+      "incomplete": "Paste the full TMDB read access token, without spaces.",
+      "tooLong": "The token is too long. Copy only the API Read Access Token.",
+      "none": "There's no token saved in Windows.",
+      "unreadable": "The saved token can't be read.",
+      "readFailed": "Windows couldn't read the TMDB token.",
+      "saveFailed": "Windows couldn't save the TMDB token.",
+      "deleteFailed": "Windows couldn't delete the TMDB token.",
+      "needsWindows": "Saving the token requires Windows."
+    },
+    "player": {
+      "alreadyOpen": "A video is already open.",
+      "noMpv": "mpv/mpv.exe is missing from the Candyplay folder. Set up the player again.",
+      "notOpened": "mpv couldn't open the video. Check the file and its codecs.",
+      "slowFile": "The file is taking too long to respond.",
+      "noTracks": "Couldn't read the file's tracks.",
+      "noSound": "Couldn't read the file's audio.",
+      "soundStopped": "Reading the audio was interrupted.",
+      "noScreen": "Couldn't find the display.",
+      "unknownScreen": "Windows doesn't report which display Candyplay is on.",
+      "needsWindows": "Built-in playback requires Windows."
+    }
+  }
+}

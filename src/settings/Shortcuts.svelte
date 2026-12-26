@@ -1,8 +1,17 @@
 <script lang="ts">
   import { ChevronDown, Pencil, Search, SearchX, X } from '@lucide/svelte'
+  import { t } from '../lib/i18n'
   import { keyCaps, keyName, shortcuts, type Shortcut } from '../lib/shortcuts'
   import { key as normalize } from '../lib/titles'
   import { preferences } from '../state/preferences.svelte'
+  const titles = {
+    library: t('settings.sections.library'),
+    playback: t('settings.sections.playback'),
+    scenes: t('settings.shortcuts.scenes'),
+    picture: t('settings.shortcuts.picture'),
+    extra: t('settings.shortcuts.extra'),
+  }
+  type Group = keyof typeof titles
   /** Acción que espera una tecla nueva. */
   let { editing = $bindable() }: { editing: string } = $props()
   let prefs = $derived(preferences.draft!)
@@ -12,28 +21,32 @@
     void editing
     return undefined
   })
-  function group(s: Shortcut) {
-    if (s.where === 'Biblioteca') return 'Biblioteca'
-    if (['intro', 'marks', 'phrase', 'again', 'tracks'].includes(s.id)) return 'Pistas y escenas'
+  function group(s: Shortcut): Group {
+    if (s.where === 'library') return 'library'
+    if (['intro', 'marks', 'phrase', 'again', 'tracks'].includes(s.id)) return 'scenes'
     if (['smooth', 'compare', 'scale', 'full', 'float', 'shot', 'defect'].includes(s.id))
-      return 'Imagen y ventana'
-    if (['time', 'hide', 'diagnosis', 'help', 'quit'].includes(s.id)) return 'Otros controles'
-    return 'Reproducción'
+      return 'picture'
+    if (['time', 'hide', 'diagnosis', 'help', 'quit'].includes(s.id)) return 'extra'
+    return 'playback'
   }
+  const label = (s: Shortcut) =>
+    s.id === 'back' || s.id === 'forward' ? t(`settings.shortcuts.${s.id}`, { n: prefs.seek }) : s.name
   let groups = $derived.by(() => {
     const q = normalize(filter) || filter.trim()
-    const result = new Map<string, Shortcut[]>()
+    const result = new Map<Group, Shortcut[]>()
     for (const s of shortcuts) {
-      const title = group(s)
+      const id = group(s)
       const keys = keyCaps(prefs.keys[s.id]).join(' + ')
       if (
         q &&
         !keys.includes(q) &&
-        ![s.name, title, s.where, keys].some((term) => normalize(term).includes(q))
+        ![s.name, titles[id], s.where === 'video' ? t('settings.shortcuts.video') : '', keys].some(
+          (term) => normalize(term).includes(q),
+        )
       )
         continue
-      if (!result.has(title)) result.set(title, [])
-      result.get(title)!.push(s)
+      if (!result.has(id)) result.set(id, [])
+      result.get(id)!.push(s)
     }
     return [...result]
   })
@@ -68,11 +81,11 @@
 
 <svelte:window onkeydowncapture={capture} />
 <div class="heading keys-title">
-  <h2>Atajos de teclado</h2>
+  <h2>{t('settings.shortcuts.title')}</h2>
   <div class="finder">
     <Search size={18} /><input
-      aria-label="Buscar una acción"
-      placeholder="Buscar acción o tecla"
+      aria-label={t('settings.shortcuts.search')}
+      placeholder={t('settings.shortcuts.searchHint')}
       onkeydown={(event) => {
         if (event.key === 'Escape' && filter) {
           event.preventDefault()
@@ -82,41 +95,50 @@
       onfocus={() => (editing = '')}
       bind:value={filter}
     />
-    {#if filter}<button class="icon" aria-label="Limpiar filtro" onclick={() => (filter = '')}
-        ><X size={16} /></button
+    {#if filter}<button
+        class="icon"
+        aria-label={t('settings.shortcuts.clear')}
+        onclick={() => (filter = '')}><X size={16} /></button
       >{/if}
   </div>
 </div>
-{#each groups as [title, listed] (title)}
+{#each groups as [id, listed] (id)}
   <details
     class="fold shortcuts"
-    open={!!filter.trim() || title === 'Biblioteca' || title === 'Reproducción'}
+    open={!!filter.trim() || id === 'library' || id === 'playback'}
     ontoggle={(e) => {
       if (!e.currentTarget.open && listed.some((s) => s.id === editing)) editing = ''
     }}
   >
-    <summary>{title}<small>{listed.length}</small><ChevronDown /></summary>
-    <div class="keys" role="table" aria-label={title}>
+    <summary>{titles[id]}<small>{listed.length}</small><ChevronDown /></summary>
+    <div class="keys" role="table" aria-label={titles[id]}>
       {#each listed as s (s.id)}
         <div role="row" class={[{ editing: editing === s.id }]}>
-          <span role="cell">
-            {s.name}{s.id === 'back' || s.id === 'forward' ? ` ${prefs.seek} segundos` : ''}
-          </span>
+          <span role="cell">{label(s)}</span>
           <span role="cell" class="caps">
             {#if editing === s.id && clash}
-              <em>{keyCaps(clash.key).join(' + ')} ya se usa en «{clash.other.name}».</em>
-              <button class="btn" onclick={() => assign(s.id, clash!.key)}>Reemplazar</button>
-            {:else if editing === s.id}<em>Pulsa la nueva tecla…</em>
+              <em>
+                {t('settings.shortcuts.clash', {
+                  keys: keyCaps(clash.key).join(' + '),
+                  name: clash.other.name,
+                })}
+              </em>
+              <button class="btn" onclick={() => assign(s.id, clash!.key)}>
+                {t('settings.shortcuts.replace')}
+              </button>
+            {:else if editing === s.id}<em>{t('settings.shortcuts.press')}</em>
             {:else}
               {#each keyCaps(prefs.keys[s.id]) as cap, i}{#if i}<i>+</i>{/if}<kbd>{cap}</kbd>{:else}<em>
-                  Sin tecla
+                  {t('settings.shortcuts.none')}
                 </em>{/each}
             {/if}
           </span>
           <span role="cell"
             ><button
               class="icon"
-              aria-label={editing === s.id ? 'Cancelar' : 'Cambiar la tecla de ' + s.name}
+              aria-label={editing === s.id
+                ? t('common.cancel')
+                : t('settings.shortcuts.change', { name: s.name })}
               onclick={() => {
                 editing = editing === s.id ? '' : s.id
                 clash = undefined
@@ -132,7 +154,7 @@
 {:else}
   <div class="empty">
     <SearchX />
-    <h2>Ninguna acción coincide con «{filter}»</h2>
-    <button class="btn" onclick={() => (filter = '')}>Ver todos los atajos</button>
+    <h2>{t('settings.shortcuts.noMatch', { query: filter })}</h2>
+    <button class="btn" onclick={() => (filter = '')}>{t('settings.shortcuts.showAll')}</button>
   </div>
 {/each}

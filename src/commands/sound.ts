@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
+import { t } from '../lib/i18n'
 import type { Marked, Media } from '../lib/types'
 import { library } from '../state/library.svelte'
 import { notices } from '../state/notices.svelte'
@@ -43,7 +44,7 @@ export async function otherVersion(
   const apart = to - from
   if (!from || !to || Math.abs(apart) < SAME) return { at, apart: 0, sure: true }
   if (!library.unavailable(last)) {
-    notices.busy = 'Buscando el mismo momento…'
+    notices.busy = t('notices.sameMoment')
     const found = await invoke<number | null>('same_moment', { from: last.id, to: m.id, at }).catch(
       () => null,
     )

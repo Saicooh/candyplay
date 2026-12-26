@@ -1,5 +1,5 @@
 //! La pantalla y las tarjetas gráficas. Si cambian, lo que se midió deja de valer.
-use crate::catalog::Result;
+use crate::{catalog::Result, texts::t};
 use serde::Serialize;
 use tauri::WebviewWindow;
 
@@ -16,7 +16,7 @@ impl Screen {
             .current_monitor()
             .ok()
             .flatten()
-            .ok_or("Windows no indica en qué pantalla está Candyplay.")?;
+            .ok_or_else(|| t("player.unknownScreen"))?;
         let size = monitor.size();
         Ok(Self {
             cards: cards(),

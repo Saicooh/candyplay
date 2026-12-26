@@ -4,6 +4,7 @@
   import { artwork } from '../state/artwork.svelte'
   import { shortFacts, type Anime, type Selection } from '../lib/artwork'
   import { seasonName } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
   import { notices } from '../state/notices.svelte'
   import Artwork from '../parts/Artwork.svelte'
@@ -18,13 +19,11 @@
     e.preventDefault()
     if (!query.trim() || busy) return
     busy = true
-    message = 'Buscando…'
+    message = t('dialogs.match.searching')
     results = []
     try {
       results = await invoke<Anime[]>('search_art', { query: query.trim() })
-      message = results.length
-        ? 'Elige la ficha que corresponde a esta temporada.'
-        : 'Sin resultados. Prueba con el título original.'
+      message = t(results.length ? 'dialogs.match.choose' : 'dialogs.match.noResults')
     } catch (e) {
       message = String(e)
     } finally {
@@ -34,16 +33,16 @@
   async function use(selection?: Selection) {
     if (busy) return
     busy = true
-    message = 'Actualizando ficha…'
+    message = t('dialogs.match.updating')
     try {
       const found = await artwork.resolve(m, selection)
       if (turn !== dialogs.turn) return
       if (!selection && !found) {
-        message = 'No hay una coincidencia clara. Elige una ficha manualmente.'
+        message = t('dialogs.match.unclear')
         return
       }
       dialogs.close()
-      notices.show(found ? 'Ficha actualizada' : 'Se usarán los archivos locales')
+      notices.show(t(found ? 'dialogs.match.updated' : 'dialogs.match.local'))
     } catch (e) {
       message = String(e)
     } finally {
@@ -59,27 +58,33 @@
     {#if info}
       <h2>{info.title}</h2>
       <p>
-        {shortFacts(info)} · {info.selection.source === 'anilist' ? 'AniList' : 'TMDB'}{info.tmdb &&
-        info.selection.source === 'anilist'
-          ? ' y TMDB'
-          : ''}
+        {shortFacts(info)} · {info.selection.source !== 'anilist'
+          ? 'TMDB'
+          : info.tmdb
+            ? t('dialogs.match.bothSources')
+            : 'AniList'}
       </p>
       <div class="synopsis">{info.synopsis}</div>
-    {:else}<h3>Sin ficha vinculada</h3>
+    {:else}<h3>{t('dialogs.match.noInfo')}</h3>
     {/if}
   </div>
 </div>
 <form onsubmit={search}>
   <input
-    aria-label="Título del anime"
+    aria-label={t('dialogs.match.animeTitle')}
     bind:value={query}
     maxlength="180"
-    placeholder="Título del anime"
+    placeholder={t('dialogs.match.animeTitle')}
   />
-  <button class="btn primary" disabled={busy || !query.trim()}><Search />Buscar</button>
+  <button class="btn primary" disabled={busy || !query.trim()}
+    ><Search />{t('dialogs.match.search')}</button
+  >
 </form>
 <p class="feedback" role="status">
-  {message || 'Se consulta el título en AniList' + (artwork.tmdb ? ' y TMDB' : '') + '.'}
+  {message ||
+    t('dialogs.match.sources', {
+      sources: artwork.tmdb ? t('dialogs.match.bothSources') : 'AniList',
+    })}
 </p>
 <div class="matches">
   {#each results as a}
@@ -96,10 +101,10 @@
 </div>
 <div class="actions end">
   <button class="btn plain first" disabled={busy} onclick={() => use({ source: 'local', id: 0 })}
-    >Solo archivos locales</button
+    >{t('dialogs.match.onlyLocal')}</button
   >
   <button class="btn outline" disabled={busy} onclick={() => use()}
-    ><RotateCw />Detección automática</button
+    ><RotateCw />{t('dialogs.match.auto')}</button
   >
 </div>
 

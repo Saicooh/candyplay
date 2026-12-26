@@ -1,12 +1,13 @@
 <script lang="ts">
   import { LoaderCircle, X } from '@lucide/svelte'
+  import { t } from '../lib/i18n'
   import { notices } from '../state/notices.svelte'
 </script>
 
 {#if notices.text || notices.busy}
   <div role="status" class="toast">
     {#if notices.busy}<LoaderCircle />{notices.busy}{:else}{notices.text}<button
-        aria-label="Descartar"
+        aria-label={t('app.dismiss')}
         onclick={() => (notices.text = '')}
       >
         <X />

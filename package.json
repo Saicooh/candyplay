@@ -10,6 +10,7 @@
     "build": "npm run check && vite build",
     "desktop": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1 -Dev",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "benchmark": "node --experimental-strip-types scripts/benchmark.mjs",
     "release": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1"
   },
   "dependencies": {

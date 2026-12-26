@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { frameAllowed, identity, safeTotal } from '../src/lib/artwork.ts'
+import { locales } from './texts.mjs'
+import { frameAllowed, genre, identity, safeTotal } from '../src/lib/artwork.ts'
+import { speak } from '../src/lib/i18n.ts'
 import { find, group } from '../src/lib/series.ts'
 import { readSettings } from '../src/lib/settings.ts'
 const episode = {
@@ -38,6 +40,20 @@ test('Ocultar spoilers impide pedir fotogramas incluso si hay caché', () => {
   assert.equal(frameAllowed({ ...episode, missing: true }, 'always', false, true), false)
   assert.equal(frameAllowed(episode, 'never', false, true), false)
   assert.equal(frameAllowed({ ...episode, id: -1 }, 'always', false, true), false)
+})
+test('Los géneros se leen en el idioma actual, aunque se guardaran en español', () => {
+  assert.deepEqual(['Sci-Fi', 'Vida cotidiana', 'Isekai'].map(genre), [
+    'Ciencia ficción',
+    'Vida cotidiana',
+    'Isekai',
+  ])
+  speak('en', locales)
+  assert.deepEqual(['Sci-Fi', 'Vida cotidiana', 'Isekai'].map(genre), [
+    'Sci-fi',
+    'Slice of life',
+    'Isekai',
+  ])
+  speak('es', locales)
 })
 test('Las preferencias anteriores se conservan al añadir las fichas', () => {
   assert.equal(readSettings('{"theme":"light"}').metadata, true)

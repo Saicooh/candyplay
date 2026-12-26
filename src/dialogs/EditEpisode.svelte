@@ -1,6 +1,6 @@
 <script lang="ts">
   import { correct } from '../commands/episodes'
-  import { place, seasonName } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   const m = dialogs.media!
@@ -28,14 +28,24 @@
     correct(m, title.trim(), season, episode, moved && following)
   }}
 >
-  <label>Serie<input required maxlength={120} bind:value={title} /></label>
-  <label>Temporada<input required type="number" min="0" max="999" bind:value={season} /></label>
-  <label>Episodio<input required type="number" min="0" max="99999" bind:value={episode} /></label>
+  <label>{t('fields.series')}<input required maxlength={120} bind:value={title} /></label>
+  <label
+    >{t('fields.season')}<input required type="number" min="0" max="999" bind:value={season} /></label
+  >
+  <label
+    >{t('fields.episode')}<input
+      required
+      type="number"
+      min="0"
+      max="99999"
+      bind:value={episode}
+    /></label
+  >
   {#if beyond && !moved}
     <p class="suggestion">
-      La {seasonName(m.season).toLowerCase()} tiene {total} episodios.
+      {t('dialogs.edit.beyond', { season: m.season, n: total })}
       <button type="button" class="btn outline" onclick={suggest}>
-        Usar {place({ ...m, season: m.season + 1, episode: beyond }).toLowerCase()}
+        {t('dialogs.edit.use', { season: m.season + 1, episode: beyond })}
       </button>
     </p>
   {/if}
@@ -43,15 +53,15 @@
     <label class="check">
       <input type="checkbox" class="tick" bind:checked={following} />
       <span>
-        Aplicar también a los siguientes<small>
-          {later ? `Cambiarán ${later} más y ` : ''}los que lleguen después seguirán la misma numeración.
+        {t('dialogs.edit.following')}<small>
+          {t(later ? 'dialogs.edit.moreAndLater' : 'dialogs.edit.later', { n: later })}
         </small>
       </span>
     </label>
   {/if}
-  <p>Usa la temporada 0 para los especiales. El nombre del archivo no cambia.</p>
+  <p>{t('dialogs.edit.note')}</p>
   <div class="actions end">
-    <button class="btn plain" type="button" onclick={dialogs.close}>Cancelar</button>
-    <button class="btn primary" type="submit">Guardar cambios</button>
+    <button class="btn plain" type="button" onclick={dialogs.close}>{t('common.cancel')}</button>
+    <button class="btn primary" type="submit">{t('dialogs.saveChanges')}</button>
   </div>
 </form>

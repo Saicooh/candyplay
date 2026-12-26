@@ -2,34 +2,34 @@ import { tick } from 'svelte'
 import type { Comparison, Folder, Media, Series } from '../lib/types'
 import { library } from './library.svelte'
 export type DialogName =
-  | 'Quitar carpeta'
-  | '¿Guardar los cambios?'
-  | 'Añadir carpeta'
-  | 'Ejemplo'
-  | 'Pistas de la serie'
-  | 'Detalles'
-  | 'Ficha e imágenes'
-  | 'Reproducción interrumpida'
-  | 'Carpeta sin conexión'
-  | 'Editar episodio'
-  | 'Localizar episodio'
-  | 'Quitar episodio'
-  | 'Elegir versión'
-  | 'Cambiar nombre'
-  | 'Episodios de la temporada'
-  | 'Cola de reproducción'
-  | 'Restaurar historial'
-  | 'Introducción y créditos'
-  | 'Seguir en otra versión'
-  | 'Ajustar la imagen a este equipo'
+  | 'forgetFolder'
+  | 'saveSettings'
+  | 'addFolder'
+  | 'sample'
+  | 'tracks'
+  | 'details'
+  | 'match'
+  | 'interrupted'
+  | 'offline'
+  | 'edit'
+  | 'locate'
+  | 'remove'
+  | 'versions'
+  | 'rename'
+  | 'seasonTotal'
+  | 'queue'
+  | 'restore'
+  | 'marks'
+  | 'otherVersion'
+  | 'measure'
 /** Selector del control que recibe el foco cuando no es el botón principal. */
 const focus: Partial<Record<DialogName, string>> = {
-  'Editar episodio': 'form input',
-  'Ficha e imágenes': 'form input',
-  'Cambiar nombre': 'form input',
-  'Episodios de la temporada': 'form input',
-  'Pistas de la serie': 'input:checked',
-  'Elegir versión': '.primary:enabled',
+  edit: 'form input',
+  match: 'form input',
+  rename: 'form input',
+  seasonTotal: 'form input',
+  tracks: 'input:checked',
+  versions: '.primary:enabled',
 }
 class Dialogs {
   element!: HTMLDialogElement
@@ -51,7 +51,7 @@ class Dialogs {
     if (!this.element.open) this.element.showModal()
     // Intro confirma lo principal, salvo al quitar algo.
     await tick()
-    const first = name.startsWith('Quitar')
+    const first = ['forgetFolder', 'remove'].includes(name)
       ? '.actions .plain'
       : (focus[name] ?? '.actions .primary:enabled')
     this.element.querySelector<HTMLElement>(first)?.focus()

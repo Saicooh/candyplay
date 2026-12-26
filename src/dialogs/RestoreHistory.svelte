@@ -1,41 +1,42 @@
 <script lang="ts">
   import { Upload } from '@lucide/svelte'
   import { restore } from '../commands/history'
-  import { clock, dayName, plural } from '../lib/format'
+  import { clock, dayInSentence, tag } from '../lib/format'
+  import { t, type Key } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
   const copy = dialogs.copy!
   let keep = $state<'furthest' | 'mine' | 'copy'>('furthest')
-  const options = [
-    { value: 'furthest', name: 'El que llegue más lejos' },
-    { value: 'mine', name: 'El de esta biblioteca' },
-    { value: 'copy', name: 'El de la copia' },
-  ] as const
+  const options = ['furthest', 'mine', 'copy'] as const
   const at = ([position, watched]: [number, boolean]) =>
-    watched ? 'Visto' : position ? clock(position) : 'Sin empezar'
-  const episodes = (n: number) => plural(n, 'episodio')
+    watched ? t('dialogs.restore.watched') : position ? clock(position) : t('dialogs.restore.unstarted')
 </script>
 
-<p>Copia del {dayName(copy.created).toLowerCase()} con {episodes(copy.total)}.</p>
+{#snippet fact(key: Key, n: number)}
+  <!-- El número va en negrita, así que el texto se parte por su hueco -->
+  <li>
+    {#each t(key, { n }).split('{count}') as part, i}{#if i}<b>{n}</b>{/if}{part}{/each}
+  </li>
+{/snippet}
+
+<p>{t('dialogs.restore.text', { day: dayInSentence(copy.created), n: copy.total })}</p>
 <ul class="facts">
-  <li><b>{copy.fresh}</b> {copy.fresh === 1 ? 'recuperará' : 'recuperarán'} su progreso</li>
-  {#if copy.conflicts}<li>
-      <b>{copy.conflicts}</b>
-      {copy.conflicts === 1 ? 'tiene' : 'tienen'} un progreso distinto en esta biblioteca
-    </li>{/if}
-  {#if copy.absent}<li>
-      <b>{copy.absent}</b>
-      {copy.absent === 1 ? 'no está' : 'no están'} en esta biblioteca y no se {copy.absent === 1
-        ? 'añadirá'
-        : 'añadirán'}
-    </li>{/if}
+  {@render fact('dialogs.restore.fresh', copy.fresh)}
+  {#if copy.conflicts}{@render fact('dialogs.restore.conflicts', copy.conflicts)}{/if}
+  {#if copy.absent}{@render fact('dialogs.restore.absent', copy.absent)}{/if}
 </ul>
 {#if copy.conflicts}
   <table>
-    <thead><tr><th>Episodio</th><th>Aquí</th><th>En la copia</th></tr></thead>
+    <thead>
+      <tr>
+        <th>{t('fields.episode')}</th>
+        <th>{t('dialogs.restore.here')}</th>
+        <th>{t('dialogs.restore.inCopy')}</th>
+      </tr>
+    </thead>
     <tbody>
       {#each copy.examples as e}
         <tr>
-          <td>{e.title} · {e.season ? `T${e.season} E${e.episode}` : `Especial ${e.episode}`}</td>
+          <td>{e.title} · {tag(e)}</td>
           <td>{at(e.mine)}</td>
           <td>{at(e.copy)}</td>
         </tr>
@@ -43,13 +44,17 @@
     </tbody>
   </table>
   <fieldset class="choices">
-    <legend>Cuando sean distintos, conservar</legend>
+    <legend>{t('dialogs.restore.differ')}</legend>
     {#each options as o}
-      <label><input type="radio" name="keep" value={o.value} bind:group={keep} />{o.name}</label>
+      <label>
+        <input type="radio" name="keep" value={o} bind:group={keep} />{t(`dialogs.restore.keep.${o}`)}
+      </label>
     {/each}
   </fieldset>
 {/if}
 <div class="actions end">
-  <button class="btn plain" onclick={dialogs.close}>Cancelar</button>
-  <button class="btn primary" onclick={() => restore(copy.path, keep)}><Upload />Restaurar</button>
+  <button class="btn plain" onclick={dialogs.close}>{t('common.cancel')}</button>
+  <button class="btn primary" onclick={() => restore(copy.path, keep)}
+    ><Upload />{t('dialogs.restore.confirm')}</button
+  >
 </div>

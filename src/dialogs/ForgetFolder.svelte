@@ -1,18 +1,16 @@
 <script lang="ts">
   import { forget } from '../commands/folders.svelte'
   import { basename } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
 </script>
 
-<p>
-  Se quitarán los episodios de {basename(dialogs.folder!.path)} y su progreso de Candyplay. Tus archivos se
-  conservarán en el disco.
-</p>
+<p>{t('dialogs.forgetFolder.text', { folder: basename(dialogs.folder!.path) })}</p>
 <div class="actions end">
-  <button class="btn plain" onclick={dialogs.close}>Cancelar</button><button
+  <button class="btn plain" onclick={dialogs.close}>{t('common.cancel')}</button><button
     class="btn primary"
     onclick={() => forget(dialogs.folder!.id)}
   >
-    Quitar carpeta
+    {t('dialogs.forgetFolder.confirm')}
   </button>
 </div>

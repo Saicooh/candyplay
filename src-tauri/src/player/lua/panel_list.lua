@@ -5,18 +5,19 @@ local T = require 'theme'
 local W = require 'widgets'
 local episode = require 'episode'
 local G, cfg = T.G, B.cfg
+local t = B.t
 
 local function queue(rows)
-    rows[1] = W.section('En cola', G.queue)
+    rows[1] = W.section(t('list.queue'), G.queue)
     for i, item in ipairs(S.queue) do
         local buttons = {}
-        if i > 1 then buttons[1] = {icon=G.up, name='Subir en la cola', fn=function() episode.move(i, -1) end} end
-        if i < #S.queue then buttons[#buttons+1] = {icon=G.down, name='Bajar en la cola', fn=function() episode.move(i, 1) end} end
-        buttons[#buttons+1] = {icon=G.close, name='Quitar de la cola', size=10, fn=function() episode.unqueue(i) end}
+        if i > 1 then buttons[1] = {icon=G.up, name=t('list.up'), fn=function() episode.move(i, -1) end} end
+        if i < #S.queue then buttons[#buttons+1] = {icon=G.down, name=t('list.down'), fn=function() episode.move(i, 1) end} end
+        buttons[#buttons+1] = {icon=G.close, name=t('list.remove'), size=10, fn=function() episode.unqueue(i) end}
         rows[#rows+1] = W.row('panel:q'..i, item.label, function()
             table.remove(S.queue, i)
             episode.open({id=item.id, path=item.path})
-        end, {h=50, note=item.title ~= '' and item.title or 'Archivo', buttons=buttons, within='panel:q'..i..':'})
+        end, {h=50, note=item.title ~= '' and item.title or t('list.file'), buttons=buttons, within='panel:q'..i..':'})
     end
     rows[#rows+1] = W.divider
 end
@@ -27,17 +28,17 @@ local function build(close)
     for _, e in ipairs(cfg.episodes or {}) do
         local id = 'panel:e'..e.id
         if e.now then current = #rows+1 end
-        local state = e.now and 'Reproduciendo' or e.missing and 'Sin archivo' or e.note
+        local state = e.now and t('list.playing') or e.missing and t('list.missing') or e.note
         rows[#rows+1] = W.row(id, e.label, function()
             if e.now then return close() end
-            if e.missing then return S.say('Este episodio no está disponible ahora mismo') end
+            if e.missing then return S.say(t('list.unavailable')) end
             episode.open({id=e.id})
-        end, {h=50, on=e.now, note=state, within=id..':', buttons=not e.now and not e.missing and {{icon=G.add, name='Añadir a la cola', fn=function()
+        end, {h=50, on=e.now, note=state, within=id..':', buttons=not e.now and not e.missing and {{icon=G.add, name=t('list.add'), fn=function()
             episode.enqueue({id=e.id, label=e.label, title=B.session.title})
-            S.say(e.label..' en la cola')
+            S.say(t('list.added', {label=e.label}))
         end}} or nil})
     end
-    if #rows == 0 then rows[1] = W.fact('No hay más episodios en esta temporada', '') end
+    if #rows == 0 then rows[1] = W.fact(t('list.empty'), '') end
     return rows, current
 end
 return function(M)

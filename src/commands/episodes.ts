@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { place } from '../lib/format'
+import { t } from '../lib/i18n'
 import { key } from '../lib/titles'
 import type { Choice, Info, Media } from '../lib/types'
 import { dialogs, menu } from '../state/dialogs.svelte'
@@ -11,7 +12,7 @@ import { notices } from '../state/notices.svelte'
 import { router } from '../state/router.svelte'
 
 export const needsApp = () => {
-  if (!native) notices.show('Abre Candyplay.exe para usar tus vídeos.')
+  if (!native) notices.show(t('notices.needsApp'))
   return !native
 }
 type Change =
@@ -26,10 +27,10 @@ export async function apply(id: number, command: string, args: Record<string, un
   dialogs.close()
   menu.close()
   if (id < 0) {
-    notices.show('Las series del ejemplo son de solo lectura.')
+    notices.show(t('notices.exampleSeries'))
     return false
   }
-  const done = !!(await library.run('Guardando…', command, { id, ...args }))
+  const done = !!(await library.run(t('notices.saving'), command, { id, ...args }))
   const { active } = router
   if (done && !active) router.selected = ''
   else if (active && !active.items.some((i) => i.season === router.season)) {
@@ -40,7 +41,7 @@ export async function apply(id: number, command: string, args: Record<string, un
 export const change = (id: number, change: Change) => apply(id, 'change', { change })
 /** Sigue a la serie cuando cambia de nombre o el episodio pasa a otra. */
 function follow(title: string, season = router.season) {
-  router.selected = library.series.find((s) => key(s.title) === key(title))?.title ?? ''
+  router.selected = library.titles.exact(key(title))?.title ?? ''
   router.season = season
 }
 /** Corrige la serie y el número sin tocar el archivo. */
@@ -55,7 +56,8 @@ export async function correct(
   if (!(await change(m.id, { action: 'edit', title, season, episode, following }))) return
   router.identifying = undefined
   if (open) follow(title, season)
-  notices.show(`${title} · ${place({ ...m, season, episode })}${following ? ' y siguientes' : ''}`)
+  const now = `${title} · ${place({ season, episode })}`
+  notices.show(following ? t('notices.following', { episode: now }) : now)
 }
 export function identify(m: Media, as?: Media) {
   dialogs.close()
@@ -68,8 +70,8 @@ export function identify(m: Media, as?: Media) {
 export async function link(title: string, season: number, episode: number) {
   const { m, as } = router.identifying!
   // Un episodio que perdió su archivo recupera el enlace con todo su progreso.
-  const lost = library.series
-    .find((s) => key(s.title) === key(title))
+  const lost = library.titles
+    .exact(key(title))
     ?.items.find(
       (e) =>
         e.id !== m.id && e.season === season && e.episode === episode && (e.missing || e.id === as?.id),
@@ -108,12 +110,12 @@ export async function inspect(m: Media) {
   }
 }
 export function changeTracks(m: Media) {
-  dialogs.show('Pistas de la serie', { m })
+  dialogs.show('tracks', { m })
   inspect(m)
 }
 export async function applyTracks(m: Media, choice: Choice, series: boolean) {
   dialogs.close()
-  if (m.id > 0) await library.run('Guardando…', 'set_tracks', { id: m.id, choice, series })
+  if (m.id > 0) await library.run(t('notices.saving'), 'set_tracks', { id: m.id, choice, series })
   else {
     if (series) {
       library.demo = { ...library.demo, choices: { ...library.demo.choices, [m.title]: choice } }
@@ -122,22 +124,22 @@ export async function applyTracks(m: Media, choice: Choice, series: boolean) {
   }
 }
 export async function addSubtitle(m: Media) {
-  if (m.id < 0) return notices.show('Abre un vídeo de tu equipo para añadir subtítulos.')
-  if (needsApp() || !(await library.run('Leyendo subtítulos…', 'subtitle', { id: m.id }))) return
+  if (m.id < 0) return notices.show(t('notices.exampleSubtitles'))
+  if (needsApp() || !(await library.run(t('notices.readingSubtitles'), 'subtitle', { id: m.id }))) return
   files.forget(m.id)
   await inspect(m)
 }
 export function locate(m: Media) {
-  dialogs.show(library.offline(m) ? 'Carpeta sin conexión' : 'Localizar episodio', { m })
+  dialogs.show(library.offline(m) ? 'offline' : 'locate', { m })
 }
 export async function reveal(id: number, folder = false) {
   menu.close()
-  if (id < 0 || library.sample) return notices.show('Las carpetas del ejemplo no existen en tu equipo.')
+  if (id < 0 || library.sample) return notices.show(t('notices.exampleFolders'))
   await invoke('reveal', { id, folder }).catch(notices.fail)
 }
 export function details(m: Media) {
   if (!router.revealed.includes(m.id)) router.revealed.push(m.id)
-  dialogs.show('Detalles', { m })
+  dialogs.show('details', { m })
   inspect(m)
 }
 /** Elige una portada para la serie, o vuelve a la que haya junto a los archivos. */

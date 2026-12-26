@@ -1,4 +1,6 @@
+import { t } from './i18n.ts'
 import type { Media } from './types.ts'
+
 export type Selection = { source: 'anilist' | 'tv' | 'movie' | 'local'; id: number }
 export type Anime = {
   selection: Selection
@@ -28,11 +30,48 @@ export function safeTotal(manual: number, remote: number | undefined | null, epi
 export function shortFacts(a: Anime) {
   return [
     a.year,
-    a.format === 'MOVIE' ? 'Película' : a.format === 'TV_SHORT' ? 'Serie corta' : a.format,
-    a.episodes ? a.episodes + ' ep.' : '',
+    a.format === 'MOVIE' ? t('artwork.movie') : a.format === 'TV_SHORT' ? t('artwork.short') : a.format,
+    a.episodes ? t('artwork.episodes', { n: a.episodes }) : '',
   ]
     .filter(Boolean)
     .join('  ·  ')
+}
+/** Como los llaman AniList y TMDB. Las fichas guardadas por versiones anteriores los tienen en español. */
+const genres = {
+  action: ['Action', 'Acción'],
+  actionAdventure: ['Action & Adventure'],
+  adventure: ['Adventure', 'Aventura'],
+  animation: ['Animation', 'Animación'],
+  comedy: ['Comedy', 'Comedia'],
+  crime: ['Crime', 'Crimen'],
+  documentary: ['Documentary', 'Documental'],
+  drama: ['Drama'],
+  ecchi: ['Ecchi'],
+  family: ['Family', 'Familia'],
+  fantasy: ['Fantasy', 'Fantasía'],
+  history: ['History', 'Historia'],
+  horror: ['Horror', 'Terror'],
+  kids: ['Kids'],
+  mahouShoujo: ['Mahou Shoujo'],
+  mecha: ['Mecha'],
+  music: ['Music', 'Música'],
+  mystery: ['Mystery', 'Misterio'],
+  psychological: ['Psychological', 'Psicológico'],
+  romance: ['Romance'],
+  sciFi: ['Sci-Fi', 'Science Fiction', 'Ciencia ficción'],
+  sciFiFantasy: ['Sci-Fi & Fantasy'],
+  sliceOfLife: ['Slice of Life', 'Vida cotidiana'],
+  sports: ['Sports', 'Deportes'],
+  supernatural: ['Supernatural', 'Sobrenatural'],
+  thriller: ['Thriller', 'Suspenso'],
+  war: ['War', 'Bélica'],
+  warPolitics: ['War & Politics'],
+}
+/** El género en el idioma de Candyplay, o tal cual si no se conoce. */
+export function genre(name: string) {
+  const ids = Object.keys(genres) as (keyof typeof genres)[]
+  const id = ids.find((k) => genres[k].includes(name))
+  return id ? t(`genres.${id}`) : name
 }
 export function frameAllowed(m: Media, mode: string, spoilers: boolean, revealed: boolean) {
   return (

@@ -1,3 +1,5 @@
+import { seasonName } from './format.ts'
+import { t } from './i18n.ts'
 import { key } from './titles.ts'
 import type { Info, Media, Snapshot, Track } from './types.ts'
 
@@ -62,10 +64,10 @@ const demoTracks: Track[] = (
   channels: type === 'audio' ? 2 : 0,
 }))
 export const demoDetails: Record<number, { title: string; text?: string }> = {
-  6: { title: 'La petición' },
+  6: { title: t('example.request') },
   8: {
-    title: 'Un final digno',
-    text: 'Stark y Genau hacen frente a Revolte en la aldea. En el bosque, Frieren y sus compañeras se encuentran con otros dos demonios.',
+    title: t('example.ending'),
+    text: t('example.endingText'),
   },
 }
 /** Pistas de cualquier vídeo del ejemplo. */
@@ -77,6 +79,9 @@ export const demoInfo: Info = {
   fps: 23.976,
 }
 export function example(): Snapshot {
+  const disk = t('example.disk')
+  const server = t('example.server')
+  const unsorted = t('example.file', { season: '02', episode: '09' })
   const now = Date.now()
   const items: Media[] = []
   const blank = { reviewed: 0, missing: false, unsure: false }
@@ -85,6 +90,7 @@ export function example(): Snapshot {
     const season = i ? 1 : 2
     const remote = i === 4 || i === 5
     for (let n = 1; n <= 10; n++) {
+      const file = t('example.file', { season, episode: String(n).padStart(2, '0') })
       const watched = n < current || [7, 11].includes(i)
       const last = [7, 11].includes(i) ? 10 : current
       const position = watched
@@ -115,7 +121,7 @@ export function example(): Snapshot {
         position,
         watched,
         missing: absent,
-        path: `${remote ? '\\\\Servidor\\Series' : 'D:\\Vídeos\\Anime'}\\${title}\\Temporada ${season}\\${title} - T${season}E${String(n).padStart(2, '0')}.mkv`,
+        path: `${remote ? server : disk}\\${title}\\${seasonName(season)}\\${title} - ${file}.mkv`,
         played: position
           ? now - (([0, 2.7, 24.5, 47, 72, 74][i] ?? i * 24) + (last - n) * 23.15) * 3600000
           : 0,
@@ -125,7 +131,7 @@ export function example(): Snapshot {
   items.push({
     ...blank,
     id: -items.length - 1,
-    title: 'T02E09',
+    title: unsorted,
     season: 2,
     episode: 9,
     folder: 1,
@@ -134,13 +140,13 @@ export function example(): Snapshot {
     watched: false,
     played: 0,
     unsure: true,
-    path: 'D:\\Vídeos\\Anime\\Sin clasificar\\T02E09.mkv',
+    path: `${disk}\\${t('example.unsorted')}\\${unsorted}.mkv`,
   })
   return {
     items,
     folders: [
-      { id: 1, path: 'D:\\Vídeos\\Anime', online: true, deep: true },
-      { id: 2, path: '\\\\Servidor\\Series', online: false, deep: true },
+      { id: 1, path: disk, online: true, deep: true },
+      { id: 2, path: server, online: false, deep: true },
     ],
     choices: {},
     series: [],

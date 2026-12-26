@@ -1,8 +1,10 @@
 -- Original o Fluido, y la comparación del mismo fragmento en los dos modos.
+local B = require 'base'
 local S = require 'state'
 local scaler = require 'scaler'
 local lossless = require 'lossless'
-local M = {wanted=require('base').session.smooth}
+local M = {wanted=B.session.smooth}
+local t = B.t
 
 function M.on() return mp.get_property_bool('interpolation', false) end
 local function apply(on)
@@ -11,14 +13,14 @@ local function apply(on)
     lossless.use(on)
 end
 -- Quién hace las imágenes intermedias
-function M.engine() return lossless.on() and lossless.model() or 'Interpolación de mpv' end
+function M.engine() return lossless.on() and lossless.name() or t('smooth.interpolation') end
 local function reason()
     if not mp.get_property_number('display-fps') then
-        return 'mpv no conoce la frecuencia de esta pantalla.'
+        return t('smooth.noDisplayRate')
     elseif (mp.get_property_number('container-fps') or 0) <= 0 then
-        return 'El vídeo no indica su frecuencia de fotogramas.'
+        return t('smooth.noVideoRate')
     end
-    return 'La sincronización con la pantalla no se activó.'
+    return t('smooth.noSync')
 end
 -- Lo solicitado y lo que mpv consigue activar pueden ser distintos.
 local check
@@ -40,14 +42,14 @@ function M.set(on, quiet)
     S.changed = true
     apply(on)
     if on then M.verify() end
-    if not quiet then S.say(on and 'Fluido · '..M.engine() or 'Original') end
+    if not quiet then S.say(on and t('modes.smooth')..' · '..M.engine() or t('modes.original')) end
     S.save()
 end
 -- Cómo se está mostrando la imagen, para acompañar a un defecto marcado
 function M.profile()
     local hwdec = mp.get_property('hwdec-current') or 'no'
     local scale = scaler.active()
-    local mode = not M.on() and 'Original' or lossless.on() and 'Fluido con '..lossless.model() or 'Fluido'
+    local mode = lossless.on() and t('modes.smoothWith', {model=lossless.name()}) or t(M.on() and 'modes.smooth' or 'modes.original')
     return table.concat({mode, mp.get_property_number('height', 0)..'p'..(scale ~= 'off' and ' '..scaler.NAMES[scale] or ''),
         mp.get_property('video-format') or '', hwdec ~= 'no' and 'GPU '..hwdec or 'CPU'}, ' · ')
 end

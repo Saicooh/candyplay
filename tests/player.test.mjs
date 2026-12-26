@@ -4,8 +4,10 @@ import { existsSync, mkdtempSync, writeFileSync, readFileSync, rmSync, cpSync } 
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
+import { locales } from './texts.mjs'
 import { defaults, skins } from '../src/lib/settings.ts'
 import { tuning } from '../src/lib/tuning.ts'
+import { run, skip } from './lua.mjs'
 const mpv = resolve('.tools/mpv/mpv.exe')
 test(
   'Controles, pistas y menús de cada skin en ventanas grandes y pequeñas',
@@ -326,6 +328,7 @@ test(
               next: { id: 8, label: 'Episodio 8' },
             },
             lossless: true,
+            texts: locales.es.player,
           }),
         )
         const proc = spawnSync(
@@ -358,3 +361,35 @@ test(
     }
   },
 )
+test('Los números, las teclas, los plurales y las pistas siguen el idioma elegido', { skip }, () => {
+  const script = `
+    local tracks = require 'tracks'
+    B.write('result.json', {B.seconds(-0.5), B.rate(1.25), B.keyname('Ctrl+O'), B.keyname('Shift+PGUP'), B.keyname(''),
+      B.t('list.videosAdded', {n=1}), B.t('list.videosAdded', {n=2}), tracks.label({lang='ja', type='audio'}),
+      tracks.label({lang='es', type='sub', title='Signs'}), B.t('nada')})
+  `
+  assert.deepEqual(run(script), [
+    '-0,5 s',
+    '1,25×',
+    'Ctrl+Mayús+O',
+    'Mayús+Re Pág',
+    'Sin tecla',
+    '1 vídeo añadido a la cola',
+    '2 vídeos añadidos a la cola',
+    'Japonés',
+    'Español · Solo carteles y canciones',
+    'nada',
+  ])
+  assert.deepEqual(run(script, { language: 'en' }), [
+    '-0.5 s',
+    '1.25×',
+    'Ctrl+Shift+O',
+    'Shift+PgUp',
+    'No key',
+    '1 video added to the queue',
+    '2 videos added to the queue',
+    'Japanese',
+    'Spanish · Signs & songs',
+    'nada',
+  ])
+})

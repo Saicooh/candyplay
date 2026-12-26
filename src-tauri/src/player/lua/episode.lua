@@ -2,6 +2,7 @@
 local B = require 'base'
 local S = require 'state'
 local cfg, session = B.cfg, B.session
+local t = B.t
 local M = {}
 
 -- La cola va antes que el siguiente episodio de la serie
@@ -21,7 +22,7 @@ function M.go_next()
 end
 function M.next()
     local up = M.upcoming()
-    if not up then return S.say('Es el último episodio disponible') end
+    if not up then return S.say(t('list.last')) end
     if up.gap then
         S.card = {kind='next', gap=true, resume=not S.pause}
         S.dirty = true
@@ -36,7 +37,7 @@ function M.previous()
         if e.now then break end
         if not e.missing then before = e end
     end
-    if before then M.open({id=before.id}) else S.say('Es el primer episodio disponible') end
+    if before then M.open({id=before.id}) else S.say(t('list.first')) end
 end
 
 -- Cola ------------------------------------------------------------------------
@@ -71,20 +72,20 @@ mp.observe_property('playlist-count', 'number', function(_, count)
         end
     end
     for i = #list, 2, -1 do mp.commandv('playlist-remove', i-1) end
-    if added > 0 then S.say(added == 1 and '1 vídeo añadido a la cola' or added..' vídeos añadidos a la cola', 2.5) end
+    if added > 0 then S.say(t('list.videosAdded', {n=added}), 2.5) end
 end)
 
 -- Final y cortes ----------------------------------------------------------------
 
 local function interrupted()
     S.live = false
-    S.card = {kind='stopped', at=S.position, reason='El archivo terminó antes de lo previsto.'}
+    S.card = {kind='stopped', at=S.position, reason=t('stopped.early')}
     S.dirty = true
     S.save()
     -- La comprobación puede tardar si la unidad de red no responde.
     mp.add_timeout(0.1, function()
         if S.card and S.card.kind == 'stopped' and not B.util.file_info(session.path) then
-            S.card.reason = 'Se perdió la conexión con la carpeta '..session.folder..'.'
+            S.card.reason = t('stopped.offline', {folder=session.folder})
             S.dirty = true
         end
     end)
@@ -92,7 +93,7 @@ end
 function M.retry()
     local at = S.card.at
     S.card = nil
-    S.say('Reintentando…', 4)
+    S.say(t('stopped.retrying'), 4)
     mp.set_property_bool('pause', false)
     mp.command_native({name='loadfile', url=session.path, flags='replace', options={start=string.format('%.3f', at)}})
 end

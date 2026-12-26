@@ -4,6 +4,7 @@
   import { artwork } from '../state/artwork.svelte'
   import { files } from '../state/files.svelte'
   import { basename, clock, dirname, episodeName, seasonName } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { started } from '../lib/series'
   import { trackLabel } from '../lib/tracks'
   import Still from '../parts/Still.svelte'
@@ -23,7 +24,7 @@
 
 <div class="cover">
   <Still {m} large hidden={router.hidden(m)} />
-  <button aria-label="Cerrar diálogo" class="icon" onclick={dialogs.close}><X /></button>
+  <button aria-label={t('dialogs.close')} class="icon" onclick={dialogs.close}><X /></button>
 </div>
 <div class="text">
   <p class="crumbs">{m.title}{m.season ? ' / ' + seasonName(m.season) : ''} / {episodeName(m)}</p>
@@ -42,10 +43,12 @@
           dialogs.close()
         }}
       >
-        <EyeOff />Ocultar detalles
+        <EyeOff />{t('dialogs.details.hide')}
       </button>{/if}
     <button class="btn primary" onclick={() => play(m)}>
-      <Play size={18} fill="currentColor" />{m.position && !m.watched ? 'Continuar' : 'Reproducir'}
+      <Play size={18} fill="currentColor" />{t(
+        m.position && !m.watched ? 'actions.resume' : 'actions.play',
+      )}
     </button>
   </div>
 </div>

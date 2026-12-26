@@ -5,6 +5,7 @@ local S = require 'state'
 local scaler = require 'scaler'
 local tune = require 'tune'
 local M = {available=B.session.lossless == true}
+local t = B.t
 -- El segundo intento, si la tarjeta no llega con lo elegido, pide menos imágenes y analiza la mitad
 local STEPS = 2
 local wanted, step, broken = false, 1, false
@@ -17,9 +18,9 @@ function M.on() return M.available and mp.get_property_bool('lsfg-enable', false
 function M.model()
     local model = older or tune.values('lsfg').model
     local real = (mp.get_property_native('lsfg-stats') or {}).version
-    if model == '4' and real == '3.1' then model = real end
-    return tune.name('lsfg', 'model', model)
+    return model == '4' and real == '3.1' and real or model
 end
+function M.name() return tune.name('lsfg', 'model', M.model()) end
 -- Hacen falta al menos tres refrescos por cada dos fotogramas para que quepan imágenes nuevas
 local function fits()
     local hz = mp.get_property_number('display-fps', 0)
@@ -66,7 +67,7 @@ end
 local function lower(why)
     step = step+1
     apply()
-    if step > STEPS then S.say(why..'  ·  Sigue la interpolación de mpv', 4) end
+    if step > STEPS then S.say(t('lossless.stopped', {reason=why}), 4) end
 end
 -- mpv no dice si la generación falla ni cuánto tarda. Se sabe por lo que cuenta en cada refresco.
 local function check()
@@ -96,11 +97,11 @@ local function check()
             apply()
         else
             step, broken = STEPS, true
-            lower('Lossless Scaling no funciona con este vídeo')
+            lower(t('lossless.broken'))
         end
     elseif shown/seconds < 0.9*mp.get_property_number('display-fps', 0) then
         late = late+1
-        if late == 2 then lower('La tarjeta gráfica no llega a tiempo con Lossless Scaling') end
+        if late == 2 then lower(t('graphics.late', {name='Lossless Scaling'})) end
     else
         late = 0
     end

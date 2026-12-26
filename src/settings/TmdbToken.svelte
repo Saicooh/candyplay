@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Eye, EyeOff, Trash2, Undo2 } from '@lucide/svelte'
   import { invoke } from '@tauri-apps/api/core'
+  import { t } from '../lib/i18n'
   import { notices } from '../state/notices.svelte'
   import { preferences } from '../state/preferences.svelte'
 
@@ -40,21 +41,21 @@
 <svelte:window onblur={hide} />
 <div class="token">
   <div class="caption">
-    <label for="tmdb-token">Token de lectura</label>
+    <label for="tmdb-token">{t('settings.library.token.title')}</label>
     {#if pending}
       <button disabled={preferences.saving} onclick={() => (preferences.tokenDraft = undefined)}>
-        <Undo2 size={15} />Deshacer
+        <Undo2 size={15} />{t('settings.library.token.undo')}
       </button>
     {:else if saved}
       <button disabled={preferences.saving} onclick={() => (preferences.tokenDraft = null)}>
-        <Trash2 size={15} />Eliminar
+        <Trash2 size={15} />{t('settings.library.token.remove')}
       </button>
     {/if}
   </div>
   <div
     class="finder"
     role="group"
-    aria-label="Token de TMDB"
+    aria-label={t('settings.library.token.name')}
     onfocusout={(e) => {
       if (!e.currentTarget.contains(e.relatedTarget as Node | null)) hide()
     }}
@@ -64,7 +65,7 @@
       type={visible ? 'text' : 'password'}
       value={preferences.tokenDraft ?? revealed ?? ''}
       oninput={(e) => edit(e.currentTarget.value)}
-      placeholder={saved && !pending ? '••••••••••••••••' : 'Pega tu API Read Access Token'}
+      placeholder={saved && !pending ? '••••••••••••••••' : t('settings.library.token.paste')}
       aria-describedby="tmdb-hint"
       disabled={preferences.saving}
       autocomplete="off"
@@ -74,8 +75,8 @@
     <button
       type="button"
       class="icon"
-      aria-label={visible ? 'Ocultar token' : 'Mostrar token'}
-      title={visible ? 'Ocultar token' : 'Mostrar token'}
+      aria-label={t(visible ? 'settings.library.token.hide' : 'settings.library.token.show')}
+      title={t(visible ? 'settings.library.token.hide' : 'settings.library.token.show')}
       disabled={preferences.saving || removing}
       onclick={toggle}
     >
@@ -84,17 +85,17 @@
   </div>
   <small id="tmdb-hint" role="status">
     {#if removing}
-      Se eliminará de Windows al guardar.
+      {t('settings.library.token.removing')}
     {:else if pending}
-      Guarda los cambios para usar este token.
+      {t('settings.library.token.pending')}
     {:else if saved}
-      Pega otro token para reemplazarlo.
+      {t('settings.library.token.replace')}
     {:else if preferences.tokenSource === 'environment'}
-      El token que guardes aquí tendrá prioridad.
+      {t('settings.library.token.priority')}
     {:else if preferences.tokenSource === 'unavailable'}
-      Windows no pudo leer las credenciales de TMDB.
+      {t('settings.library.token.unavailable')}
     {:else}
-      Se guarda en las credenciales de Windows.
+      {t('settings.library.token.stored')}
     {/if}
   </small>
 </div>

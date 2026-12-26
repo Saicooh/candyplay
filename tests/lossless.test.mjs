@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import './texts.mjs'
 import { defaults } from '../src/lib/settings.ts'
 import { run as start, skip } from './lua.mjs'
 
@@ -113,7 +114,7 @@ test('Se puede elegir el modelo, las imágenes y el análisis del movimiento', {
     lossless.use(true)
     assert(values['lsfg-version'] == '3.1' and values['lsfg-performance-mode'] == 'performance')
     assert(values['lsfg-multiplier'] == '3' and values['lsfg-flow-scale'] == 0.75)
-    assert(lossless.model() == 'LSFG 3.1 ligero')
+    assert(lossless.model() == 'light' and lossless.name() == 'LSFG 3.1 ligero')
     -- Si no llega, también se reduce lo elegido
     pass(480, 0); pass(300, 0); pass(300, 0)
     assert(values['lsfg-multiplier'] == '2' and values['lsfg-flow-scale'] == 0.375)
@@ -122,14 +123,14 @@ test('Se puede elegir el modelo, las imágenes y el análisis del movimiento', {
     lossless.retune()
     assert(values['lsfg-version'] == '4' and values['lsfg-performance-mode'] == 'quality')
     assert(values['lsfg-multiplier'] == '3' and S.choice.tune.lsfg.model == '4' and S.changed)
-    assert(lossless.model() == 'LSFG 4')
+    assert(lossless.model() == '4')
     -- Una DLL antigua no trae el 4 y mpv usa el 3.1
     values['lsfg-stats'] = {version='3.1'}
-    assert(lossless.model() == 'LSFG 3.1')
+    assert(lossless.model() == '3.1' and lossless.name() == 'LSFG 3.1')
     values['lsfg-stats'] = nil
     tune.reset('lsfg')
     lossless.retune()
-    assert(not S.choice.tune and lossless.model() == 'LSFG 3.1 ligero')
+    assert(not S.choice.tune and lossless.model() == 'light')
   `,
     { opts: { tune: { ...defaults.tune, lsfg: chosen } } },
   )
@@ -146,7 +147,7 @@ test('El modelo elegido a mano no se cambia por otro si falla', { skip }, () => 
     lossless.retune()
     assert(lossless.on() and values['lsfg-version'] == '4', 'Elegir otro modelo lo intenta otra vez')
     pass(480, 480); pass(480, 480)
-    assert(lossless.on() and values['lsfg-version'] == '3.1' and lossless.model() == 'LSFG 3.1')
+    assert(lossless.on() and values['lsfg-version'] == '3.1' and lossless.model() == '3.1')
   `)
 })
 test('El contador muestra los fotogramas del vídeo y los que genera Lossless Scaling', { skip }, () => {

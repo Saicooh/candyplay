@@ -18,6 +18,7 @@ pub use system::{remote, subtitle_dialog};
 use crate::{
     catalog::{absent, err, path_of, progress, upsert, Result},
     child::spawn,
+    texts::{self, t, t_with},
 };
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -138,13 +139,13 @@ pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
         if start.elapsed() > Duration::from_secs(15) {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("El archivo tarda demasiado en responder.".into());
+            return Err(t("player.slowFile"));
         }
         sleep(Duration::from_millis(20));
     }
     let info: Value = session
         .read("status.json")
-        .ok_or("No se pudieron leer las pistas del archivo.")?;
+        .ok_or_else(|| t("player.noTracks"))?;
     if let Some(dur) = info["duration"].as_f64().filter(|d| *d > 0.) {
         db.execute(
             "UPDATE media SET duration=?1 WHERE id=?2 AND duration=0",
@@ -164,9 +165,9 @@ fn settings(
     remote: bool,
 ) -> Value {
     let label = if e.season == 0 {
-        format!("Especial {}", e.episode)
+        t_with("label.special", "episode", e.episode)
     } else {
-        format!("T{} E{}", e.season, e.episode)
+        t_with("label.episode", "season", e.season).replace("{episode}", &e.episode.to_string())
     };
     let video = Path::new(&e.path);
     let folder = video
@@ -178,7 +179,7 @@ fn settings(
         "path": e.path, "folder": folder.to_string_lossy(), "remote": remote,
         "delay": e.delay.or(e.shared_delay).unwrap_or(0.), "group": crate::catalog::names::edition(video),
         "marks": e.marks, "found": e.found, "reached": e.reached(), "mpv": engine.mpv, "lossless": engine.generates(), "announce": opts.announce || system::screen_reader(),
-        "gpu": display::cards(),
+        "gpu": display::cards(), "texts": texts::section("player"),
     })
 }
 fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
@@ -326,7 +327,7 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
         if !video.is_file() {
             return Err(absent(db, id)?);
         }
-        return Err("mpv no pudo abrir el vídeo. Comprueba el archivo y sus códecs.".into());
+        return Err(t("player.notOpened"));
     };
     store::finish(db, id, &e, &r, opts.private)?;
     if !video.is_file() {

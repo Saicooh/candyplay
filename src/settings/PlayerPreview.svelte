@@ -16,6 +16,7 @@
   } from '@lucide/svelte'
   import { demoArt } from '../lib/example'
   import { clock, tag, progress } from '../lib/format'
+  import { decimal, t } from '../lib/i18n'
   import { library } from '../state/library.svelte'
   import { artwork, cached } from '../state/artwork.svelte'
   import { router } from '../state/router.svelte'
@@ -53,7 +54,8 @@
 >
   {#if item && showFrame}<div class="scene"><Still m={item} large /></div>{/if}
   {#if bar && !wide}<div class="pv-top">
-      <ArrowLeft /><b>{item?.title || 'Candyplay'}</b> <small>{item ? tag(item) : 'Vista previa'}</small>
+      <ArrowLeft /><b>{item?.title || 'Candyplay'}</b>
+      <small>{item ? tag(item) : t('settings.preview.title')}</small>
     </div>{/if}
   {#if subtitles && !wide}
     <div
@@ -63,7 +65,7 @@
       style:--edge={prefs.subtitleBorder}
     >
       <span class={{ back: prefs.subtitleBack }}>
-        Vamos por aquí.<br />Ya casi llegamos al pueblo.
+        {t('settings.preview.firstLine')}<br />{t('settings.preview.secondLine')}
       </span>
     </div>
   {/if}
@@ -84,10 +86,12 @@
             {:else if c === 'shot'}<Camera />
             {:else if c === 'list'}<ListVideo />
             {:else if c === 'float'}<PictureInPicture2 />
-            {:else if c === 'speed'}{String(prefs.speed).replace('.', ',')}×
+            {:else if c === 'speed'}{decimal(prefs.speed)}×
             {:else if c === 'smooth'}
-              <em class={{ on: !prefs.smooth }}>Original</em><em class={{ on: prefs.smooth }}>
-                {#if prefs.smooth}<Moon />{/if}Fluido
+              <em class={{ on: !prefs.smooth }}>{t('player.modes.original')}</em><em
+                class={{ on: prefs.smooth }}
+              >
+                {#if prefs.smooth}<Moon />{/if}{t('player.modes.smooth')}
               </em>
             {/if}
           {/each}

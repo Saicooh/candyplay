@@ -61,9 +61,9 @@ local function track() return T.selected('sub') end
 -- Por qué no se puede buscar, si es que no se puede
 function M.problem()
     local t = track()
-    if not t then return 'Activa unos subtítulos para buscar' end
+    if not t then return B.t('lines.problem.none') end
     if (t.codec or ''):find('pgs') or (t.codec or ''):find('dvd') or (t.codec or ''):find('dvb') then
-        return 'Estos subtítulos son imágenes sin texto'
+        return B.t('lines.problem.images')
     end
 end
 -- Lee la pista elegida la primera vez que hace falta
@@ -123,7 +123,7 @@ function M.again()
     local function back()
         local list, n = M.lines()
         while n > 0 and M.at(list[n]) > S.position do n = n-1 end
-        if n > 0 then M.go(list[n]) else S.say('Todavía no hay una frase que repetir') end
+        if n > 0 then M.go(list[n]) else S.say(B.t('lines.nothing')) end
     end
     M.load(back)
     if not M.loading() then back() end

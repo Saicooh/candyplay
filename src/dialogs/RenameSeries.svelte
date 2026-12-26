@@ -1,13 +1,11 @@
 <script lang="ts">
   import { rename } from '../commands/episodes'
-  import { key } from '../lib/titles'
+  import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   const m = dialogs.media!
   let title = $state(m.title)
-  let other = $derived(
-    library.series.find((s) => s.title !== m.title && key(title) && key(s.title) === key(title)),
-  )
+  let other = $derived(library.titles.mergeTarget(title, m.title))
 </script>
 
 <form
@@ -16,15 +14,14 @@
     rename(m, other?.title ?? title.trim())
   }}
 >
-  <label>Nombre<input required maxlength={120} bind:value={title} /></label>
+  <label>{t('dialogs.rename.name')}<input required maxlength={120} bind:value={title} /></label>
   <p>
-    {#if other}Esta serie se unirá a «{other.title}». Conservarás el progreso de ambas.
-    {:else}Candyplay seguirá reconociendo el nombre anterior. Los archivos no cambian.{/if}
+    {other ? t('dialogs.rename.joins', { title: other.title }) : t('dialogs.rename.text')}
   </p>
   <div class="actions end">
-    <button class="btn plain" type="button" onclick={dialogs.close}>Cancelar</button>
+    <button class="btn plain" type="button" onclick={dialogs.close}>{t('common.cancel')}</button>
     <button class="btn primary" type="submit" disabled={!title.trim() || title.trim() === m.title}>
-      {other ? 'Unir series' : 'Guardar cambios'}
+      {t(other ? 'dialogs.rename.join' : 'dialogs.saveChanges')}
     </button>
   </div>
 </form>

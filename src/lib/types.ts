@@ -61,12 +61,13 @@ export type Snapshot = {
   opened?: number
   warnings?: string[]
 }
+export type Status = 'watching' | 'pending' | 'paused' | 'finished'
 export type Series = {
   title: string
   items: Media[]
   current: Media
   played: number
-  status: 'En curso' | 'Pendientes' | 'Pausadas' | 'Terminadas'
+  status: Status
 }
 /** Instante de un episodio en el que se vio un artefacto. */
 export type Defect = { id: number; at: number; profile: string; file: string; created: number }

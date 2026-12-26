@@ -1,18 +1,19 @@
 <script lang="ts">
   import { Folder, History, House, Library, Settings } from '@lucide/svelte'
+  import { t } from '../lib/i18n'
   import { router } from '../state/router.svelte'
   const places = [
-    { name: 'Inicio', icon: House },
-    { name: 'Biblioteca', icon: Library },
-    { name: 'Carpetas', icon: Folder },
-    { name: 'Historial', icon: History },
-    { name: 'Ajustes', icon: Settings },
+    { name: 'home', icon: House },
+    { name: 'library', icon: Library },
+    { name: 'folders', icon: Folder },
+    { name: 'history', icon: History },
+    { name: 'settings', icon: Settings },
   ] as const
   let here = $derived(
-    router.page === 'Identificar'
-      ? 'Carpetas'
-      : router.page === 'Serie' || router.page === 'Resultados'
-        ? 'Biblioteca'
+    router.page === 'identify'
+      ? 'folders'
+      : router.page === 'series' || router.page === 'results'
+        ? 'library'
         : router.view,
   )
 </script>
@@ -24,7 +25,7 @@
       aria-current={here === name ? 'page' : undefined}
       onclick={() => router.go(name)}
     >
-      <Icon fill={name === 'Inicio' && here === name ? 'currentColor' : 'none'} />{name}
+      <Icon fill={name === 'home' && here === name ? 'currentColor' : 'none'} />{t(`places.${name}`)}
     </button>
   {/each}
 </nav>

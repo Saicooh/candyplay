@@ -36,7 +36,7 @@ function M.toggle()
     M.measure()
     S.save()
     S.dirty = true
-    speech.tell('Mostrar FPS, '..(S.fps and 'activado' or 'desactivado'))
+    speech.tell(B.t(S.fps and 'states.on' or 'states.off', {name=B.t('more.fps')}))
 end
 function M.text()
     if not M.base or M.base <= 0 then return end
@@ -48,7 +48,7 @@ function M.draw(x, y)
     if not text then return end
     T.with(T.over, function()
         D.rounded(x, y, #text*5.4+48, 28, 7, T.C.panel, 50)
-        D.pair(x+11, y+13, text, 17, '  fps', 14, 'FFFFFF', 'C4C4CE')
+        D.pair(x+11, y+13, text, 17, '  '..B.t('more.fpsUnit'), 14, 'FFFFFF', 'C4C4CE')
     end)
 end
 mp.register_event('seek', function() before = nil end)

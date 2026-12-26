@@ -2,8 +2,8 @@
   import { onDestroy } from 'svelte'
   import { ArrowLeft, File, Search, CheckCircle2, Info, Link, Plus } from '@lucide/svelte'
   import { link } from '../commands/episodes'
-  import { basename, clock, dirname, plural, seasonName } from '../lib/format'
-  import { find } from '../lib/series'
+  import { basename, clock, dirname, seasonName } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { key } from '../lib/titles'
   import { trackLabel } from '../lib/tracks'
   import type { Media, Series } from '../lib/types'
@@ -36,35 +36,42 @@
     editing.draft = { query, title, season, episode }
   })
   let info = $derived(files.of(m))
-  let audio = $derived(info?.tracks.filter((t) => t.type === 'audio') ?? [])
-  let exact = $derived(all.find((s) => key(s.title) === key(query)))
+  let audio = $derived(info?.tracks.filter((track) => track.type === 'audio') ?? [])
+  let q = $derived(key(query))
+  let exact = $derived(library.titles.exact(q))
   let options = $derived.by(() => {
-    const matches = query.trim() ? find(all, [], query).series : all
-    return exact ? [exact, ...matches.filter((s) => s !== exact).slice(0, 3)] : matches.slice(0, 4)
+    const matches = q || !query.trim() ? library.titles.matching(q, 4) : []
+    return exact ? [exact, ...matches.filter((s) => s !== exact).slice(0, 3)] : matches
   })
   function note(s: Series) {
     const seasons = new Set(s.items.map((e) => e.season).filter(Boolean)).size
-    const total = plural(seasons || 1, 'temporada') + ' · '
+    const total = t('counts.seasons', { n: seasons || 1 }) + ' · '
     if (!s.items.some((e) => e.season === season)) {
-      return total + (season ? `Sin temporada ${season}` : 'Sin especiales')
+      return total + (season ? t('identify.noSeason', { season }) : t('identify.noSpecials'))
     }
     const at = s.items.find((e) => e.season === season && e.episode === episode && e.id !== m.id)
-    const where = `el ${season ? 'episodio' : 'especial'} ${episode}${season ? ' de la temporada ' + season : ''}`
-    return total + (!at || at.missing ? 'Falta ' : 'Ya tiene ') + where
+    const state = !at || at.missing ? 'missing' : 'present'
+    // Al borrar el número, el campo queda vacío
+    const place = { season, episode: episode ?? '' }
+    return total + t(season ? `identify.episode.${state}` : `identify.special.${state}`, place)
   }
 </script>
 
-<button class="back" onclick={cancel}><ArrowLeft />{router.active?.title ?? 'Carpetas'}</button>
-<h1>Identificar archivo</h1>
+<button class="back" onclick={cancel}><ArrowLeft />{router.active?.title ?? t('places.folders')}</button>
+<h1>{t('identify.title')}</h1>
 <div class="settings-layout identify">
   <section>
     <div class="file-card"><File /><b>{basename(m.path)}</b></div>
-    <h3>{m.path.startsWith('\\\\') ? 'Archivo en red' : 'Archivo local'}</h3>
+    <h3>{m.path.startsWith('\\\\') ? t('identify.networkFile') : t('identify.localFile')}</h3>
     <p>{dirname(m.path)}</p>
     <hr />
-    <div class="field">Duración<b>{m.duration ? clock(m.duration) : 'Desconocida'}</b></div>
-    {#if info?.height}<div class="field">Resolución<b>{info.height}p</b></div>{/if}
-    {#if audio.length}<div class="field">Audio<b>{audio.map(trackLabel).join(', ')}</b></div>{/if}
+    <div class="field">
+      {t('identify.duration')}<b>{m.duration ? clock(m.duration) : t('identify.unknown')}</b>
+    </div>
+    {#if info?.height}<div class="field">{t('identify.resolution')}<b>{info.height}p</b></div>{/if}
+    {#if audio.length}<div class="field">
+        {t('identify.audio')}<b>{audio.map(trackLabel).join(', ')}</b>
+      </div>{/if}
   </section>
   <form
     onsubmit={(e) => {
@@ -72,19 +79,19 @@
       if (title.trim()) link(title.trim(), season, episode)
     }}
   >
-    <h2>Elegir serie</h2>
+    <h2>{t('identify.choose')}</h2>
     <div class="finder">
       <Search size={18} /><input
-        aria-label="Nombre de la serie"
-        placeholder="Nombre de la serie"
+        aria-label={t('identify.name')}
+        placeholder={t('identify.name')}
         bind:value={query}
         oninput={(event) => {
           const typed = key(event.currentTarget.value)
-          title = typed ? all.find((s) => key(s.title) === typed)?.title ?? '' : ''
+          title = typed ? (library.titles.exact(typed)?.title ?? '') : ''
         }}
       />
     </div>
-    <div class="options" role="radiogroup" aria-label="Serie">
+    <div class="options" role="radiogroup" aria-label={t('fields.series')}>
       {#each options as s (s.title)}
         <button
           type="button"
@@ -105,25 +112,29 @@
           onclick={() => (title = query.trim())}
         >
           <Plus /><span>
-            <b>Crear la serie «{query.trim()}»</b>
+            <b>{t('identify.create', { title: query.trim() })}</b>
           </span>
           {#if title === query.trim()}<CheckCircle2 />{/if}
         </button>
       {/if}
     </div>
     <div class="pair">
-      <label>Temporada<input required type="number" min="0" max="999" bind:value={season} /></label>
-      <label>Episodio<input required type="number" min="0" max="99999" bind:value={episode} /></label>
+      <label>
+        {t('fields.season')}<input required type="number" min="0" max="999" bind:value={season} />
+      </label>
+      <label>
+        {t('fields.episode')}<input required type="number" min="0" max="99999" bind:value={episode} />
+      </label>
     </div>
     <p class="keys-note">
-      <Info size={17} />El archivo no cambia.{season === 0
-        ? ` La temporada 0 aparece como ${seasonName(0)}.`
+      <Info size={17} />{t('identify.unchanged')}{season === 0
+        ? ' ' + t('identify.seasonZero', { name: seasonName(0) })
         : ''}
     </p>
     <div class="actions">
-      <button type="button" class="btn plain" onclick={cancel}>Cancelar</button>
+      <button type="button" class="btn plain" onclick={cancel}>{t('common.cancel')}</button>
       <button class="btn primary" type="submit" disabled={!title.trim()}>
-        <Link />Vincular episodio
+        <Link />{t('identify.link')}
       </button>
     </div>
   </form>

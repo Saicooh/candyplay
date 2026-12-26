@@ -3,6 +3,7 @@
   import { invoke } from '@tauri-apps/api/core'
   import { play } from '../commands/playback.svelte'
   import { clock } from '../lib/format'
+  import { t } from '../lib/i18n'
   import type { Defect, Media } from '../lib/types'
   import { native } from '../state/native'
   import { notices } from '../state/notices.svelte'
@@ -22,7 +23,7 @@
 </script>
 
 {#if list.length}
-  <h3 class="caption">Defectos de imagen marcados</h3>
+  <h3 class="caption">{t('dialogs.details.defects')}</h3>
   <ul class="list tight">
     {#each list as d (d.id)}
       <li>
@@ -30,16 +31,16 @@
         <p class="grow">{d.profile}</p>
         <button
           class="icon"
-          aria-label={'Ver el defecto en ' + clock(d.at)}
-          title="Ver este momento"
+          aria-label={t('dialogs.details.seeAt', { time: clock(d.at) })}
+          title={t('dialogs.details.see')}
           onclick={() => play(m, { at: Math.max(0, d.at - 3) })}
         >
           <Play size={18} fill="currentColor" />
         </button>
         <button
           class="icon"
-          aria-label={'Quitar la marca en ' + clock(d.at)}
-          title="Quitar la marca"
+          aria-label={t('dialogs.details.forgetAt', { time: clock(d.at) })}
+          title={t('dialogs.details.forget')}
           onclick={() => forget(d)}
         >
           <X />

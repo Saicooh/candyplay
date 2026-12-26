@@ -6,6 +6,7 @@ local D = require 'draw'
 local W = require 'widgets'
 local dialogue = require 'dialogue'
 local G = T.G
+local t = B.t
 local M = {}
 local query, built = '', nil
 local shown
@@ -58,11 +59,10 @@ local function build(panels)
     if #rows == 0 then
         local problem = dialogue.problem()
         if problem then
-            rows[1] = W.row('panel:choose-sub', 'Elegir subtítulos', function() panels.open('tracks') end,
+            rows[1] = W.row('panel:choose-sub', t('lines.choose'), function() panels.open('tracks') end,
                 {h=50, icon=G.cc, note=problem, arrow=true})
         else
-            rows[1] = W.fact(dialogue.loading() and 'Leyendo los subtítulos…'
-                or query == '' and 'Aún no se ha dicho nada' or 'Sin coincidencias hasta ahora', '')
+            rows[1] = W.fact(t(dialogue.loading() and 'lines.reading' or query == '' and 'lines.empty' or 'lines.noMatch'), '')
         end
     elseif query == '' then S.scroll = math.max(0, (current or #rows)-4) end
     return rows
@@ -82,11 +82,11 @@ local field = {h=48, draw=function(x, y, a)
     D.rounded(x+24, y, a-48, 36, 8, C.soft, 0, C.edge)
     D.glyph(x+36, y+19, G.search, 14, C.dim, 4)
     local empty = query == ''
-    shown = shown or (empty and 'Escribe parte de la frase' or tail(query)..'▏')
+    shown = shown or (empty and t('lines.hint') or tail(query)..'▏')
     D.label(x+62, y+17, shown, 16, empty and C.dim or C.fg, 4, T.TEXT)
     if not empty then
         W.button('panel:clear', x+a-59, y+2, 32, 32, '', function() update('') end,
-            {icon=G.close, size=10, name='Borrar búsqueda'})
+            {icon=G.close, size=10, name=t('lines.clear')})
     end
 end}
 function M.draw(panels)

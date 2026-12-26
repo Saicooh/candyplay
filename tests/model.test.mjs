@@ -1,9 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { locales } from './texts.mjs'
 import { artKey } from '../src/lib/example.ts'
 import { group, nextEpisode, find, sameEdition } from '../src/lib/series.ts'
 import { example } from '../src/lib/example.ts'
-import { clock, description, dayName } from '../src/lib/format.ts'
+import { clock, description, dayInSentence, dayName, hour } from '../src/lib/format.ts'
+import { decimal, speak } from '../src/lib/i18n.ts'
 import { pick, chosen, trackLabel } from '../src/lib/tracks.ts'
 import { keyName, keyCaps } from '../src/lib/shortcuts.ts'
 import { readSettings, defaults } from '../src/lib/settings.ts'
@@ -23,7 +25,7 @@ const ep = (season, episode, extra = {}) => ({
 test('La muestra reproduce el recorrido aprobado', () => {
   const all = group(example().items)
   assert.equal(all.length, 12)
-  assert.equal(all.filter((s) => s.status === 'En curso').length, 6)
+  assert.equal(all.filter((s) => s.status === 'watching').length, 6)
   assert.equal(all[0].title, 'Frieren')
   assert.equal(clock(all[0].current.position), '08:14')
   assert.equal(description(all[0]), 'T2 E7  ·  15 min restantes')
@@ -64,7 +66,7 @@ test('Los especiales quedan aparte y repasar un episodio no mueve Continuar', ()
   assert.equal(s.current.episode, 2)
   assert.equal(nextEpisode(s.items, ep(1, 11)), undefined)
   const [done] = group([ep(1, 1, { watched: true, played: 3 }), ep(0, 1)])
-  assert.equal(done.status, 'Terminadas')
+  assert.equal(done.status, 'finished')
   const [again] = group([
     ep(1, 1, { watched: true, played: 3, reviewed: 99 }),
     ep(1, 2, { watched: true, played: 4 }),
@@ -104,11 +106,11 @@ test('Varios archivos de un episodio ocupan una fila y comparten el progreso', (
 test('Una serie en pausa conserva el minuto y sale de En curso', () => {
   const items = [ep(1, 1, { watched: true, played: 3 }), ep(1, 2, { played: 5, position: 60 })]
   const [s] = group(items, [{ title: base.title.toUpperCase(), paused: true, cover: null }])
-  assert.deepEqual([s.status, s.current.position], ['Pausadas', 60])
+  assert.deepEqual([s.status, s.current.position], ['paused', 60])
   assert.equal(description(s), 'T1 E2  ·  En pausa')
   // Quitar del historial no borra el progreso.
   const [quiet] = group(items.map((m) => ({ ...m, played: 0 })))
-  assert.deepEqual([quiet.status, quiet.current.episode], ['En curso', 2])
+  assert.deepEqual([quiet.status, quiet.current.episode], ['watching', 2])
 })
 test('Portadas por nombre y alias sin coincidencias parciales', () => {
   assert.equal(artKey('Sousou no Frieren'), 'art3')
@@ -176,6 +178,31 @@ test('Los ajustes de la versión anterior se conservan', () => {
   assert.deepEqual(readSettings('no es json'), defaults)
   const now = new Date(2026, 11, 22, 1).getTime()
   assert.equal(dayName(new Date(2026, 11, 21, 23).getTime(), now), 'Ayer')
+})
+test('Las fechas, las horas y los subtítulos siguen al idioma', async () => {
+  const now = new Date(2026, 11, 24, 20, 14).getTime()
+  const day = new Date(2026, 11, 3).getTime()
+  const subs = async (language) => (await import('../src/lib/settings.ts?' + language)).defaults.subs
+  const yesterday = new Date(2026, 11, 23).getTime()
+  const monday = new Date(2026, 11, 21).getTime()
+  for (const country of ['es-CL', 'es-ES', 'es-MX']) {
+    speak('es', locales, [country])
+    assert.deepEqual([hour(now), dayName(day, now)], ['20:14', '3 de diciembre'])
+    assert.deepEqual([decimal(1.25), decimal(2, 1)], ['1,25', '2,0'])
+    assert.deepEqual([dayName(monday, now), dayInSentence(monday, now)], ['Lunes', 'lunes'])
+  }
+  assert.equal(await subs('es'), 'spa')
+  speak('en', locales, ['es-CL', 'en-US'])
+  assert.match(hour(now), /^8:14\sPM$/)
+  assert.equal(dayName(day, now), 'December 3')
+  assert.deepEqual([dayInSentence(monday, now), dayInSentence(yesterday, now)], ['Monday', 'yesterday'])
+  assert.equal(decimal(1.25), '1.25')
+  assert.equal(description(group(example().items)[0]), 'S2 E7  ·  15 min left')
+  assert.equal(await subs('en'), 'eng')
+  // Un idioma que no se ofrece como preferido deja elegir al archivo
+  speak('fr', locales)
+  assert.equal(await subs('fr'), 'auto')
+  speak('es', locales)
 })
 test('La recomendación de imagen depende de la pantalla y de la tarjeta gráfica', () => {
   const costs = (lines) => [

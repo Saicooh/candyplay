@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Captions, LoaderCircle, Plus, Volume2 } from '@lucide/svelte'
   import { addSubtitle, applyTracks } from '../commands/episodes'
+  import { t } from '../lib/i18n'
   import { chosen, pick, trackLabel, trackNote } from '../lib/tracks'
   import { dialogs } from '../state/dialogs.svelte'
   import { files } from '../state/files.svelte'
@@ -33,35 +34,35 @@
 </script>
 
 {#if files.reading === m.id}
-  <p class="loading"><LoaderCircle />Leyendo las pistas del archivo…</p>
+  <p class="loading"><LoaderCircle />{t('dialogs.tracks.reading')}</p>
 {:else if !tracks.length}
-  <p>
-    No se pudieron leer las pistas de este episodio. Se elegirán según tus preferencias al reproducirlo.
-  </p>
-  <div class="actions end"><button class="btn" onclick={dialogs.close}>Cerrar</button></div>
+  <p>{t('dialogs.tracks.unread')}</p>
+  <div class="actions end"><button class="btn" onclick={dialogs.close}>{t('common.close')}</button></div>
 {:else}
   <div class="tracks">
     <fieldset>
-      <legend><Volume2 />Audio</legend>
-      {#each audio as t (t.id)}
+      <legend><Volume2 />{t('dialogs.tracks.audio')}</legend>
+      {#each audio as track (track.id)}
         <label>
-          <input type="radio" name="audio" value={t.id} bind:group={audioId} /><span>
-            {trackLabel(t)}<small>{trackNote(t)}</small>
+          <input type="radio" name="audio" value={track.id} bind:group={audioId} /><span>
+            {trackLabel(track)}<small>{trackNote(track)}</small>
           </span>
         </label>
-      {:else}<p>Este vídeo no tiene audio.</p>{/each}
+      {:else}<p>{t('dialogs.tracks.noAudio')}</p>{/each}
     </fieldset>
     <fieldset>
-      <legend><Captions />Subtítulos</legend>
-      {#each subs as t (t.id)}
+      <legend><Captions />{t('settings.sections.subtitles')}</legend>
+      {#each subs as track (track.id)}
         <label>
-          <input type="radio" name="sub" value={t.id} bind:group={subId} /><span>
-            {trackLabel(t)}<small>{trackNote(t)}</small>
+          <input type="radio" name="sub" value={track.id} bind:group={subId} /><span>
+            {trackLabel(track)}<small>{trackNote(track)}</small>
           </span>
         </label>
       {/each}
       <label>
-        <input type="radio" name="sub" value={0} bind:group={subId} /><span>Desactivados</span>
+        <input type="radio" name="sub" value={0} bind:group={subId} /><span
+          >{t('dialogs.tracks.off')}</span
+        >
       </label>
       <button
         class="add"
@@ -70,15 +71,15 @@
           addSubtitle(m)
         }}
       >
-        <Plus />Añadir archivo externo
+        <Plus />{t('dialogs.tracks.add')}
       </button>
     </fieldset>
   </div>
   <div class="actions end">
     <label class="check">
-      <input type="checkbox" class="tick" bind:checked={series} />Recordar para esta serie
+      <input type="checkbox" class="tick" bind:checked={series} />{t('dialogs.tracks.remember')}
     </label>
-    <button class="btn plain" onclick={dialogs.close}>Cancelar</button>
-    <button class="btn primary" onclick={apply}>Aplicar</button>
+    <button class="btn plain" onclick={dialogs.close}>{t('common.cancel')}</button>
+    <button class="btn primary" onclick={apply}>{t('dialogs.tracks.apply')}</button>
   </div>
 {/if}

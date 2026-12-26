@@ -2,7 +2,8 @@
   import { AudioLines, RotateCcw } from '@lucide/svelte'
   import { tick } from 'svelte'
   import { filesOf, findMarks, stopListening } from '../commands/sound'
-  import { clock, episodeName, plural, seasonName } from '../lib/format'
+  import { clock, episodeName, seasonName } from '../lib/format'
+  import { t } from '../lib/i18n'
   import type { Marked } from '../lib/types'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
@@ -22,7 +23,7 @@
   async function search(again: boolean) {
     if (m.id < 0) {
       dialogs.close()
-      notices.show('Las series del ejemplo no tienen vídeos que escuchar.')
+      notices.show(t('dialogs.marks.sample'))
       return
     }
     heard = [0, 0]
@@ -42,47 +43,59 @@
 <p class="crumbs">{m.title} / {seasonName(season)}</p>
 {#if heard}
   <p role="status">
-    {heard[0] < heard[1] || !heard[1]
-      ? `Escuchando ${heard[1] ? `${heard[0]} de ${plural(heard[1], 'archivo')}` : 'los episodios'}…`
-      : 'Comparando…'}
+    {!heard[1]
+      ? t('dialogs.marks.starting')
+      : heard[0] < heard[1]
+        ? t('dialogs.marks.listening', { done: heard[0], n: heard[1] })
+        : t('dialogs.marks.comparing')}
   </p>
   <div class="bar wide"><i style:width={(100 * heard[0]) / (heard[1] || 1) + '%'}></i></div>
 {:else if found}
   <p role="status">
     {#if count('intro') || count('ending')}
-      Introducción en {count('intro')} de {plural(episodes.length, 'episodio')} y créditos en {count(
-        'ending',
-      )}. El reproductor ofrecerá saltarlos.
-    {:else}No se repite ninguna canción en estos episodios.{/if}
+      {t('dialogs.marks.found', {
+        intros: count('intro'),
+        endings: count('ending'),
+        n: episodes.length,
+      })}
+    {:else}{t('dialogs.marks.none')}{/if}
   </p>
   <table>
-    <thead><tr><th>Episodio</th><th>Introducción</th><th>Créditos</th></tr></thead>
+    <thead>
+      <tr>
+        <th>{t('fields.episode')}</th>
+        <th>{t('dialogs.marks.intro')}</th>
+        <th>{t('dialogs.marks.ending')}</th>
+      </tr>
+    </thead>
     <tbody>
       {#each episodes as e (e.id)}
         {const marks = $derived(found.get(e.id))}
         <tr>
           <td>{episodeName(e)}</td>
-          {#if marks?.failed}<td colspan="2">No se pudo leer el archivo</td>
+          {#if marks?.failed}<td colspan="2">{t('dialogs.marks.failed')}</td>
           {:else}<td>{span(marks?.intro)}</td><td>{span(marks?.ending)}</td>{/if}
         </tr>
       {/each}
     </tbody>
   </table>
 {:else if episodes.length > 1}
-  <p>Se comparará el audio de {plural(filesOf(episodes).length, 'archivo')} para detectar la introducción y los créditos. Tus marcas se conservan.</p>
-  {#if episodes.length === 2}<p>Con dos episodios la detección es menos precisa.</p>{/if}
+  <p>{t('dialogs.marks.text', { n: filesOf(episodes).length })}</p>
+  {#if episodes.length === 2}<p>{t('dialogs.marks.onlyTwo')}</p>{/if}
 {:else}
-  <p>Necesitas dos episodios de la misma temporada.</p>
+  <p>{t('dialogs.marks.needTwo')}</p>
 {/if}
 <div class="actions end">
   {#if found}
-    <button class="btn plain" onclick={() => search(true)}><RotateCcw />Volver a buscar</button>
-    <button class="btn primary" onclick={dialogs.close}>Listo</button>
+    <button class="btn plain" onclick={() => search(true)}
+      ><RotateCcw />{t('dialogs.marks.again')}</button
+    >
+    <button class="btn primary" onclick={dialogs.close}>{t('dialogs.marks.done')}</button>
   {:else}
-    <button class="btn plain" onclick={dialogs.close}>Cancelar</button>
+    <button class="btn plain" onclick={dialogs.close}>{t('common.cancel')}</button>
     {#if episodes.length > 1}
       <button class="btn primary" disabled={running} onclick={() => search(false)}>
-        <AudioLines />Buscar
+        <AudioLines />{t('dialogs.marks.search')}
       </button>
     {/if}
   {/if}

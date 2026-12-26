@@ -1,5 +1,5 @@
 use super::{http, Anime, Selection};
-use crate::catalog::Result;
+use crate::{catalog::Result, texts::t};
 use regex::Regex;
 use serde_json::{json, Value};
 use std::sync::LazyLock;
@@ -26,25 +26,6 @@ fn string(v: &Value) -> String {
 }
 fn list(v: &Value) -> &[Value] {
     v.as_array().map(Vec::as_slice).unwrap_or_default()
-}
-fn genre(v: &Value) -> String {
-    match v.as_str().unwrap_or_default() {
-        "Action" => "Acción",
-        "Adventure" => "Aventura",
-        "Comedy" => "Comedia",
-        "Fantasy" => "Fantasía",
-        "Horror" => "Terror",
-        "Music" => "Música",
-        "Mystery" => "Misterio",
-        "Psychological" => "Psicológico",
-        "Sci-Fi" => "Ciencia ficción",
-        "Slice of Life" => "Vida cotidiana",
-        "Sports" => "Deportes",
-        "Supernatural" => "Sobrenatural",
-        "Thriller" => "Suspenso",
-        g => g,
-    }
-    .to_string()
 }
 fn key(s: &str) -> String {
     s.replace('×', "x")
@@ -146,7 +127,7 @@ fn anilist(v: &Value) -> Option<Anime> {
         episodes: v["episodes"].as_u64(),
         score: v["averageScore"].as_u64(),
         synopsis: plain(&string(&v["description"])),
-        genres: list(&v["genres"]).iter().map(genre).collect(),
+        genres: list(&v["genres"]).iter().map(string).collect(),
         color: string(&cover["color"]),
         poster: string(if cover["extraLarge"].is_string() {
             &cover["extraLarge"]
@@ -169,12 +150,12 @@ pub fn selected(which: &Selection) -> Result<Anime> {
     if which.source == "anilist" {
         let gql = format!("query($id:Int){{Media(id:$id,type:ANIME,isAdult:false){{{FIELDS}}}}}");
         let res = http::graphql(json!({"query":gql,"variables":{"id":which.id}}))?;
-        anilist(&res["data"]["Media"]).ok_or_else(|| "No se encontró el anime.".into())
+        anilist(&res["data"]["Media"]).ok_or_else(|| t("artwork.noAnime"))
     } else if matches!(which.source.as_str(), "tv" | "movie") {
         let data = http::tmdb(&format!("{}/{}", which.source, which.id), &[])?;
-        tmdb_entry(&data, &which.source).ok_or_else(|| "No se encontró la ficha.".into())
+        tmdb_entry(&data, &which.source).ok_or_else(|| t("artwork.noInfo"))
     } else {
-        Err("Proveedor desconocido.".into())
+        Err(t("artwork.unknownSource"))
     }
 }
 fn art(v: &Value, size: &str) -> String {
@@ -276,12 +257,14 @@ pub fn enrich(a: &mut Anime, query: &str, season: u32) -> Result<()> {
         a.selection.clone()
     };
     let path = format!("{}/{}", which.source, which.id);
+    let language = http::language();
+    let own = language.split('-').next().unwrap_or_default();
     if let Ok(images) = http::tmdb(
         &format!("{path}/images"),
-        &[("include_image_language", "es,en,ja,null")],
+        &[("include_image_language", &format!("{own},en,ja,null"))],
     ) {
         let logos = list(&images["logos"]);
-        if let Some(img) = ["es", "en", "ja", ""].into_iter().find_map(|lang| {
+        if let Some(img) = [own, "en", "ja", ""].into_iter().find_map(|lang| {
             logos.iter().find(|v| {
                 string(&v["iso_639_1"]) == lang && string(&v["file_path"]).ends_with(".png")
             })

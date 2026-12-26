@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { episodeName, place, reached } from '../lib/format'
+import { t } from '../lib/i18n'
 import { nextEpisode, sameEdition } from '../lib/series'
 import { shortcuts } from '../lib/shortcuts'
 import { tuning } from '../lib/tuning'
@@ -38,7 +39,7 @@ export const playback = $state({ active: false })
 /** Dónde se seguiría en una versión con otra duración, y cuánto más dura. */
 export const elsewhere = $state({ at: 0, apart: 0 })
 
-const video = shortcuts.filter((s) => s.where === 'Vídeo')
+const video = shortcuts.filter((s) => s.where === 'video')
 /** La temporada y la cola, para la lista lateral del reproductor. */
 function lists(m: Media) {
   const usable = (e: Media) => !library.unavailable(e)
@@ -53,7 +54,7 @@ function lists(m: Media) {
         label: episodeName(e),
         now: e.episode === m.episode,
         missing: !usable(e),
-        note: e.watched ? 'Visto' : e.position && e.duration ? reached(e) : null,
+        note: e.watched ? t('episode.watched') : e.position && e.duration ? reached(e) : null,
       })),
     queue: queue.items
       .filter((e) => e.id !== m.id)
@@ -79,7 +80,9 @@ function options(m: Media, { restart, at, hidden }: Start, carried: Partial<Outc
     keys: Object.fromEntries(video.map((s) => [s.id, prefs.keys[s.id]])),
     help: video.map((s) => [
       s.id,
-      s.id === 'back' || s.id === 'forward' ? `${s.name} ${prefs.seek} segundos` : s.name,
+      s.id === 'back' || s.id === 'forward'
+        ? t(`settings.shortcuts.${s.id}`, { n: prefs.seek })
+        : s.name,
     ]),
   }
 }
@@ -95,7 +98,7 @@ export async function play(media: Media, start: Start = {}) {
   menu.close()
   if (notices.busy || playback.active) return
   if (media.id < 0) {
-    dialogs.show('Ejemplo', { m: media })
+    dialogs.show('sample', { m: media })
     return
   }
   let m: Media | undefined = media
@@ -109,12 +112,12 @@ export async function play(media: Media, start: Start = {}) {
         break
       }
       last = m
-      notices.busy = 'Abriendo ' + m.title + '…'
+      notices.busy = t('notices.opening', { title: m.title })
       if (preferences.saved.resume && !start.restart && start.at === undefined) {
         const point = await otherVersion(m)
         if (point && !point.sure) {
           Object.assign(elsewhere, point)
-          dialogs.show('Seguir en otra versión', { m })
+          dialogs.show('otherVersion', { m })
           break
         }
         if (point) start = { ...start, at: point.at }
@@ -132,13 +135,13 @@ export async function play(media: Media, start: Start = {}) {
       carried = result
       if (result.stopped !== null) {
         interrupted.at = result.stopped
-        dialogs.show('Reproducción interrumpida', { m })
+        dialogs.show('interrupted', { m })
       }
       m = result.open === null ? undefined : library.find(result.open)
       if (m) follow(m)
     }
-    if (router.page === 'Inicio' && !library.series.some((s) => s.status === 'En curso')) {
-      router.tab = 'Todas'
+    if (router.page === 'home' && !library.series.some((s) => s.status === 'watching')) {
+      router.tab = 'all'
     }
   } catch (e) {
     notices.fail(e)

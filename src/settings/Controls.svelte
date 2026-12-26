@@ -15,6 +15,7 @@
     SkipForward,
     X,
   } from '@lucide/svelte'
+  import { t } from '../lib/i18n'
   import { controlNames, skins } from '../lib/settings'
   import { preferences } from '../state/preferences.svelte'
   import PlayerPreview from './PlayerPreview.svelte'
@@ -38,13 +39,16 @@
   }
 </script>
 
-<button class="back" onclick={onclose}><ArrowLeft />Apariencia</button>
+<button class="back" onclick={onclose}><ArrowLeft />{t('settings.sections.appearance')}</button>
 <div class="settings-layout">
   <section>
-    <h2>Personalizar controles</h2>
+    <h2>{t('settings.appearance.customize')}</h2>
     <div class="field group">
-      <h3>Visibles</h3>
-      {prefs.controls.length} de {Object.keys(controlNames).length}
+      <h3>{t('settings.appearance.controls.visible')}</h3>
+      {t('settings.appearance.controls.count', {
+        shown: prefs.controls.length,
+        total: Object.keys(controlNames).length,
+      })}
     </div>
     {#each prefs.controls as key, i (key)}
       {const Icon = $derived(icons[key])}
@@ -66,29 +70,29 @@
           <button
             class="icon"
             disabled={i === 0}
-            aria-label={'Subir ' + controlNames[key]}
+            aria-label={t('settings.appearance.controls.up', { name: controlNames[key] })}
             onclick={() => move(i, i - 1)}
           >
             <ChevronUp />
           </button><button
             class="icon"
             disabled={i === prefs.controls.length - 1}
-            aria-label={'Bajar ' + controlNames[key]}
+            aria-label={t('settings.appearance.controls.down', { name: controlNames[key] })}
             onclick={() => move(i, i + 1)}
           >
             <ChevronDown />
           </button><button
             class="icon"
-            aria-label={'Ocultar ' + controlNames[key]}
+            aria-label={t('settings.appearance.controls.hide', { name: controlNames[key] })}
             onclick={() => prefs.controls.splice(i, 1)}
           >
             <X />
           </button>
         </div>
       </div>
-    {:else}<p>Solo se mostrarán los controles básicos.</p>{/each}
+    {:else}<p>{t('settings.appearance.controls.onlyBasic')}</p>{/each}
     <hr />
-    <h3>Disponibles</h3>
+    <h3>{t('settings.appearance.controls.available')}</h3>
     {#each Object.keys(controlNames).filter((k) => !prefs.controls.includes(k)) as key}
       {const Icon = $derived(icons[key])}
       <div class="field control">
@@ -96,20 +100,20 @@
           class="btn"
           onclick={() => prefs.controls.push(key)}
         >
-          <Plus />Añadir
+          <Plus />{t('settings.appearance.controls.add')}
         </button>
       </div>
-    {:else}<p>Todos los botones están visibles.</p>{/each}
+    {:else}<p>{t('settings.appearance.controls.allVisible')}</p>{/each}
   </section>
   <section>
     <div class="field group">
-      <h2>Vista previa</h2>
+      <h2>{t('settings.preview.title')}</h2>
       {skins[skin]}
     </div>
     <PlayerPreview {prefs} {skin} subtitles={false} />
     <div class="hint">
       <GripVertical />
-      <p>Arrastra los botones o usa las flechas para ordenarlos.</p>
+      <p>{t('settings.appearance.controls.sortNote')}</p>
     </div>
   </section>
 </div>

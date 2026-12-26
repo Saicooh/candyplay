@@ -2,6 +2,7 @@
   import { CheckCircle2, ChevronRight, File, FolderOpen, FolderSearch } from '@lucide/svelte'
   import { identify, relink } from '../commands/episodes'
   import { basename, clock, dirname } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   let m = $derived(dialogs.media!)
@@ -14,7 +15,7 @@
 </script>
 
 {#if candidate}
-  <b class="caption">Encontramos un posible archivo</b>
+  <b class="caption">{t('dialogs.locate.found')}</b>
   <div class="candidate">
     <File />
     <div class="grow">
@@ -24,21 +25,21 @@
     <CheckCircle2 />
   </div>
   <button class="explore" onclick={() => relink(m)}>
-    <FolderOpen />Elegir otro archivo
+    <FolderOpen />{t('dialogs.locate.chooseAnother')}
   </button>
   <div class="actions end">
-    <button class="btn plain" onclick={dialogs.close}>Cancelar</button>
+    <button class="btn plain" onclick={dialogs.close}>{t('common.cancel')}</button>
     <button class="btn primary" onclick={() => identify(candidate, m)}>
-      <ChevronRight />Revisar vínculo
+      <ChevronRight />{t('dialogs.locate.review')}
     </button>
   </div>
 {:else}
-  <p>Elige el archivo para retomar el episodio sin perder tu progreso.</p>
+  <p>{t('dialogs.locate.text')}</p>
   <p>{m.path}</p>
   <div class="actions end">
-    <button class="btn plain" onclick={dialogs.close}>Cancelar</button>
+    <button class="btn plain" onclick={dialogs.close}>{t('common.cancel')}</button>
     <button class="btn primary" onclick={() => relink(m)}>
-      <FolderSearch />Elegir archivo
+      <FolderSearch />{t('dialogs.locate.choose')}
     </button>
   </div>
 {/if}

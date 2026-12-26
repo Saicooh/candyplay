@@ -4,7 +4,9 @@ use crate::{
     catalog::{
         self, err, import, path_of, snapshot, Change, Info, Preview, Result, Snapshot, FORMATS,
     },
-    covers, player, sound, with_db, Library,
+    covers, player, sound,
+    texts::{self, t},
+    with_db, Library,
 };
 use rusqlite::{params, Connection};
 use std::{path::PathBuf, sync::atomic::Ordering};
@@ -12,6 +14,7 @@ use tauri::{ipc::Invoke, Emitter, State, WebviewWindow, Wry};
 
 pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
+        texts::speak,
         startup,
         crate::artwork::artwork_index,
         crate::artwork::token::set_tmdb_token,
@@ -66,13 +69,13 @@ async fn library(state: State<'_, Library>) -> Result<Snapshot> {
     with_db(&state, |db| snapshot(db)).await
 }
 
-fn videos(window: &WebviewWindow, title: &str) -> rfd::FileDialog {
+fn videos(window: &WebviewWindow, title: String) -> rfd::FileDialog {
     rfd::FileDialog::new()
         .set_parent(window)
         .set_title(title)
-        .add_filter("Vídeos", FORMATS)
+        .add_filter(t("files.videos"), FORMATS)
 }
-fn pick_folder(window: &WebviewWindow, title: &str) -> Option<PathBuf> {
+fn pick_folder(window: &WebviewWindow, title: String) -> Option<PathBuf> {
     rfd::FileDialog::new()
         .set_parent(window)
         .set_title(title)
@@ -81,7 +84,7 @@ fn pick_folder(window: &WebviewWindow, title: &str) -> Option<PathBuf> {
 #[tauri::command]
 async fn choose(window: WebviewWindow, state: State<'_, Library>) -> Result<Option<Snapshot>> {
     with_db(&state, move |db| {
-        videos(&window, "Abrir vídeos")
+        videos(&window, t("picker.openVideos"))
             .pick_files()
             .map(|p| import(db, p, false))
             .transpose()
@@ -93,7 +96,7 @@ async fn choose(window: WebviewWindow, state: State<'_, Library>) -> Result<Opti
 
 #[tauri::command]
 async fn browse(window: WebviewWindow) -> Result<Option<PathBuf>> {
-    tauri::async_runtime::spawn_blocking(move || pick_folder(&window, "Añadir carpeta a Candyplay"))
+    tauri::async_runtime::spawn_blocking(move || pick_folder(&window, t("picker.addFolder")))
         .await
         .map_err(err)
 }
@@ -107,7 +110,7 @@ async fn preview(path: PathBuf, deep: bool) -> Result<Preview> {
 async fn add_folder(state: State<'_, Library>, path: PathBuf, deep: bool) -> Result<Snapshot> {
     with_db(&state, move |db| {
         if !path.is_absolute() {
-            return Err("Escribe la ruta completa de la carpeta.".into());
+            return Err(t("folder.fullPath"));
         }
         let mut warnings = vec![];
         catalog::scan(db, &path, Some(deep), &mut warnings)?;
@@ -134,7 +137,7 @@ async fn relocate(
     id: i64,
 ) -> Result<Option<Snapshot>> {
     with_db(&state, move |db| {
-        pick_folder(&window, "Nueva ubicación de la carpeta")
+        pick_folder(&window, t("picker.moveFolder"))
             .map(|path| catalog::relocate(db, id, &path))
             .transpose()
     })
@@ -166,7 +169,7 @@ async fn locate(
     id: i64,
 ) -> Result<Option<Snapshot>> {
     with_db(&state, move |db| {
-        let Some(path) = videos(&window, "Localizar episodio").pick_file() else {
+        let Some(path) = videos(&window, t("picker.locate")).pick_file() else {
             return Ok(None);
         };
         catalog::locate(db, id, &path)?;
@@ -249,8 +252,8 @@ async fn set_cover(
         } else {
             let picked = rfd::FileDialog::new()
                 .set_parent(&window)
-                .set_title("Elegir portada")
-                .add_filter("Imágenes", covers::IMAGES)
+                .set_title(t("picker.cover"))
+                .add_filter(t("files.images"), covers::IMAGES)
                 .pick_file();
             if picked.is_none() {
                 return Ok(None);
@@ -273,7 +276,7 @@ async fn reveal(state: State<'_, Library>, id: i64, folder: bool) -> Result<()> 
             })
             .map_err(err)?;
         if !PathBuf::from(&path).exists() {
-            return Err("La ubicación no está disponible.".into());
+            return Err(t("folder.gone"));
         }
         #[cfg(windows)]
         {
@@ -312,9 +315,9 @@ async fn export(window: WebviewWindow, state: State<'_, Library>) -> Result<Opti
     with_db(&state, move |db| {
         let Some(path) = rfd::FileDialog::new()
             .set_parent(&window)
-            .set_title("Guardar una copia del historial")
-            .set_file_name("Historial de Candyplay.json")
-            .add_filter("Copia de Candyplay", COPY)
+            .set_title(t("picker.saveBackup"))
+            .set_file_name(t("files.backupName"))
+            .add_filter(t("files.backup"), COPY)
             .save_file()
         else {
             return Ok(None);
@@ -332,8 +335,8 @@ async fn read_backup(
     with_db(&state, move |db| {
         rfd::FileDialog::new()
             .set_parent(&window)
-            .set_title("Restaurar el historial")
-            .add_filter("Copia de Candyplay", COPY)
+            .set_title(t("picker.restore"))
+            .add_filter(t("files.backup"), COPY)
             .pick_file()
             .map(|path| backup::compare(db, &path))
             .transpose()
@@ -391,7 +394,7 @@ async fn play(
     options: player::Options,
 ) -> Result<player::Outcome> {
     if state.playing.swap(true, Ordering::AcqRel) {
-        return Err("Ya hay un vídeo abierto.".into());
+        return Err(t("player.alreadyOpen"));
     }
     let result = with_db(&state, move |db| player::run(db, window, id, options)).await;
     state.playing.store(false, Ordering::Release);

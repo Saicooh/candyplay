@@ -1,13 +1,17 @@
+import { locale, t } from './i18n.ts'
 import { shortcuts } from './shortcuts.ts'
+import { code, preferred } from './tracks.ts'
 import { readTune } from './tuning.ts'
 
 export const skins: Record<string, string> = {
-  midnight: 'Medianoche',
+  midnight: t('skins.midnight'),
   sakura: 'Sakura',
   candy: 'Candy Pop',
   manga: 'Manga',
 }
+const own = code(locale)
 export const defaults = {
+  language: 'auto',
   theme: 'dark',
   skin: 'midnight',
   skinAuto: false,
@@ -21,7 +25,8 @@ export const defaults = {
   autoNext: false,
   skipIntro: true,
   audio: 'jpn',
-  subs: 'spa',
+  // Los subtítulos, en el idioma de Candyplay
+  subs: own in preferred ? own : 'auto',
   subtitleSize: 50,
   subtitleColor: '#ffffff',
   subtitleBorder: '#000000',
@@ -45,10 +50,10 @@ export const defaults = {
 export type Settings = typeof defaults
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 /** Ajustes de cada sección. «Restablecer» solo cambia los suyos. */
-export const sections: Record<string, (keyof Settings)[]> = {
-  Apariencia: ['theme', 'skin', 'skinAuto', 'accent', 'size', 'hide', 'controls'],
-  Biblioteca: ['metadata'],
-  Reproducción: [
+export const sections = {
+  appearance: ['language', 'theme', 'skin', 'skinAuto', 'accent', 'size', 'hide', 'controls'],
+  library: ['metadata'],
+  playback: [
     'resume',
     'fullscreen',
     'autoNext',
@@ -68,7 +73,7 @@ export const sections: Record<string, (keyof Settings)[]> = {
     'mediaKeys',
     'announce',
   ],
-  Subtítulos: [
+  subtitles: [
     'subs',
     'subtitleSize',
     'subtitleColor',
@@ -76,17 +81,18 @@ export const sections: Record<string, (keyof Settings)[]> = {
     'subtitleBack',
     'subtitleStyle',
   ],
-  Atajos: ['keys'],
-}
+  shortcuts: ['keys'],
+} satisfies Record<string, (keyof Settings)[]>
+export type Section = keyof typeof sections
 export const accents = ['#ff79a6', '#aa80f6', '#579aff', '#28b5ad', '#ff834d']
 export const controlNames: Record<string, string> = {
-  next: 'Siguiente episodio',
-  smooth: 'Fluidez',
-  speed: 'Velocidad',
-  full: 'Pantalla completa',
-  shot: 'Guardar fotograma',
-  list: 'Lista de episodios',
-  float: 'Ventana flotante',
+  next: t('controls.next'),
+  smooth: t('controls.smooth'),
+  speed: t('controls.speed'),
+  full: t('controls.full'),
+  shot: t('controls.shot'),
+  list: t('controls.list'),
+  float: t('controls.float'),
 }
 /** Una acción nueva no le quita la tecla a otra que el usuario ya haya cambiado. */
 function withoutClashes(keys: Record<string, string>, saved: Record<string, string>) {

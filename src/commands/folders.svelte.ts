@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import { plural } from '../lib/format'
+import { t } from '../lib/i18n'
 import { dialogs } from '../state/dialogs.svelte'
 import { library } from '../state/library.svelte'
 import { notices } from '../state/notices.svelte'
@@ -19,7 +19,7 @@ export async function addFolder() {
     const path = await invoke<string | null>('browse')
     if (!path) return
     Object.assign(adding, { path, deep: true, found: '', note: '', error: '' })
-    dialogs.show('Añadir carpeta')
+    dialogs.show('addFolder')
     examine()
   } catch (e) {
     notices.fail(e)
@@ -40,15 +40,13 @@ export async function examine() {
     type Found = { series: number; episodes: number; unsure: number }
     const r = await invoke<Found>('preview', { path, deep })
     if (!same()) return
-    if (r.episodes + r.unsure === 0) adding.error = 'No hay vídeos compatibles en esta ubicación.'
+    if (r.episodes + r.unsure === 0) adding.error = t('adding.empty')
     else {
       adding.found = r.episodes
-        ? `${plural(r.series, 'serie')} · ${plural(r.episodes, 'episodio')}`
-        : plural(r.unsure, 'vídeo')
+        ? `${t('counts.series', { n: r.series })} · ${t('counts.episodes', { n: r.episodes })}`
+        : t('counts.videos', { n: r.unsure })
       if (r.unsure)
-        adding.note = r.episodes
-          ? `${plural(r.unsure, 'archivo')} por identificar en Carpetas.`
-          : 'Elige la serie y el episodio en Carpetas.'
+        adding.note = r.episodes ? t('adding.unsure', { n: r.unsure }) : t('adding.allUnsure')
     }
   } catch (e) {
     if (same()) adding.error = String(e)
@@ -56,23 +54,22 @@ export async function examine() {
 }
 export function confirmFolder() {
   dialogs.close()
-  open('Añadiendo carpeta…', 'add_folder', { path: adding.path, deep: adding.deep })
+  open(t('notices.addingFolder'), 'add_folder', { path: adding.path, deep: adding.deep })
 }
 /** Las carpetas del ejemplo no existen, así que solo se avisa. */
-const real = (work: () => void) =>
-  library.sample ? notices.show('Las carpetas del ejemplo no existen en tu equipo.') : work()
+const real = (work: () => void) => (library.sample ? notices.show(t('notices.exampleFolders')) : work())
 export const refresh = (id: number) =>
   real(async () => {
-    const result = await library.run('Buscando episodios…', 'refresh', { id })
+    const result = await library.run(t('notices.findingEpisodes'), 'refresh', { id })
     if (!result) return
     library.scans++
     if (!result.warnings?.length && result.folders.some((f) => f.id === id && f.online)) {
-      notices.show('Carpeta actualizada')
+      notices.show(t('notices.refreshed'))
     }
   })
 export const relocate = (id: number) => real(() => apply(id, 'relocate'))
 export function forget(id: number) {
   if (!library.sample) return apply(id, 'forget')
   dialogs.close()
-  notices.show('Las carpetas del ejemplo son de solo lectura.')
+  notices.show(t('notices.exampleFolder'))
 }

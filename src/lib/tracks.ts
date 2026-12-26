@@ -1,3 +1,4 @@
+import { t } from './i18n.ts'
 import type { Picked, Track } from './types.ts'
 
 const iso: Record<string, string> = {
@@ -14,30 +15,32 @@ const iso: Record<string, string> = {
   zh: 'zho',
   chi: 'zho',
 }
-export const languages: Record<string, string> = {
-  jpn: 'Japonés',
-  spa: 'Español',
-  eng: 'Inglés',
-  por: 'Portugués',
-  fra: 'Francés',
-  deu: 'Alemán',
-  ita: 'Italiano',
-  kor: 'Coreano',
-  zho: 'Chino',
+const languages: Record<string, string> = {
+  jpn: t('languages.jpn'),
+  spa: t('languages.spa'),
+  eng: t('languages.eng'),
+  por: t('languages.por'),
+  fra: t('languages.fra'),
+  deu: t('languages.deu'),
+  ita: t('languages.ita'),
+  kor: t('languages.kor'),
+  zho: t('languages.zho'),
 }
 /** Idiomas que se ofrecen como preferidos en Ajustes. */
 export const preferred = {
-  auto: 'Automático',
-  jpn: 'Japonés',
-  spa: 'Español',
-  eng: 'Inglés',
-  por: 'Portugués',
+  auto: t('languages.auto'),
+  jpn: languages.jpn,
+  spa: languages.spa,
+  eng: languages.eng,
+  por: languages.por,
 }
 const signsWords = /sign|song|cartel|letrero|canci[oó]n|forzad|forced|karaoke/
-const language = (t: Track) => {
-  const l = t.lang.toLowerCase().split(/[-_]/)[0]
+/** El código de tres letras de un idioma, sin el país. */
+export const code = (lang: string) => {
+  const l = lang.toLowerCase().split(/[-_]/)[0]
   return iso[l] ?? l
 }
+const language = (t: Track) => code(t.lang)
 const signs = (t: Track) => t.forced || signsWords.test(t.title.toLowerCase())
 /** Mismo criterio que select en tracks.lua. Sirve para anticipar las pistas en la ficha. */
 export function pick(
@@ -73,20 +76,21 @@ export const chosen = (t: Track): Picked => ({
   id: t.id,
   signs: signs(t),
 })
-export function trackLabel(t: Track) {
-  const l = language(t)
-  let title = t.title
-  const latin = l === 'spa' && (/419|la|mx/i.test(t.lang) || /latin/i.test(title))
-  const base = latin ? 'Español latino' : (languages[l] ?? l.toUpperCase())
-  if (t.type === 'sub' && signs(t))
-    return base ? base + ' · Solo carteles y canciones' : 'Solo carteles y canciones'
+export function trackLabel(track: Track) {
+  const l = language(track)
+  let title = track.title
+  const latin = l === 'spa' && (/419|la|mx/i.test(track.lang) || /latin/i.test(title))
+  const base = latin ? t('languages.latin') : (languages[l] ?? l.toUpperCase())
+  if (track.type === 'sub' && signs(track)) return (base ? base + ' · ' : '') + t('tracks.signs')
   if (/latin/i.test(title)) title = ''
-  if (t.type === 'sub' && /full|complet|dialog|diálogo/i.test(title)) return (base + ' completo').trim()
-  if (!base) return title || 'Pista ' + t.id
+  if (track.type === 'sub' && /full|complet|dialog|diálogo/i.test(title))
+    return t('settings.subtitles.full', { language: base }).trim()
+  if (!base) return title || t('tracks.number', { n: track.id })
   return !title || title.toLowerCase() === base.toLowerCase() ? base : base + ' · ' + title
 }
-export function trackNote(t: Track) {
-  if (t.type === 'sub') return t.external ? 'Archivo externo' : t.codec.toUpperCase()
-  const layout = { 1: 'Mono', 2: 'Estéreo', 6: '5.1', 8: '7.1' }[t.channels]
-  return [layout, t.codec.toUpperCase()].filter(Boolean).join(' · ')
+export function trackNote(track: Track) {
+  const codec = track.codec.toUpperCase()
+  if (track.type === 'sub') return track.external ? t('tracks.external') : codec
+  const layout = { 1: t('tracks.mono'), 2: t('tracks.stereo'), 6: '5.1', 8: '7.1' }[track.channels]
+  return [layout, codec].filter(Boolean).join(' · ')
 }

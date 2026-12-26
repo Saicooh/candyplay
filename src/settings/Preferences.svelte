@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Check, RotateCcw } from '@lucide/svelte'
-  import { clone, defaults, sections } from '../lib/settings'
+  import { t } from '../lib/i18n'
+  import { clone, defaults, sections, type Section } from '../lib/settings'
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import Appearance from './Appearance.svelte'
@@ -49,7 +50,7 @@
     const fresh = clone(defaults)
     const names = sub === 'controls' ? (['controls'] as const) : sections[tab]
     Object.assign(preferences.draft!, Object.fromEntries(names.map((k) => [k, fresh[k]])))
-    if (tab === 'Biblioteca') preferences.tokenDraft = undefined
+    if (tab === 'library') preferences.tokenDraft = undefined
     editing = ''
   }
   async function save() {
@@ -60,9 +61,9 @@
 {#if sub === 'skins'}
   <Skins onclose={() => openSection('')} />
 {:else}
-  <h1>Ajustes</h1>
+  <h1>{t('places.settings')}</h1>
   <div class="tabs prefs-tabs">
-    {#each Object.keys(sections) as p}
+    {#each Object.keys(sections) as Section[] as p}
       <button
         class={[{ active: p === tab }]}
         aria-current={p === tab ? 'page' : undefined}
@@ -71,30 +72,30 @@
           openSection('')
         }}
       >
-        {p}
+        {t(`settings.sections.${p}`)}
       </button>
     {/each}
   </div>
   {#if sub === 'controls'}
     <Controls onclose={() => openSection('')} />
-  {:else if tab === 'Apariencia'}
+  {:else if tab === 'appearance'}
     <Appearance onskins={() => openSection('skins')} oncontrols={() => openSection('controls')} />
-  {:else if tab === 'Biblioteca'}
+  {:else if tab === 'library'}
     <LibrarySettings />
-  {:else if tab === 'Reproducción'}
+  {:else if tab === 'playback'}
     <Playback />
-  {:else if tab === 'Subtítulos'}
+  {:else if tab === 'subtitles'}
     <Subtitles />
   {:else}
     <Shortcuts bind:editing />
   {/if}
   <div class="settings-foot">
-    <button onclick={reset} title="Restaura solo los ajustes de esta sección"
-      ><RotateCcw />Restablecer {sub ? 'controles' : 'esta sección'}</button
+    <button onclick={reset} title={t('settings.footer.resetNote')}
+      ><RotateCcw />{t(sub ? 'settings.footer.resetControls' : 'settings.footer.resetSection')}</button
     >
     <div class="actions">
-      <button class="btn plain" onclick={() => router.go('Inicio')}>
-        {preferences.dirty ? 'Cancelar' : 'Listo'}
+      <button class="btn plain" onclick={() => router.go('home')}>
+        {t(preferences.dirty ? 'common.cancel' : 'settings.footer.done')}
       </button>
       <button
         class={['btn primary save', { confirmed }]}
@@ -102,9 +103,9 @@
         disabled={!preferences.dirty || preferences.saving}
         onclick={save}
       >
-        {#if confirmed}<Check size={18} />Guardado{:else}{preferences.saving
-            ? 'Guardando…'
-            : 'Guardar cambios'}{/if}
+        {#if confirmed}<Check size={18} />{t('settings.footer.saved')}{:else}{t(
+            preferences.saving ? 'settings.footer.saving' : 'settings.footer.save',
+          )}{/if}
       </button>
     </div>
   </div>

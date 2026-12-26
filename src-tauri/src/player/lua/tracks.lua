@@ -4,7 +4,12 @@ local has = B.has
 local T = {}
 
 local ISO = {ja='jpn',es='spa',en='eng',pt='por',fr='fra',fre='fra',de='deu',ger='deu',it='ita',ko='kor',zh='zho',chi='zho'}
-T.NAMES = {jpn='Japonés',spa='Español',eng='Inglés',por='Portugués',fra='Francés',deu='Alemán',ita='Italiano',kor='Coreano',zho='Chino'}
+T.NAMES = {jpn=B.t('languages.jpn'), spa=B.t('languages.spa'), eng=B.t('languages.eng'), por=B.t('languages.por'), fra=B.t('languages.fra'),
+    deu=B.t('languages.deu'), ita=B.t('languages.ita'), kor=B.t('languages.kor'), zho=B.t('languages.zho')}
+-- Como se escriben dentro de una frase
+T.IN_SENTENCE = {jpn=B.t('languagesInSentence.jpn'), spa=B.t('languagesInSentence.spa'), eng=B.t('languagesInSentence.eng'),
+    por=B.t('languagesInSentence.por'), fra=B.t('languagesInSentence.fra'), deu=B.t('languagesInSentence.deu'),
+    ita=B.t('languagesInSentence.ita'), kor=B.t('languagesInSentence.kor'), zho=B.t('languagesInSentence.zho')}
 local SIGNS = {'sign','song','cartel','letrero','cancion','canción','forzad','forced','karaoke'}
 T.PROP = {audio='aid', sub='sid'}
 
@@ -46,14 +51,14 @@ function T.label(t)
     local region, title = (t.lang or ''):lower(), t.title or ''
     local base = T.NAMES[l] or l:upper()
     if l == 'spa' and (has(region, {'419', 'la', 'mx'}) or title:lower():find('latin')) then
-        base = 'Español latino'
+        base = B.t('languages.spaLatin')
     end
     if t.type == 'sub' and T.signs(t) then
-        return base == '' and 'Solo carteles y canciones' or base..' · Solo carteles y canciones'
+        return (base == '' and '' or base..' · ')..B.t('tracks.signs')
     end
     if title:lower():find('latin') then title = '' end
-    if t.type == 'sub' and has(title:lower(), {'full', 'complet', 'dialog', 'diálogo'}) then return base..' completo' end
-    if base == '' then return title ~= '' and title or 'Pista '..t.id end
+    if t.type == 'sub' and has(title:lower(), {'full', 'complet', 'dialog', 'diálogo'}) then return (B.t('tracks.full', {language=base}):gsub('^ ', '')) end
+    if base == '' then return title ~= '' and title or B.t('tracks.number', {n=t.id}) end
     if title == '' or title:lower() == base:lower() then return base end
     return base..' · '..title
 end

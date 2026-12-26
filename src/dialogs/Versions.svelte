@@ -3,6 +3,7 @@
   import { inspect } from '../commands/episodes'
   import { play } from '../commands/playback.svelte'
   import { basename, clock, dirname } from '../lib/format'
+  import { t } from '../lib/i18n'
   import type { Media } from '../lib/types'
   import { dialogs } from '../state/dialogs.svelte'
   import { files } from '../state/files.svelte'
@@ -17,7 +18,7 @@
   const facts = (v: Media) => {
     const info = files.of(v)
     return [
-      library.unavailable(v) ? 'No disponible' : info?.height ? info.height + 'p' : '',
+      library.unavailable(v) ? t('dialogs.versions.unavailable') : info?.height ? info.height + 'p' : '',
       v.duration ? clock(v.duration) : '',
       dirname(v.path).split(/[/\\]/).slice(-2).join(' / '),
     ]
@@ -26,7 +27,7 @@
   }
 </script>
 
-<p>Todas comparten el progreso. Se recordará la última que abras.</p>
+<p>{t('dialogs.versions.text')}</p>
 <ul class="list">
   {#each versions as v (v.id)}
     <li>
@@ -40,7 +41,7 @@
         disabled={library.unavailable(v)}
         onclick={() => play(v)}
       >
-        <Play size={18} fill="currentColor" />Abrir
+        <Play size={18} fill="currentColor" />{t('dialogs.versions.open')}
       </button>
     </li>
   {/each}

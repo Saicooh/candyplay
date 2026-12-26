@@ -1,5 +1,8 @@
 //! Solo se contacta a los proveedores conocidos. El cliente nativo añade el token de TMDB.
-use crate::catalog::{err, Result};
+use crate::{
+    catalog::{err, Result},
+    texts::{t, t_with},
+};
 use reqwest::blocking::{Client, Response};
 use serde_json::Value;
 use std::{
@@ -25,12 +28,12 @@ fn client() -> Result<&'static Client> {
 
 fn read(res: Response, limit: u64) -> Result<Vec<u8>> {
     if !res.status().is_success() || res.content_length().is_some_and(|n| n > limit) {
-        return Err(format!("Respuesta no disponible ({})", res.status()));
+        return Err(t_with("artwork.unavailable", "status", res.status()));
     }
     let mut buf = Vec::new();
     res.take(limit + 1).read_to_end(&mut buf).map_err(err)?;
     if buf.len() as u64 > limit {
-        return Err("Respuesta demasiado grande.".into());
+        return Err(t("artwork.tooLarge"));
     }
     Ok(buf)
 }
@@ -48,7 +51,7 @@ pub fn graphql(body: Value) -> Result<Value> {
         .post("https://graphql.anilist.co")
         .json(&body)
         .send()
-        .map_err(|_| "No se pudo conectar con AniList.")?;
+        .map_err(|_| t("anilist.unreachable"))?;
     if res.status().as_u16() == 429 {
         let wait = res
             .headers()
@@ -57,26 +60,32 @@ pub fn graphql(body: Value) -> Result<Value> {
             .and_then(|s| s.parse::<u64>().ok())
             .unwrap_or(60);
         *next = Instant::now() + Duration::from_secs(wait.clamp(1, 300));
-        return Err("AniList está ocupado. Vuelve a intentarlo en unos minutos.".into());
+        return Err(t("anilist.busy"));
     }
     drop(next);
     let data = json(res)?;
     if data["data"].is_null() {
-        return Err("AniList no pudo completar la consulta.".into());
+        return Err(t("anilist.failed"));
     }
     Ok(data)
 }
+/// Idioma en el que se piden las fichas a TMDB. Si falta el texto, `t` devuelve la clave, que no es un idioma.
+pub fn language() -> String {
+    Some(t("tmdb.language"))
+        .filter(|l| !l.contains('.'))
+        .unwrap_or_else(|| "en-US".into())
+}
 pub fn tmdb(path: &str, params: &[(&str, &str)]) -> Result<Value> {
-    let key = super::token::current().ok_or("Falta el token de TMDB.")?;
+    let key = super::token::current().ok_or_else(|| t("tmdb.noToken"))?;
     let res = client()?
         .get(format!("https://api.themoviedb.org/3/{path}"))
         .bearer_auth(key)
-        .query(&[("language", "es-ES")])
+        .query(&[("language", language())])
         .query(params)
         .send()
-        .map_err(|_| "No se pudo conectar con TMDB.")?;
+        .map_err(|_| t("tmdb.unreachable"))?;
     if res.status().as_u16() == 401 {
-        return Err("TMDB rechazó el token de lectura.".into());
+        return Err(t("tmdb.rejected"));
     }
     json(res)
 }
@@ -136,6 +145,10 @@ pub fn image(dir: &Path, url: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn english_without_texts() {
+        assert_eq!(language(), "en-US");
+    }
     #[test]
     fn hosts() {
         assert!(image_url("https://image.tmdb.org/t/p/w500/a.jpg"));

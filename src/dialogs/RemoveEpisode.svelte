@@ -1,21 +1,20 @@
 <script lang="ts">
   import { change } from '../commands/episodes'
   import { basename } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
   let m = $derived(dialogs.media!)
 </script>
 
 <p>
-  {#if m.variants}Se quitará {basename(m.path)}. El episodio seguirá en la biblioteca con {m.variants
-      .length > 2
-      ? 'sus otras versiones'
-      : 'su otra versión'}.
-  {:else}Se quitará {m.unsure ? basename(m.path) : 'este episodio'} y su progreso de la biblioteca.{/if}
-  El archivo seguirá en tu equipo.
+  {m.variants
+    ? t('dialogs.remove.version', { file: basename(m.path), n: m.variants.length - 1 })
+    : t(m.unsure ? 'dialogs.remove.file' : 'dialogs.remove.episode', { file: basename(m.path) })}
+  {t('dialogs.remove.kept')}
 </p>
 <div class="actions end">
-  <button class="btn plain" onclick={dialogs.close}>Cancelar</button>
+  <button class="btn plain" onclick={dialogs.close}>{t('common.cancel')}</button>
   <button class="btn primary" onclick={() => change(m.id, { action: 'remove' })}>
-    Quitar de la biblioteca
+    {t('dialogs.remove.confirm')}
   </button>
 </div>

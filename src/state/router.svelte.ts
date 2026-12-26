@@ -1,10 +1,12 @@
 import { tick } from 'svelte'
-import type { Media, Series } from '../lib/types'
+import type { Section } from '../lib/settings'
+import type { Media, Series, Status } from '../lib/types'
 import { dialogs } from './dialogs.svelte'
 import { started } from '../lib/series'
 import { library } from './library.svelte'
-import { preferences } from './preferences.svelte'
-export type View = 'Inicio' | 'Biblioteca' | 'Carpetas' | 'Historial' | 'Ajustes'
+import { preferences, type Later } from './preferences.svelte'
+export type View = 'home' | 'library' | 'folders' | 'history' | 'settings'
+export type Tab = Status | 'all'
 /** Filas que se dibujan de una vez en las listas largas. */
 export const PAGE = 60
 const narrow = matchMedia('(max-width: 900px)')
@@ -12,17 +14,17 @@ const narrow = matchMedia('(max-width: 900px)')
 class Router {
   body!: HTMLElement
   searchbox!: HTMLInputElement
-  view = $state<View>('Inicio')
+  view = $state<View>('home')
   selected = $state('')
   season = $state(1)
   query = $state('')
-  searchTab = $state('Todas')
-  tab = $state('En curso')
-  sort = $state('Actividad reciente')
+  searchTab = $state<Tab>('all')
+  tab = $state<Tab>('watching')
+  sort = $state<'recent' | 'name'>('recent')
   /** Carpeta que filtra la biblioteca. */
   within = $state(0)
   listing = $state(localStorage.getItem('layout') === 'list')
-  settingsTab = $state('Apariencia')
+  settingsTab = $state<Section>('appearance')
   /** Periodo del historial y cuántas filas se han dibujado, para volver al mismo sitio. */
   days = $state(7)
   rows = $state(PAGE)
@@ -37,15 +39,10 @@ class Router {
   revealed = $state<number[]>([])
   active = $derived(library.series.find((s) => s.title === this.selected))
   page = $derived(
-    this.identifying
-      ? 'Identificar'
-      : this.active
-        ? 'Serie'
-        : this.query.trim()
-          ? 'Resultados'
-          : this.view,
+    this.identifying ? 'identify' : this.active ? 'series' : this.query.trim() ? 'results' : this.view,
   )
   #next = () => {}
+  #later: Later = {}
   #scroll = 0
   #historyId?: number
   #beforeSearch?: () => void
@@ -58,7 +55,7 @@ class Router {
       return
     }
     // Una serie abierta desde los resultados también es un punto al que volver.
-    if (this.page !== 'Resultados') {
+    if (this.page !== 'results') {
       const { selected, season, identifying, revealed, rows } = this
       const top = this.body.scrollTop
       const episodes = this.body.querySelector('.episodes')?.scrollTop ?? 0
@@ -83,13 +80,13 @@ class Router {
     this.query = value
     this.selected = ''
     this.identifying = undefined
-    this.searchTab = 'Todas'
+    this.searchTab = 'all'
     this.rows = PAGE
     this.body.scrollTop = 0
   }
   /** Con una serie o un archivo abierto desde los resultados, solo se vacía el buscador. */
   clearSearch() {
-    const restore = this.page === 'Resultados' ? this.#beforeSearch : undefined
+    const restore = this.page === 'results' ? this.#beforeSearch : undefined
     this.query = ''
     this.#beforeSearch = undefined
     restore?.()
@@ -97,10 +94,12 @@ class Router {
 
   hidden = (m: Media) => preferences.saved.spoilers && !started(m) && !this.revealed.includes(m.id)
 
-  go(view: View, section = 'Apariencia') {
+  go(view: View, section: Section = 'appearance') {
     // Volver a Ajustes desde una búsqueda no abandona los cambios sin guardar.
-    const returning = view === 'Ajustes' && this.view === view && this.page !== view
-    if (preferences.dirty && !returning) return this.ask(() => this.go(view, section))
+    const returning = view === 'settings' && this.view === view && this.page !== view
+    if (preferences.dirty && !returning) {
+      return this.ask(() => this.go(view, section), { view, section })
+    }
     this.drawer = false
     this.#beforeSearch = undefined
     this.query = ''
@@ -110,28 +109,29 @@ class Router {
     this.rows = PAGE
     this.view = view
     this.body.scrollTop = 0
-    const current = library.series.some((s) => s.status === 'En curso')
-    this.tab = view === 'Inicio' && current ? 'En curso' : 'Todas'
+    const current = library.series.some((s) => s.status === 'watching')
+    this.tab = view === 'home' && current ? 'watching' : 'all'
     if (returning) return
-    if (view === 'Ajustes') preferences.edit()
+    if (view === 'settings') preferences.edit()
     else preferences.discard()
     this.settingsTab = section
   }
   /** Pregunta qué hacer con los ajustes sin guardar antes de seguir. */
-  ask(next: () => void) {
+  ask(next: () => void, later: Later = {}) {
     if (preferences.saving) return
     this.#next = next
-    dialogs.show('¿Guardar los cambios?')
+    this.#later = later
+    dialogs.show('saveSettings')
   }
   async settle(save: boolean) {
     if (preferences.saving) return
-    if (save && !(await preferences.save())) {
+    if (save && !(await preferences.save(this.#later))) {
       dialogs.close()
       return
     }
     preferences.discard()
     // El selector de archivos se puede cancelar y dejar Ajustes a la vista.
-    if (this.view === 'Ajustes') preferences.edit()
+    if (this.view === 'settings') preferences.edit()
     dialogs.close()
     this.#next()
   }
@@ -164,7 +164,7 @@ class Router {
     await tick()
     this.body.scrollTop = this.#scroll
     const selector =
-      this.page === 'Historial' && this.#historyId != null
+      this.page === 'history' && this.#historyId != null
         ? `[data-history="${this.#historyId}"]`
         : `[data-series="${CSS.escape(from)}"]`
     this.body.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true })

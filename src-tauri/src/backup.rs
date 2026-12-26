@@ -1,8 +1,11 @@
 //! Copia del progreso y de las correcciones para llevarlos a otra instalación.
-use crate::catalog::{
-    err,
-    names::{filename, infer},
-    rows, Result,
+use crate::{
+    catalog::{
+        err,
+        names::{filename, infer},
+        rows, Result,
+    },
+    texts::t,
 };
 use rusqlite::{params, types::Value, Connection};
 use serde::{Deserialize, Serialize};
@@ -149,15 +152,15 @@ pub fn save(db: &Connection, path: &Path) -> Result<usize> {
         tables,
     };
     fs::write(path, serde_json::to_vec_pretty(&copy).map_err(err)?)
-        .map_err(|_| "No se pudo guardar la copia en esa ubicación.")?;
+        .map_err(|_| t("backup.saveFailed"))?;
     Ok(count)
 }
 fn load(path: &Path) -> Result<Copy> {
-    let bytes = fs::read(path).map_err(|_| "No se pudo leer la copia.")?;
+    let bytes = fs::read(path).map_err(|_| t("backup.readFailed"))?;
     serde_json::from_slice::<Copy>(&bytes)
         .ok()
         .filter(|c| c.app == APP && c.version == 1)
-        .ok_or_else(|| "Ese archivo no es una copia del historial de Candyplay.".into())
+        .ok_or_else(|| t("backup.invalid"))
 }
 /// Qué hacer con los episodios que tienen un progreso distinto en cada lado.
 #[derive(Deserialize, Clone, Copy, PartialEq)]

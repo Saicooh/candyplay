@@ -1,7 +1,11 @@
 import { invoke } from '@tauri-apps/api/core'
-import { clone, readSettings, skins, type Settings } from '../lib/settings'
+import { t } from '../lib/i18n'
+import { clone, defaults, readSettings, skins, type Section, type Settings } from '../lib/settings'
 import { notices } from './notices.svelte'
+import type { View } from './router.svelte'
 export type TokenSource = 'saved' | 'environment' | 'none' | 'unavailable'
+/** Lo que queda por hacer cuando la ventana se recarga para cambiar de idioma. */
+export type Later = { view?: View; section?: Section; play?: number; close?: boolean }
 const system = matchMedia('(prefers-color-scheme:light)')
 /** Los cambios de Ajustes se ven al momento y se guardan al confirmarlos. */
 class Preferences {
@@ -25,7 +29,7 @@ class Preferences {
   edit() {
     this.draft = clone(this.saved)
   }
-  async save() {
+  async save(later: Later = {}) {
     if (this.saving || !this.draft) return false
     if (this.tokenDraft !== undefined) {
       this.saving = true
@@ -40,8 +44,30 @@ class Preferences {
         this.saving = false
       }
     }
-    this.saved = clone(this.draft)
+    const spoken = this.saved.language
+    // Una carpeta a medio leer no podría entregar su resultado a la ventana recargada
+    this.saving = true
+    while (this.draft.language !== spoken && notices.busy) await new Promise((r) => setTimeout(r, 200))
+    this.saving = false
+    const saved = clone(this.draft)
+    // Si nadie eligió otro, el idioma de los subtítulos sigue al de Candyplay
+    if (saved.language !== spoken && saved.subs === defaults.subs)
+      Object.assign(saved, { subs: undefined })
+    this.saved = saved
+    if (saved.language !== spoken && !later.close) {
+      localStorage.setItem('prefs', JSON.stringify(saved))
+      sessionStorage.setItem('reloaded', JSON.stringify(later))
+      location.reload()
+      // Lo que esperaba a que se guardara no debe empezar en una ventana que se va
+      return new Promise<never>(() => {})
+    }
     return true
+  }
+  /** La ventana se acaba de recargar para cambiar de idioma. Solo lo dice una vez. */
+  reloaded(): Later | null {
+    const later = JSON.parse(sessionStorage.getItem('reloaded') ?? 'null')
+    sessionStorage.removeItem('reloaded')
+    return later
   }
   discard() {
     this.tokenDraft = undefined
@@ -51,15 +77,15 @@ class Preferences {
   changes = $derived.by(() => {
     const { draft, saved } = this
     if (!draft || !this.dirty) return []
-    if (this.tokenDraft === null) return ['Al guardar se eliminará el token de TMDB de Windows.']
-    if (this.tokenDraft !== undefined) return ['Hay un nuevo token de TMDB pendiente de guardar.']
+    if (this.tokenDraft === null) return [t('unsaved.tokenRemoved')]
+    if (this.tokenDraft !== undefined) return [t('unsaved.tokenAdded')]
     if (draft.skin !== saved.skin && !draft.skinAuto) {
       return [
-        `Nuevo estilo del reproductor · ${skins[draft.skin]}`,
-        `Si descartas los cambios, conservarás ${skins[saved.skin]}.`,
+        t('unsaved.skin', { skin: skins[draft.skin] }),
+        t('unsaved.keptSkin', { skin: skins[saved.skin] }),
       ]
     }
-    return ['Hay cambios en Ajustes que todavía no se han guardado.']
+    return [t('unsaved.some')]
   })
 }
 export const preferences = new Preferences()

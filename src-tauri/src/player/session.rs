@@ -1,5 +1,8 @@
 //! Proceso de mpv y el directorio con el que se comunica.
-use crate::catalog::{err, Result};
+use crate::{
+    catalog::{err, Result},
+    texts::t,
+};
 use serde_json::Value;
 use std::{
     fs,
@@ -46,9 +49,7 @@ const SCRIPT: &[(&str, &str)] = &[
 ];
 
 pub fn executable() -> Result<PathBuf> {
-    bundled().ok_or_else(|| {
-        "Falta mpv/mpv.exe junto a Candyplay. Vuelve a preparar el reproductor.".into()
-    })
+    bundled().ok_or_else(|| t("player.noMpv"))
 }
 /// Si este mpv sabe generar fotogramas. El de Candyplay lleva su receta al lado y el oficial, que basta para desarrollar, no.
 pub fn generates(mpv: &Path) -> bool {

@@ -3,6 +3,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } 
 import { join, resolve } from 'node:path'
 import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
+import { locales } from './texts.mjs'
 import { defaults } from '../src/lib/settings.ts'
 import { tuning } from '../src/lib/tuning.ts'
 
@@ -12,13 +13,14 @@ export const skip = !existsSync(mpv) || process.platform !== 'win32'
  * Ejecuta un guion con los módulos del reproductor, sin vídeo y con las propiedades de mpv simuladas.
  * Devuelve lo que el guion deja con `B.write('result.json', …)`.
  */
-export function run(script, { lossless = true, opts = {}, choice } = {}) {
+export function run(script, { lossless = true, opts = {}, choice, language = 'es' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'candyplay-lua-'))
   try {
     cpSync(resolve('src-tauri/src/player/lua'), join(dir, 'candy'), { recursive: true })
     writeFileSync(join(dir, 'candy', 'main.lua'), fake + script + "\nmp.commandv('quit')")
     const all = { ...defaults, tuning, queue: [], episodes: [], ...opts }
-    const session = { title: '', label: '', mpv: 'mpv.exe', opts: all, choice, lossless }
+    const texts = locales[language].player
+    const session = { title: '', label: '', mpv: 'mpv.exe', opts: all, choice, lossless, texts }
     writeFileSync(join(dir, 'session.json'), JSON.stringify(session))
     const args = ['--no-config', '--no-terminal', '--no-osc', '--vo=null', '--ao=null', '--idle=yes']
     const proc = spawnSync(

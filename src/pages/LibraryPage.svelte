@@ -2,75 +2,76 @@
   import { File, FolderOpen, FolderPlus, LayoutGrid, Library, List, X } from '@lucide/svelte'
   import { addFolder } from '../commands/folders.svelte'
   import { arrows } from '../commands/keys'
-  import { basename, plural } from '../lib/format'
+  import { basename } from '../lib/format'
+  import { locale, t } from '../lib/i18n'
+  import { sortByName } from '../lib/titles'
   import Hero from '../parts/Hero.svelte'
   import SeriesCard from '../parts/SeriesCard.svelte'
   import CollectionRow from '../parts/CollectionRow.svelte'
   import SeriesTable from '../parts/SeriesTable.svelte'
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
-  let home = $derived(router.page === 'Inicio')
-  let filters = $derived(home ? ['En curso', 'Todas'] : library.filters)
+  let home = $derived(router.page === 'home')
+  let filters = $derived(home ? (['watching', 'all'] as const) : library.filters)
   // Una serie en pausa no invita a continuarla.
-  let first = $derived(library.series.find((s) => s.status !== 'Pausadas') ?? library.series[0])
+  let first = $derived(library.series.find((s) => s.status !== 'paused') ?? library.series[0])
   let folder = $derived(home ? undefined : library.db.folders.find((f) => f.id === router.within))
   let list = $derived.by(() => {
     const found = library.series.filter(
       (s) =>
-        (router.tab === 'Todas' || s.status === router.tab) &&
+        (router.tab === 'all' || s.status === router.tab) &&
         (!folder || s.items.some((m) => m.folder === folder.id)),
     )
-    return router.sort === 'Nombre' && !home
-      ? found.sort((a, b) => a.title.localeCompare(b.title, 'es', { numeric: true }))
-      : found
+    return router.sort === 'name' && !home ? sortByName(found, locale) : found
   })
 </script>
 
 {#if home && first}<Hero s={first} />{/if}
 <div class={['heading', { home }]}>
-  <h1>Mi biblioteca</h1>
+  <h1>{t('places.mine')}</h1>
   {#if library.series.length}
-    {#if router.compact}<select class="filter" aria-label="Mostrar" bind:value={router.tab}>
-        {#each filters as t}<option>{t}</option>{/each}
+    {#if router.compact}<select class="filter" aria-label={t('library.show')} bind:value={router.tab}>
+        {#each filters as f}<option value={f}>{t(`filters.${f}`)}</option>{/each}
       </select>
     {:else}
       <div class="tabs">
-        {#each filters as t}<button
-            class={[{ active: router.tab === t }]}
-            aria-current={router.tab === t ? 'true' : undefined}
-            onclick={() => (router.tab = t)}
+        {#each filters as f}<button
+            class={[{ active: router.tab === f }]}
+            aria-current={router.tab === f ? 'true' : undefined}
+            onclick={() => (router.tab = f)}
           >
-            {t}
+            {t(`filters.${f}`)}
           </button>{/each}
       </div>
     {/if}
-    {#if !home}<select class="sort" aria-label="Ordenar por" bind:value={router.sort}>
-        <option>Actividad reciente</option><option>Nombre</option>
+    {#if !home}<select class="sort" aria-label={t('library.sort')} bind:value={router.sort}>
+        <option value="recent">{t('library.recent')}</option>
+        <option value="name">{t('library.name')}</option>
       </select>{/if}
     <div class="layouts">
       <button
         class={['icon', { current: !router.listing }]}
         onclick={() => (router.listing = false)}
-        title="Cuadrícula"
+        title={t('library.grid')}
         aria-pressed={!router.listing}
-        aria-label="Cuadrícula"
+        aria-label={t('library.grid')}
       >
         <LayoutGrid fill={!router.listing ? 'currentColor' : 'none'} />
       </button>
       <button
         class={['icon', { current: router.listing }]}
         onclick={() => (router.listing = true)}
-        title="Lista"
+        title={t('library.list')}
         aria-pressed={router.listing}
-        aria-label="Lista"
+        aria-label={t('library.list')}
       >
         <List />
       </button>
     </div>
     {#if !home}<button
         class="icon add"
-        aria-label="Añadir carpeta"
-        title="Añadir carpeta"
+        aria-label={t('common.addFolder')}
+        title={t('common.addFolder')}
         onclick={addFolder}
       >
         <FolderPlus />
@@ -82,7 +83,7 @@
     class="demo folder-filter"
     onclick={() => (router.within = 0)}
     title={folder.path}
-    aria-label={'Quitar filtro de carpeta ' + folder.path}
+    aria-label={t('library.clearFolder', { path: folder.path })}
   >
     <FolderOpen size={16} /><span>{basename(folder.path)}</span><X size={15} />
   </button>
@@ -101,22 +102,22 @@
 {:else}
   <div class="empty">
     {#if library.series.length}<Library />
-      <h2>No hay series en esta sección</h2>
+      <h2>{t('library.noneHere')}</h2>
       <button
         class="btn"
         onclick={() => {
-          router.tab = 'Todas'
+          router.tab = 'all'
           router.within = 0
         }}
       >
-        Ver todas
+        {t('library.viewAll')}
       </button>
     {:else if library.db.items.length}<File />
-      <h2>{plural(library.db.items.length, 'archivo')} por identificar</h2>
-      <button class="btn primary" onclick={() => router.go('Carpetas')}>Ir a Carpetas</button>
+      <h2>{t('folders.unidentified', { n: library.db.items.length })}</h2>
+      <button class="btn primary" onclick={() => router.go('folders')}>{t('library.toFolders')}</button>
     {:else}<FolderOpen />
-      <h2>Añade tu primera serie</h2>
-      <button class="btn primary" onclick={addFolder}><FolderPlus />Añadir carpeta</button>{/if}
+      <h2>{t('library.empty')}</h2>
+      <button class="btn primary" onclick={addFolder}><FolderPlus />{t('common.addFolder')}</button>{/if}
   </div>
 {/if}
 

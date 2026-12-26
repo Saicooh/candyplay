@@ -14,6 +14,7 @@ local thumbs = require 'thumbs'
 local window = require 'window'
 local fps = require 'fps'
 local G, cfg, session, now = T.G, B.cfg, B.session, B.now
+local t = B.t
 local M = {}
 local overlay = mp.create_osd_overlay('ass-events')
 local shown, shown_w, shown_h = '', nil, nil
@@ -66,10 +67,10 @@ local function floating(active)
     local w, h = D.w, D.h
     T.with(T.over, function()
         if active then D.rect(0, 0, w, h, '000000', 120) end
-        W.button('float:back', w-52, 10, 42, 38, '', window.float, {icon=G.window, size=15, fill='1B1B21', name='Volver al tamaño anterior'})
+        W.button('float:back', w-52, 10, 42, 38, '', window.float, {icon=G.window, size=15, fill='1B1B21', name=t('window.unfloat')})
         if active then
-            W.button('float:close', 10, 10, 42, 38, '', S.quit, {icon=G.back, size=15, fill='1B1B21', name='Volver a la biblioteca'})
-            W.button('float:pause', w/2-32, h/2-30, 64, 60, '', require('actions').pause, {icon=S.pause and G.play or G.pause, size=30, name=S.pause and 'Reproducir' or 'Pausar'})
+            W.button('float:close', 10, 10, 42, 38, '', S.quit, {icon=G.back, size=15, fill='1B1B21', name=t('actions.quit')})
+            W.button('float:pause', w/2-32, h/2-30, 64, 60, '', require('actions').pause, {icon=S.pause and G.play or G.pause, size=30, name=t(S.pause and 'actions.play' or 'actions.pause')})
             D.label(14, h-24, B.clock(S.position)..' / '..B.clock(S.duration), 16, 'FFFFFF', 4)
         end
         local ratio = S.duration > 0 and math.min(1, S.position/S.duration) or 0
@@ -112,14 +113,14 @@ function M.draw()
         end
         shade()
         T.with(T.over, function()
-            W.icon('bar:quit', 42, 40, G.back, S.quit, 'Volver a la biblioteca', 20)
+            W.icon('bar:quit', 42, 40, G.back, S.quit, t('actions.quit'), 20)
             local reserve = S.panel and 630 or (S.fullscreen and 255 or 360)
             if cfg.private then reserve = reserve+120 end
-            D.pair(72, 39, B.fit(session.title, math.max(8, math.floor((w-reserve)/11)))..'   ', 21, session.label..(cfg.private and '   ·   Sin historial' or ''), 17, 'FFFFFF', 'C4C4CE')
+            D.pair(72, 39, B.fit(session.title, math.max(8, math.floor((w-reserve)/11)))..'   ', 21, session.label..(cfg.private and '   ·   '..t('window.noHistory') or ''), 17, 'FFFFFF', 'C4C4CE')
             if not S.fullscreen and not S.panel and not card then
-                W.icon('window:minimize', w-132, 40, G.minimize, window.minimize, 'Minimizar', 14)
-                W.icon('window:maximize', w-86, 40, G.maximize, window.maximize, 'Maximizar o restaurar', 14)
-                W.icon('window:close', w-40, 40, G.close, S.quit, 'Cerrar el vídeo', 15)
+                W.icon('window:minimize', w-132, 40, G.minimize, window.minimize, t('window.minimize'), 14)
+                W.icon('window:maximize', w-86, 40, G.maximize, window.maximize, t('window.maximize'), 14)
+                W.icon('window:close', w-40, 40, G.close, S.quit, t('window.close'), 15)
             end
         end)
         bar.draw()
@@ -135,7 +136,7 @@ function M.draw()
         local y = visible and h-(T.skin.bar and 156 or 140) or h-64
         T.with(T.over, function()
             if S.undo then
-                W.button('bar:undo', w-206, y, 176, 38, 'Deshacer el salto', marks.undo, {fill='1B1B21', size=16, icon=G.undo, width=150})
+                W.button('bar:undo', w-206, y, 176, 38, t('marks.undo'), marks.undo, {fill='1B1B21', size=16, icon=G.undo, width=150})
             else
                 W.button('bar:intro', w-206, y, 176, 38, skip.kind.skip, marks.skip, {fill='1B1B21', size=16, icon=G.next, width=skip.kind.width})
             end
@@ -162,7 +163,7 @@ function M.draw()
     end
     if timeline.waiting() then
         local percent = S.starved and mp.get_property_number('cache-buffering-state', 0)
-        pill('Esperando datos…'..(percent and '  '..percent..' %' or ''), h/2-19, G.clock)
+        pill(t(percent and 'time.waitingAt' or 'time.waiting', {n=percent}), h/2-19, G.clock)
     end
     if S.focus then
         local found = false

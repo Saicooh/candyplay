@@ -45,7 +45,7 @@ mp.observe_property('pause', 'bool', function(_, on)
     S.hidden = false
     S.save()
     if S.ready and not S.card then
-        speech.tell(on and 'En pausa, '..speech.time(S.position, S.duration) or 'Reproduciendo')
+        speech.tell(on and B.t('time.paused', {time=speech.time(S.position, S.duration)}) or B.t('time.playing'))
     end
 end)
 mp.add_periodic_timer(1, S.save)

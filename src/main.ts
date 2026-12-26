@@ -1,3 +1,4 @@
+import './language'
 import '@fontsource/fredoka/latin-600.css'
 import './styles/index.css'
 import { mount } from 'svelte'

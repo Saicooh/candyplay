@@ -3,6 +3,7 @@
   import { readCopy, saveCopy } from '../commands/history'
   import { chooseFile } from '../commands/open'
   import { dayName, hour, place, progress, reached, seen } from '../lib/format'
+  import { t } from '../lib/i18n'
   import More from '../parts/More.svelte'
   import PlayButton from '../parts/PlayButton.svelte'
   import Still from '../parts/Still.svelte'
@@ -18,31 +19,24 @@
 </script>
 
 <div class="heading">
-  <h1>Historial</h1>
+  <h1>{t('places.history')}</h1>
   {#if history.length}<select
       class="sort"
-      aria-label="Periodo"
+      aria-label={t('history.period')}
       bind:value={router.days}
       onchange={() => (router.rows = PAGE)}
     >
-      <option value={7}>Últimos 7 días</option><option value={30}>Últimos 30 días</option><option
-        value={0}
-      >
-        Todo
-      </option>
+      <option value={7}>{t('history.week')}</option>
+      <option value={30}>{t('history.month')}</option>
+      <option value={0}>{t('history.all')}</option>
     </select>
-    <button
-      class="icon"
-      aria-label="Guardar una copia del historial"
-      title="Guardar una copia"
-      onclick={saveCopy}
-    >
+    <button class="icon" aria-label={t('history.saveLong')} title={t('history.save')} onclick={saveCopy}>
       <Download />
     </button>{/if}
   <button
     class="icon"
-    aria-label="Restaurar una copia del historial"
-    title="Restaurar una copia"
+    aria-label={t('history.restoreLong')}
+    title={t('history.restore')}
     onclick={readCopy}
   >
     <Upload />
@@ -67,14 +61,15 @@
       <p>{place(m)}</p>
     </button>
     <div class="extra">
-      {#if m.watched}<span class="status"><CheckCircle2 />Visto</span>{:else if m.duration}{reached(m)}
+      {#if m.watched}<span class="status"><CheckCircle2 />{t('episode.watched')}</span
+        >{:else if m.duration}{reached(m)}
         <div class="bar"><i style:width={progress(m) + '%'}></i></div>{/if}
     </div>
     <PlayButton {m} />
     <button
       class="icon"
-      aria-label={'Opciones de ' + m.title + ', ' + place(m)}
-      title="Opciones del episodio"
+      aria-label={t('menus.of', { title: m.title + ', ' + place(m) })}
+      title={t('menus.episode')}
       aria-haspopup="menu"
       onclick={(e) => menu.open(e, { m })}
     >
@@ -85,14 +80,14 @@
   <div class="empty">
     <History />
     {#if history.length}
-      <h2>Sin reproducciones en este periodo</h2>
-      <button class="btn" onclick={() => (router.days = 0)}>Ver todo el historial</button>
+      <h2>{t('history.noneInPeriod')}</h2>
+      <button class="btn" onclick={() => (router.days = 0)}>{t('history.viewAll')}</button>
     {:else}
-      <h2>Aquí verás tus últimas reproducciones</h2>
+      <h2>{t('history.empty')}</h2>
       {#if library.series.length}
-        <button class="btn" onclick={() => router.go('Biblioteca')}>Ir a mi biblioteca</button>
+        <button class="btn" onclick={() => router.go('library')}>{t('history.toLibrary')}</button>
       {:else}
-        <button class="btn primary" onclick={chooseFile}>Abrir archivo</button>
+        <button class="btn primary" onclick={chooseFile}>{t('actions.openFile')}</button>
       {/if}
     {/if}
   </div>

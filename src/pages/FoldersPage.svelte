@@ -16,14 +16,24 @@
   } from '@lucide/svelte'
   import { addFolder, refresh, relocate } from '../commands/folders.svelte'
   import { identify, reveal } from '../commands/episodes'
-  import { basename, dirname, plural } from '../lib/format'
-  import { group } from '../lib/series'
+  import { basename, dirname } from '../lib/format'
+  import { t } from '../lib/i18n'
+  import { byFolder, group } from '../lib/series'
   import Artwork from '../parts/Artwork.svelte'
   import { dialogs, menu } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { notices } from '../state/notices.svelte'
   import { router } from '../state/router.svelte'
   let db = $derived(library.db)
+  let folders = $derived.by(() => {
+    const items = byFolder(db.items)
+    return db.folders.map((f) => {
+      const list = group(items.get(f.id) ?? [])
+      let available = 0
+      for (const s of list) for (const m of s.items) if (!m.missing) available++
+      return { f, list, available }
+    })
+  })
   let busy = $derived(!!notices.busy)
   let unsure = $derived(db.items.filter((m) => m.unsure && !m.missing))
   let total = $derived(library.series.length)
@@ -35,21 +45,20 @@
 </script>
 
 <div class="heading">
-  <h1>Carpetas</h1>
+  <h1>{t('places.folders')}</h1>
   {#if db.folders.length || unsure.length}
-    <button class="btn primary" onclick={addFolder}><FolderPlus />Añadir carpeta</button>
+    <button class="btn primary" onclick={addFolder}><FolderPlus />{t('common.addFolder')}</button>
   {/if}
 </div>
 {#if db.folders.length || unsure.length}
   <p class="summary">
-    {plural(db.folders.length, 'carpeta')} · {plural(total, 'serie')}
+    {t('counts.folders', { n: db.folders.length })} · {t('counts.series', { n: total })}
     {#if unsure.length}
-      · <button onclick={showPending}>{plural(unsure.length, 'archivo')} por identificar</button>
+      · <button onclick={showPending}>{t('folders.unidentified', { n: unsure.length })}</button>
     {/if}
   </p>
 {/if}
-{#each db.folders as f (f.id)}
-  {const list = $derived(group(db.items.filter((m) => m.folder === f.id)))}
+{#each folders as { f, list, available } (f.id)}
   <div class="row folder">
     <div class="covers">
       {#each [0, 1, 2] as i}<div>
@@ -62,58 +71,58 @@
       </h3>
       <p title={f.path}>{f.path}</p>
       <p>
-        {plural(list.length, 'serie')} · {plural(
-          list.reduce((n, s) => n + s.items.filter((m) => !m.missing).length, 0),
-          'episodio',
-        )}{f.deep ? '' : ' · Sin subcarpetas'}
+        {t('counts.series', { n: list.length })} · {t('counts.episodes', { n: available })}{f.deep
+          ? ''
+          : ' · ' + t('folders.shallow')}
       </p>
     </div>
     <div class="state">
       <span class={['status', { offline: !f.online }]}>
-        {#if f.online}<CheckCircle2 />Disponible{:else}<TriangleAlert />Sin conexión{/if}
+        {#if f.online}<CheckCircle2 />{t('folders.available')}
+        {:else}<TriangleAlert />{t('folders.offline')}{/if}
       </span>
-      {#if !f.online}<small>Tu progreso sigue guardado.</small>{/if}
+      {#if !f.online}<small>{t('folders.kept')}</small>{/if}
     </div>
     {#if f.online}
       <button
         class="btn"
         onclick={() => {
-          router.go('Biblioteca')
+          router.go('library')
           router.within = f.id
         }}
       >
-        <Library />Ver en biblioteca
+        <Library />{t('folders.viewInLibrary')}
       </button>
       <button
         class="icon"
         disabled={busy}
-        aria-label="Actualizar"
-        title="Actualizar"
+        aria-label={t('folders.refresh')}
+        title={t('folders.refresh')}
         onclick={() => refresh(f.id)}
       >
         <RefreshCw />
       </button>
       <button
         class="icon"
-        aria-label="Abrir en el Explorador"
-        title="Abrir en el Explorador"
+        aria-label={t('folders.explorer')}
+        title={t('folders.explorer')}
         onclick={() => reveal(f.id, true)}
       >
         <FolderOpen />
       </button>
     {:else}
       <button class="btn" disabled={busy} onclick={() => refresh(f.id)}>
-        <RefreshCw />Reintentar
+        <RefreshCw />{t('actions.retry')}
       </button>
       <button class="btn outline" disabled={busy} onclick={() => relocate(f.id)}>
-        <FolderOpen />Cambiar ubicación
+        <FolderOpen />{t('folders.move')}
       </button>
     {/if}
     <button
       class="icon"
-      aria-label="Quitar carpeta"
-      title="Quitar carpeta"
-      onclick={() => dialogs.show('Quitar carpeta', { folder: f })}
+      aria-label={t('dialogs.forgetFolder.title')}
+      title={t('dialogs.forgetFolder.title')}
+      onclick={() => dialogs.show('forgetFolder', { folder: f })}
     >
       <Trash2 />
     </button>
@@ -122,13 +131,13 @@
 {#if !db.folders.length && !unsure.length}
   <div class="empty">
     <FolderOpen />
-    <h2>¿Dónde guardas tus series?</h2>
-    <p>Elige una carpeta de tu equipo o de la red.</p>
-    <button class="btn primary" onclick={addFolder}><FolderPlus />Añadir carpeta</button>
+    <h2>{t('folders.empty')}</h2>
+    <p>{t('folders.choose')}</p>
+    <button class="btn primary" onclick={addFolder}><FolderPlus />{t('common.addFolder')}</button>
   </div>
 {/if}
 {#if unsure.length}
-  <h2 class="unsure-title" tabindex="-1" bind:this={pendingTitle}>Por identificar</h2>
+  <h2 class="unsure-title" tabindex="-1" bind:this={pendingTitle}>{t('folders.toIdentify')}</h2>
   {#each unsure as m (m.id)}
     <div class="row unsure">
       <File />
@@ -136,11 +145,11 @@
         <h3>{basename(m.path)}</h3>
         <p title={m.path}>{dirname(m.path).split(/[/\\]/).slice(-2).join(' / ')}</p>
       </div>
-      <button class="btn outline" onclick={() => identify(m)}><Search />Identificar</button>
+      <button class="btn outline" onclick={() => identify(m)}><Search />{t('actions.identify')}</button>
       <button
         class="icon"
-        title="Opciones del archivo"
-        aria-label={'Opciones de ' + basename(m.path)}
+        title={t('menus.file')}
+        aria-label={t('menus.of', { title: basename(m.path) })}
         aria-haspopup="menu"
         onclick={(e) => menu.open(e, { m })}
       >

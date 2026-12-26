@@ -1,5 +1,5 @@
 //! La credencial pertenece al usuario de Windows. Ni la biblioteca ni sus copias la contienen.
-use crate::catalog::Result;
+use crate::{catalog::Result, texts::t};
 use serde::Serialize;
 
 #[derive(Serialize)]
@@ -49,7 +49,7 @@ fn normalize(input: &str) -> Result<&str> {
     let trimmed = input.trim();
     let value = trimmed.strip_prefix("Bearer ").unwrap_or(trimmed).trim();
     if value.is_empty() || !value.bytes().all(|b| b.is_ascii_graphic()) {
-        return Err("Pega el token de lectura de TMDB completo, sin espacios.".into());
+        return Err(t("token.incomplete"));
     }
     Ok(value)
 }
@@ -65,12 +65,12 @@ pub(crate) async fn set_tmdb_token(token: Option<String>) -> Result<Source> {
 #[tauri::command]
 pub(crate) async fn reveal_tmdb_token() -> Result<String> {
     // Se llama únicamente al pulsar Mostrar. Nunca se expone el valor del entorno.
-    vault::read(&target())?.ok_or_else(|| "No hay un token guardado en Windows.".into())
+    vault::read(&target())?.ok_or_else(|| t("token.none"))
 }
 
 #[cfg(windows)]
 mod vault {
-    use super::Result;
+    use super::{t, Result};
     use windows_sys::Win32::{
         Foundation::{GetLastError, ERROR_NOT_FOUND},
         Security::Credentials::{
@@ -92,7 +92,7 @@ mod vault {
                 return if GetLastError() == ERROR_NOT_FOUND {
                     Ok(None)
                 } else {
-                    Err("Windows no pudo leer el token de TMDB.".into())
+                    Err(t("token.readFailed"))
                 };
             }
             let blob = (*raw).CredentialBlob;
@@ -105,9 +105,7 @@ mod vault {
                     .map(str::to_owned)
             };
             CredFree(raw.cast());
-            value
-                .map(Some)
-                .ok_or_else(|| "El token guardado no se puede leer.".into())
+            value.map(Some).ok_or_else(|| t("token.unreadable"))
         }
     }
 
@@ -119,13 +117,13 @@ mod vault {
                 if CredDeleteW(target.as_ptr(), CRED_TYPE_GENERIC, 0) == 0
                     && GetLastError() != ERROR_NOT_FOUND
                 {
-                    return Err("Windows no pudo eliminar el token de TMDB.".into());
+                    return Err(t("token.deleteFailed"));
                 }
             }
             return Ok(());
         };
         if token.len() > CRED_MAX_CREDENTIAL_BLOB_SIZE as usize {
-            return Err("El token es demasiado largo. Copia solo el API Read Access Token.".into());
+            return Err(t("token.tooLong"));
         }
         let mut user = wide("TMDB");
         let credential = CREDENTIALW {
@@ -139,7 +137,7 @@ mod vault {
         };
         // CredWriteW solo lee los datos y todas las referencias viven hasta que regresa.
         if unsafe { CredWriteW(&credential, 0) } == 0 {
-            return Err("Windows no pudo guardar el token de TMDB.".into());
+            return Err(t("token.saveFailed"));
         }
         Ok(())
     }
@@ -147,12 +145,12 @@ mod vault {
 
 #[cfg(not(windows))]
 mod vault {
-    use super::Result;
+    use super::{t, Result};
     pub(super) fn read(_: &str) -> Result<Option<String>> {
         Ok(None)
     }
     pub(super) fn write(_: &str, _: Option<&str>) -> Result<()> {
-        Err("El almacenamiento de credenciales requiere Windows.".into())
+        Err(t("token.needsWindows"))
     }
 }
 

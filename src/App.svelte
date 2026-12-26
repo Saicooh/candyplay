@@ -4,6 +4,7 @@
   import { start } from './commands/open'
   import { playback } from './commands/playback.svelte'
   import Dialogs from './dialogs/Dialogs.svelte'
+  import { t } from './lib/i18n'
   import FoldersPage from './pages/FoldersPage.svelte'
   import HistoryPage from './pages/HistoryPage.svelte'
   import IdentifyPage from './pages/IdentifyPage.svelte'
@@ -21,9 +22,12 @@
   import { artwork } from './state/artwork.svelte'
   import { library } from './state/library.svelte'
   import { preferences } from './state/preferences.svelte'
+  import { queue } from './state/queue.svelte'
   import { router } from './state/router.svelte'
   $effect(() => localStorage.setItem('prefs', JSON.stringify(preferences.saved)))
   $effect(() => localStorage.setItem('layout', router.listing ? 'list' : 'grid'))
+  // Para conservarla cuando la ventana se recarga al cambiar de idioma
+  $effect(() => sessionStorage.setItem('queue', JSON.stringify(queue.ids)))
   onMount(start)
   $effect(() => {
     const focus = router.active?.items.find((m) => m.season === router.season)
@@ -55,22 +59,22 @@
   <main
     bind:this={router.body}
     inert={router.drawer}
-    class={{ details: router.page === 'Serie' }}
+    class={{ details: router.page === 'series' }}
     onscroll={menu.close}
   >
     {#if router.identifying}
       {#key router.identifying}<IdentifyPage {...router.identifying} />{/key}
     {:else if router.active}
       <SeriesPage series={router.active} />
-    {:else if router.page === 'Resultados'}
+    {:else if router.page === 'results'}
       <ResultsPage />
-    {:else if router.page === 'Ajustes'}
+    {:else if router.page === 'settings'}
       <Preferences />
-    {:else if router.page === 'Carpetas'}
+    {:else if router.page === 'folders'}
       <FoldersPage />
-    {:else if router.page === 'Historial'}
+    {:else if router.page === 'history'}
       <HistoryPage />
-    {:else if router.page === 'Inicio' && !library.db.items.length}
+    {:else if router.page === 'home' && !library.db.items.length}
       <WelcomePage />
     {:else}
       <LibraryPage />
@@ -82,7 +86,7 @@
 </div>
 {#if playback.active}
   <div class="video-background" role="status">
-    <span><img src="/candy.svg" alt="" width="40" />Abriendo vídeo…</span>
+    <span><img src="/candy.svg" alt="" width="40" />{t('app.opening')}</span>
   </div>
 {/if}
 

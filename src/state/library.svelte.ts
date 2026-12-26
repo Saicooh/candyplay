@@ -1,9 +1,11 @@
 import { invoke } from '@tauri-apps/api/core'
 import { example } from '../lib/example'
-import { group } from '../lib/series'
-import type { Choice, Media, Snapshot } from '../lib/types'
+import { group, indexFiles } from '../lib/series'
+import { indexTitles } from '../lib/titles'
+import type { Choice, Media, Series, Snapshot } from '../lib/types'
 import { notices } from './notices.svelte'
 import { preferences } from './preferences.svelte'
+import type { Tab } from './router.svelte'
 const empty: Snapshot = { items: [], folders: [], choices: {}, series: [], seasons: [] }
 const slug = (title: string) => title.toLocaleLowerCase()
 /**
@@ -22,24 +24,39 @@ class Library {
   unavailable = (m: Media) => m.missing || this.offline(m)
 
   series = $derived(group(this.db.items, this.db.series, (m) => !this.unavailable(m)))
+  titles = $derived(indexTitles(this.series))
   /** Secciones de la biblioteca. «Pausadas» aparece cuando hay alguna. */
-  filters = $derived([
-    'Todas',
-    'En curso',
-    'Pendientes',
-    ...(this.series.some((s) => s.status === 'Pausadas') ? ['Pausadas'] : []),
-    'Terminadas',
+  filters = $derived<Tab[]>([
+    'all',
+    'watching',
+    'pending',
+    ...(this.series.some((s) => s.status === 'paused') ? (['paused'] as const) : []),
+    'finished',
   ])
   /** Una entrada por episodio, más los archivos que no se han identificado. */
-  episodes = $derived([...this.series.flatMap((s) => s.items), ...this.db.items.filter((m) => m.unsure)])
-  #byId = $derived(new Map([...this.db.items, ...this.episodes].map((m) => [m.id, m])))
-  #owner = $derived(
-    new Map(
-      this.series.flatMap((s) =>
-        s.items.flatMap((m) => (m.variants ?? [m]).map((v) => [v.id, s] as const)),
-      ),
-    ),
-  )
+  episodes = $derived.by(() => {
+    const items: Media[] = []
+    for (const s of this.series) for (const m of s.items) items.push(m)
+    for (const m of this.db.items) if (m.unsure) items.push(m)
+    return items
+  })
+  paths = $derived(indexFiles(this.episodes, this.series))
+  #byId = $derived.by(() => {
+    const byId = new Map<number, Media>()
+    for (const m of this.db.items) byId.set(m.id, m)
+    for (const m of this.episodes) if (m.variants) byId.set(m.id, m)
+    return byId
+  })
+  #owner = $derived.by(() => {
+    const owner = new Map<number, Series>()
+    for (const s of this.series) {
+      for (const m of s.items) {
+        if (m.variants) for (const v of m.variants) owner.set(v.id, s)
+        else owner.set(m.id, s)
+      }
+    }
+    return owner
+  })
   #totals = $derived(new Map(this.db.seasons.map((s) => [slug(s.title) + '/' + s.season, s.total])))
   #covers = $derived(new Map(this.db.series.map((s) => [slug(s.title), s.cover])))
 

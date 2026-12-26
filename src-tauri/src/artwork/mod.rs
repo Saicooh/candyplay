@@ -4,6 +4,7 @@ mod providers;
 pub(crate) mod token;
 use crate::{
     catalog::{err, rows, Result},
+    texts::t,
     with_db, Library,
 };
 pub(crate) use http::id_for;
@@ -69,7 +70,7 @@ fn safe_query(s: &str) -> Result<&str> {
         || q.starts_with('/')
         || q.contains(":/")
     {
-        return Err("Escribe solo el título de la serie.".into());
+        return Err(t("artwork.titleOnly"));
     }
     Ok(q)
 }
@@ -197,7 +198,7 @@ pub async fn resolve_art(
             }
             complete = download(&dir, a);
             if !complete && a.poster.is_empty() && a.banner.is_empty() {
-                return Err("No se pudieron descargar las imágenes.".into());
+                return Err(t("artwork.downloadFailed"));
             }
         }
         // Un error transitorio no reemplaza una ficha que ya funcionaba.
@@ -209,14 +210,14 @@ pub async fn resolve_art(
             )
             .map_err(err)?;
         if !local && existing && (info.is_none() || (automatic && !complete)) {
-            return Err("No hay una coincidencia clara. Se conserva la ficha anterior.".into());
+            return Err(t("artwork.noMatch"));
         }
         let current: bool = db.query_row(
             "SELECT EXISTS(SELECT 1 FROM media WHERE id=? AND title=? AND season=? AND unsure=0)",
             params![id,title,season], |r|r.get(0)
         ).map_err(err)?;
         if !current {
-            return Err("El episodio ha cambiado de serie.".into());
+            return Err(t("artwork.moved"));
         }
         save(db, &title, season, &info, selection.is_some(), automatic)?;
         Ok(info)

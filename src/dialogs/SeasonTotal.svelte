@@ -1,6 +1,7 @@
 <script lang="ts">
   import { change } from '../commands/episodes'
   import { seasonName } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
@@ -18,16 +19,16 @@
 >
   <p>{m.title} · {seasonName(season)}</p>
   <label>
-    Episodios en total<input
+    {t('dialogs.seasonTotal.total')}<input
       type="number"
       min="0"
       max="9999"
-      placeholder="Opcional"
+      placeholder={t('dialogs.seasonTotal.optional')}
       bind:value={total}
     />
   </label>
   <div class="actions end">
-    <button class="btn plain" type="button" onclick={dialogs.close}>Cancelar</button>
-    <button class="btn primary" type="submit">Guardar</button>
+    <button class="btn plain" type="button" onclick={dialogs.close}>{t('common.cancel')}</button>
+    <button class="btn primary" type="submit">{t('common.save')}</button>
   </div>
 </form>

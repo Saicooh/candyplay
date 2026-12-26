@@ -161,7 +161,7 @@ local actions = {
     mute=A.mute, tracks=function() panels.open('tracks') end, list=function() panels.open('list') end,
     next=episode.next, time=A.time, defect=A.defect, float=window.float,
     intro=function()
-        if not (S.undo and marks.undo() or marks.skip()) then S.say('Aquí no hay nada que saltar') end
+        if not (S.undo and marks.undo() or marks.skip()) then S.say(B.t('marks.nothing')) end
     end,
     marks=function() panels.open('marks') end, phrase=function() panels.open('lines') end, again=dialogue.again,
     smooth=function() if not S.compare then image.set(not image.on()) end end,

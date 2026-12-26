@@ -14,6 +14,6 @@ function M.later(text)
 end
 function M.time(position, duration)
     local text = B.clock(position)
-    return duration > 0 and text..' de '..B.clock(duration) or text
+    return duration > 0 and B.t('time.of', {position=text, duration=B.clock(duration)}) or text
 end
 return M

@@ -3,6 +3,7 @@ use super::session::Session;
 use crate::{
     catalog::{err, Result},
     child::spawn,
+    texts::t,
 };
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use serde::Deserialize;
@@ -55,7 +56,7 @@ impl<'a> Player<'a> {
         fullscreen: bool,
     ) -> Result<Self> {
         let RawWindowHandle::Win32(handle) = window.window_handle().map_err(err)?.as_raw() else {
-            return Err("La reproducción integrada necesita Windows.".into());
+            return Err(t("player.needsWindows"));
         };
         let parent = handle.hwnd.get();
         embed(&mut cmd, parent);
@@ -111,7 +112,7 @@ impl<'a> Player<'a> {
         let monitor = w
             .current_monitor()
             .map_err(err)?
-            .ok_or("No se encontró la pantalla.")?;
+            .ok_or_else(|| t("player.noScreen"))?;
         let area = monitor.work_area();
         let scale = monitor.scale_factor();
         let margin = (24. * scale).round() as i32;

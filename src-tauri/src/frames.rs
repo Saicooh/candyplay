@@ -3,7 +3,9 @@ use crate::{
     artwork::id_for,
     catalog::{err, video, Result},
     child::spawn,
-    player, with_db, Library,
+    player,
+    texts::t,
+    with_db, Library,
 };
 use std::{
     fs,
@@ -91,7 +93,7 @@ fn extract(path: &Path, dir: &Path, at: u64) -> Result<String> {
         return Ok(name);
     }
     let _ = fs::remove_file(tmp);
-    Err("No hay miniatura disponible.".into())
+    Err(t("images.noThumbnail"))
 }
 #[tauri::command]
 pub async fn episode_frame(

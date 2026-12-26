@@ -48,7 +48,7 @@ function M.draw(x0, x1, line)
     end
     local hover, focused = false, false
     if S.duration > 0 then
-        hover, focused = W.hit('bar:time', x0-6, line-12, width+12, 24, function() end, 'Línea de tiempo, '..B.clock(pos),
+        hover, focused = W.hit('bar:time', x0-6, line-12, width+12, 24, function() end, B.t('bar.time', {time=B.clock(pos)}),
             {x=x0, w=width, set=function(v, done) if done then A.seek_to(v*S.duration) end end})
     end
     local knob = (hover or focused) and 8 or 5.5

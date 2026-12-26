@@ -2,7 +2,7 @@
   import { FolderOpen, ListVideo, Menu, Minus, Search, Square, X } from '@lucide/svelte'
   import { tick } from 'svelte'
   import { chooseFile, toggleExample } from '../commands/open'
-  import { plural } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { keyCaps } from '../lib/shortcuts'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
@@ -10,7 +10,7 @@
   import { preferences } from '../state/preferences.svelte'
   import { queue } from '../state/queue.svelte'
   import { router } from '../state/router.svelte'
-  let welcome = $derived(router.page === 'Inicio' && !library.db.items.length)
+  let welcome = $derived(router.page === 'home' && !library.db.items.length)
   async function toggleDrawer() {
     router.drawer = !router.drawer
     await tick()
@@ -19,7 +19,7 @@
   function searchKeys(e: KeyboardEvent) {
     if (e.isComposing) return
     const first = (selector: string) => router.body.querySelector<HTMLElement>(selector)
-    if (e.key === 'Enter' && router.page === 'Resultados') {
+    if (e.key === 'Enter' && router.page === 'results') {
       // El foco se mueve al abrir la serie. Evita que Intro active también «Volver».
       e.preventDefault()
       first('.results button')?.click()
@@ -33,22 +33,23 @@
 <header data-tauri-drag-region>
   {#if router.compact}<button
       class="icon burger"
-      aria-label="Menú"
+      aria-label={t('header.menu')}
       aria-expanded={router.drawer}
       onclick={toggleDrawer}
     >
       <Menu />
     </button>{/if}
-  <button class="brand" aria-label="Candyplay · Inicio" onclick={() => router.go('Inicio')}>
+  <button class="brand" aria-label={'Candyplay · ' + t('places.home')} onclick={() => router.go('home')}>
     <img src="/candy.svg" alt="" /><span>candyplay</span>
   </button>
-  {#if library.sample}<button class="demo" onclick={toggleExample} title="Salir del ejemplo">
-      Ejemplo <X size={15} />
+  {#if library.sample}<button class="demo" onclick={toggleExample} title={t('header.leaveExample')}>
+      {t('header.example')}
+      <X size={15} />
     </button>{/if}
   <div class="search">
     <Search size={19} /><input
-      aria-label="Buscar en mi biblioteca"
-      placeholder="Buscar en mi biblioteca"
+      aria-label={t('header.search')}
+      placeholder={t('header.search')}
       bind:this={router.searchbox}
       value={router.query}
       onfocus={() => (router.drawer = false)}
@@ -56,7 +57,7 @@
       onkeydown={searchKeys}
     />
     {#if router.query}<button
-        aria-label="Borrar búsqueda"
+        aria-label={t('header.clearSearch')}
         onclick={() => {
           router.clearSearch()
           router.searchbox.focus()
@@ -69,29 +70,30 @@
   </div>
   {#if queue.items.length}<button
       class="queue"
-      title="Cola de reproducción"
-      aria-label={'Cola: ' + plural(queue.items.length, 'episodio')}
-      onclick={() => dialogs.show('Cola de reproducción')}
+      title={t('dialogs.queue.title')}
+      aria-label={t('header.queued', { n: queue.items.length })}
+      onclick={() => dialogs.show('queue')}
     >
-      <ListVideo /><span>Cola</span><b>{queue.items.length}</b>
+      <ListVideo /><span>{t('header.queue')}</span><b>{queue.items.length}</b>
     </button>{/if}
   {#if !welcome}<button
       class="open"
       onclick={chooseFile}
-      title="Abrir archivo"
-      aria-label="Abrir archivo"
+      title={t('actions.openFile')}
+      aria-label={t('actions.openFile')}
     >
-      <FolderOpen /><span>Abrir archivo</span>
+      <FolderOpen /><span>{t('actions.openFile')}</span>
     </button>{/if}
   {#if win}<div class="window">
-      <button aria-label="Minimizar" onclick={() => win?.minimize()}><Minus /></button><button
-        aria-label="Maximizar"
+      <button aria-label={t('header.minimize')} onclick={() => win?.minimize()}><Minus /></button><button
+        aria-label={t('header.maximize')}
         onclick={() => win?.toggleMaximize()}
       >
         <Square size={14} />
       </button><button
-        aria-label="Cerrar"
-        onclick={() => (preferences.dirty ? router.ask(() => win?.close()) : win?.close())}
+        aria-label={t('common.close')}
+        onclick={() =>
+          preferences.dirty ? router.ask(() => win?.close(), { close: true }) : win?.close()}
       >
         <X />
       </button>

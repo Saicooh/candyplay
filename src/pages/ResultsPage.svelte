@@ -4,8 +4,10 @@
   import { addFolder } from '../commands/folders.svelte'
   import { arrows } from '../commands/keys'
   import { playOrLocate } from '../commands/playback.svelte'
-  import { basename, clock, dirname, place, plural, progress } from '../lib/format'
-  import { find, nextEpisode, started } from '../lib/series'
+  import { basename, dirname, place, progress, reached } from '../lib/format'
+  import { t } from '../lib/i18n'
+  import { nextEpisode, search, started } from '../lib/series'
+  import { indexTitles } from '../lib/titles'
   import type { Media } from '../lib/types'
   import Artwork from '../parts/Artwork.svelte'
   import More from '../parts/More.svelte'
@@ -18,14 +20,17 @@
   import { PAGE, router } from '../state/router.svelte'
   let query = $derived(router.query)
   let tab = $derived(router.searchTab)
-  let raw = $derived(find(library.series, library.episodes, query, (m) => artwork.of(m)?.aliases ?? []))
-  let series = $derived(raw.series.filter((s) => tab === 'Todas' || s.status === tab))
+  let titles = $derived(indexTitles(library.series, (m) => artwork.of(m)?.aliases ?? []))
+  let raw = $derived(search(titles, library.paths, query))
+  let series = $derived(tab === 'all' ? raw.series : raw.series.filter((s) => s.status === tab))
   let primary = $derived(series[0])
-  let files = $derived(raw.files.filter((m) => tab === 'Todas' || library.ownerOf(m)?.status === tab))
+  let files = $derived(
+    tab === 'all' ? raw.files : raw.files.filter((m) => library.ownerOf(m)?.status === tab),
+  )
   let episodes = $derived(
     series.slice(0, 3).flatMap((s) => {
-      const next = nextEpisode(s.items, s.current)?.media
-      return next && s.status === 'En curso' ? [s.current, next] : [s.current]
+      const next = s.status === 'watching' && nextEpisode(s.items, s.current)?.media
+      return next ? [s.current, next] : [s.current]
     }),
   )
   let count = $derived(series.length + episodes.length + files.length)
@@ -35,38 +40,36 @@
 </script>
 
 {#if raw.series.length || raw.files.length}
-  <div class="heading results-title"><h1>Resultados</h1></div>
+  <div class="heading results-title"><h1>{t('places.results')}</h1></div>
   <div class="tabs results-tabs">
-    {#each library.filters as t}<button
-        class={[{ active: tab === t }]}
-        aria-current={tab === t ? 'true' : undefined}
+    {#each library.filters as f}<button
+        class={[{ active: tab === f }]}
+        aria-current={tab === f ? 'true' : undefined}
         onclick={() => {
-          router.searchTab = t
+          router.searchTab = f
           router.rows = PAGE
         }}
       >
-        {t}
+        {t(`filters.${f}`)}
       </button>{/each}
-    {#if count}<span role="status">{plural(count, 'resultado')}</span>{/if}
+    {#if count}<span role="status">{t('results.count', { n: count })}</span>{/if}
   </div>
 {/if}
 {#if count}
   <div class={['results', { single: !series.length }]}>
     {#if series.length}
       <section>
-        <h2>{series.length === 1 ? 'Serie' : 'Series'}</h2>
+        <h2>{t('results.series', { n: series.length })}</h2>
         {#if series.length === 1}
           <button class="big" data-series={primary.title} onclick={() => router.open(primary)}>
             <div class="poster"><Artwork item={primary.current} /></div>
             <h3>{primary.title}</h3>
           </button>
           <p>
-            {plural(new Set(primary.items.map((m) => m.season).filter(Boolean)).size || 1, 'temporada')} ·
-            {primary.status === 'En curso'
-              ? 'En curso'
-              : primary.status === 'Pausadas'
-                ? 'En pausa'
-                : primary.status.slice(0, -1)}
+            {t('counts.seasons', {
+              n: new Set(primary.items.map((m) => m.season).filter(Boolean)).size || 1,
+            })} ·
+            {t(`status.${primary.status}`)}
           </p>
           <div class="bar">
             <i
@@ -75,7 +78,7 @@
             ></i>
           </div>
           <button class="btn" onclick={() => router.open(primary)}>
-            <GalleryVerticalEnd />Ver episodios
+            <GalleryVerticalEnd />{t('results.viewEpisodes')}
           </button>
         {:else}
           <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -89,16 +92,16 @@
     {/if}
     <section>
       {#if episodes.length}
-        <h2>Episodios</h2>
+        <h2>{t('results.episodes')}</h2>
         {#each episodes as m (m.id)}
           <div class="row">
             <Still {m} hidden={hidden(m)} />
             <div class="grow">
               <h3>{series.length > 1 ? m.title + ' · ' : ''}{place(m)}</h3>
               <p>
-                {#if m.watched}Visto{:else if m.position}En curso · {clock(m.position)} de {clock(
-                    m.duration,
-                  )}{:else}Pendiente{hidden(m) ? ' · Detalles ocultos' : ''}{/if}
+                {#if m.watched}{t('episode.watched')}{:else if m.position}{t('episode.watching')} · {reached(
+                    m,
+                  )}{:else}{t('episode.pending')}{hidden(m) ? ' · ' + t('results.hidden') : ''}{/if}
               </p>
               {#if m.position && !m.watched}<div class="bar">
                   <i style:width={progress(m) + '%'}></i>
@@ -109,21 +112,21 @@
         {/each}
       {/if}
       {#if files.length}
-        <h2>{files.length === 1 ? 'Archivo' : 'Archivos'}</h2>
+        <h2>{t('results.files', { n: files.length })}</h2>
         {#each files.slice(0, router.rows) as m (m.id)}
           <div class="row file">
             <File />
-            <button class="grow" title="Reproducir" onclick={() => playOrLocate(m)}>
+            <button class="grow" title={t('actions.play')} onclick={() => playOrLocate(m)}>
               <h3>{fileName(m)}</h3>
               <p>{dirname(m.path).split(/[/\\]/).filter(Boolean).slice(-3).join(' / ')}</p>
             </button>
             <button
               class="btn outline"
-              aria-label="Ver carpeta"
-              title="Ver carpeta"
+              aria-label={t('results.viewFolder')}
+              title={t('results.viewFolder')}
               onclick={() => reveal(m.id)}
             >
-              <FolderOpen /><span>Ver carpeta</span>
+              <FolderOpen /><span>{t('results.viewFolder')}</span>
             </button>
           </div>
         {/each}
@@ -133,27 +136,27 @@
       {/if}
     </section>
   </div>
-{:else if tab !== 'Todas' && raw.series.length + raw.files.length}
+{:else if tab !== 'all' && raw.series.length + raw.files.length}
   <div class="empty">
     {#if raw.series.length}<div class="thumb">
         <Artwork item={raw.series[0].current} />
       </div>{:else}<SearchX />{/if}
-    <h2 role="status">Sin resultados en «{tab}»</h2>
-    <button class="btn primary" onclick={() => (router.searchTab = 'Todas')}>
-      <FunnelX />Quitar filtros
+    <h2 role="status">{t('results.noneIn', { filter: t(`filters.${tab}`) })}</h2>
+    <button class="btn primary" onclick={() => (router.searchTab = 'all')}>
+      <FunnelX />{t('results.clearFilters')}
     </button>
   </div>
 {:else if !library.db.items.length}
   <div class="empty">
     <FolderOpen />
-    <h2 role="status">Tu biblioteca está vacía</h2>
-    <button class="btn primary" onclick={addFolder}>Añadir carpeta</button>
+    <h2 role="status">{t('results.emptyLibrary')}</h2>
+    <button class="btn primary" onclick={addFolder}>{t('common.addFolder')}</button>
   </div>
 {:else}
   <div class="empty">
     <SearchX />
-    <h2 role="status">Sin resultados para «{query.trim()}»</h2>
-    <p>Prueba otro título, archivo o carpeta.</p>
+    <h2 role="status">{t('results.noneFor', { query: query.trim() })}</h2>
+    <p>{t('results.tryAnother')}</p>
     <button
       class="btn"
       onclick={() => {
@@ -161,7 +164,7 @@
         router.searchbox.focus()
       }}
     >
-      Borrar búsqueda
+      {t('header.clearSearch')}
     </button>
   </div>
 {/if}

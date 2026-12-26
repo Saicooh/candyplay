@@ -10,7 +10,8 @@
   } from '@lucide/svelte'
   import { changeTracks } from '../commands/episodes'
   import { playOrLocate } from '../commands/playback.svelte'
-  import { clock, episodeName, plural, progress } from '../lib/format'
+  import { clock, episodeName, progress, seasonName } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { artwork } from '../state/artwork.svelte'
   import { hueOf, safeTotal } from '../lib/artwork'
   import { pick, trackLabel } from '../lib/tracks'
@@ -59,47 +60,50 @@
               ><Volume2 size={17} />{trackLabel(audio).split(' · ')[0]}</span
             >{/if}
           <span title={sub ? trackLabel(sub) : ''}
-            ><Captions size={17} />{sub ? trackLabel(sub).split(' · ')[0] : 'Sin subtítulos'}</span
+            ><Captions size={17} />{sub ? trackLabel(sub).split(' · ')[0] : t('hero.noSubtitles')}</span
           >
         </div>
       {/if}
     </div>
     <h3>
-      {#if m.season}Temporada {m.season} <b>·</b>{/if}
-      {episodeName(m)}{compact && last && last >= m.episode ? ' de ' + last : ''}
+      {#if m.season}{seasonName(m.season)} <b>·</b>{/if}
+      {compact && last && last >= m.episode
+        ? t('hero.episodeOf', { episode: episodeName(m), total: last })
+        : episodeName(m)}
     </h3>
     {#if !compact}
       <div class="timeline">
         {#if m.duration && !m.watched && m.position}
           <div class="bar"><i style:width={progress(m) + '%'}></i></div>
           {clock(m.position)}<span> /　{clock(m.duration)}</span>
-        {:else}{plural(s.items.length, 'episodio')}　·　{m.watched
-            ? s.items.length === 1
-              ? 'Visto'
-              : 'Vistos'
-            : 'Por ver'}{/if}
+        {:else}{t('counts.episodes', { n: s.items.length })}　·　{m.watched
+            ? t('hero.watched', { n: s.items.length })
+            : t('hero.unwatched')}{/if}
       </div>
     {/if}
     <div class="actions">
       <button class="btn primary" onclick={() => playOrLocate(m)}>
-        {#if library.offline(m)}<RefreshCw />Reintentar{:else if m.missing}<FolderSearch
-          />Localizar{:else}<Play size={19} fill="currentColor" />{m.watched
-            ? 'Volver a ver'
+        {#if library.offline(m)}<RefreshCw />{t('actions.retry')}{:else if m.missing}<FolderSearch />{t(
+            'actions.locate',
+          )}{:else}<Play size={19} fill="currentColor" />{m.watched
+            ? t('actions.again')
             : m.position
-              ? 'Continuar' + (compact ? ' desde ' + clock(m.position) : '')
-              : 'Reproducir'}{/if}
+              ? compact
+                ? t('hero.resumeAt', { time: clock(m.position) })
+                : t('actions.resume')
+              : t('actions.play')}{/if}
       </button>
       {#if !compact}<button class="btn" onclick={() => router.open(s)}>
-          <GalleryVerticalEnd />Episodios
+          <GalleryVerticalEnd />{t('hero.episodes')}
         </button>
       {:else if !library.unavailable(m)}<button class="btn" onclick={() => changeTracks(m)}>
-          <Captions />Cambiar pistas
+          <Captions />{t('actions.tracks')}
         </button>{/if}
       {#if compact}<button
           class="btn square"
-          aria-label={'Opciones de ' + s.title}
+          aria-label={t('menus.of', { title: s.title })}
           aria-haspopup="menu"
-          title="Opciones de la serie"
+          title={t('menus.series')}
           onclick={(e) => menu.open(e, { series: { ...s, current: m } })}
         >
           <Ellipsis />

@@ -3,16 +3,17 @@
 local B = require 'base'
 local S = require 'state'
 local M = {}
+local t = B.t
 local LENGTH = 90 -- Lo que dura casi cualquier canción, hasta que se ajusta el otro extremo
 local END = 3     -- Si después queda menos que esto, el episodio se da por terminado
 
 M.KINDS = {
-    {id='intro', name='Introducción', skip='Saltar introducción', done='Introducción saltada', width=160,
+    {id='intro', name=t('marks.intro.name'), skip=t('marks.intro.skip'), done=t('marks.intro.skipped'), width=160,
         words={'opening', 'intro'}, short='^op%d*%s*$'},
-    {id='ending', name='Créditos', skip='Saltar créditos', done='Créditos saltados', width=132,
+    {id='ending', name=t('marks.ending.name'), skip=t('marks.ending.skip'), done=t('marks.ending.skipped'), width=132,
         words={'ending', 'credit', 'crédit', 'cierre'}, short='^ed%d*%s*$'},
     -- Solo se reconoce por los capítulos
-    {id='preview', name='Avance', skip='Saltar avance', done='Avance saltado', width=122, chapters=true,
+    {id='preview', skip=t('marks.preview.skip'), done=t('marks.preview.skipped'), width=122, chapters=true,
         words={'preview', 'avance', 'next episode', 'próximo episodio'}, short='^pv%d*%s*$'},
 }
 local found = B.session.found or {}
@@ -69,7 +70,7 @@ function M.skip()
     S.undo = {pos=S.position, till=B.now()+8}
     mp.commandv('seek', s.to, 'absolute+exact')
     S.wake()
-    S.say(s.kind.id == 'ending' and s.kind.done..'  ·  Queda una parte final' or s.kind.done, 2.5)
+    S.say(s.kind.done, 2.5)
     return true
 end
 function M.undo()

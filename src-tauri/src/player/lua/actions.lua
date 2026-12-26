@@ -5,6 +5,7 @@ local T = require 'tracks'
 local image = require 'image'
 local speech = require 'speech'
 local cfg = B.cfg
+local t = B.t
 local A = {}
 
 function A.pause() if not S.card then mp.commandv('cycle', 'pause') end end
@@ -14,7 +15,7 @@ function A.seek_to(v) mp.commandv('seek', math.max(0, math.min(v, S.duration)), 
 function A.mute()
     mp.commandv('cycle', 'mute')
     -- Con el volumen a cero sigue sin oírse nada, igual que indica el icono.
-    S.say(mp.get_property_bool('mute') and 'Silenciado' or S.volume == 0 and 'Volumen  0 %' or 'Sonido activado', 1)
+    S.say(mp.get_property_bool('mute') and t('sound.muted') or S.volume == 0 and t('sound.volume', {n=0}) or t('sound.on'), 1)
 end
 function A.set_volume(value, unmute)
     local v = math.max(0, math.min(100, value))
@@ -24,42 +25,42 @@ function A.set_volume(value, unmute)
 end
 function A.volume(d)
     A.set_volume(mp.get_property_number('volume', S.volume)+d, d > 0)
-    S.say((mp.get_property_bool('mute') and 'Silenciado  ' or 'Volumen  ')..math.floor(S.volume+0.5)..' %', 1)
+    S.say(t(mp.get_property_bool('mute') and 'sound.mutedVolume' or 'sound.volume', {n=math.floor(S.volume+0.5)}), 1)
     S.save()
 end
 function A.speed(value)
     mp.set_property_number('speed', value)
     S.speed = mp.get_property_number('speed', 1)
-    S.say('Velocidad  '..B.rate(S.speed), 1)
+    S.say(t('speed.set', {rate=B.rate(S.speed)}), 1)
     S.save()
 end
 function A.capture()
     if mp.commandv('screenshot', 'subtitles') then
-        S.say('Fotograma guardado en Imágenes · Candyplay')
+        S.say(t('shot.saved'))
     else
-        S.say('No se pudo guardar el fotograma', 3)
+        S.say(t('shot.failed'), 3)
     end
 end
 function A.time()
     local text = speech.time(S.position, S.duration)
-    if S.duration > 0 then text = text..'  ·  Quedan '..math.ceil(math.max(0, S.duration-S.position)/60)..' min' end
+    if S.duration > 0 then text = t('time.left', {time=text, n=math.ceil(math.max(0, S.duration-S.position)/60)}) end
     S.say(text, 2.5)
 end
 function A.defect()
     S.defects[#S.defects+1] = {at=S.position, profile=image.profile()}
     S.save()
-    S.say('Defecto marcado en '..B.clock(S.position)..'  ·  Ver en Detalles', 3)
+    S.say(t('defect.marked', {time=B.clock(S.position)}), 3)
 end
 
 -- Pistas
 
-function A.pick(t)
-    S.choice[t.type] = {lang=T.language(t), title=t.title or '', id=t.id, signs=T.signs(t)}
+function A.pick(track)
+    S.choice[track.type] = {lang=T.language(track), title=track.title or '', id=track.id, signs=T.signs(track)}
     S.changed = true
-    mp.set_property(T.PROP[t.type], tostring(t.id))
+    mp.set_property(T.PROP[track.type], tostring(track.id))
     S.rows = nil
     S.save()
-    speech.tell(T.label(t))
+    speech.tell(T.label(track))
 end
 function A.subs_off()
     S.choice.sub = {off=true}
@@ -67,7 +68,7 @@ function A.subs_off()
     mp.set_property('sid', 'no')
     S.rows = nil
     S.save()
-    speech.tell('Subtítulos desactivados')
+    speech.tell(t('subtitles.off'))
 end
 function A.toggle_remember()
     S.remember = not S.remember
@@ -81,7 +82,7 @@ function A.delay(value, shared)
     mp.set_property_number('sub-delay', S.delay)
     S.rows = nil
     S.save()
-    speech.tell('Subtítulos '..B.seconds(S.delay))
+    speech.tell(t('subtitles.delay', {seconds=B.seconds(S.delay)}))
 end
 mp.observe_property('sub-delay', 'number', function(_, v)
     -- También lo cambian las teclas de mpv
@@ -102,11 +103,11 @@ function A.add_subtitle()
         if mp.commandv('sub-add', answer.path, 'select') then
             S.external = answer.path
             S.info = T.information()
-            local t = T.selected('sub')
-            if t then A.pick(t) end
-            S.say('Subtítulos añadidos')
+            local track = T.selected('sub')
+            if track then A.pick(track) end
+            S.say(t('subtitles.added'))
         else
-            S.say('No se pudo leer ese archivo de subtítulos', 3)
+            S.say(t('subtitles.unreadable'), 3)
         end
     end)
 end

@@ -11,7 +11,7 @@ export function shortcut(e: KeyboardEvent) {
   const { keys } = preferences.saved
   const pressed = keyName(e)
   // Las teclas reservadas y los modificadores no deben activar un atajo sin asignar.
-  const id = pressed && shortcuts.find((s) => s.where === 'Biblioteca' && keys[s.id] === pressed)?.id
+  const id = pressed && shortcuts.find((s) => s.where === 'library' && keys[s.id] === pressed)?.id
   const typing = e.target instanceof HTMLInputElement && !e.ctrlKey && !e.altKey && !/^F\d/.test(e.key)
   if (id && !typing) {
     e.preventDefault()
@@ -30,14 +30,14 @@ function leave() {
     document.querySelector<HTMLElement>('.burger')?.focus()
   } else if (document.activeElement === router.searchbox) {
     // En una serie abierta desde los resultados, el siguiente Esc vuelve a ellos.
-    if (router.page === 'Resultados') router.clearSearch()
+    if (router.page === 'results') router.clearSearch()
     router.searchbox.blur()
   } else if (router.identifying) router.identifying = undefined
   else if (router.active) router.back()
   else if (router.query) {
     router.clearSearch()
     router.searchbox.focus()
-  } else if (router.view !== 'Inicio') router.go('Inicio')
+  } else if (router.view !== 'home') router.go('home')
 }
 /** Las flechas recorren las portadas según su posición en pantalla. */
 export function arrows(e: KeyboardEvent) {

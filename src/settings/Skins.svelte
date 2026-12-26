@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowLeft, Check } from '@lucide/svelte'
+  import { t } from '../lib/i18n'
   import { skins } from '../lib/settings'
   import { preferences } from '../state/preferences.svelte'
   import PlayerPreview from './PlayerPreview.svelte'
@@ -13,11 +14,11 @@
   }
 </script>
 
-<button class="back" onclick={onclose}><ArrowLeft />Apariencia</button>
+<button class="back" onclick={onclose}><ArrowLeft />{t('settings.sections.appearance')}</button>
 <div class="heading skins-title">
-  <h1>Estilo del reproductor</h1>
+  <h1>{t('settings.appearance.playerStyle')}</h1>
 </div>
-<div class="skins" role="radiogroup" aria-label="Estilo del reproductor">
+<div class="skins" role="radiogroup" aria-label={t('settings.appearance.playerStyle')}>
   {#each Object.entries(skins) as [id, name]}
     <label class={[{ chosen: candidate === id }]}>
       <PlayerPreview {prefs} skin={id} wide />
@@ -28,7 +29,9 @@
 <div class="settings-foot">
   <span>{skins[candidate]}</span>
   <div class="actions">
-    <button class="btn plain" onclick={onclose}>Cancelar</button>
-    <button class="btn primary" onclick={use}><Check />Usar este estilo</button>
+    <button class="btn plain" onclick={onclose}>{t('common.cancel')}</button>
+    <button class="btn primary" onclick={use}>
+      <Check />{t('settings.appearance.useStyle')}
+    </button>
   </div>
 </div>

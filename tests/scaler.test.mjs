@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
+import './texts.mjs'
 import { readSettings } from '../src/lib/settings.ts'
 import { readTune, tuning } from '../src/lib/tuning.ts'
 import { run, skip } from './lua.mjs'

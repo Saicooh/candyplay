@@ -3,6 +3,7 @@ use super::session::Session;
 use crate::{
     catalog::{err, Result},
     child::spawn,
+    texts::t,
 };
 use serde_json::json;
 use std::{
@@ -47,13 +48,11 @@ pub fn listen(
         if stop.load(Ordering::Relaxed) || start.elapsed() > Duration::from_secs(180) {
             let _ = child.kill();
             let _ = child.wait();
-            return Err("Se interrumpió la lectura del sonido.".into());
+            return Err(t("player.soundStopped"));
         }
         sleep(Duration::from_millis(15));
     }
-    let bytes = session
-        .bytes(FILE)
-        .ok_or("No se pudo leer el sonido del archivo.")?;
+    let bytes = session.bytes(FILE).ok_or_else(|| t("player.noSound"))?;
     Ok(bytes
         .chunks_exact(2)
         .map(|b| i16::from_le_bytes([b[0], b[1]]))

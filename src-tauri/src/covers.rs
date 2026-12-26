@@ -1,6 +1,7 @@
 //! Portadas. La interfaz las pide como imágenes normales y solo cuando van a verse.
 use crate::{
     catalog::{err, names::season_dir, path_of, rows, Result},
+    texts::t,
     Library,
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -167,7 +168,7 @@ pub fn choose(db: &Connection, covers: &Path, id: i64, image: Option<&Path>) -> 
                 .and_then(|e| e.to_str())
                 .map(str::to_lowercase)
                 .filter(|e| IMAGES.contains(&e.as_str()) && usable(image))
-                .ok_or("Elige una imagen JPG, PNG o WebP de menos de 20 MB.")?;
+                .ok_or_else(|| t("images.badCover"))?;
             fs::create_dir_all(covers).map_err(err)?;
             let name = format!("{}.{ext}", uuid::Uuid::new_v4());
             fs::copy(image, covers.join(&name)).map_err(err)?;

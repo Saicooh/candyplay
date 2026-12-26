@@ -4,7 +4,8 @@
   import { artwork } from '../state/artwork.svelte'
   import { safeTotal } from '../lib/artwork'
   import { inspect } from '../commands/episodes'
-  import { episodeName, plural, seasonName } from '../lib/format'
+  import { episodeName, seasonName } from '../lib/format'
+  import { t } from '../lib/i18n'
   import type { Series } from '../lib/types'
   import EpisodeRow from '../parts/EpisodeRow.svelte'
   import Hero from '../parts/Hero.svelte'
@@ -29,10 +30,8 @@
   let beyond = $derived(total ? episodes.find((m) => m.episode > total) : undefined)
   let from = $derived(
     router.query
-      ? 'Resultados'
-      : router.view === 'Inicio' || router.view === 'Historial'
-        ? router.view
-        : 'Mi biblioteca',
+      ? t('places.results')
+      : t(`places.${router.view === 'home' || router.view === 'history' ? router.view : 'mine'}`),
   )
   $effect(() => {
     inspect(featured)
@@ -44,7 +43,7 @@
 <div class="season">
   <select
     bind:value={router.season}
-    aria-label="Temporada"
+    aria-label={t('fields.season')}
     onchange={async () => {
       await tick()
       router.scrollToEpisode(true)
@@ -53,10 +52,12 @@
     {#each seasons as s}<option value={s}>{seasonName(s)}</option>{/each}
   </select>
   <span>
-    {watched} de {total || episodes.length} vistos
+    {t('series.watched', { watched, total: total || episodes.length })}
     {#if total && episodes.filter((m) => !m.missing).length < total}
       <span class="availability"
-        >  ·  {plural(episodes.filter((m) => !m.missing).length, 'disponible')}</span
+        >  ·  {t('series.available', {
+          n: episodes.filter((m) => !m.missing).length,
+        })}</span
       >
     {/if}
   </span>
@@ -64,7 +65,7 @@
     <i style:width={(100 * watched) / Math.max(total, episodes.length, 1) + '%'}></i>
   </div>
   <label>
-    <EyeOff />Ocultar spoilers<input
+    <EyeOff />{t('series.hideSpoilers')}<input
       type="checkbox"
       role="switch"
       bind:checked={preferences.saved.spoilers}
@@ -77,9 +78,9 @@
 </div>
 {#if beyond}
   <p class="suggestion">
-    {episodeName(beyond)} está por encima de los {total} de esta temporada.
-    <button class="btn outline" onclick={() => dialogs.show('Editar episodio', { m: beyond })}>
-      Corregir la numeración
+    {t('series.beyond', { episode: episodeName(beyond), total })}
+    <button class="btn outline" onclick={() => dialogs.show('edit', { m: beyond })}>
+      {t('series.renumber')}
     </button>
   </p>
 {/if}

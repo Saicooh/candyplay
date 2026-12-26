@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { tick } from 'svelte'
+import { section, t } from '../lib/i18n'
 import type { Snapshot } from '../lib/types'
 import { dialogs } from '../state/dialogs.svelte'
 import { library } from '../state/library.svelte'
@@ -15,8 +16,8 @@ import { play } from './playback.svelte'
 /** Muestra lo que se acaba de abrir y lo reproduce si es un solo vídeo. */
 async function land(data: Snapshot) {
   await tick()
-  if (preferences.dirty) return router.ask(() => land(data))
-  router.go('Inicio')
+  if (preferences.dirty) return router.ask(() => land(data), { view: 'home', play: data.opened })
+  router.go('home')
   const m = data.items.find((i) => i.id === data.opened)
   if (m) await play(m)
 }
@@ -27,16 +28,20 @@ export async function open(label: string, command: string, args: Record<string, 
 export function chooseFile() {
   if (preferences.dirty) return router.ask(chooseFile)
   dialogs.close()
-  if (!needsApp()) open('Abriendo archivo…', 'choose')
+  if (!needsApp()) open(t('notices.openingFile'), 'choose')
 }
 export function toggleExample() {
   if (preferences.dirty) return router.ask(toggleExample)
   library.toggleSample()
   queue.clear()
-  router.go('Inicio')
+  router.go('home')
 }
 /** Carga la biblioteca y atiende los archivos que se sueltan en la ventana. */
 export function start() {
+  // Al cambiar de idioma la ventana se recarga, y los archivos del arranque ya se abrieron
+  const later = preferences.reloaded()
+  const resume = () => router.go(later?.view ?? 'settings', later?.section)
+  if (later) resume()
   if (!native) return
   const receive = (data: Snapshot) => {
     notices.busy = ''
@@ -45,13 +50,21 @@ export function start() {
     return land(data)
   }
   const events = [
-    listen('scanning', () => (notices.busy = 'Buscando vídeos…')),
+    listen('scanning', () => (notices.busy = t('notices.findingVideos'))),
     listen<Snapshot>('imported', (e) => {
       dialogs.close()
       receive(e.payload)
     }),
     listen<string>('failed', (e) => notices.fail(e.payload)),
   ]
-  invoke<Snapshot>('startup').then(receive).catch(notices.fail)
+  invoke('speak', { texts: { native: section('native'), player: section('player') } })
+    .then(async () => {
+      if (!later) return receive(await invoke<Snapshot>('startup'))
+      await library.reload()
+      if (later.view) resume()
+      const m = library.find(later.play ?? 0)
+      if (m) await play(m)
+    })
+    .catch(notices.fail)
   return () => events.forEach((f) => f.then((remove) => remove()))
 }

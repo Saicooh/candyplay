@@ -4,6 +4,7 @@ use super::{
     names::{filename, infer, video},
     rows, snapshot, Corrections, Result, Snapshot,
 };
+use crate::texts::{t, t_with};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use std::{
@@ -14,7 +15,7 @@ use walkdir::WalkDir;
 
 fn insert(db: &Connection, known: &Corrections, p: &Path, folder: Option<i64>) -> Result<i64> {
     let g = known.guess(p);
-    let path = p.to_str().ok_or("El nombre del archivo no es válido.")?;
+    let path = p.to_str().ok_or_else(|| t("scan.badName"))?;
     db.prepare_cached(
         "INSERT INTO media(path,folder,title,season,episode,unsure) VALUES (?1,?2,?3,?4,?5,?6)
          ON CONFLICT(path) DO UPDATE SET folder=COALESCE(media.folder,excluded.folder),missing=0 RETURNING id",
@@ -37,7 +38,7 @@ fn add_file(
     folder: Option<i64>,
     corrections: &mut Option<Corrections>,
 ) -> Result<i64> {
-    let path = p.to_str().ok_or("El nombre del archivo no es válido.")?;
+    let path = p.to_str().ok_or_else(|| t("scan.badName"))?;
     // Reabrir un archivo presente no requiere inferir el título ni leer todas las correcciones.
     if let Some(id) = db
         .prepare_cached(
@@ -80,7 +81,7 @@ pub struct Preview {
     unsure: usize,
 }
 pub fn preview(dir: &Path, deep: bool) -> Result<Preview> {
-    let (files, _) = videos(dir, deep).ok_or("No se pudo acceder a la carpeta.")?;
+    let (files, _) = videos(dir, deep).ok_or_else(|| t("scan.noAccess"))?;
     let mut titles = HashSet::new();
     let mut unsure = 0;
     for path in &files {
@@ -134,7 +135,7 @@ pub fn scan(
     deep: Option<bool>,
     warnings: &mut Vec<String>,
 ) -> Result<()> {
-    let name = dir.to_str().ok_or("Ruta no válida")?;
+    let name = dir.to_str().ok_or_else(|| t("scan.badPath"))?;
     let deep = match deep {
         Some(deep) => deep,
         None => db
@@ -151,18 +152,14 @@ pub fn scan(
             [name],
         )
         .map_err(err)?;
-        warnings.push(format!(
-            "No se pudo acceder a {name}. Tu progreso sigue guardado."
-        ));
+        warnings.push(t_with("scan.offline", "name", name));
         return Ok(());
     };
     if unreadable {
-        warnings.push(format!(
-            "Algunas subcarpetas de {name} no se pudieron leer."
-        ));
+        warnings.push(t_with("scan.partial", "name", name));
     }
     if files.is_empty() {
-        warnings.push(format!("Sin vídeos compatibles en {name}."));
+        warnings.push(t_with("scan.empty", "name", name));
     }
     // No modificar el índice mientras el sistema de archivos o la red estén respondiendo.
     let tx = db.transaction().map_err(err)?;
@@ -223,7 +220,7 @@ fn replaced(db: &Connection, folder: i64, last: i64) -> Result<()> {
 }
 /// Cambia la ubicación de una carpeta y conserva el progreso de sus episodios.
 pub fn relocate(db: &mut Connection, id: i64, dir: &Path) -> Result<Snapshot> {
-    let name = dir.to_str().ok_or("Ruta no válida")?;
+    let name = dir.to_str().ok_or_else(|| t("scan.badPath"))?;
     let (old, deep): (String, bool) = db
         .query_row("SELECT path,deep FROM folders WHERE id=?", [id], |r| {
             Ok((r.get(0)?, r.get(1)?))
@@ -231,7 +228,7 @@ pub fn relocate(db: &mut Connection, id: i64, dir: &Path) -> Result<Snapshot> {
         .map_err(err)?;
     let tx = db.transaction().map_err(err)?;
     tx.execute("UPDATE folders SET path=?1 WHERE id=?2", params![name, id])
-        .map_err(|_| "Esa carpeta ya está en tu biblioteca.")?;
+        .map_err(|_| t("scan.knownFolder"))?;
     let items: Vec<(i64, String)> =
         rows(&tx, "SELECT id,path FROM media WHERE folder=?", [id], |r| {
             Ok((r.get(0)?, r.get(1)?))
@@ -241,7 +238,7 @@ pub fn relocate(db: &mut Connection, id: i64, dir: &Path) -> Result<Snapshot> {
             continue;
         };
         let target = dir.join(rest);
-        let target = target.to_str().ok_or("Ruta no válida")?;
+        let target = target.to_str().ok_or_else(|| t("scan.badPath"))?;
         // Un archivo suelto que ya se abrió desde la nueva ruta cede el sitio si no tiene progreso.
         tx.execute(
             "DELETE FROM media WHERE path=?1 AND id<>?2 AND played=0",
@@ -265,9 +262,9 @@ pub fn relocate(db: &mut Connection, id: i64, dir: &Path) -> Result<Snapshot> {
 /// Vincula un episodio con otro archivo.
 pub fn locate(db: &Connection, id: i64, path: &Path) -> Result<()> {
     if !video(path) {
-        return Err("Elige un archivo de vídeo compatible.".into());
+        return Err(t("scan.notVideo"));
     }
-    let path = path.to_str().ok_or("Ruta no válida")?;
+    let path = path.to_str().ok_or_else(|| t("scan.badPath"))?;
     let folder: Option<i64> = db
         .query_row(
             "SELECT id FROM folders WHERE instr(lower(?1),lower(rtrim(path,'\\') || '\\'))=1
@@ -281,7 +278,7 @@ pub fn locate(db: &Connection, id: i64, path: &Path) -> Result<()> {
         "UPDATE media SET path=?, folder=?, missing=0, info=NULL, found=NULL WHERE id=?",
         params![path, folder, id],
     )
-    .map_err(|_| "Ese vídeo ya está en tu biblioteca.")?;
+    .map_err(|_| t("scan.knownVideo"))?;
     Ok(())
 }
 /// Quita una carpeta y sus episodios. Los archivos siguen en el disco.
@@ -307,13 +304,11 @@ pub fn absent(db: &Connection, id: i64) -> Result<String> {
         db.execute("UPDATE folders SET online=0 WHERE id=?", [folder])
             .map_err(err)?;
         let name = filename(Path::new(&path));
-        return Ok(format!(
-            "La carpeta {name} no está disponible. Tu progreso sigue guardado."
-        ));
+        return Ok(t_with("scan.folderGone", "name", name));
     }
     db.execute("UPDATE media SET missing=1 WHERE id=?", [id])
         .map_err(err)?;
-    Ok("No se encuentra el vídeo. Usa Localizar para volver a vincularlo.".into())
+    Ok(t("scan.videoGone"))
 }
 pub fn import(db: &mut Connection, paths: Vec<PathBuf>, folder: bool) -> Result<Snapshot> {
     let mut warnings = vec![];
@@ -332,7 +327,7 @@ pub fn import(db: &mut Connection, paths: Vec<PathBuf>, folder: bool) -> Result<
                 opened = Some(id);
             }
         } else {
-            warnings.push(format!("No se pudo abrir {}.", filename(&p)));
+            warnings.push(t_with("scan.notOpened", "name", filename(&p)));
         }
     }
     let mut res = snapshot(db)?;
@@ -461,7 +456,7 @@ mod tests {
         let (folder, id) = (snap.folders[0].id, snap.items[0].id);
         progress(&db, id, 42., 240., false).unwrap();
         std::fs::rename(&a, &b).unwrap();
-        assert!(absent(&db, id).unwrap().contains("no está disponible"));
+        assert_eq!(absent(&db, id).unwrap(), "scan.folderGone");
         assert!(!snapshot(&db).unwrap().items[0].missing);
         let snap = relocate(&mut db, folder, &b).unwrap();
         assert_eq!((snap.items.len(), snap.folders.len()), (2, 1));

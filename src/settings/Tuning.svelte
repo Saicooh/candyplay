@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ChevronDown, RotateCcw } from '@lucide/svelte'
+  import { t } from '../lib/i18n'
   import { recommended, tuning, type Option } from '../lib/tuning'
   import { preferences } from '../state/preferences.svelte'
   let { engine, name }: { engine: string; name: string } = $props()
@@ -36,17 +37,17 @@
 {/snippet}
 
 {#if options.length}
-  <div class="tuning" role="group" aria-label={'Opciones de ' + name}>
+  <div class="tuning" role="group" aria-label={t('settings.playback.tuning', { name })}>
     {#each main as o (engine + o.id)}{@render control(o)}{/each}
     {#if extra.length}
       <details>
-        <summary>Más opciones de {name}<ChevronDown /></summary>
+        <summary>{t('settings.playback.tuningMore', { name })}<ChevronDown /></summary>
         {#each extra as o (engine + o.id)}{@render control(o)}{/each}
       </details>
     {/if}
     {#if changed}
       <button class="btn plain" onclick={() => (preferences.draft!.tune[engine] = recommended(engine))}>
-        <RotateCcw />Valores recomendados
+        <RotateCcw />{t('settings.playback.tuningReset')}
       </button>
     {/if}
   </div>

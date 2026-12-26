@@ -2,7 +2,7 @@ import type { Media } from '../lib/types'
 import { library } from './library.svelte'
 /** Episodios que se verán a continuación. Solo dura mientras Candyplay está abierto. */
 class Queue {
-  ids = $state.raw<number[]>([])
+  ids = $state.raw<number[]>(JSON.parse(sessionStorage.getItem('queue') ?? '[]'))
   items = $derived(this.ids.map(library.find).filter((m): m is Media => !!m))
   has = (m: Media) => this.ids.includes(m.id)
   add(m: Media) {

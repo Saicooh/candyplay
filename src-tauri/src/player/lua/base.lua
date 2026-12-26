@@ -19,6 +19,18 @@ end
 B.session = B.read('session.json')
 B.cfg = B.session.opts
 
+-- El texto de una clave en el idioma de Candyplay. Si es un plural, n decide la forma.
+local texts = B.session.texts or {}
+function B.t(key, values)
+    local found = texts
+    for part in key:gmatch('[^.]+') do found = type(found) == 'table' and found[part] end
+    if type(found) == 'table' then found = found[values and values.n == 1 and 'one' or 'other'] or found.other end
+    if type(found) ~= 'string' then return key end
+    return (found:gsub('{(%w+)}', function(name) return values and values[name] and tostring(values[name]) end))
+end
+local t = B.t
+-- Un número con el signo decimal del idioma
+function B.decimal(format, v) return (string.format(format, v):gsub('%.', t('decimal'))) end
 function B.clock(v)
     v = math.max(0, math.floor(v))
     return (v >= 3600 and string.format('%d:', math.floor(v/3600)) or '')
@@ -57,16 +69,17 @@ function B.fit(text, units)
     return table.concat(out)
 end
 function B.filename(path) return (path:match('[^/\\]*$')) end
-function B.seconds(v) return (string.format('%+.1f s', v):gsub('%.', ',')) end
-function B.rate(v) return (string.format('%g×', v):gsub('%.', ',')) end
+function B.seconds(v) return t('units.seconds', {n=B.decimal('%+.1f', v)}) end
+function B.rate(v) return B.decimal('%g×', v) end
 
-local KEYS = {SPACE='Espacio', LEFT='←', RIGHT='→', UP='↑', DOWN='↓', ESC='Esc', ENTER='Intro', TAB='Tab', PGUP='Re Pág',
-    PGDWN='Av Pág', HOME='Inicio', END='Fin', INS='Insert', DEL='Supr', BS='Retroceso', SHARP='#'}
+local KEYS = {SPACE=t('keys.space'), LEFT='←', RIGHT='→', UP='↑', DOWN='↓', ESC=t('keys.esc'), ENTER=t('keys.enter'), TAB=t('keys.tab'),
+    PGUP=t('keys.pageUp'), PGDWN=t('keys.pageDown'), HOME=t('keys.home'), END=t('keys.end'), INS=t('keys.insert'), DEL=t('keys.delete'),
+    BS=t('keys.backspace'), SHARP='#', Shift=t('keys.shift'), Ctrl=t('keys.ctrl')}
 function B.keyname(k)
-    if not k or k == '' then return 'Sin tecla' end
+    if not k or k == '' then return t('keys.none') end
     local mods, base = k:match('^(.*%+)([^+]+)$')
     base = base or k
-    if #base == 1 and base:lower() ~= base then mods = (mods or '')..'Mayús+' end
-    return (mods or ''):gsub('Shift%+', 'Mayús+')..(KEYS[base] or (#base == 1 and base:upper() or base))
+    if #base == 1 and base:lower() ~= base then mods = (mods or '')..'Shift+' end
+    return (mods or ''):gsub('%a+', KEYS)..(KEYS[base] or (#base == 1 and base:upper() or base))
 end
 return B

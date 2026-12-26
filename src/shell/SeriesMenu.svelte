@@ -1,37 +1,39 @@
 <script lang="ts">
   import { AudioLines, Hash, Image, ImageOff, Pause, Pencil, Play, ScanSearch } from '@lucide/svelte'
   import { change, setCover } from '../commands/episodes'
+  import { t } from '../lib/i18n'
   import type { Series } from '../lib/types'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import Popup from './Popup.svelte'
   let { s }: { s: Series } = $props()
   let m = $derived(s.current)
-  let paused = $derived(s.status === 'Pausadas')
+  let paused = $derived(s.status === 'paused')
 </script>
 
 <Popup title={s.title}>
   {#if m.id > 0}
-    <button role="menuitem" onclick={() => dialogs.show('Ficha e imágenes', { m })}>
-      <ScanSearch />Ficha e imágenes
+    <button role="menuitem" onclick={() => dialogs.show('match', { m })}>
+      <ScanSearch />{t('dialogs.match.title')}
     </button>
   {/if}
-  {#if s.status !== 'Terminadas'}
+  {#if s.status !== 'finished'}
     <button role="menuitem" onclick={() => change(m.id, { action: 'pause', on: !paused })}>
-      {#if paused}<Play />Retomar la serie{:else}<Pause />Poner en pausa{/if}
+      {#if paused}<Play />{t('menus.unpause')}{:else}<Pause />{t('menus.pause')}{/if}
     </button>
   {/if}
-  <button role="menuitem" onclick={() => dialogs.show('Episodios de la temporada', { m })}>
-    <Hash />Episodios de la temporada
+  <button role="menuitem" onclick={() => dialogs.show('seasonTotal', { m })}>
+    <Hash />{t('dialogs.seasonTotal.title')}
   </button>
-  <button role="menuitem" onclick={() => dialogs.show('Introducción y créditos', { m })}>
-    <AudioLines />Introducción y créditos
+  <button role="menuitem" onclick={() => dialogs.show('marks', { m })}>
+    <AudioLines />{t('dialogs.marks.title')}
   </button>
-  <button role="menuitem" onclick={() => setCover(m)}><Image />Elegir portada</button>
+  <button role="menuitem" onclick={() => setCover(m)}><Image />{t('menus.cover')}</button>
   {#if library.coverOf(s.title)}
-    <button role="menuitem" onclick={() => setCover(m, true)}><ImageOff />Quitar portada elegida</button>
+    <button role="menuitem" onclick={() => setCover(m, true)}><ImageOff />{t('menus.clearCover')}</button
+    >
   {/if}
-  <button role="menuitem" class="calm" onclick={() => dialogs.show('Cambiar nombre', { m })}>
-    <Pencil />Cambiar nombre
+  <button role="menuitem" class="calm" onclick={() => dialogs.show('rename', { m })}>
+    <Pencil />{t('dialogs.rename.title')}
   </button>
 </Popup>

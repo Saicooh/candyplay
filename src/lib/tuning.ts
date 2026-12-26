@@ -1,3 +1,5 @@
+import { t } from './i18n.ts'
+
 /**
  * Opciones de los escaladores y de Lossless Scaling. Ajustes y el reproductor las dibujan a partir de esta lista.
  * El guion del reproductor las convierte en parámetros de cada archivo de `player/shaders`.
@@ -17,26 +19,27 @@ export type Value = Option['value']
 /** Lo elegido para cada escalador, por su identificador. */
 export type Tune = Record<string, Record<string, Value>>
 
-const percent = { min: 0, max: 100, step: 5, unit: ' %' }
+const percent = (n: number | string) => t('settings.percent', { n })
+const range = { min: 0, max: 100, step: 5, unit: percent('') }
 export const tuning: Record<string, Option[]> = {
   fsr: [
-    { id: 'sharpness', name: 'Nitidez', value: 90, ...percent },
+    { id: 'sharpness', name: t('tuning.sharpness'), value: 90, ...range },
     {
       id: 'denoise',
-      name: 'No enfocar el ruido',
-      note: 'Evita marcar el grano y los restos de compresión.',
+      name: t('tuning.denoise'),
+      note: t('tuning.denoiseNote'),
       value: true,
     },
     {
       id: 'halos',
-      name: 'Evitar halos',
-      note: 'Quita los bordes claros junto a las líneas.',
+      name: t('tuning.halos'),
+      note: t('tuning.halosNote'),
       value: true,
     },
     {
       id: 'limit',
-      name: 'Ampliación máxima',
-      note: 'AMD recomienda 2×. El resto lo amplía mpv.',
+      name: t('tuning.limit'),
+      note: t('tuning.limitNote'),
       value: '2',
       choices: [
         ['2', '2×'],
@@ -47,40 +50,40 @@ export const tuning: Record<string, Option[]> = {
     },
     {
       id: 'luma',
-      name: 'Procesar solo el brillo',
-      note: 'Más rápido. El color lo amplía mpv.',
+      name: t('tuning.luma'),
+      note: t('tuning.lumaNote'),
       value: false,
       extra: true,
     },
     {
       id: 'flat',
-      name: 'Simplificar las zonas lisas',
-      note: 'Más rápido, con los degradados algo más suaves.',
+      name: t('tuning.flat'),
+      note: t('tuning.flatNote'),
       value: false,
       extra: true,
     },
     {
       id: 'green',
-      name: 'Medir el brillo por el verde',
-      note: 'Más rápido, pero peor en líneas rojas o azules.',
+      name: t('tuning.green'),
+      note: t('tuning.greenNote'),
       value: false,
       extra: true,
     },
     {
       id: 'fast',
-      name: 'Cálculo aproximado',
-      note: 'Más rápido y casi sin diferencias.',
+      name: t('tuning.fast'),
+      note: t('tuning.fastNote'),
       value: true,
       extra: true,
     },
   ],
-  nis: [{ id: 'sharpness', name: 'Nitidez', value: 25, ...percent }],
+  nis: [{ id: 'sharpness', name: t('tuning.sharpness'), value: 25, ...range }],
   sgsr: [
-    { id: 'sharpness', name: 'Nitidez', value: 100, ...percent },
+    { id: 'sharpness', name: t('tuning.sharpness'), value: 100, ...range },
     {
       id: 'threshold',
-      name: 'Umbral de los bordes',
-      note: 'Más bajo enfoca más detalles, y también más ruido.',
+      name: t('tuning.threshold'),
+      note: t('tuning.thresholdNote'),
       value: 4,
       min: 1,
       max: 16,
@@ -89,16 +92,16 @@ export const tuning: Record<string, Option[]> = {
     },
     {
       id: 'direction',
-      name: 'Seguir la dirección de los bordes',
-      note: 'Sin esto va más rápido, con peores líneas.',
+      name: t('tuning.direction'),
+      note: t('tuning.directionNote'),
       value: true,
     },
   ],
   anime4k: [
     {
       id: 'mode',
-      name: 'Modo',
-      note: 'A repara líneas borrosas, B retoca menos y C es para vídeos muy limpios que se amplían. Los dobles rinden mejor a partir de 2×.',
+      name: t('tuning.mode'),
+      note: t('tuning.modeNote'),
       value: 'A',
       choices: [
         ['A', 'A'],
@@ -111,8 +114,8 @@ export const tuning: Record<string, Option[]> = {
     },
     {
       id: 'size',
-      name: 'Tamaño de la red',
-      note: 'Cada paso pide más a la tarjeta gráfica.',
+      name: t('tuning.size'),
+      note: t('tuning.sizeNote'),
       value: 'M',
       choices: [
         ['M', 'M'],
@@ -125,21 +128,21 @@ export const tuning: Record<string, Option[]> = {
   lsfg: [
     {
       id: 'model',
-      name: 'Modelo',
-      note: 'LSFG 4 es el más reciente.',
+      name: t('tuning.model'),
+      note: t('tuning.modelNote'),
       value: '4',
       choices: [
         ['4', 'LSFG 4'],
         ['3.1', 'LSFG 3.1'],
-        ['light', 'LSFG 3.1 ligero'],
+        ['light', t('tuning.light')],
       ],
     },
     {
       id: 'frames',
-      name: 'Imágenes por fotograma',
+      name: t('tuning.frames'),
       value: 'display',
       choices: [
-        ['display', 'Las que pida la pantalla'],
+        ['display', t('tuning.display')],
         ['2', '2×'],
         ['3', '3×'],
         ['4', '4×'],
@@ -148,15 +151,15 @@ export const tuning: Record<string, Option[]> = {
     },
     {
       id: 'flow',
-      name: 'Análisis del movimiento',
-      note: 'Más bajo pide menos a la tarjeta gráfica.',
+      name: t('tuning.flow'),
+      note: t('tuning.flowNote'),
       value: 'auto',
       choices: [
-        ['auto', 'Automático'],
-        ['100', '100 %'],
-        ['75', '75 %'],
-        ['50', '50 %'],
-        ['25', '25 %'],
+        ['auto', t('tuning.auto')],
+        ['100', percent(100)],
+        ['75', percent(75)],
+        ['50', percent(50)],
+        ['25', percent(25)],
       ],
       extra: true,
     },

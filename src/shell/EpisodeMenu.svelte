@@ -18,6 +18,7 @@
   import { change, changeTracks, details, identify, locate, reveal } from '../commands/episodes'
   import { play } from '../commands/playback.svelte'
   import { basename, place, seen } from '../lib/format'
+  import { t } from '../lib/i18n'
   import type { Media } from '../lib/types'
   import { dialogs, menu } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
@@ -37,50 +38,50 @@
 <Popup title={m.unsure ? basename(m.path) : m.title + ' · ' + place(m)}>
   {#if !lost}
     <button role="menuitem" onclick={() => play(m, { restart: true })}>
-      <Play />{m.position && !m.watched ? 'Reproducir desde el inicio' : 'Reproducir'}
+      <Play />{m.position && !m.watched ? t('menus.playFromStart') : t('actions.play')}
     </button>
     {#if !m.unsure}
       <button role="menuitem" onclick={toggleQueue}>
-        {#if queued}<ListMinus />Quitar de la cola{:else}<ListPlus />Añadir a la cola{/if}
+        {#if queued}<ListMinus />{t('menus.unqueue')}{:else}<ListPlus />{t('menus.queue')}{/if}
       </button>
     {/if}
     <button role="menuitem" onclick={() => play(m, { hidden: true })}>
-      <HatGlasses />Reproducir sin historial
+      <HatGlasses />{t('menus.playPrivately')}
     </button>
     {#if !m.unsure}
       {#if m.variants}
-        <button role="menuitem" onclick={() => dialogs.show('Elegir versión', { m })}>
-          <Files />Elegir versión
+        <button role="menuitem" onclick={() => dialogs.show('versions', { m })}>
+          <Files />{t('dialogs.versions.title')}
         </button>
       {/if}
-      <button role="menuitem" onclick={() => changeTracks(m)}><Captions />Cambiar pistas</button>
+      <button role="menuitem" onclick={() => changeTracks(m)}><Captions />{t('actions.tracks')}</button>
       <button role="menuitem" onclick={() => details(m)}>
-        <Eye />{router.hidden(m) ? 'Revelar detalles' : 'Ver detalles'}
+        <Eye />{router.hidden(m) ? t('actions.reveal') : t('menus.details')}
       </button>
     {/if}
   {/if}
   {#if !m.unsure}
     <button role="menuitem" onclick={() => change(m.id, { action: m.watched ? 'reset' : 'watched' })}>
-      <CheckCircle2 />{m.watched ? 'Marcar como pendiente' : 'Marcar como visto'}
+      <CheckCircle2 />{m.watched ? t('menus.markPending') : t('menus.markWatched')}
     </button>
   {/if}
-  {#if router.page === 'Historial' && seen(m)}
+  {#if router.page === 'history' && seen(m)}
     <button role="menuitem" onclick={() => change(m.id, { action: 'unlist' })}>
-      <TimerReset />Quitar del historial
+      <TimerReset />{t('menus.unlist')}
     </button>
   {/if}
   {#if !lost}<button role="menuitem" onclick={() => reveal(m.id)}>
-      <FolderOpen />Ver en carpeta
+      <FolderOpen />{t('menus.showFile')}
     </button>{/if}
   {#if m.unsure}
-    <button role="menuitem" onclick={() => identify(m)}><Search />Identificar</button>
+    <button role="menuitem" onclick={() => identify(m)}><Search />{t('actions.identify')}</button>
   {:else}
-    <button role="menuitem" onclick={() => dialogs.show('Editar episodio', { m })}>
-      <Pencil />Editar serie y número
+    <button role="menuitem" onclick={() => dialogs.show('edit', { m })}>
+      <Pencil />{t('menus.edit')}
     </button>
-    <button role="menuitem" onclick={() => locate(m)}><FolderSearch />Localizar archivo</button>
+    <button role="menuitem" onclick={() => locate(m)}><FolderSearch />{t('menus.locate')}</button>
   {/if}
-  <button role="menuitem" onclick={() => dialogs.show('Quitar episodio', { m })}>
-    <Trash2 />Quitar de la biblioteca
+  <button role="menuitem" onclick={() => dialogs.show('remove', { m })}>
+    <Trash2 />{t('menus.remove')}
   </button>
 </Popup>

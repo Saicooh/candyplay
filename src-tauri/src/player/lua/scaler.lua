@@ -3,8 +3,9 @@ local B = require 'base'
 local S = require 'state'
 local models = require 'models'
 local tune = require 'tune'
+local t = B.t
 local M = {ORDER={'off', 'lines', 'sharp', 'fsr', 'nis', 'sgsr', 'anime4k'},
-    NAMES={off='Normal', lines='Definido', sharp='Nítido', fsr='FSR', nis='NIS', sgsr='SGSR', anime4k='Anime4K'}}
+    NAMES={off=t('scales.normal'), lines=t('scales.crisp'), sharp=t('scales.sharp'), fsr='FSR', nis='NIS', sgsr='SGSR', anime4k='Anime4K'}}
 M.wanted = S.choice.scale or B.cfg.scale
 if not M.NAMES[M.wanted] then M.wanted = 'off' end
 local last = M.wanted ~= 'off' and M.wanted or 'lines'
@@ -38,7 +39,7 @@ end
 local function reject(why)
     apply(nil)
     M.rejected, M.wanted, M.problem = M.wanted, 'off', why
-    S.say(why..'  ·  Sigue Normal', 4)
+    S.say(t('scale.rejected', {reason=why}), 4)
 end
 -- Lo elegido puede ser demasiado para este equipo. Es mejor renunciar que perder imágenes.
 function M.verify()
@@ -52,7 +53,7 @@ function M.verify()
         -- Si ya se ha elegido otra cosa y se está preparando, basta con dejar de usar esto
         local now, name = plan(), M.NAMES[applied.mode]
         if not now or now.id ~= applied.id then return apply(nil) end
-        reject((running and 'La tarjeta gráfica no llega a tiempo con ' or 'Esta tarjeta gráfica no puede usar ')..name)
+        reject(t(running and 'graphics.late' or 'graphics.unsupported', {name=name}))
     end)
 end
 -- Avisa de lo que hace, salvo que se esté viendo en el panel de opciones
@@ -62,18 +63,18 @@ local function start(quiet, silent)
         apply(to)
         M.verify()
         if quiet then return end
-        return S.say('Escalado  ·  '..name..(to and not M.useful() and '  ·  Este vídeo casi no se amplía' or ''), 2)
+        return S.say(t(to and not M.useful() and 'scale.setUseless' or 'scale.set', {name=name}), 2)
     end
-    if not quiet then S.say('Preparando '..name..' por primera vez…', 3) end
+    if not quiet then S.say(t('scale.preparing', {name=name}), 3) end
     models.prepare(to, function(ok)
         S.dirty = true
         -- Mientras tanto pudo elegirse otra cosa. La nitidez no cambia lo que se ha preparado.
         local now = plan()
         if not now or now.id ~= to.id then return end
-        if not ok then return reject('No se pudo preparar '..name) end
+        if not ok then return reject(t('scale.failed', {name=name})) end
         apply(now)
         M.verify()
-        if not silent then S.say('Escalado  ·  '..name..' listo', 2.5) end
+        if not silent then S.say(t('scale.ready', {name=name}), 2.5) end
     end)
 end
 function M.set(mode)

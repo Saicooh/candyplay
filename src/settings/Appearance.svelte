@@ -1,21 +1,44 @@
 <script lang="ts">
   import { Check, ChevronRight, Monitor, Moon, Settings2, Sun } from '@lucide/svelte'
+  import { languages } from '../language'
+  import { t } from '../lib/i18n'
   import { accents, skins } from '../lib/settings'
   import { preferences } from '../state/preferences.svelte'
   import PlayerPreview from './PlayerPreview.svelte'
   let { onskins, oncontrols }: { onskins: () => void; oncontrols: () => void } = $props()
   const modes = [
-    { v: 'light', icon: Sun, t: 'Claro' },
-    { v: 'dark', icon: Moon, t: 'Oscuro' },
-    { v: 'system', icon: Monitor, t: 'Sistema' },
+    { v: 'light', icon: Sun, t: t('settings.appearance.light') },
+    { v: 'dark', icon: Moon, t: t('settings.appearance.dark') },
+    { v: 'system', icon: Monitor, t: t('settings.appearance.system') },
   ]
+  const accentNames = [
+    t('settings.colors.pink'),
+    t('settings.colors.violet'),
+    t('settings.colors.blue'),
+    t('settings.colors.turquoise'),
+    t('settings.colors.orange'),
+  ]
+  const sizes = [t('settings.sizes.small'), t('settings.sizes.medium'), t('settings.sizes.large')]
   let prefs = $derived(preferences.draft!)
   let skin = $derived(prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin)
 </script>
 
 <div class="settings-layout">
   <section>
-    <h2>Tema</h2>
+    <label>
+      <span>
+        {t('settings.appearance.language')}
+        {#if prefs.language !== preferences.saved.language}
+          <small>{t('settings.appearance.languageNote')}</small>
+        {/if}
+      </span>
+      <select bind:value={prefs.language}>
+        <option value="auto">{t('languages.auto')}</option>
+        {#each languages as [id, name]}<option value={id}>{name}</option>{/each}
+      </select>
+    </label>
+    <hr />
+    <h2>{t('settings.appearance.theme')}</h2>
     <div class="modes">
       {#each modes as m}
         <button
@@ -28,9 +51,13 @@
       {/each}
     </div>
     <hr />
-    <h2>Estilo del reproductor</h2>
+    <h2>{t('settings.appearance.playerStyle')}</h2>
     <label>
-      Usar el mismo tema<input type="checkbox" role="switch" bind:checked={prefs.skinAuto} />
+      {t('settings.appearance.sameTheme')}<input
+        type="checkbox"
+        role="switch"
+        bind:checked={prefs.skinAuto}
+      />
     </label>
     <button class="chooser" disabled={prefs.skinAuto} onclick={onskins}>
       {#if skin === 'sakura'}<Sun size={18} />{:else}<Moon size={18} />{/if}{skins[skin]}<ChevronRight
@@ -39,12 +66,12 @@
     </button>
     <hr />
     <div class="field">
-      Color de acento
+      {t('settings.appearance.accent')}
       <div class="colors">
         {#each accents as a, i}<button
             class={[{ chosen: a === prefs.accent }]}
             style:background={a}
-            aria-label={['Rosa', 'Violeta', 'Azul', 'Turquesa', 'Naranja'][i]}
+            aria-label={accentNames[i]}
             aria-pressed={a === prefs.accent}
             onclick={() => (prefs.accent = a)}
           >
@@ -53,29 +80,26 @@
       </div>
     </div>
     <label>
-      Tamaño de los controles<select bind:value={prefs.size}>
-        {#each [85, 100, 115] as s, i}<option value={s}>
-            {['Pequeño', 'Mediano', 'Grande'][i]}
-          </option>{/each}
+      {t('settings.appearance.controlSize')}<select bind:value={prefs.size}>
+        {#each [85, 100, 115] as s, i}<option value={s}>{sizes[i]}</option>{/each}
       </select>
     </label>
   </section>
   <section>
     <div class="field group">
-      <h2>Vista previa</h2>
+      <h2>{t('settings.preview.title')}</h2>
       {skins[skin]}
     </div>
     <PlayerPreview {prefs} {skin} />
     <div class="field under">
       <label>
-        Ocultar controles tras<select bind:value={prefs.hide}>
+        {t('settings.appearance.hideAfter')}<select bind:value={prefs.hide}>
           {#each [1, 2, 3, 5, 8] as n}<option value={n}>
-              {n}
-              {n === 1 ? 'segundo' : 'segundos'}
+              {t('settings.seconds', { n })}
             </option>{/each}
         </select>
       </label><button class="btn" onclick={oncontrols}>
-        <Settings2 />Personalizar controles
+        <Settings2 />{t('settings.appearance.customize')}
       </button>
     </div>
   </section>

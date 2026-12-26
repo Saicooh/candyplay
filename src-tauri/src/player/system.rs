@@ -1,12 +1,13 @@
 //! Lo que solo puede responder Windows.
+use crate::texts::t;
 use std::path::Path;
 
 pub const SUBTITLES: &[&str] = &["ass", "ssa", "srt", "vtt", "sub", "sup"];
 
 pub fn subtitle_dialog(video: &str) -> rfd::FileDialog {
     let dialog = rfd::FileDialog::new()
-        .set_title("Añadir subtítulos")
-        .add_filter("Subtítulos", SUBTITLES);
+        .set_title(t("picker.addSubtitles"))
+        .add_filter(t("files.subtitles"), SUBTITLES);
     match Path::new(video).parent() {
         Some(dir) => dialog.set_directory(dir),
         None => dialog,

@@ -1,4 +1,5 @@
 -- Opciones del escalador elegido y de Lossless Scaling. Se ven enseguida, también en pausa.
+local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
 local W = require 'widgets'
@@ -7,17 +8,17 @@ local scaler = require 'scaler'
 local lossless = require 'lossless'
 local speech = require 'speech'
 local tune = require 'tune'
+local t = B.t
 
 local function row(engine, option, value, apply)
     local id = 'panel:tune-'..option.id
     local function name(of)
         if option.choices then return tune.name(engine, option.id, of) end
-        if type(of) == 'number' then return string.format('%g', of)..option.unit end
-        return of and 'activado' or 'desactivado'
+        return string.format('%g', of)..option.unit
     end
     local function set(to)
         tune.set(engine, option.id, to)
-        speech.tell(option.name..', '..name(to))
+        speech.tell(type(to) == 'boolean' and t(to and 'states.on' or 'states.off', {name=option.name}) or option.name..', '..name(to))
         apply()
         S.dirty = true
     end
@@ -39,14 +40,14 @@ local function draw(P, engine, apply)
     for _, option in ipairs(tune.list(engine)) do rows[#rows+1] = row(engine, option, values[option.id], apply) end
     if tune.changed(engine) then
         rows[#rows+1] = W.divider
-        rows[#rows+1] = W.row('panel:tune-reset', 'Volver a lo guardado en Ajustes', function()
+        rows[#rows+1] = W.row('panel:tune-reset', t('scale.saved'), function()
             tune.reset(engine)
             apply()
             S.dirty = true
         end, {icon=T.G.retry})
     end
     P.list(384, rows, function(x, y, a)
-        W.checkbox('panel:remember', x+18, y, a-40, 'Recordar para esta serie', S.remember, A.toggle_remember)
+        W.checkbox('panel:remember', x+18, y, a-40, t('actions.remember'), S.remember, A.toggle_remember)
     end)
 end
 return {

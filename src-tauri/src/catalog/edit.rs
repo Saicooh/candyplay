@@ -4,6 +4,7 @@ use super::{
     names::{infer, Guess},
     rows, Result,
 };
+use crate::texts::t;
 use rusqlite::{params, Connection, Transaction, TransactionBehavior};
 use serde::Deserialize;
 use std::{collections::HashMap, path::Path};
@@ -49,7 +50,7 @@ const SAME: &str = "(id=?1 OR (unsure=0 AND (title COLLATE NOCASE,season,episode
 fn named(title: &str) -> Result<&str> {
     let title = title.trim();
     if title.is_empty() || title.len() > 500 {
-        return Err("Revisa el nombre y la numeración.".into());
+        return Err(t("episode.badName"));
     }
     Ok(title)
 }
@@ -378,7 +379,7 @@ pub fn progress(
     complete: bool,
 ) -> Result<()> {
     if !position.is_finite() || position < 0.0 || !duration.is_finite() || duration < 0.0 {
-        return Err("Tiempo no válido".into());
+        return Err(t("episode.badTime"));
     }
     // Repasar un episodio visto solo cambia su fecha en el historial.
     db.execute(

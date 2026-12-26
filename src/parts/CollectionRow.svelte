@@ -1,7 +1,8 @@
 <script lang="ts">
   import { ChevronRight, Star, ScanSearch, Ellipsis, Play, FolderX } from '@lucide/svelte'
-  import { shortFacts, identity } from '../lib/artwork'
-  import { clock, place, plural, progress } from '../lib/format'
+  import { genre, shortFacts, identity } from '../lib/artwork'
+  import { clock, place, progress } from '../lib/format'
+  import { t } from '../lib/i18n'
   import { playOrLocate } from '../commands/playback.svelte'
   import type { Series } from '../lib/types'
   import { menu, dialogs } from '../state/dialogs.svelte'
@@ -21,10 +22,10 @@
     class="poster"
     data-series={s.title}
     onclick={() => router.open(s)}
-    aria-label={'Ver episodios de ' + s.title}
+    aria-label={t('library.episodesOf', { title: s.title })}
   >
     <Artwork item={m} />
-    {#if library.offline(m)}<span class="badge"><FolderX size={15} />Sin conexión</span>{/if}
+    {#if library.offline(m)}<span class="badge"><FolderX size={15} />{t('episode.offline')}</span>{/if}
     {#if m.position && !m.watched}<div class="bar"><i style:width={progress(m) + '%'}></i></div>{/if}
   </button>
   <div class="overview">
@@ -32,8 +33,8 @@
       <button onclick={() => router.open(s)}><h2 title={s.title}>{s.title}</h2></button>
       <button
         class="icon"
-        title="Opciones de la serie"
-        aria-label={'Opciones de ' + s.title}
+        title={t('menus.series')}
+        aria-label={t('menus.of', { title: s.title })}
         aria-haspopup="menu"
         onclick={(e) => menu.open(e, { series: s })}><Ellipsis /></button
       >
@@ -41,26 +42,32 @@
     <div class="meta-line">
       {#if meta?.score}<span><Star size={16} fill="currentColor" />{(meta.score / 10).toFixed(1)}</span
         >{/if}
-      {meta ? shortFacts(meta) : plural(s.items.length, 'episodio')}
+      {meta ? shortFacts(meta) : t('counts.episodes', { n: s.items.length })}
     </div>
-    {#if meta?.genres.length}<p class="genres">{meta.genres.slice(0, 4).join('  ·  ')}</p>{/if}
+    {#if meta?.genres.length}<p class="genres">
+        {meta.genres.slice(0, 4).map(genre).join('  ·  ')}
+      </p>{/if}
     {#if meta?.synopsis}<p class="blurb">{meta.synopsis}</p>
     {:else if !meta}<p class="blurb">{place(m)}{m.duration ? '  ·  ' + clock(m.duration) : ''}</p>{/if}
     <div class="actions">
       {#if meta}
-        <button class="go" onclick={() => dialogs.show('Ficha e imágenes', { m })}
-          >Ver ficha<ChevronRight size={16} /></button
+        <button class="go" onclick={() => dialogs.show('match', { m })}
+          >{t('library.info')}<ChevronRight size={16} /></button
         >
-      {:else if pending}<span role="status">Buscando ficha…</span>
+      {:else if pending}<span role="status">{t('library.findingInfo')}</span>
       {:else}
-        <button class="go" onclick={() => dialogs.show('Ficha e imágenes', { m })}
-          ><ScanSearch size={17} />Buscar ficha</button
+        <button class="go" onclick={() => dialogs.show('match', { m })}
+          ><ScanSearch size={17} />{t('library.findInfo')}</button
         >
       {/if}
     </div>
   </div>
   {#if solo && !router.hidden(m) && !library.unavailable(m)}
-    <button class="preview" onclick={() => playOrLocate(m)} aria-label={'Reproducir ' + place(m)}>
+    <button
+      class="preview"
+      onclick={() => playOrLocate(m)}
+      aria-label={t('library.action.play', { title: place(m) })}
+    >
       <Still {m} />
       <span class="frame-caption"
         ><Play size={16} fill="currentColor" />{place(m)}{m.position && !m.watched

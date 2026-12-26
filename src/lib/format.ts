@@ -1,3 +1,4 @@
+import { locale, t } from './i18n.ts'
 import type { Media, Series } from './types.ts'
 
 export function clock(s: number) {
@@ -7,51 +8,80 @@ export function clock(s: number) {
 export function progress(m: Media) {
   return m.duration ? Math.max(0, Math.min(100, (m.position / m.duration) * 100)) : 0
 }
-export function tag(m: Media) {
-  return m.season ? 'T' + m.season + ' E' + m.episode : 'Especial ' + m.episode
+type Numbered = Pick<Media, 'season' | 'episode'>
+export function tag(m: Numbered) {
+  return m.season ? t('format.tag', { season: m.season, episode: m.episode }) : episodeName(m)
 }
-export const seasonName = (n: number) => (n ? 'Temporada ' + n : 'Especiales')
-export const episodeName = (m: Media) => (m.season ? 'Episodio ' : 'Especial ') + m.episode
-export const place = (m: Media) =>
+export const seasonName = (n: number) => (n ? t('format.season', { n }) : t('format.specials'))
+export const episodeName = (m: Numbered) =>
+  t(m.season ? 'format.episode' : 'format.special', { n: m.episode })
+export const place = (m: Numbered) =>
   m.season ? seasonName(m.season) + ' · ' + episodeName(m) : episodeName(m)
-export const basename = (path: string) => path.split(/[/\\]/).pop() || path
-export const dirname = (path: string) =>
-  path.slice(0, Math.max(0, path.length - basename(path).length - 1))
-export const plural = (n: number, one: string, many = one + 's') => n + ' ' + (n === 1 ? one : many)
+const separator = (path: string) => Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
+export const basename = (path: string) => path.slice(separator(path) + 1) || path
+export function dirname(path: string) {
+  const at = separator(path)
+  return at < 0 || at === path.length - 1 ? '' : path.slice(0, at)
+}
 /** Última vez que se abrió, aunque fuera para repasar un episodio ya visto. */
 export const seen = (m: Media) => Math.max(m.played, m.reviewed)
 const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0)
-export function dayName(time: number, now = Date.now()) {
+function dateFormats(language: string) {
+  const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(language, options)
+  return {
+    language,
+    weekday: format({ weekday: 'long' }),
+    day: format({ day: 'numeric', month: 'long' }),
+    year: format({ day: 'numeric', month: 'long', year: 'numeric' }),
+    time: format({
+      minute: '2-digit',
+      // En español siempre son 24 horas, aunque el sistema proponga 12.
+      ...(language.startsWith('es') ? { hour: '2-digit', hour12: false } : { hour: 'numeric' }),
+    }),
+  }
+}
+let dates: ReturnType<typeof dateFormats>
+function formats() {
+  if (dates?.language !== locale) dates = dateFormats(locale)
+  return dates
+}
+/** El día tal como se escribe dentro de una frase. */
+export function dayInSentence(time: number, now = Date.now()) {
   const days = Math.round((midnight(now) - midnight(time)) / 86400000)
-  if (days === 0) return 'Hoy'
-  if (days === 1) return 'Ayer'
+  if (days === 0) return t('format.today').toLowerCase()
+  if (days === 1) return t('format.yesterday').toLowerCase()
   const date = new Date(time)
-  const text =
+  if (Number.isNaN(date.getTime())) return date.toString()
+  const kind =
     days > 1 && days < 7
-      ? date.toLocaleDateString('es-CL', { weekday: 'long' })
-      : date.toLocaleDateString('es-CL', {
-          day: 'numeric',
-          month: 'long',
-          ...(date.getFullYear() === new Date(now).getFullYear() ? {} : { year: 'numeric' }),
-        })
+      ? 'weekday'
+      : date.getFullYear() === new Date(now).getFullYear()
+        ? 'day'
+        : 'year'
+  return formats()[kind].format(date)
+}
+export function dayName(time: number, now = Date.now()) {
+  const text = dayInSentence(time, now)
   return text[0].toUpperCase() + text.slice(1)
 }
-export const hour = (time: number) =>
-  new Date(time).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false })
+export function hour(time: number) {
+  const date = new Date(time)
+  return Number.isNaN(date.getTime()) ? date.toString() : formats().time.format(date)
+}
 /** Punto en el que quedó, como «08:14 de 23:40». */
-export const reached = (m: Media) => clock(m.position) + ' de ' + clock(m.duration)
+export const reached = (m: Media) =>
+  t('format.reached', { at: clock(m.position), total: clock(m.duration) })
 export const remaining = (m: Media) =>
-  Math.max(1, Math.round((m.duration - m.position) / 60)) + ' min restantes'
+  t('format.remaining', { n: Math.max(1, Math.round((m.duration - m.position) / 60)) })
 export function description(s: Series) {
   const m = s.current
-  if (s.status === 'Terminadas') return 'Terminada'
-  if (s.status === 'Pausadas') return tag(m) + '  ·  En pausa'
+  if (s.status === 'finished') return t('status.finished')
+  if (s.status === 'paused') return tag(m) + '  ·  ' + t('status.paused')
   return (
     tag(m) +
+    '  ·  ' +
     (m.position > 0 && m.duration > m.position
-      ? '  ·  ' + remaining(m)
-      : s.played
-        ? '  ·  Siguiente episodio'
-        : '  ·  Pendiente')
+      ? remaining(m)
+      : t(s.played ? 'library.nextEpisode' : 'status.pending'))
   )
 }

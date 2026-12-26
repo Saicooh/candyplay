@@ -1,5 +1,6 @@
 //! Esquema de la base de datos y la copia que recibe la interfaz.
 use super::{err, rows, Result};
+use crate::texts::t;
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use serde_json::Value;
@@ -213,7 +214,7 @@ pub fn path_of(db: &Connection, id: i64) -> Result<String> {
     db.query_row("SELECT path FROM media WHERE id=?", [id], |r| r.get(0))
         .optional()
         .map_err(err)?
-        .ok_or_else(|| "Ese episodio ya no está en la biblioteca.".into())
+        .ok_or_else(|| t("episode.gone"))
 }
 #[cfg(test)]
 pub fn memory() -> Connection {

@@ -4,6 +4,7 @@ local S = require 'state'
 local T = require 'theme'
 local D = require 'draw'
 local G = T.G
+local t = B.t
 local W = {hits={}, mx=0, my=0, mouse_in=false}
 
 -- Zona activa. Devuelve si está bajo el puntero o tiene el foco del teclado.
@@ -24,7 +25,8 @@ function W.button(id, x, y, a, b, text, fn, style)
     local size = style.size or 17
     if style.icon and text ~= '' then
         if style.width then
-            local left = x+a/2-style.width/2
+            -- `width` es lo que ocupa en español. Un texto más corto se centra según sus letras.
+            local left = x+a/2-math.min(style.width, size+12+B.length(text)*size*0.461)/2
             D.glyph(left, y+b/2+1, style.icon, size+1, style.icon_color or color, 4)
             D.label(left+size+12, y+b/2, text, size, color, 4)
         else
@@ -39,7 +41,7 @@ function W.icon(id, x, y, code, fn, name, size, color)
 end
 function W.checkbox(id, x, y, a, text, on, fn)
     local C = T.C
-    local hover, focused = W.hit(id, x, y-17, a, 34, fn, text..(on and ', activado' or ', desactivado'))
+    local hover, focused = W.hit(id, x, y-17, a, 34, fn, t(on and 'states.on' or 'states.off', {name=text}))
     D.rounded(x+4, y-10, 20, 20, 5, on and C.accent or C.panel, 0, on and C.accent or C.dim)
     if on then D.glyph(x+14, y+1, G.check, 14, C.on) end
     D.label(x+36, y, text, 17, hover and C.accent or C.fg, 4, T.TEXT)
@@ -54,10 +56,10 @@ function W.box(x, y, a, b)
 end
 function W.header(x, y, a, title, close)
     if S.parent then
-        W.button('panel:back', x+12, y+13, 36, 36, '', S.parent, {icon=G.back, size=13, name='Volver al menú anterior'})
+        W.button('panel:back', x+12, y+13, 36, 36, '', S.parent, {icon=G.back, size=13, name=t('panel.back')})
     end
     D.label(x+(S.parent and 56 or 24), y+31, title, S.parent and 20 or 22, T.C.fg, 4)
-    W.button('panel:close', x+a-52, y+13, 36, 36, '', close, {icon=G.close, size=12, color=T.C.dim, name='Cerrar panel'})
+    W.button('panel:close', x+a-52, y+13, 36, 36, '', close, {icon=G.close, size=12, color=T.C.dim, name=t('panel.close')})
 end
 
 -- Panel de filas con desplazamiento. Cada fila tiene alto propio.
@@ -134,9 +136,8 @@ local function ground(x, y, a, b, on, hover, focused)
 end
 function W.row(id, text, fn, o)
     o = o or {}
-    local state = o.on and ', seleccionado' or ''
-    if o.switch then state = o.on and ', activado' or ', desactivado' end
-    local name = text..state..(o.note and ', '..o.note or '')
+    local name = o.switch and t(o.on and 'states.on' or 'states.off', {name=text}) or o.on and t('states.selected', {name=text}) or text
+    if o.note then name = name..', '..o.note end
     return {id=id, h=o.h or 34, fn=fn, name=name, within=o.within, draw=function(x, y, a, r)
         local C = T.C
         -- Los botones propios de la fila van a la derecha
@@ -178,8 +179,8 @@ end
 -- Un valor con botones para bajarlo y subirlo
 function W.stepper(id, text, value, change, extra)
     local controls = {
-        {id=id..':less', name=text..', menos', fn=function() change(-1) end},
-        {id=id..':more', name=text..', más', fn=function() change(1) end},
+        {id=id..':less', name=t('panel.less', {name=text}), fn=function() change(-1) end},
+        {id=id..':more', name=t('panel.more', {name=text}), fn=function() change(1) end},
     }
     if extra then controls[3] = {id=id..':extra', name=extra.name, fn=extra.fn} end
     return {h=40, within=id..':', controls=controls, draw=function(x, y, a)
@@ -197,8 +198,8 @@ end
 -- Un valor de una lista, con botones para pasar al anterior y al siguiente
 function W.choice(id, text, value, change)
     local controls = {
-        {id=id..':less', name=text..', '..value..', anterior', fn=function() change(-1) end},
-        {id=id..':more', name=text..', '..value..', siguiente', fn=function() change(1) end},
+        {id=id..':less', name=t('panel.previous', {name=text, value=value}), fn=function() change(-1) end},
+        {id=id..':more', name=t('panel.next', {name=text, value=value}), fn=function() change(1) end},
     }
     return {h=50, within=id..':', controls=controls, draw=function(x, y, a)
         D.label(x+24, y+15, text, 17, T.C.fg, 4, T.TEXT)

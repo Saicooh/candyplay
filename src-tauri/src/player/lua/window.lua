@@ -25,7 +25,7 @@ function M.float()
     require('panels').close()
     S.focus = nil
     request()
-    S.say(S.floating and 'Ventana flotante' or 'Tamaño anterior', 1.2)
+    S.say(B.t(S.floating and 'actions.float' or 'window.unfloated'), 1.2)
     S.wake()
 end
 return M

@@ -8,6 +8,7 @@ local speech = require 'speech'
 require 'screen'
 require 'input'
 local cfg, session = B.cfg, B.session
+local t = B.t
 
 mp.register_event('file-loaded', function()
     local first = not S.ready
@@ -23,9 +24,9 @@ mp.register_event('file-loaded', function()
     if image.wanted then image.verify() end
     scaler.verify()
     if not first then return end
-    speech.tell('Reproduciendo '..session.title..', '..session.label)
+    speech.tell(t('start.playing', {title=session.title, label=session.label}))
     if #tracks.list('sub') > 0 and not found then
-        S.say('No hay subtítulos completos en '..(tracks.NAMES[cfg.subs] or 'tu idioma'):lower()..'  ·  '..B.keyname(cfg.keys.tracks)..' para elegir otros', 4)
+        S.say(t('start.noSubtitles', {language=tracks.IN_SENTENCE[cfg.subs] or t('start.yourLanguage'), key=B.keyname(cfg.keys.tracks)}), 4)
     elseif not S.choice.sub and #tracks.ambiguous() > 0 then
         S.panel = 'doubt'
     end
