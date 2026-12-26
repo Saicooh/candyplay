@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { Folder, History, House, Library, Settings } from '@lucide/svelte'
+  import { Download, Folder, History, House, Library, Settings } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { router } from '../state/router.svelte'
+  import { updates } from '../state/updates.svelte'
   const places = [
     { name: 'home', icon: House },
     { name: 'library', icon: Library },
@@ -20,6 +21,9 @@
 
 <nav>
   {#each places as { name, icon: Icon }}
+    {#if name === 'settings' && updates.found}
+      <button class="update" onclick={updates.offer}><Download />{t('updates.install')}</button>
+    {/if}
     <button
       class={[{ active: here === name }]}
       aria-current={here === name ? 'page' : undefined}

@@ -6,6 +6,7 @@
   import { preferences } from '../state/preferences.svelte'
   import TmdbToken from './TmdbToken.svelte'
   import Toggle from './Toggle.svelte'
+  import Updates from './Updates.svelte'
 </script>
 
 <!-- Un texto con los valores de sus huecos en negrita -->
@@ -48,6 +49,7 @@
       <summary><ShieldCheck />{t('settings.library.privacy')}<ChevronDown /></summary>
       <p>{t('settings.library.privacyNote')}</p>
     </details>
+    <Updates />
   </section>
   <section>
     <h2>{t('settings.library.providers')}</h2>

@@ -55,10 +55,12 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
 #[tauri::command]
 async fn startup(state: State<'_, Library>) -> Result<Snapshot> {
     with_db(&state, |db| {
+        // El instalador reabre Candyplay con los argumentos de antes, y ese vídeo ya se vio
+        let updated = std::env::args_os().any(|a| a == "--updated");
         let paths = std::env::args_os()
             .skip(1)
             .map(PathBuf::from)
-            .filter(|p| p.is_absolute() && (p.is_dir() || catalog::video(p)))
+            .filter(|p| !updated && p.is_absolute() && (p.is_dir() || catalog::video(p)))
             .collect();
         import(db, paths, false)
     })

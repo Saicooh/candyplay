@@ -17,6 +17,7 @@
       | 'lossless'
       | 'fps'
       | 'metadata'
+      | 'updates'
     title: string
     note?: string
   } = $props()

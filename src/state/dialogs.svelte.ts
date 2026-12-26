@@ -22,6 +22,7 @@ export type DialogName =
   | 'marks'
   | 'otherVersion'
   | 'measure'
+  | 'update'
 /** Selector del control que recibe el foco cuando no es el botón principal. */
 const focus: Partial<Record<DialogName, string>> = {
   edit: 'form input',

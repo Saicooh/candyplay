@@ -452,7 +452,14 @@
       "used": "Recommendation applied. Save the changes to keep it.",
       "same": "You already had the recommended settings."
     },
-    "saveChanges": "Save changes"
+    "saveChanges": "Save changes",
+    "update": {
+      "title": "Update Candyplay",
+      "text": "You can go from version {current} to {version}.",
+      "note": "Candyplay will close to install it, then reopen. Your library and settings are kept.",
+      "downloading": "Downloading the update…",
+      "later": "Later"
+    }
   },
   "format": {
     "tag": "S{season} E{episode}",
@@ -1356,5 +1363,18 @@
       "unknownScreen": "Windows doesn't report which display Candyplay is on.",
       "needsWindows": "Built-in playback requires Windows."
     }
+  },
+  "updates": {
+    "title": "Updates",
+    "auto": "Check for updates on startup",
+    "autoNote": "It only asks GitHub for the latest version number.",
+    "look": "Check now",
+    "looking": "Checking…",
+    "latest": "You have the latest version.",
+    "failed": "Couldn't check for updates. Try again later.",
+    "available": "Candyplay {version} is available.",
+    "manual": "This copy didn't come from the installer, so it won't update itself.",
+    "install": "Update",
+    "notInstalled": "Couldn't install the update. Try again later."
   }
 }

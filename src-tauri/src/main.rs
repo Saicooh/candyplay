@@ -82,6 +82,7 @@ fn dropped(window: &tauri::Window, paths: Vec<PathBuf>) {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .register_asynchronous_uri_scheme_protocol("cover", covers::serve)
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {

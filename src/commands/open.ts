@@ -10,6 +10,7 @@ import { notices } from '../state/notices.svelte'
 import { queue } from '../state/queue.svelte'
 import { preferences } from '../state/preferences.svelte'
 import { router } from '../state/router.svelte'
+import { updates } from '../state/updates.svelte'
 import { needsApp } from './episodes'
 import { play } from './playback.svelte'
 
@@ -43,6 +44,7 @@ export function start() {
   const resume = () => router.go(later?.view ?? 'settings', later?.section)
   if (later) resume()
   if (!native) return
+  if (preferences.saved.updates) updates.look()
   const receive = (data: Snapshot) => {
     notices.busy = ''
     library.receive(data)

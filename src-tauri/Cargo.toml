@@ -17,6 +17,7 @@ raw-window-handle = "0.6"
 rfd = { version = "0.15", default-features = false }
 regex = "1"
 reqwest = { version = "0.13", default-features = false, features = ["blocking", "native-tls", "json", "query"] }
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
 unicode-normalization = "0.1"
 walkdir = "2"
 uuid = { version = "1", features = ["v4"] }

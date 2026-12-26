@@ -45,5 +45,12 @@
         "languages": ["English", "Spanish"]
       }
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM5OEYxMzBCRjIwMUIzQzIKUldUQ3N3SHlDeE9QT2F4VFdEeisxTEYzNEtCNUptdWtTSEhmTGl0ZDNKMzhzb2xpV2dFWFJGdG8K",
+      "endpoints": ["https://github.com/Saicooh/candyplay/releases/latest/download/latest.json"],
+      "windows": { "installerArgs": ["--updated"] }
+    }
   }
 }

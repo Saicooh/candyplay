@@ -11,6 +11,7 @@
   import EditEpisode from './EditEpisode.svelte'
   import FindMarks from './FindMarks.svelte'
   import ForgetFolder from './ForgetFolder.svelte'
+  import InstallUpdate from './InstallUpdate.svelte'
   import Interrupted from './Interrupted.svelte'
   import LocateEpisode from './LocateEpisode.svelte'
   import Measure from './Measure.svelte'
@@ -46,6 +47,7 @@
     marks: FindMarks,
     otherVersion: OtherVersion,
     measure: Measure,
+    update: InstallUpdate,
   }
   /** Diálogos que indican a qué episodio se refieren bajo el título. */
   const located: DialogName[] = ['tracks', 'locate', 'edit', 'remove', 'versions', 'otherVersion']
