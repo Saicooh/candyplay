@@ -1,61 +1,81 @@
 <h1 align="center">Candyplay</h1>
-<p align="center">Organiza y reproduce tu colección de anime en Windows.</p>
+<p align="center">Organize and play your anime collection on Windows.</p>
+<p align="center"><a href="https://github.com/Saicooh/candyplay/releases/latest"><b>Download for Windows</b></a> · <a href="README.es.md">Español</a></p>
 
-![Biblioteca de ejemplo de Candyplay con el episodio actual y las series en curso](.github/assets/candyplay.png)
+![A moving line compares a 480p video as it is with the same video in Candyplay, sharper and smoother](.github/assets/comparison.webp)
 
-- Agrupa tus vídeos por serie y temporada sin moverlos ni renombrarlos.
-- Retoma cada episodio donde lo dejaste, incluso si cambias de versión.
-- Detecta y salta las introducciones y los créditos que se repiten entre episodios.
-- Busca una frase en los subtítulos sin que te salgan diálogos de escenas futuras.
-- Suaviza el movimiento con [Lossless Scaling](https://store.steampowered.com/app/993090/) si lo tienes instalado.
+<p align="center"><sub>On the left, a 480p video at 25 fps. On the right, the same video in Candyplay with Sharp upscaling and Smooth mode.<br>Scene from <a href="https://morevnaproject.org/anime/episode-3">Morevna, Episode 3</a> by Morevna Project, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</sub></p>
 
-## Primeros pasos en Windows x64
+- Groups your videos by series and season without moving or renaming them.
+- Picks up each episode where you left it, even if you switch to another version of the file.
+- Finds the intros and credits that repeat between episodes and offers to skip them.
+- Searches for a line in the subtitles without showing dialogue from scenes you haven't reached.
+- Upscales old videos with ArtCNN, Anime4K, FSR, NIS or SGSR.
+- Makes motion smoother with [Lossless Scaling](https://store.steampowered.com/app/993090/) if you have it installed.
 
-Para compilar Candyplay necesitas Node.js con npm y [las herramientas de Tauri para Windows](https://v2.tauri.app/start/prerequisites/). Después, abre PowerShell en la raíz del proyecto y ejecuta:
+![Example library in Candyplay, with the current episode and the series in progress](.github/assets/candyplay.en.webp)
+
+## Install
+
+1. Download the file ending in `-setup.exe` from the [latest release](https://github.com/Saicooh/candyplay/releases/latest) and open it. You need 64-bit Windows 10 or 11.
+2. Windows may warn you that it doesn't recognize the app, because the installer isn't signed with a paid certificate. Choose **More info → Run anyway**.
+3. Open Candyplay and drag a video into the window, or choose **Add folder** to bring in a whole series.
+
+The download is about 21 MB and takes up 65 MB once installed. The player is included, so you don't need mpv or any codecs.
+
+When there is a new version, an **Update** button appears in the sidebar. Candyplay checks GitHub on startup, and you can turn that off in **Settings → Library**.
+
+## Smooth mode
+
+Smooth mode adds frames between the ones in the video. Turn it on in **Settings → Playback → Picture mode**, or press `I` while watching.
+
+If you have Lossless Scaling on Steam, Candyplay finds it by itself and uses it to generate one image for each refresh of your display. You don't need to open it or set it up. Without it, with HDR videos or if the graphics card can't keep up, Candyplay uses mpv's interpolation.
+
+Candyplay reads the Lossless Scaling files where they are installed and doesn't copy them. In **Settings → Playback → Upscaling and smoothness** you can choose between LSFG 4, LSFG 3.1 and LSFG 3.1 light, or stop using it. Press `R` while watching to compare them on the same scene.
+
+**Show FPS**, in the same section, displays the frame rate of the video and the one you see, for example 24 / 240.
+
+## Upscaling
+
+When the video is smaller than your screen, you can choose how it is enlarged:
+
+- Crisp and Sharp use [ArtCNN](https://github.com/Artoriuz/ArtCNN), which rebuilds the lines of the drawings.
+- FSR, NIS and SGSR are the upscalers from AMD, NVIDIA and Qualcomm. They work on graphics cards from any brand.
+- [Anime4K](https://github.com/bloc97/Anime4K) repairs lines, also in videos that aren't enlarged.
+
+Change it in **Settings → Playback → Upscaling and smoothness** or, while watching, in **More options → Upscaling**. The options of each one are there too, such as the sharpness of FSR or the mode of Anime4K.
+
+The first time you use an upscaler, Candyplay needs a few seconds to prepare it. If the graphics card can't keep up, it goes back to normal upscaling.
+
+## Privacy
+
+Your videos and your history stay on your computer. Candyplay sends the titles of your series to AniList and, if you set it up, to TMDB, to find covers and synopses. The update check only asks GitHub for the latest version.
+
+In **Settings → Library** you can turn off the automatic search or add your [TMDB read access token](https://developer.themoviedb.org/docs/authentication-application).
+
+## Languages
+
+Candyplay is in English and Spanish, and follows the language of Windows unless you choose one in **Settings → Appearance**.
+
+To add another one, copy [`locales/en.json`](locales/en.json) with the code of the language, such as `locales/fr.json`, and translate the texts. The language appears in Settings with no other changes. `npm.cmd test` tells you if a text is missing.
+
+## Build it yourself
+
+You need Node.js with npm and the [Tauri tools for Windows](https://v2.tauri.app/start/prerequisites/). Open PowerShell in the project folder and run:
 
 ```powershell
 npm.cmd ci
 npm.cmd run release
 ```
 
-La primera vez se descargan también [mpv](https://mpv.io/) y las [imágenes de ejemplo](scripts/art.json), así que necesitas `curl` y una versión de `tar` compatible con 7z.
+The app is left in `build\Candyplay`, next to its installer.
 
-También se compila un segundo mpv para usar Lossless Scaling. Tarda unos minutos, ocupa unos 3 GB en `.tools` y no funciona si la ruta del proyecto tiene espacios o acentos. Si falla, Candyplay se compila igual y el modo Fluido usa la interpolación de mpv.
-
-Cuando termine, abre `build\Candyplay\Candyplay.exe` y arrastra un vídeo a la ventana. Si quieres importar una serie completa, elige **Añadir carpeta**.
-
-## Modo Fluido
-
-El modo Fluido crea imágenes intermedias entre los fotogramas del vídeo. Se activa en **Ajustes → Reproducción → Modo de imagen** o con la tecla `I` durante el vídeo.
-
-Si tienes Lossless Scaling en Steam, Candyplay lo encuentra solo y genera con él una imagen para cada refresco de la pantalla. No hace falta abrirlo ni configurarlo. Sin él, con vídeos HDR o si la tarjeta gráfica no llega, se usa la interpolación de mpv.
-
-Candyplay lee los archivos de Lossless Scaling donde están instalados y no los copia. En **Ajustes → Reproducción → Escalado y fluidez** puedes elegir entre LSFG 4, LSFG 3.1 y LSFG 3.1 ligero, o dejar de usarlo. Para compararlos con la misma escena, pulsa `R` durante el vídeo.
-
-Con **Mostrar FPS**, en esa misma sección, verás en una esquina los fotogramas por segundo del vídeo y los que se muestran, por ejemplo 24 / 240.
-
-## Escalado
-
-Cuando el vídeo es más pequeño que la pantalla, puedes elegir cómo se amplía:
-
-- Definido y Nítido usan [ArtCNN](https://github.com/Artoriuz/ArtCNN), que reconstruye las líneas de los dibujos.
-- FSR, NIS y SGSR son los escaladores de AMD, NVIDIA y Qualcomm. No hace falta una tarjeta gráfica de su marca.
-- [Anime4K](https://github.com/bloc97/Anime4K) repara las líneas, también en vídeos que no se amplían.
-
-Se cambia en **Ajustes → Reproducción → Escalado y fluidez** o, durante el vídeo, en **Más opciones → Escalado**. Ahí están también las opciones de cada uno, como la nitidez de FSR o el modo de Anime4K.
-
-La primera vez que uses un escalador, Candyplay tardará unos segundos en prepararlo. Si la tarjeta gráfica no llega a tiempo, vuelve al escalado normal.
-
-## Fichas y privacidad
-
-Tus vídeos y tu historial se quedan en tu equipo. Lo que sí envía Candyplay son los títulos de las series, para buscar portadas y sinopsis en AniList y, si lo configuras, en TMDB.
-
-En **Ajustes → Biblioteca** puedes desactivar la búsqueda automática o añadir tu [token de lectura de TMDB](https://developer.themoviedb.org/docs/authentication-application).
+The first time, Candyplay's own version of [mpv](https://mpv.io/) is built with [this recipe](scripts/mpv/build.sh). It takes a few minutes, uses about 3 GB in `.tools` and doesn't work if the project path has spaces or accents. If it fails, a ready-made mpv is downloaded, which can't use Lossless Scaling.
 
 <details>
-<summary>Desarrollo y pruebas</summary>
+<summary>Development and tests</summary>
 
-Para abrir la aplicación en modo de desarrollo, usa `npm.cmd run desktop`. Las comprobaciones y las pruebas se ejecutan así:
+Use `npm.cmd run desktop` to open the app in development mode. These are the checks and tests:
 
 ```powershell
 npm.cmd run check
@@ -63,9 +83,17 @@ npm.cmd test
 cargo test --release --manifest-path src-tauri/Cargo.toml
 ```
 
+To publish a version, change the number in `package.json` and push a tag with the same number, such as `v0.2.0`. GitHub builds the installer and creates the release.
+
 </details>
 
----
+## Coming later
+
+- Sync your progress with MyAnimeList and AniList.
+
+## License
+
+Candyplay is free software under the [GPL-3.0](LICENSE). The licenses of mpv, FFmpeg and the other components are installed with the app, in `mpv\licencias` and `licencias.txt`.
 
 <img src="public/tmdb.svg" width="90" alt="TMDB">
 
