@@ -1,0 +1,44 @@
+# Al subir una etiqueta como v0.2.0 se compila esa versión y se publica con su instalador
+name: Publicar
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Comprobar que la etiqueta coincide con la versión
+        run: if ("v$((Get-Content package.json | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'Cambia la versión en package.json antes de crear la etiqueta.' }
+      - name: Comprobar que está la clave con la que se firman las actualizaciones
+        env:
+          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: if (!$env:KEY) { throw 'Falta el secreto TAURI_SIGNING_PRIVATE_KEY.' }
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - uses: actions/cache@v6
+        with:
+          path: .tools/mpv
+          key: mpv-${{ hashFiles('scripts/mpv/**') }}
+      - run: npm ci
+      - run: ./scripts/build.ps1 -AssetsOnly
+      - run: npm test
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Candyplay __VERSION__
+          generateReleaseNotes: true
+          uploadUpdaterSignatures: false
+          # Crea también la firma con la que Candyplay comprueba las actualizaciones
+          args: --config .github/updater.json
