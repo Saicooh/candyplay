@@ -49,7 +49,7 @@
     measure: Measure,
     update: InstallUpdate,
   }
-  /** Diálogos que indican a qué episodio se refieren bajo el título. */
+
   const located: DialogName[] = ['tracks', 'locate', 'edit', 'remove', 'versions', 'otherVersion']
   let { name, media } = $derived(dialogs)
   let View = $derived(name && views[name])

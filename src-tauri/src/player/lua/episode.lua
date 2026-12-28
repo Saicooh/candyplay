@@ -1,11 +1,9 @@
--- Qué se abre después, el final del vídeo y los cortes.
 local B = require 'base'
 local S = require 'state'
 local cfg, session = B.cfg, B.session
 local t = B.t
 local M = {}
 
--- La cola va antes que el siguiente episodio de la serie
 function M.upcoming()
     local first = S.queue[1]
     if first then return {label=first.label, title=first.title, target={id=first.id, path=first.path}, queued=true} end
@@ -29,7 +27,6 @@ function M.next()
         mp.set_property_bool('pause', true)
     else M.go_next() end
 end
--- Al principio del episodio va al anterior. Más adelante vuelve a empezarlo.
 function M.previous()
     if S.position > 5 then return mp.commandv('seek', 0, 'absolute+exact') end
     local before
@@ -39,8 +36,6 @@ function M.previous()
     end
     if before then M.open({id=before.id}) else S.say(t('list.first')) end
 end
-
--- Cola ------------------------------------------------------------------------
 
 function M.enqueue(item)
     S.queue[#S.queue+1] = item
@@ -59,7 +54,7 @@ function M.unqueue(i)
     S.rows = nil
     S.save()
 end
--- mpv añade a su propia lista lo que se suelta sobre el vídeo. Aquí pasa a la cola de Candyplay.
+-- Transfer dropped videos from mpv's playlist to the Candyplay queue.
 mp.observe_property('playlist-count', 'number', function(_, count)
     if not count or count < 2 then return end
     local list = mp.get_property_native('playlist', {})
@@ -75,14 +70,12 @@ mp.observe_property('playlist-count', 'number', function(_, count)
     if added > 0 then S.say(t('list.videosAdded', {n=added}), 2.5) end
 end)
 
--- Final y cortes ----------------------------------------------------------------
-
 local function interrupted()
     S.live = false
     S.card = {kind='stopped', at=S.position, reason=t('stopped.early')}
     S.dirty = true
     S.save()
-    -- La comprobación puede tardar si la unidad de red no responde.
+    -- Show the interruption notice before probing a potentially unresponsive share.
     mp.add_timeout(0.1, function()
         if S.card and S.card.kind == 'stopped' and not B.util.file_info(session.path) then
             S.card.reason = t('stopped.offline', {folder=session.folder})
@@ -98,7 +91,7 @@ function M.retry()
     mp.command_native({name='loadfile', url=session.path, flags='replace', options={start=string.format('%.3f', at)}})
 end
 local function finished()
-    -- Un corte de red llega como un final normal. Solo cuenta si se alcanzó la duración conocida.
+    -- A network interruption can also trigger EOF. Check the position against the duration.
     local margin = math.min(math.max(5, S.duration*0.02), S.duration*0.1)
     if S.duration <= 0 or S.position < S.duration-margin then return interrupted() end
     S.ended = true
@@ -108,7 +101,7 @@ local function finished()
     require('panels').close()
     S.card = {kind='next', gap=up.gap ~= nil, done=true}
     S.dirty = true
-    -- Lo que se puso en la cola se quería ver a continuación
+    -- Explicitly queued episodes can start even with automatic playback disabled.
     if (cfg.autoNext or up.queued) and not up.gap then S.card.till = B.now()+8 end
 end
 mp.observe_property('eof-reached', 'bool', function(_, v)
@@ -123,7 +116,7 @@ mp.register_event('end-file', function(e)
 end)
 mp.register_event('playback-restart', function()
     S.live = true
-    -- En pausa no llega otro aviso con la posición
+    -- A paused seek may produce no further position updates.
     S.moved(mp.get_property_number('time-pos', S.position))
     S.dirty = true
     if S.ready then S.save() end

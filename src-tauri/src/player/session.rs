@@ -1,4 +1,3 @@
-//! Proceso de mpv y el directorio con el que se comunica.
 use crate::{
     catalog::{err, Result},
     texts::t,
@@ -10,7 +9,6 @@ use std::{
     process::Command,
 };
 
-/// Controles del reproductor. mpv los carga como un guion con varios módulos.
 const SCRIPT: &[(&str, &str)] = &[
     ("actions.lua", include_str!("lua/actions.lua")),
     ("bar.lua", include_str!("lua/bar.lua")),
@@ -51,7 +49,7 @@ const SCRIPT: &[(&str, &str)] = &[
 pub fn executable() -> Result<PathBuf> {
     bundled().ok_or_else(|| t("player.noMpv"))
 }
-/// Si este mpv sabe generar fotogramas. El de Candyplay lleva su receta al lado y el oficial, que basta para desarrollar, no.
+/// The custom mpv build writes receta.txt beside the executable as a build stamp.
 pub fn generates(mpv: &Path) -> bool {
     mpv.with_file_name("receta.txt").is_file()
 }
@@ -67,7 +65,7 @@ fn bundled() -> Option<PathBuf> {
     let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../.tools/mpv/mpv.exe");
     Some(tools).filter(|p| p.is_file())
 }
-/// Directorio de intercambio con mpv. Se borra al terminar, también si hay un error.
+
 pub struct Session(PathBuf);
 impl Session {
     pub fn new(base: &Path) -> Result<Self> {
@@ -87,7 +85,7 @@ impl Session {
     pub fn bytes(&self, name: &str) -> Option<Vec<u8>> {
         fs::read(self.0.join(name)).ok()
     }
-    /// Lee un mensaje y lo retira para no atenderlo dos veces.
+
     pub fn take<T: serde::de::DeserializeOwned>(&self, name: &str) -> Option<T> {
         let message = self.read(name)?;
         let _ = fs::remove_file(self.0.join(name));
@@ -99,7 +97,7 @@ impl Session {
     pub fn command(&self, settings: &Value) -> Result<Command> {
         self.command_for(&executable()?, settings)
     }
-    /// Los ajustes van en un archivo porque la lista de episodios no cabe en una variable de entorno.
+    /// Episode lists can exceed the size limit for an environment variable.
     pub fn command_for(&self, mpv: &Path, settings: &Value) -> Result<Command> {
         self.write("session.json", settings)?;
         let mut cmd = Command::new(mpv);
@@ -116,7 +114,6 @@ impl Session {
 }
 impl Drop for Session {
     fn drop(&mut self) {
-        // El directorio es nuevo en cada reproducción y solo contiene archivos propios.
         let _ = fs::remove_dir_all(&self.0);
     }
 }

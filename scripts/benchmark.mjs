@@ -1,4 +1,4 @@
-// node --experimental-strip-types scripts/benchmark.mjs [ruta a otra copia de Candyplay]
+// node --experimental-strip-types scripts/benchmark.mjs [other-checkout]
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { performance } from 'node:perf_hooks'
@@ -36,7 +36,6 @@ const names = Array.from({ length: 64 }, (_, i) => all[(i * 313) % all.length].t
 const now = new Date(2026, 11, 24, 10).getTime()
 const times = Array.from({ length: 60 }, (_, i) => now - i * 43200000)
 
-// Mismo trabajo por muestra, con una pasada de calentamiento y siete mediciones.
 function measure(label, run) {
   const expected = run()
   const samples = Array.from({ length: 7 }, () => {
@@ -82,7 +81,6 @@ measure('64 consultas exactas de título', () => {
   }
   return count
 })
-// El diálogo de renombrado descarta la propia serie y busca posibles uniones.
 function checkNames(index) {
   const except = all[1].title
   let count = 0

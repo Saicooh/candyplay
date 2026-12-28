@@ -1,4 +1,3 @@
-//! Lossless Scaling, si está instalado. Su DLL se lee donde la dejó Steam: Candyplay no la copia ni la incluye.
 use super::session::{executable, generates};
 use crate::catalog::Result;
 use serde::Serialize;
@@ -12,19 +11,16 @@ use std::{
     sync::Mutex,
 };
 
-/// Lossless Scaling en Steam.
 const APP: &str = "993090";
 const DLL: &str = "Lossless.dll";
 
-/// Lo que Ajustes necesita para explicar qué hará el modo Fluido.
 #[derive(Serialize)]
 pub struct Lossless {
     installed: bool,
-    /// Esta copia de Candyplay trae el mpv que sabe usarla.
+    /// Whether the bundled mpv supports frame generation, independent of DLL availability.
     supported: bool,
 }
 impl Lossless {
-    /// Vuelve a buscar, por si se ha instalado o quitado con Candyplay abierto.
     pub fn look() -> Self {
         *KNOWN.lock().unwrap() = None;
         Self {
@@ -34,20 +30,18 @@ impl Lossless {
     }
 }
 
-/// Lo que se encontró. Buscar en cada vídeo despertaría los discos de las demás bibliotecas de Steam.
+/// Cache negative results to avoid waking idle Steam library drives on each lookup.
 static KNOWN: Mutex<Option<Option<PathBuf>>> = Mutex::new(None);
 
 fn known() -> Option<PathBuf> {
     KNOWN.lock().unwrap().get_or_insert_with(find).clone()
 }
 
-/// El mpv con el que se reproduce y, si genera imágenes, con qué DLL.
 pub struct Engine {
     pub mpv: PathBuf,
     dll: Option<PathBuf>,
 }
 impl Engine {
-    /// Sin la DLL o con un mpv que no la usa se reproduce como siempre.
     pub fn pick(lossless: bool) -> Result<Self> {
         let mut engine = Self::plain()?;
         if lossless && generates(&engine.mpv) {
@@ -55,7 +49,7 @@ impl Engine {
         }
         Ok(engine)
     }
-    /// Tras un cierre inesperado no se vuelve a usar Lossless Scaling hasta que se busque de nuevo.
+    /// Disable frame generation until the next explicit scan.
     pub fn distrust() {
         *KNOWN.lock().unwrap() = Some(None);
     }
@@ -66,31 +60,29 @@ impl Engine {
     pub fn generates(&self) -> bool {
         self.dll.is_some()
     }
-    /// Solo se indica de dónde leer la DLL. La generación la activa el guion si el vídeo la admite.
+    /// Lua enables frame generation after checking the video's frame rate.
     pub fn arguments(&self, cmd: &mut Command) {
         let Some(dll) = &self.dll else { return };
         let mut path = OsString::from("--lsfg-dll-path=");
         path.push(dll);
         cmd.arg(path).args([
-            // Así también se generan imágenes a partir de lo que ya se ha ampliado
+            // Generate frames at the upscaled resolution.
             "--lsfg-processing-res=display",
         ]);
     }
 }
 
-/// Busca la DLL en todas las bibliotecas de Steam de este equipo.
 fn find() -> Option<PathBuf> {
-    // Para una instalación poco habitual y para las pruebas. Vacía equivale a no tenerla.
+    // An empty override disables discovery.
     if let Some(path) = env::var_os("CANDYPLAY_LOSSLESS_DLL") {
         return Some(PathBuf::from(path)).filter(|p| usable(p));
     }
-    // La clave de desinstalación evita recorrer las bibliotecas, pero no siempre está
+
     let listed = uninstaller().map(|dir| dir.join(DLL));
     listed.filter(|p| usable(p)).or_else(|| {
         let mut seen = vec![];
         let mut libraries = steam().into_iter().flat_map(|root| libraries(&root));
         libraries.find_map(|library| {
-            // Steam escribe la misma carpeta con barras y mayúsculas distintas
             let name = library.to_string_lossy().to_lowercase().replace('/', "\\");
             if seen.contains(&name) {
                 return None;
@@ -107,7 +99,7 @@ fn usable(path: &Path) -> bool {
         && fs::File::open(path).is_ok_and(|mut f| f.read_exact(&mut start).is_ok())
         && start == *b"MZ"
 }
-/// Dónde puede estar según una instalación de Steam: su propia carpeta y las bibliotecas que dicen tenerlo.
+
 fn libraries(root: &Path) -> Vec<PathBuf> {
     let mut found = vec![root.to_path_buf()];
     for file in ["steamapps", "config"] {
@@ -120,7 +112,7 @@ fn libraries(root: &Path) -> Vec<PathBuf> {
             } else if key == APP {
                 found.extend(last.take());
             } else if key.bytes().all(|b| b.is_ascii_digit()) && path.is_absolute() {
-                // Antes de 2021 solo se anotaba el número y la ruta de cada biblioteca
+                // Older Steam files map numeric library IDs directly to paths.
                 found.push(path);
             }
         }
@@ -135,7 +127,7 @@ fn installed_in(library: &Path) -> Option<PathBuf> {
         .unwrap_or_else(|| "Lossless Scaling".into());
     Some(apps.join("common").join(folder).join(DLL)).filter(|p| usable(p))
 }
-/// Las líneas `"clave" "valor"` de un archivo de Steam.
+
 fn pairs(text: &str) -> impl Iterator<Item = (String, String)> + '_ {
     text.lines().filter_map(|line| {
         let mut words = vec![];
@@ -164,7 +156,7 @@ mod registry {
         let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
         let (key, value) = (wide(key), wide(value));
         let read = |data: *mut c_void, size: &mut u32| {
-            // Las dos cadenas terminan en cero y Windows no escribe más de lo que indica el tamaño.
+            // Both names are NUL-terminated. RegGetValueW takes the buffer size in bytes.
             let code = unsafe {
                 RegGetValueW(
                     root,
@@ -187,7 +179,7 @@ mod registry {
         (end > 0).then(|| PathBuf::from(String::from_utf16_lossy(&text[..end])))
     }
 }
-/// Dónde puede estar Steam, según el registro o su carpeta habitual.
+
 #[cfg(windows)]
 fn steam() -> Vec<PathBuf> {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
@@ -209,7 +201,7 @@ fn steam() -> Vec<PathBuf> {
     }
     roots
 }
-/// La carpeta que Steam anota para desinstalar el programa.
+
 #[cfg(windows)]
 fn uninstaller() -> Option<PathBuf> {
     let key = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App {APP}");
@@ -267,7 +259,6 @@ mod tests {
             Some(dll)
         );
 
-        // El formato antiguo guardaba la ruta junto al número
         let old = format!(
             "\"LibraryFolders\"\n{{\n\t\"ContentStatsID\"\t\"-12\"\n\t\"1\"\t\t\"{escaped}\"\n}}"
         );

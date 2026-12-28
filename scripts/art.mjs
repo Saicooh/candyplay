@@ -1,4 +1,4 @@
-// Convierte las imágenes de ejemplo a AVIF. Uso: node scripts/art.mjs <originales> <destino>
+// node scripts/art.mjs <originals> <output>
 import { mkdirSync, readdirSync, statSync } from 'node:fs'
 import { join, parse } from 'node:path'
 import sharp from 'sharp'

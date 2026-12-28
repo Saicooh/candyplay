@@ -1,4 +1,3 @@
-//! Esquema de la base de datos y la copia que recibe la interfaz.
 use super::{err, rows, Result};
 use crate::texts::t;
 use rusqlite::{Connection, OptionalExtension};
@@ -26,7 +25,7 @@ pub fn init(db: &Connection) -> Result<()> {
     CREATE INDEX IF NOT EXISTS by_folder ON media(folder);
     CREATE INDEX IF NOT EXISTS by_episode ON media(title COLLATE NOCASE, season, episode);
     CREATE TABLE IF NOT EXISTS tracks(title TEXT PRIMARY KEY, choice TEXT NOT NULL);
-    -- Lo que se sabe de una serie, tenga o no archivos ahora mismo.
+    -- Series settings can outlive the last file in the series.
     CREATE TABLE IF NOT EXISTS series(title TEXT PRIMARY KEY COLLATE NOCASE, paused INTEGER NOT NULL DEFAULT 0, cover TEXT);
     CREATE TABLE IF NOT EXISTS seasons(title TEXT COLLATE NOCASE, season INTEGER, total INTEGER NOT NULL, PRIMARY KEY(title,season));
     CREATE TABLE IF NOT EXISTS artwork(title TEXT COLLATE NOCASE, season INTEGER, data TEXT NOT NULL,
@@ -35,15 +34,12 @@ pub fn init(db: &Connection) -> Result<()> {
         PRIMARY KEY(account,title,season,episode));
     CREATE TABLE IF NOT EXISTS anilist_pending(account INTEGER, title TEXT COLLATE NOCASE, season INTEGER, episode INTEGER,
         PRIMARY KEY(account,title,season,episode));
-    -- Otros nombres de la misma serie y numeraciones que no coinciden con la de los archivos.
     CREATE TABLE IF NOT EXISTS aliases(name TEXT PRIMARY KEY COLLATE NOCASE, title TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS numbering(title TEXT COLLATE NOCASE, season INTEGER, first INTEGER,
         to_season INTEGER NOT NULL, to_first INTEGER NOT NULL, PRIMARY KEY(title,season,first));
-    -- Desfase de los subtítulos de un grupo en una serie.
     CREATE TABLE IF NOT EXISTS delays(title TEXT COLLATE NOCASE, edition TEXT COLLATE NOCASE, delay REAL NOT NULL, PRIMARY KEY(title,edition));
     CREATE TABLE IF NOT EXISTS defects(id INTEGER PRIMARY KEY, media INTEGER NOT NULL, at REAL NOT NULL, file TEXT NOT NULL, profile TEXT NOT NULL, created INTEGER NOT NULL);
     ").map_err(err)?;
-    // Las bibliotecas de versiones anteriores se amplían sin tocar lo que ya contienen.
     for (table, column, kind) in [
         ("media", "reviewed", "INTEGER NOT NULL DEFAULT 0"),
         ("media", "unsure", "INTEGER NOT NULL DEFAULT 0"),
@@ -52,7 +48,7 @@ pub fn init(db: &Connection) -> Result<()> {
         ("media", "info", "TEXT"),
         ("media", "intro", "TEXT"),
         ("media", "ending", "TEXT"),
-        // Apertura y créditos encontrados por el sonido
+        // Audio-detected spans are stored separately from manual marks.
         ("media", "found", "TEXT"),
         ("media", "delay", "REAL"),
         ("folders", "deep", "INTEGER NOT NULL DEFAULT 1"),
@@ -78,7 +74,7 @@ pub struct Folder {
     pub online: bool,
     pub deep: bool,
 }
-/// Las pistas de cada archivo se piden aparte: ocupan más que todo lo demás junto.
+/// Track metadata is fetched on demand to keep library snapshots small.
 #[derive(Serialize)]
 pub struct Media {
     pub id: i64,
@@ -103,7 +99,7 @@ pub struct Media {
 pub struct SeriesNote {
     pub title: String,
     pub paused: bool,
-    /// Portada elegida a mano. Cambia de nombre cada vez, así la interfaz sabe cuándo recargarla.
+    /// A new filename invalidates the cached cover after each manual change.
     cover: Option<String>,
 }
 #[derive(Serialize)]
@@ -194,7 +190,7 @@ pub fn snapshot(db: &Connection) -> Result<Snapshot> {
         warnings: vec![],
     })
 }
-/// Pistas y duración que se leyeron la última vez que se abrió el archivo.
+
 #[derive(Serialize)]
 pub struct Info {
     info: Option<Value>,

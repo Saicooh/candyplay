@@ -3,7 +3,6 @@ import { t } from './i18n.ts'
 import { key } from './titles.ts'
 import type { Info, Media, Snapshot, Track } from './types.ts'
 
-/** Recursos de la biblioteca ficticia, aislados de las series del usuario. */
 export const names = [
   'Frieren',
   'Jujutsu Kaisen',
@@ -70,7 +69,7 @@ export const demoDetails: Record<number, { title: string; text?: string }> = {
     text: t('example.endingText'),
   },
 }
-/** Pistas de cualquier vídeo del ejemplo. */
+
 export const demoInfo: Info = {
   tracks: demoTracks,
   duration: 1420,

@@ -16,7 +16,7 @@
 <h1>Candyplay · AniList</h1>
 <p id="result" hidden>INVALID</p>
 <script nonce="NONCE">
-  // El navegador no envía el fragmento al servidor. Se borra antes del envío local.
+  // The browser omits the URL fragment from the request, so forward its fields locally.
   const fields = new URLSearchParams(location.hash.slice(1))
   for (const [name, value] of new URLSearchParams(location.search)) {
     if (name === 'state' || name === 'error') fields.append(name, value)

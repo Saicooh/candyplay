@@ -1,4 +1,3 @@
-//! Exploración de carpetas y archivos sueltos.
 use super::{
     err,
     names::{filename, infer, video},
@@ -28,7 +27,7 @@ fn insert(db: &Connection, known: &Corrections, p: &Path, folder: Option<i64>) -
     })
     .map_err(err)
 }
-/// Añade un archivo suelto y devuelve su número.
+
 pub fn upsert(db: &Connection, p: &Path, folder: Option<i64>) -> Result<i64> {
     add_file(db, p, folder, &mut None)
 }
@@ -39,7 +38,6 @@ fn add_file(
     corrections: &mut Option<Corrections>,
 ) -> Result<i64> {
     let path = p.to_str().ok_or_else(|| t("scan.badName"))?;
-    // Reabrir un archivo presente no requiere inferir el título ni leer todas las correcciones.
     if let Some(id) = db
         .prepare_cached(
             "SELECT id FROM media WHERE path=?1 AND missing=0 AND (?2 IS NULL OR folder IS NOT NULL)",
@@ -56,7 +54,7 @@ fn add_file(
     };
     insert(db, known, p, folder)
 }
-/// Los vídeos de una carpeta y si alguna subcarpeta no se pudo leer.
+
 fn videos(dir: &Path, deep: bool) -> Option<(Vec<PathBuf>, bool)> {
     let mut files = vec![];
     let mut unreadable = false;
@@ -98,9 +96,9 @@ pub fn preview(dir: &Path, deep: bool) -> Result<Preview> {
         unsure,
     })
 }
-/// Descarta los vídeos que ya estaban presentes y marca solo los que acaban de desaparecer.
+
 fn changes(db: &Connection, folder: i64, files: &mut Vec<PathBuf>, unreadable: bool) -> Result<()> {
-    // NOCASE en la columna path solo ignora las diferencias de mayúsculas en ASCII.
+    // Match SQLite's ASCII-only NOCASE collation on paths.
     let mut previous: HashMap<String, i64> = db
         .prepare("SELECT path,id FROM media WHERE folder=? AND missing=0")
         .and_then(|mut q| {
@@ -161,7 +159,7 @@ pub fn scan(
     if files.is_empty() {
         warnings.push(t_with("scan.empty", "name", name));
     }
-    // No modificar el índice mientras el sistema de archivos o la red estén respondiendo.
+    // Walk the directory before taking the write lock, especially on network shares.
     let tx = db.transaction().map_err(err)?;
     tx.execute(
         "INSERT INTO folders(path,deep) VALUES (?1,?2)
@@ -177,7 +175,7 @@ pub fn scan(
     if files.is_empty() {
         return tx.commit().map_err(err);
     }
-    // El orden de alta se conserva incluso si el sistema entrega las rutas desordenadas.
+    // Sort before assigning IDs so directory traversal order does not affect them.
     files.sort();
     let last: i64 = tx
         .query_row("SELECT COALESCE(MAX(id),0) FROM media", [], |r| r.get(0))
@@ -189,11 +187,11 @@ pub fn scan(
     replaced(&tx, id, last)?;
     tx.commit().map_err(err)
 }
-/// Un archivo recién encontrado ocupa el lugar del mismo episodio que perdió el suyo.
+
 fn replaced(db: &Connection, folder: i64, last: i64) -> Result<()> {
     let pairs: Vec<(i64, i64, String)> = rows(
         db,
-        // Una copia restaurada del historial no tiene carpeta hasta que aparecen los archivos.
+        // Restored history entries can have a null folder until their files are found.
         "SELECT o.id,n.id,n.path FROM media o JOIN media n
            ON n.season=o.season AND n.episode=o.episode AND n.title=o.title COLLATE NOCASE
            AND n.folder=?1 AND n.missing=0 AND n.unsure=0 AND n.id>?2
@@ -203,7 +201,7 @@ fn replaced(db: &Connection, folder: i64, last: i64) -> Result<()> {
         |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
     )?;
     for (old, new, path) in pairs {
-        // Dos registros perdidos no pueden quedarse con el mismo archivo.
+        // Deleting the new row claims the file for the most recently played match.
         if db
             .execute("DELETE FROM media WHERE id=?", [new])
             .map_err(err)?
@@ -218,7 +216,7 @@ fn replaced(db: &Connection, folder: i64, last: i64) -> Result<()> {
     }
     Ok(())
 }
-/// Cambia la ubicación de una carpeta y conserva el progreso de sus episodios.
+
 pub fn relocate(db: &mut Connection, id: i64, dir: &Path) -> Result<Snapshot> {
     let name = dir.to_str().ok_or_else(|| t("scan.badPath"))?;
     let (old, deep): (String, bool) = db
@@ -239,7 +237,7 @@ pub fn relocate(db: &mut Connection, id: i64, dir: &Path) -> Result<Snapshot> {
         };
         let target = dir.join(rest);
         let target = target.to_str().ok_or_else(|| t("scan.badPath"))?;
-        // Un archivo suelto que ya se abrió desde la nueva ruta cede el sitio si no tiene progreso.
+        // A file opened directly at the new path may already have a row with no progress.
         tx.execute(
             "DELETE FROM media WHERE path=?1 AND id<>?2 AND played=0",
             params![target, media],
@@ -259,7 +257,6 @@ pub fn relocate(db: &mut Connection, id: i64, dir: &Path) -> Result<Snapshot> {
     Ok(res)
 }
 
-/// Vincula un episodio con otro archivo.
 pub fn locate(db: &Connection, id: i64, path: &Path) -> Result<()> {
     if !video(path) {
         return Err(t("scan.notVideo"));
@@ -281,7 +278,7 @@ pub fn locate(db: &Connection, id: i64, path: &Path) -> Result<()> {
     .map_err(|_| t("scan.knownVideo"))?;
     Ok(())
 }
-/// Quita una carpeta y sus episodios. Los archivos siguen en el disco.
+
 pub fn forget(db: &mut Connection, id: i64) -> Result<()> {
     let tx = db.transaction().map_err(err)?;
     tx.execute("DELETE FROM media WHERE folder=?", [id])
@@ -290,7 +287,7 @@ pub fn forget(db: &mut Connection, id: i64) -> Result<()> {
         .map_err(err)?;
     tx.commit().map_err(err)
 }
-/// Distingue un archivo borrado de una carpeta que no responde.
+
 pub fn absent(db: &Connection, id: i64) -> Result<String> {
     let folder: Option<(i64, String)> = db
         .query_row(
@@ -385,7 +382,7 @@ mod tests {
             let mut before = Vec::new();
             let mut after = Vec::new();
             for _ in 0..11 {
-                // Antes cada reapertura cargaba las correcciones y ejecutaba el INSERT ON CONFLICT.
+                // Reproduce the old path as a baseline for the reopen benchmark.
                 let start = std::time::Instant::now();
                 for _ in 0..100 {
                     let known = Corrections::load(&db).unwrap();
@@ -475,7 +472,6 @@ mod tests {
         let snap = import(&mut db, vec![dir.clone()], true).unwrap();
         let id = snap.items.iter().find(|m| m.episode == 1).unwrap().id;
         progress(&db, id, 42., 240., false).unwrap();
-        // Otra versión del mismo episodio conserva el progreso.
         std::fs::remove_file(dir.join("Serie - 01.mkv")).unwrap();
         file("[Grupo] Serie - 01v2 [1080p].mkv");
         let snap = import(&mut db, vec![dir.clone()], true).unwrap();
@@ -483,7 +479,6 @@ mod tests {
         let m = snap.items.iter().find(|m| m.episode == 1).unwrap();
         assert_eq!((m.id, m.position, m.missing), (id, 42., false));
         assert!(m.path.contains("01v2"));
-        // Con dos candidatos no se elige ninguno.
         std::fs::remove_file(dir.join("Serie - 02.mkv")).unwrap();
         file("[A] Serie - 02.mkv");
         file("[B] Serie - 02.mkv");

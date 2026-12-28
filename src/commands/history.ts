@@ -15,7 +15,7 @@ export async function saveCopy() {
     notices.fail(e)
   }
 }
-/** Compara una copia con la biblioteca antes de cambiar nada. */
+
 export async function readCopy() {
   if (needsApp()) return
   try {

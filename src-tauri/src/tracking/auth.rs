@@ -1,4 +1,3 @@
-//! OAuth en el navegador del sistema. Las credenciales no pasan por la interfaz de Tauri.
 use super::{AniList, Mal, Provider};
 use crate::{
     catalog::Result,
@@ -57,7 +56,6 @@ fn browse(url: &str) -> Result<()> {
     use std::ptr::{null, null_mut};
     use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
     let wide: Vec<_> = url.encode_utf16().chain([0]).collect();
-    // Se abre la autorización en el navegador predeterminado.
     let code = unsafe {
         ShellExecuteW(
             null_mut(),
@@ -109,7 +107,7 @@ fn authorization(provider: Provider, client: &str, state: &str, verifier: &str) 
     url
 }
 
-// Un favicon, una petición ajena o una pestaña antigua no consumen el intento actual.
+// Returning None keeps the listener open for the current sign-in attempt.
 fn callback(provider: Provider, fields: &str, expected: &str) -> Option<Result<String>> {
     let url = Url::parse(&format!("{}?{fields}", provider.redirect())).ok()?;
     let field = if provider == Mal {
@@ -193,7 +191,7 @@ fn receive(mut stream: TcpStream, provider: Provider, state: &str) -> Option<Res
         (AniList, "GET", path)
             if local && (path == "/callback" || path.starts_with("/callback?")) =>
         {
-            // Solo esta página, en el puerto de este intento, puede reenviar el fragmento.
+            // Use the same nonce in the callback page and its Content Security Policy.
             let nonce = Uuid::new_v4().simple().to_string();
             let html = include_str!("callback.html")
                 .replace("NONCE", &nonce)

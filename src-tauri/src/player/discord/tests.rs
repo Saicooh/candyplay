@@ -235,7 +235,6 @@ fn hide_during_pause_and_restore_on_resume_unless_hidden_for_the_session() {
     presence.update(&db, &r);
     assert!(rx.borrow_and_update()["timestamps"]["end"].is_number());
 
-    // Una espera por datos detiene el reloj, pero no retira la actividad.
     r.buffering = true;
     presence.update(&db, &r);
     assert!(rx.has_changed().unwrap());
@@ -248,7 +247,6 @@ fn hide_during_pause_and_restore_on_resume_unless_hidden_for_the_session() {
     presence.update(&db, &r);
     assert!(presence.sender.is_none());
 
-    // Interceptar la nueva publicación sin contactar al Discord real.
     let (tx, mut resumed) = watch::channel(Value::Null);
     presence.sender = Some(tx);
     r.paused = false;

@@ -1,4 +1,3 @@
--- Introducción y créditos de este archivo. Otra versión del mismo episodio conserva los suyos.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'

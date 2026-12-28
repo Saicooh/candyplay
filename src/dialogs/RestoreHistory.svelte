@@ -12,7 +12,6 @@
 </script>
 
 {#snippet fact(key: Key, n: number)}
-  <!-- El número va en negrita, así que el texto se parte por su hueco -->
   <li>
     {#each t(key, { n }).split('{count}') as part, i}{#if i}<b>{n}</b>{/if}{part}{/each}
   </li>

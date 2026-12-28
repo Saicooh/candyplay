@@ -1,4 +1,4 @@
--- Pistas de audio y subtítulos. src/lib/tracks.ts repite este criterio para anticiparlas en la ficha.
+-- Keep track selection in sync with the preview in src/lib/tracks.ts.
 local B = require 'base'
 local has = B.has
 local T = {}
@@ -6,7 +6,6 @@ local T = {}
 local ISO = {ja='jpn',es='spa',en='eng',pt='por',fr='fra',fre='fra',de='deu',ger='deu',it='ita',ko='kor',zh='zho',chi='zho'}
 T.NAMES = {jpn=B.t('languages.jpn'), spa=B.t('languages.spa'), eng=B.t('languages.eng'), por=B.t('languages.por'), fra=B.t('languages.fra'),
     deu=B.t('languages.deu'), ita=B.t('languages.ita'), kor=B.t('languages.kor'), zho=B.t('languages.zho')}
--- Como se escriben dentro de una frase
 T.IN_SENTENCE = {jpn=B.t('languagesInSentence.jpn'), spa=B.t('languagesInSentence.spa'), eng=B.t('languagesInSentence.eng'),
     por=B.t('languagesInSentence.por'), fra=B.t('languagesInSentence.fra'), deu=B.t('languagesInSentence.deu'),
     ita=B.t('languagesInSentence.ita'), kor=B.t('languagesInSentence.kor'), zho=B.t('languagesInSentence.zho')}
@@ -32,7 +31,6 @@ function T.selected(kind)
         if t.selected then return t end
     end
 end
--- Lo que la aplicación guarda para mostrar las pistas sin abrir el vídeo
 function T.information()
     local list = {}
     for _, kind in ipairs({'audio', 'sub'}) do
@@ -62,7 +60,6 @@ function T.label(t)
     if title == '' or title:lower() == base:lower() then return base end
     return base..' · '..title
 end
--- Dos subtítulos del mismo idioma sin nada que los distinga
 function T.ambiguous()
     local current = T.selected('sub')
     if not current then return {} end
@@ -74,7 +71,6 @@ function T.ambiguous()
     end
     return #list > 1 and list or {}
 end
--- Activa la pista guardada o la del idioma preferido. Devuelve si sirve para seguir los diálogos.
 function T.select(kind, saved, preferred)
     if (saved and saved.off) or (not saved and preferred == 'no') then
         mp.set_property(T.PROP[kind], 'no')

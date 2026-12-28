@@ -11,7 +11,6 @@
   import Updates from './Updates.svelte'
 </script>
 
-<!-- Un texto con los valores de sus huecos en negrita -->
 {#snippet bold(text: string, values: Record<string, string>)}
   {#each text.split(/\{(\w+)\}/) as part, i}{#if i % 2}<b>{values[part]}</b>{:else}{part}{/if}{/each}
 {/snippet}

@@ -45,11 +45,10 @@ export type Media = {
   unsure: boolean
   choice?: Choice | null
   sub?: string | null
-  /** Los archivos de este episodio cuando hay más de uno, con su propio progreso. */
+  /** Each file retains its own progress when an episode has multiple versions. */
   variants?: Media[]
 }
 export type Folder = { id: number; path: string; online: boolean; deep: boolean }
-/** Lo que se anota de una serie. Solo aparecen las que tienen algo distinto. */
 export type SeriesNote = { title: string; paused: boolean; cover: string | null }
 export type SeasonNote = { title: string; season: number; total: number }
 export type Snapshot = {
@@ -69,16 +68,15 @@ export type Series = {
   played: number
   status: Status
 }
-/** Instante de un episodio en el que se vio un artefacto. */
+
 export type Defect = { id: number; at: number; profile: string; file: string; created: number }
-/** Introducción y créditos que se encontraron en un episodio por el sonido. */
 export type Marked = {
   id: number
   intro: [from: number, to: number] | null
   ending: [from: number, to: number] | null
   failed: boolean
 }
-/** Lo que cambiaría al restaurar una copia del historial. */
+
 export type Comparison = {
   path: string
   created: number

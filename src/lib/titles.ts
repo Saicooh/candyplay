@@ -9,23 +9,21 @@ export function key(name: string) {
     .replace(/[^a-z0-9\p{L}]/gu, '')
 }
 
-/** Ordena la lista filtrada usando un único comparador para todos sus títulos. */
 export function sortByName(list: Series[], locale: string) {
   const { compare } = new Intl.Collator(locale, { numeric: true })
   return list.sort((a, b) => compare(a.title, b.title))
 }
 
-/** Se reconstruye al cambiar las series o sus alias, no al escribir cada letra. */
 export function indexTitles(all: Series[], aliases?: (m: Media) => string[]) {
   const byName = new Map<string, Series[]>()
   const names = all.map((s) => {
     const name = key(s.title)
-    // Dos títulos distintos pueden coincidir tras quitar acentos o signos.
+    // Normalization can map distinct titles to the same key.
     const same = byName.get(name)
     if (same) same.push(s)
     else byName.set(name, [s])
     const other = s.current.sample?.aliases ?? aliases?.(s.current)
-    // El separador nunca aparece en una clave. Una coincidencia no puede cruzar dos nombres.
+    // A NUL separator prevents matches from spanning two aliases.
     return other?.length ? [name, ...other.map(key)].join('\0') : name
   })
   function exact(q: string, except?: string) {

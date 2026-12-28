@@ -1,4 +1,3 @@
--- Colores de cada skin e iconos.
 local cfg = require('base').cfg
 local T = {ICONS='Segoe MDL2 Assets', TEXT='Segoe UI', BOLD='Segoe UI Semibold'}
 
@@ -40,9 +39,8 @@ local function skin(name)
     return dark
 end
 T.skin = skin(cfg.skin)
-T.over = skin('midnight') -- El título y «Saltar introducción» van directamente sobre la imagen
+T.over = skin('midnight')
 T.C = T.skin
--- Dibuja con los colores de encima de la imagen y vuelve a los de la skin
 function T.with(colors, fn)
     T.C = colors
     fn()

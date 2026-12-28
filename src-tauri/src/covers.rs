@@ -1,4 +1,3 @@
-//! Portadas. La interfaz las pide como imágenes normales y solo cuando van a verse.
 use crate::{
     catalog::{err, names::season_dir, path_of, rows, Result},
     texts::t,
@@ -21,7 +20,7 @@ const LIMIT: u64 = 20_000_000;
 fn usable(p: &Path) -> bool {
     fs::symlink_metadata(p).is_ok_and(|m| m.is_file() && m.len() < LIMIT)
 }
-/// La imagen de la carpeta de la temporada o de la serie.
+
 fn shared(dir: &Path) -> Option<PathBuf> {
     let up = dir.parent().filter(|_| season_dir(dir));
     [Some(dir), up]
@@ -38,7 +37,7 @@ fn shared(dir: &Path) -> Option<PathBuf> {
         })
         .find(|p| usable(p))
 }
-/// Una imagen con el nombre del vídeo, la de su carpeta o la de otra carpeta de la misma serie.
+
 fn beside(db: &Connection, id: i64, video: &Path) -> Result<Option<PathBuf>> {
     let own = IMAGES
         .iter()
@@ -47,8 +46,7 @@ fn beside(db: &Connection, id: i64, video: &Path) -> Result<Option<PathBuf>> {
     if let Some(found) = own.or_else(|| shared(video.parent()?)) {
         return Ok(Some(found));
     }
-    // NOCASE permite recorrer by_episode en orden. La segunda comparación mantiene
-    // la coincidencia exacta del título, incluso si dos series solo difieren en mayúsculas.
+    // NOCASE matches the by_episode index. BINARY distinguishes titles that differ only in case.
     let others = rows(
         db,
         "SELECT m.path FROM media origin JOIN media m
@@ -130,7 +128,7 @@ fn resolve(file: &Path, covers: &Path, request: &str) -> Option<PathBuf> {
         _ => None,
     }
 }
-/// Solo rutas relativas verificadas de caché o recursos asociados a un episodio.
+
 pub fn serve(
     ctx: UriSchemeContext<'_, Wry>,
     request: tauri::http::Request<Vec<u8>>,
@@ -159,7 +157,7 @@ pub fn serve(
         }
     });
 }
-/// Copia la imagen elegida para la serie de un episodio. Sin imagen, vuelve a la automática.
+
 pub fn choose(db: &Connection, covers: &Path, id: i64, image: Option<&Path>) -> Result<()> {
     let name = match image {
         Some(image) => {
@@ -250,7 +248,6 @@ mod tests {
         choose(&db, &covers, id, None).unwrap();
         assert_eq!(read(&db).unwrap(), b"Serie/poster.jpg");
         assert_eq!(fs::read_dir(&covers).unwrap().count(), 0);
-        // Otra versión en una carpeta sin imagen usa la de la serie.
         let other = dir.join("[Grupo] Serie [720p]/Serie - 02.mkv");
         let other = upsert(&db, &other, None).unwrap();
         let found = find(&db, &covers, other).unwrap().unwrap();

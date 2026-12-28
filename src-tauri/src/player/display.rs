@@ -1,4 +1,3 @@
-//! La pantalla y las tarjetas gráficas. Si cambian, lo que se midió deja de valer.
 use crate::{catalog::Result, texts::t};
 use serde::Serialize;
 use tauri::WebviewWindow;
@@ -25,7 +24,7 @@ impl Screen {
             hz: monitor.name().map_or(0, |name| refresh(name)),
         })
     }
-    /// Alto del vídeo más grande que todavía se amplía lo bastante para usar un modelo.
+    /// Pick the benchmark input height based on the upscaling threshold.
     pub fn source(&self) -> u32 {
         if f64::from(self.height) > 1.3 * 1080. {
             1080
@@ -44,11 +43,11 @@ mod win {
         let end = wide.iter().position(|c| *c == 0).unwrap_or(wide.len());
         String::from_utf16_lossy(&wide[..end])
     }
-    /// Tarjetas con una pantalla conectada, sin repetir.
+
     pub fn cards() -> Vec<String> {
         let mut found = vec![];
         for i in 0.. {
-            // Windows rellena una estructura de datos simples, de la que solo pide el tamaño.
+            // DISPLAY_DEVICEW accepts zeroed fields with cb set to the structure size.
             let mut card: DISPLAY_DEVICEW = unsafe { std::mem::zeroed() };
             card.cb = size_of::<DISPLAY_DEVICEW>() as u32;
             if unsafe { EnumDisplayDevicesW(null(), i, &mut card, 0) } == 0 {
@@ -63,11 +62,11 @@ mod win {
     }
     pub fn refresh(monitor: &str) -> u32 {
         let name: Vec<u16> = monitor.encode_utf16().chain([0]).collect();
-        // Igual que arriba. El nombre termina en cero y vive hasta el final de la llamada.
+        // The NUL-terminated monitor name and writable mode buffer live through the call.
         let mut mode: DEVMODEW = unsafe { std::mem::zeroed() };
         mode.dmSize = size_of::<DEVMODEW>() as u16;
         let ok = unsafe { EnumDisplaySettingsW(name.as_ptr(), ENUM_CURRENT_SETTINGS, &mut mode) };
-        // 0 y 1 significan «la que use la pantalla»
+        // Values 0 and 1 stand for the display's default refresh rate.
         if ok != 0 && mode.dmDisplayFrequency > 1 {
             mode.dmDisplayFrequency
         } else {
@@ -75,7 +74,7 @@ mod win {
         }
     }
 }
-/// Nombre de las tarjetas gráficas en uso.
+
 pub fn cards() -> String {
     #[cfg(windows)]
     {

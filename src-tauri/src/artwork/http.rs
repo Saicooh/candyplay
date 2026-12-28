@@ -1,4 +1,3 @@
-//! Solo se contacta a los proveedores conocidos. El cliente nativo añade el token de TMDB.
 use crate::{
     catalog::{err, Result},
     texts::{t, t_with},
@@ -49,7 +48,7 @@ pub(crate) fn authenticated_graphql(token: &str, body: Value) -> Result<Value> {
     anilist(body, Some(token))
 }
 fn anilist(body: Value, token: Option<&str>) -> Result<Value> {
-    // El buscador, las fichas y las listas comparten el límite de AniList.
+    // Search, metadata and list updates share AniList's rate limit.
     let mut next = NEXT.lock().map_err(err)?;
     std::thread::sleep(next.saturating_duration_since(Instant::now()));
     *next = Instant::now() + Duration::from_millis(2150);
@@ -76,7 +75,7 @@ fn anilist(body: Value, token: Option<&str>) -> Result<Value> {
         return Ok(Value::Null);
     }
     let data = json(res)?;
-    // No escribir basándose en un resultado parcial (p. ej. si falló mediaListEntry).
+    // A partial GraphQL response can omit the list entry needed to decide whether to update.
     if data["data"].is_null()
         || (token.is_some() && data["errors"].as_array().is_some_and(|e| !e.is_empty()))
     {
@@ -84,7 +83,7 @@ fn anilist(body: Value, token: Option<&str>) -> Result<Value> {
     }
     Ok(data)
 }
-/// Idioma en el que se piden las fichas a TMDB. Si falta el texto, `t` devuelve la clave, que no es un idioma.
+/// A missing translation returns the dotted key, which TMDB cannot use as a locale.
 pub fn language() -> String {
     Some(t("tmdb.language"))
         .filter(|l| !l.contains('.'))

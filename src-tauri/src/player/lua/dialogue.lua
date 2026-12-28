@@ -1,12 +1,10 @@
--- Frases de los subtítulos, para buscarlas o repetirlas. Un segundo mpv saca el texto de toda la pista si el
--- archivo está en este equipo. Si no, se van anotando las que pasan.
+-- For embedded subtitles on network shares, collect lines during playback to avoid a second read.
 local B = require 'base'
 local S = require 'state'
 local T = require 'tracks'
 local M = {}
-local LEAD = 1 -- Se vuelve un poco antes de la frase
+local LEAD = 1 -- Seconds of lead-in when replaying a line
 local FORMAT = {ass='ass', ssa='ass', subrip='srt', webvtt='vtt'}
--- Los carteles y las canciones no son diálogo
 local STYLES = {'sign', 'cartel', 'letrero', 'song', 'karaoke', 'romaji', 'kanji', 'title'}
 
 local full, heard = {}, {}
@@ -22,7 +20,7 @@ local function parse_ass(text, add)
         local h, m, s, f, h2, m2, s2, f2, style, rest =
             line:match('^Dialogue: [^,]*,'..STAMP..','..STAMP..',([^,]*),(.*)$')
         if h and not B.has(style:lower(), STYLES) then
-            -- Quedan el nombre, tres márgenes y el efecto antes del texto
+            -- ASS places the speaker name, three margins and the effect before the text.
             local effect, body = rest:match('^[^,]*,[^,]*,[^,]*,[^,]*,([^,]*),(.*)$')
             if body and effect == '' and not body:find('\\p[1-9]') then
                 add(seconds(h, m, s, f), seconds(h2, m2, s2, f2), body)
@@ -36,7 +34,7 @@ local function parse_srt(text, add)
         add(seconds(h, m, s, f), seconds(h2, m2, s2, f2), body)
     end
 end
--- Lista ordenada y sin las copias que algunos grupos ponen para dibujar sombras
+-- Overlapping copies of a line can represent a drop shadow.
 local function read(name, format, offset)
     local file = io.open(name, 'rb')
     if not file then return end
@@ -58,7 +56,6 @@ local function read(name, format, offset)
 end
 
 local function track() return T.selected('sub') end
--- Por qué no se puede buscar, si es que no se puede
 function M.problem()
     local t = track()
     if not t then return B.t('lines.problem.none') end
@@ -66,7 +63,6 @@ function M.problem()
         return B.t('lines.problem.images')
     end
 end
--- Lee la pista elegida la primera vez que hace falta
 function M.load(done)
     local t = track()
     if not t or full[t.id] or not B.session.mpv then return end
@@ -75,7 +71,7 @@ function M.load(done)
     local entry = {loading=true}
     full[t.id] = entry
     local name = 'text-'..t.id
-    -- mpv no abre un archivo solo con subtítulos, así que lleva un audio mudo
+    -- Add silent audio so mpv can open a standalone subtitle file.
     local audio, sid = 1, 1
     if not t.external then
         sid = t.id
@@ -98,7 +94,7 @@ function M.loading()
     local t = track()
     return t and full[t.id] and full[t.id].loading or false
 end
--- Las frases y cuántas han pasado ya. Las de escenas posteriores no se muestran.
+-- The second return value limits search results to lines the viewer has reached.
 function M.lines()
     local t = track()
     if not t then return {}, 0 end
@@ -107,7 +103,6 @@ function M.lines()
         local list = heard[t.id] or {}
         return list, #list
     end
-    -- Se parte de la última cuenta, que casi nunca cambia
     local list, n = entry.lines, entry.count or 0
     while list[n+1] and M.at(list[n+1]) <= S.furthest do n = n+1 end
     while n > 0 and M.at(list[n]) > S.furthest do n = n-1 end
@@ -116,7 +111,6 @@ function M.lines()
 end
 function M.at(l) return l.from+S.delay end
 function M.go(l) mp.commandv('seek', math.max(0, M.at(l)-LEAD), 'absolute+exact'); S.wake() end
--- Vuelve a la última frase. Si se repite enseguida, a la anterior.
 function M.again()
     local problem = M.problem()
     if problem then return S.say(problem, 2.5) end
@@ -142,7 +136,6 @@ mp.observe_property('sub-text', 'string', function(_, text)
     table.insert(list, at, {from=from, text=clean(text)})
 end)
 
--- Búsqueda sin distinguir mayúsculas ni acentos
 local PLAIN = {['á']='a', ['é']='e', ['í']='i', ['ó']='o', ['ú']='u', ['ü']='u', ['ñ']='n', ['Á']='a', ['É']='e', ['Í']='i',
     ['Ó']='o', ['Ú']='u', ['Ü']='u', ['Ñ']='n', ['à']='a', ['è']='e', ['ì']='i', ['ò']='o', ['ù']='u', ['ã']='a', ['õ']='o',
     ['â']='a', ['ê']='e', ['ô']='o', ['ç']='c', ['Ç']='c'}

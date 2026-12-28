@@ -1,4 +1,3 @@
--- Reproductor con sus controles.
 local B = require 'base'
 local S = require 'state'
 local tracks = require 'tracks'

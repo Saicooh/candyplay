@@ -1,8 +1,6 @@
-//! Los procesos de mpv terminan siempre con Candyplay. Si quedara alguno, el instalador no podría reemplazar mpv.exe.
 use crate::catalog::{err, Result};
 use std::process::{Child, Command};
 
-/// Inicia un proceso sin consola y ligado a este.
 pub fn spawn(cmd: &mut Command) -> Result<Child> {
     #[cfg(windows)]
     {
@@ -14,7 +12,7 @@ pub fn spawn(cmd: &mut Command) -> Result<Child> {
     tie(&child);
     Ok(child)
 }
-/// Windows cierra los procesos de este trabajo cuando se cierra su único identificador, y eso ocurre al terminar Candyplay.
+/// If job assignment fails, mpv can outlive Candyplay and block installer updates.
 #[cfg(windows)]
 fn tie(child: &Child) {
     use std::{
@@ -29,7 +27,7 @@ fn tie(child: &Child) {
         JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     };
     static JOB: OnceLock<usize> = OnceLock::new();
-    // Si algo falla, el proceso sigue como uno normal. La estructura es de números y se puede crear a cero.
+    // The limit structure accepts zeroed fields. The job handle stays open for the process lifetime.
     unsafe {
         let job = *JOB.get_or_init(|| {
             let job = CreateJobObjectW(null(), null());

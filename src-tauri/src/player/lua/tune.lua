@@ -1,4 +1,4 @@
--- Opciones de los escaladores y de Lossless Scaling. La lista llega de src/lib/tuning.ts.
+-- The player receives its control definitions from src/lib/tuning.ts.
 local B = require 'base'
 local S = require 'state'
 local M = {}
@@ -13,7 +13,6 @@ local function valid(option, value)
     end
     return false
 end
--- Lo elegido durante el vídeo, lo de Ajustes o lo recomendado
 local function pick(engine, option)
     for _, from in ipairs({S.choice.tune or {}, B.cfg.tune or {}}) do
         local value = (from[engine] or {})[option.id]
@@ -40,7 +39,6 @@ function M.reset(engine)
     S.changed = true
     S.save()
 end
--- El nombre que se muestra de un valor
 function M.name(engine, id, value)
     for _, option in ipairs(M.list(engine)) do
         for _, choice in ipairs(option.id == id and option.choices or {}) do

@@ -1,4 +1,3 @@
-//! La credencial pertenece al usuario de Windows. Ni la biblioteca ni sus copias la contienen.
 use crate::{catalog::Result, texts::t, vault};
 use serde::Serialize;
 
@@ -52,7 +51,6 @@ fn normalize(input: &str) -> Result<&str> {
 
 #[tauri::command]
 pub(crate) async fn set_tmdb_token(token: Option<String>) -> Result<Source> {
-    // Solo un borrado explícito (null) quita la credencial anterior.
     let value = token.as_deref().map(normalize).transpose()?;
     vault::write("TMDB", &target(), value)?;
     Ok(source())
@@ -60,7 +58,7 @@ pub(crate) async fn set_tmdb_token(token: Option<String>) -> Result<Source> {
 
 #[tauri::command]
 pub(crate) async fn reveal_tmdb_token() -> Result<String> {
-    // Se llama únicamente al pulsar Mostrar. Nunca se expone el valor del entorno.
+    // Read the saved credential directly to avoid falling back to the environment token.
     vault::read(&target())?.ok_or_else(|| t("token.none"))
 }
 

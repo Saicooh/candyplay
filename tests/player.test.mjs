@@ -33,7 +33,7 @@ test('Los controles siguen a la pantalla y dejan de repetir fotogramas al oculta
     screen.draw()
     idle()
     assert(not screen.visible and timers[#timers].after == 0.25)
-    -- Un solo movimiento debe bastar. El segundo antes del refresco se agrupa con él.
+    -- Coalesce mouse moves within one refresh interval.
     values['mouse-pos'].x = 640
     move()
     idle()
@@ -53,7 +53,6 @@ test('Los controles siguen a la pantalla y dejan de repetir fotogramas al oculta
     assert(math.abs(timers[#timers].after-1/60) < 1e-6)
     clock = clock+1/60
     expire(0.017)
-    -- El menú sigue animándose aunque el vídeo esté en pausa y el ratón quieto.
     local panels = require 'panels'
     panels.open('more')
     screen.draw()
@@ -61,7 +60,7 @@ test('Los controles siguen a la pantalla y dejan de repetir fotogramas al oculta
     assert(math.abs(timers[#timers].after-1/60) < 1e-6)
     panels.close()
     screen.draw()
-    -- Al soltar antes del siguiente refresco cuenta la posición final.
+    -- Release before the next redraw to exercise the final drag position.
     local volume
     for _, b in ipairs(require('widgets').hits) do
       if b.id == 'bar:volume' then volume = b end
@@ -124,7 +123,6 @@ test('El cursor sigue a los controles al desvanecerse, al pausar y en la ventana
     check(true)
     panels.close()
     check(false)
-    -- El ratón quieto conserva la barra, incluso en los espacios entre botones.
     local mouse = {hover=true}
     values['mouse-pos'] = mouse
     local function hold(x, y)
@@ -133,10 +131,10 @@ test('El cursor sigue a los controles al desvanecerse, al pausar y en la ventana
       clock = clock+B.cfg.hide+1
       check(true)
     end
-    hold(640, 637) -- línea de tiempo
-    hold(122, 679) -- volumen
-    hold(260, 679) -- reloj
-    hold(42, 40) -- volver
+    hold(640, 637) -- timeline
+    hold(122, 679) -- volume
+    hold(260, 679) -- clock
+    hold(42, 40) -- back
     mouse.hover = false
     check(true)
     clock = clock+B.cfg.hide-0.1
@@ -144,7 +142,7 @@ test('El cursor sigue a los controles al desvanecerse, al pausar y en la ventana
     clock = clock+0.11
     check(false)
     mouse.hover, S.floating = true, true
-    hold(640, 360) -- pausa flotante
+    hold(640, 360) -- floating pause button
     mouse.x, screen.moved = 270, true
     check(true)
     clock = clock+B.cfg.hide+1
@@ -224,7 +222,6 @@ test(
     const dir = mkdtempSync(join(tmpdir(), 'candyplay-check-'))
     try {
       cpSync(resolve('src-tauri/src/player/lua'), join(dir, 'candy'), { recursive: true })
-      // mpv sin salida de vídeo ni sonido. Se comprueban las órdenes de dibujo y las zonas de interacción.
       writeFileSync(
         join(dir, 'candy', 'main.lua'),
         `
@@ -276,7 +273,6 @@ test(
           end
           panels.close()
         end
-        -- Cada escalador muestra sus opciones, y Lossless Scaling las suyas
         for _,case in ipairs({{'scale','fsr'},{'tune','fsr'},{'tune','sgsr'},{'tune','anime4k'},{'lsfg'},{'smooth'}}) do
           require('scaler').wanted=case[2] or 'off'
           panels.open(case[1])
@@ -298,7 +294,6 @@ test(
       end
     end
     end
-    -- Los botones elegidos solo desaparecen cuando no caben.
     local function bar_at(width,height,controls)
       w,h,B.cfg.size,B.cfg.controls=width,height,100,controls
       S.last=B.now()
@@ -315,7 +310,7 @@ test(
     local compact=bar_at(900,506,chosen)
     assert(compact['bar:fluid'] or compact['bar:original'], 'Falta Fluidez en la barra compacta')
     B.cfg.size=115
-    -- Probar los manejadores reales sin generar pulsaciones en el escritorio.
+    -- Capture mpv's bindings so the test can invoke the handlers directly.
     local keys={}
     mp.add_forced_key_binding=function(key, _, fn) keys[key]=fn end
     local click, click_video
@@ -392,7 +387,7 @@ test(
     assert(S.panel=='more' and S.scroll==offset and S.focus=='panel:help')
     keys.ESC()
     assert(not S.panel and S.focus=='bar:more')
-    -- Sin moverse por el panel, el primer Esc también devuelve el foco y el segundo no cierra el vídeo.
+    -- Press Escape twice without moving focus inside the panel.
     local quits=0
     local quit=S.quit
     S.quit=function() quits=quits+1 end
@@ -455,7 +450,6 @@ test(
     A.mute()
     assert(S.toast.text=='Volumen  0 %')
     A.set_volume(42)
-    -- La ayuda de los botones de la ventana no baja hasta «Saltar introducción».
     local bar=require 'bar'
     screen.draw()
     S.focus='window:close'
@@ -467,7 +461,6 @@ test(
       assert(y and y/D.scale<100, 'Ayuda lejos de su botón: '..tostring(y))
     end
     S.focus=nil
-    -- El panel de pistas sin nombre explica por qué aparece y cuál se está oyendo.
     local tracks=require 'tracks'
     local ambiguous=tracks.ambiguous
     tracks.ambiguous=function()
@@ -509,7 +502,6 @@ test(
     assert(S.focus=='panel:sync:more')
     panels.close()
     panels.draw=draw
-    -- El contador no tapa el botón de volver ni los de la ventana flotante.
     require('fps').text=function() return '24 / 240' end
     S.fps=true
     for _,floating in ipairs({false,true}) do

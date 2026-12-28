@@ -1,4 +1,3 @@
-//! Escaladores. Los controles los aplican y aquí se dejan los archivos y se mide lo que tardan los de ArtCNN.
 use super::{display, lossless::Engine, session::Session};
 use crate::{
     catalog::{err, Result},
@@ -16,20 +15,23 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Cada archivo incluye su licencia. Son copias de:
-/// - ArtCNN 1.6.2 (MIT): https://github.com/Artoriuz/ArtCNN
-/// - FSR 1.1 de AMD para mpv, del 2 de diciembre de 2026 (MIT): https://gist.github.com/agyild/82219c545228d70c5604f865ce0b0ce5
-/// - NVIDIA Image Scaling 1.0.3 para mpv (MIT): https://gist.github.com/agyild/7e8951915b2bf24526a9343d951db214
-/// - Snapdragon GSR 1 para mpv (BSD de 3 cláusulas): https://gist.github.com/agyild/7715b6b1f38427839d58f80884902cab
-/// - Anime4K 4.0.1 (MIT, con dos archivos de dominio público): https://github.com/bloc97/Anime4K
+/// Shader sources and licenses
 ///
-/// En NVScaler y SGSR la nitidez es `DYNAMIC`, para cambiarla sin volver a compilar.
+/// - [ArtCNN 1.6.2](https://github.com/Artoriuz/ArtCNN) (MIT)
+/// - [AMD FSR 1.1 for mpv](https://gist.github.com/agyild/82219c545228d70c5604f865ce0b0ce5)
+///   (MIT, December 2, 2026)
+/// - [NVIDIA Image Scaling 1.0.3 for mpv](https://gist.github.com/agyild/7e8951915b2bf24526a9343d951db214)
+///   (MIT)
+/// - [Snapdragon GSR 1 for mpv](https://gist.github.com/agyild/7715b6b1f38427839d58f80884902cab)
+///   (BSD-3-Clause)
+/// - [Anime4K 4.0.1](https://github.com/bloc97/Anime4K) (MIT with two public domain files)
 ///
-/// `build.rs` los junta y los comprime. Aquí quedan el nombre y el tamaño de cada uno, en el mismo orden.
+/// NVScaler and SGSR use `DYNAMIC` sharpness to avoid recompiling on each adjustment.
+///
+/// `build.rs` lists filenames and byte lengths in the order they appear in `PACKED`.
 const SHADERS: &[(&str, usize)] = include!(concat!(env!("OUT_DIR"), "/shaders.rs"));
 const PACKED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/shaders.br"));
 
-/// Deja los escaladores junto a la caché de lo que ya se ha compilado, que mpv comparte entre sesiones.
 pub fn cache(cmd: &mut Command, base: &Path) -> Result<()> {
     let dir = base.join("shaders");
     fs::create_dir_all(dir.join("cache")).map_err(err)?;
@@ -46,7 +48,7 @@ pub fn cache(cmd: &mut Command, base: &Path) -> Result<()> {
         if saved.as_deref() == Some(text) {
             continue;
         }
-        // Al cambiar un escalador en otra versión hay que prepararlo de nuevo
+        // Adding a new shader leaves existing cache entries valid.
         if saved.is_some() {
             let _ = fs::remove_file(dir.join("ready.json"));
         }
@@ -59,7 +61,6 @@ pub fn cache(cmd: &mut Command, base: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Milisegundos de tarjeta gráfica por imagen. Sin valor si el modelo no funciona en este equipo.
 #[derive(Serialize)]
 pub struct Cost {
     mode: &'static str,
@@ -69,8 +70,7 @@ pub struct Cost {
 struct Measured {
     ms: f64,
 }
-/// Prueba cada modelo con un vídeo sintético, en una ventana que no se ve.
-/// Los modelos quedan preparados para el mpv que se mida, así que tiene que ser el que luego reproduce.
+/// Benchmark with the playback build of mpv so it can reuse the compiled shaders.
 pub fn measure(
     base: &Path,
     engine: &Engine,
@@ -102,7 +102,6 @@ pub fn measure(
         let start = Instant::now();
         while child.try_wait().map_err(err)?.is_none() {
             let cancelled = stop.load(Ordering::Relaxed);
-            // Compilar un modelo por primera vez puede llevar un minuto en un equipo lento
             if cancelled || start.elapsed() > Duration::from_secs(150) {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -135,12 +134,10 @@ mod tests {
         fs::write(&ready, "{}").unwrap();
         run();
         assert!(ready.exists());
-        // La versión anterior puede medir lo mismo
         fs::write(&file, vec![b' '; text.len()]).unwrap();
         run();
         assert!(!ready.exists());
         assert_eq!(fs::read(&file).unwrap(), text);
-        // Si solo falta un archivo nuevo, lo demás sigue preparado
         fs::write(&ready, "{}").unwrap();
         fs::remove_file(&file).unwrap();
         run();

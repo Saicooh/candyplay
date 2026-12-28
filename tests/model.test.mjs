@@ -94,9 +94,9 @@ test('Varios archivos de un episodio ocupan una fila y comparten el progreso', (
     ],
   )
   assert.equal(s.current.id, 4)
-  // Al abrir a propósito otra versión, el siguiente episodio la acompaña.
+  // The next unplayed episode follows the edition selected for this one.
   assert.equal(sameEdition(s.items[1], file(1, 1, '720p'), () => true).id, 3)
-  // Si la última que se vio no está, se abre otra desde el mismo punto.
+  // Resume in the available file at the missing version's last position.
   const [moved] = group([
     file(1, 1, '720p', { position: 10, played: 1 }),
     file(2, 1, '1080p', { position: 300, played: 5, missing: true }),
@@ -108,7 +108,6 @@ test('Una serie en pausa conserva el minuto y sale de En curso', () => {
   const [s] = group(items, [{ title: base.title.toUpperCase(), paused: true, cover: null }])
   assert.deepEqual([s.status, s.current.position], ['paused', 60])
   assert.equal(description(s), 'T1 E2  ·  En pausa')
-  // Quitar del historial no borra el progreso.
   const [quiet] = group(items.map((m) => ({ ...m, played: 0 })))
   assert.deepEqual([quiet.status, quiet.current.episode], ['watching', 2])
 })
@@ -186,7 +185,6 @@ test('Los ajustes de la versión anterior se conservan', () => {
     [s.skin, s.skinAuto, s.volume, s.keys.next, s.keys.pause],
     ['midnight', true, 35, 'b', 'SPACE'],
   )
-  // Una acción nueva no se queda con una tecla que ya se usaba.
   assert.equal(s.keys.defect, '')
   assert.equal(readSettings('{}').keys.defect, 'b')
   assert.deepEqual(readSettings('no es json'), defaults)
@@ -213,7 +211,6 @@ test('Las fechas, las horas y los subtítulos siguen al idioma', async () => {
   assert.equal(decimal(1.25), '1.25')
   assert.equal(description(group(example().items)[0]), 'S2 E7  ·  15 min left')
   assert.equal(await subs('en'), 'eng')
-  // Un idioma que no se ofrece como preferido deja elegir al archivo
   speak('fr', locales)
   assert.equal(await subs('fr'), 'auto')
   speak('es', locales)
@@ -224,7 +221,6 @@ test('La recomendación de imagen depende de la pantalla y de la tarjeta gráfic
     { mode: 'lines', ms: lines },
   ]
   const m = (hz, lines) => ({ cards: 'RTX', width: 1920, height: 1080, hz, costs: costs(lines) })
-  // 24 imágenes por segundo encajan en 120, 144 y 240 Hz, pero no en 60 ni en 165
   for (const hz of [120, 143, 144, 239, 240]) assert.equal(even(hz), true, String(hz))
   for (const hz of [59, 60, 75, 165]) assert.equal(even(hz), false, String(hz))
   assert.deepEqual(advice(m(239, 5)), { smooth: false, scale: 'lines' })

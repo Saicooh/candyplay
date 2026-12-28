@@ -1,4 +1,3 @@
--- Línea de tiempo: lo visto, lo que ya está leído, los tramos que se pueden saltar y la miniatura.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
@@ -9,7 +8,6 @@ local marks = require 'marks'
 local thumbs = require 'thumbs'
 local M = {}
 
--- Lo que ya se ha leído solo importa cuando el archivo viene de otro equipo
 local ranges = {}
 if B.session.remote then
     mp.observe_property('demuxer-cache-state', 'native', function(_, v)
@@ -20,7 +18,7 @@ end
 local seeking
 mp.observe_property('paused-for-cache', 'bool', function(_, on) S.starved = on; S.dirty = true end)
 mp.observe_property('seeking', 'bool', function(_, on) seeking = on and B.now() or nil; S.dirty = true end)
--- El vídeo espera datos. Un salto corto no llega a mostrarlo.
+-- Avoid flashing the buffering indicator on short seeks.
 function M.waiting()
     return S.ready and not S.card and (S.starved or (seeking and B.now()-seeking > 0.6)) or false
 end

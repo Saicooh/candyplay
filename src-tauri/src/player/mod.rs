@@ -1,4 +1,3 @@
-//! Reproducción con mpv: qué se le pide y qué se guarda al terminar.
 #[cfg(windows)]
 mod discord;
 mod display;
@@ -51,12 +50,10 @@ pub struct Options {
     subtitle_back: bool,
     subtitle_style: bool,
     smooth: bool,
-    /// Usar Lossless Scaling en el modo Fluido, si está instalado.
     #[serde(default)]
     lossless: bool,
     speed: f64,
     volume: f64,
-    /// Ver sin dejar rastro en el historial ni mover el punto guardado.
     #[serde(default)]
     private: bool,
     #[serde(default)]
@@ -65,11 +62,11 @@ pub struct Options {
     discord_hide_paused: bool,
     #[serde(default)]
     announce: bool,
-    /// Lo demás solo lo usan los controles del reproductor.
+    /// Forward the remaining options to the Lua controls.
     #[serde(flatten)]
     rest: serde_json::Map<String, Value>,
 }
-/// Un episodio de la biblioteca o un archivo que se soltó sobre el vídeo.
+
 #[derive(Deserialize)]
 struct Target {
     id: Option<i64>,
@@ -97,7 +94,6 @@ struct Report {
     #[serde(default, rename = "hideDiscord")]
     hide_discord: bool,
     ended: bool,
-    /// Lo que se abre a continuación.
     open: Option<Target>,
     #[serde(default)]
     queue: Vec<Target>,
@@ -107,7 +103,7 @@ struct Report {
     forget: bool,
     sub: Option<String>,
     delay: Option<store::Delay>,
-    /// Introducción y créditos que cambiaron. Lo que no es un objeto borra la marca.
+    /// A non-object value clears the corresponding mark.
     marks: Option<HashMap<String, Value>>,
     #[serde(default)]
     defects: Vec<Defect>,
@@ -115,17 +111,15 @@ struct Report {
     fullscreen: bool,
     volume: f64,
     speed: f64,
-    /// Si se estaban mostrando los fotogramas por segundo.
     #[serde(default)]
     fps: bool,
 }
 #[derive(Serialize)]
 pub struct Outcome {
-    /// Episodio que se abre sin volver a la biblioteca.
+    /// Next episode to play before returning to the library.
     pub open: Option<i64>,
-    /// Lo que queda en la cola, en orden.
     queue: Vec<i64>,
-    /// Posición guardada si el reproductor se cerró de forma inesperada.
+    /// Last reported position after an interruption.
     stopped: Option<f64>,
     #[serde(rename = "hideDiscord")]
     hide_discord: bool,
@@ -135,7 +129,6 @@ pub struct Outcome {
     fps: bool,
 }
 
-/// Lee las pistas y la duración sin abrir una ventana.
 pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
     let path = path_of(db, id)?;
     let sub: Option<String> = db
@@ -153,7 +146,6 @@ pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
     let mut child = spawn(cmd.arg("--").arg(path))?;
     let start = Instant::now();
     while child.try_wait().map_err(err)?.is_none() {
-        // Una unidad de red que no responde no debe bloquear la ficha.
         if start.elapsed() > Duration::from_secs(15) {
             let _ = child.kill();
             let _ = child.wait();
@@ -174,7 +166,6 @@ pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
     store::store_info(db, id, &info)
 }
 
-/// Lo que necesitan los controles además de las preferencias.
 fn settings(
     e: &store::Episode,
     opts: &Options,
@@ -209,15 +200,13 @@ fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
         "--window-dragging=no",
         "--osd-level=0",
         "--volume-max=100",
-        // El final y los cortes se resuelven en el guion antes de cerrar la ventana.
+        // Keep mpv open while Lua checks whether playback ended early.
         "--keep-open=yes",
         "--idle=yes",
         "--force-window=yes",
         "--screenshot-format=png",
         "--screenshot-template=%F %wH.%wM.%wS",
-        // Los vídeos que se sueltan sobre el actual pasan a la cola.
         "--drag-and-drop=append",
-        // Los botones de los auriculares funcionan aunque la ventana no tenga el foco.
         "--media-controls=yes",
         "--input-media-keys=yes",
     ])
@@ -248,7 +237,7 @@ fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
         cmd.args(["--video-sync=display-resample", "--interpolation=yes"]);
     }
 }
-/// Solo se aceptan colores #RRGGBB en los argumentos de mpv.
+
 fn hex(color: &str) -> &str {
     let valid = color.len() == 7
         && color.starts_with('#')
@@ -267,7 +256,7 @@ fn save_progress(db: &Connection, id: i64, r: &Report, private: bool) -> Result<
     progress(db, id, r.pos.max(0.), r.dur, r.ended)
 }
 
-/// Reproduce hasta que se cierra el vídeo. Deja en `report` lo último que contó el guion y dice si mpv terminó bien.
+/// Returns whether mpv exited successfully and leaves the latest status in `report`.
 fn watch(
     db: &Connection,
     window: &WebviewWindow,
@@ -354,19 +343,18 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
     let mut report = None;
     let mut end = watch(db, &window, id, &e, &opts, &engine, &mut report);
     if engine.generates() && !matches!(end, Ok(true)) {
-        // Si no llegó a abrir el vídeo, todavía puede hacerlo sin Lossless Scaling
+        // A missing report suggests mpv failed before playback started.
         if report.is_none() && video.is_file() {
             let plain = Engine::plain()?;
             end = watch(db, &window, id, &e, &opts, &plain, &mut report);
         }
-        // Ni «Reintentar» ni el siguiente vuelven a pasar por lo mismo, salvo que el dañado sea el vídeo
+        // If neither attempt produced a report, the file itself may be unreadable.
         if report.is_some() {
             Engine::distrust();
         }
     }
     let success = end?;
     let Some(r) = report else {
-        // El archivo pudo desaparecer mientras se abría.
         if !video.is_file() {
             return Err(absent(db, id)?);
         }

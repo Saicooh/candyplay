@@ -22,7 +22,7 @@ type Change =
   | { action: 'rename'; title: string }
   | { action: 'pause'; on: boolean }
   | { action: 'total'; season: number; total: number }
-/** Ejecuta una orden sobre un episodio o su serie. Devuelve si se guardó. */
+
 export async function apply(id: number, command: string, args: Record<string, unknown> = {}) {
   dialogs.close()
   menu.close()
@@ -39,12 +39,12 @@ export async function apply(id: number, command: string, args: Record<string, un
   return done
 }
 export const change = (id: number, change: Change) => apply(id, 'change', { change })
-/** Sigue a la serie cuando cambia de nombre o el episodio pasa a otra. */
+
 function follow(title: string, season = router.season) {
   router.selected = library.titles.exact(key(title))?.title ?? ''
   router.season = season
 }
-/** Corrige la serie y el número sin tocar el archivo. */
+
 export async function correct(
   m: Media,
   title: string,
@@ -66,10 +66,10 @@ export function identify(m: Media, as?: Media) {
   router.body.scrollTop = 0
   inspect(m)
 }
-/** Vincula un archivo con el episodio elegido en «Identificar archivo». */
+
 export async function link(title: string, season: number, episode: number) {
   const { m, as } = router.identifying!
-  // Un episodio que perdió su archivo recupera el enlace con todo su progreso.
+  // Relink the existing entry to preserve its playback history.
   const lost = library.titles
     .exact(key(title))
     ?.items.find(
@@ -83,7 +83,7 @@ export async function link(title: string, season: number, episode: number) {
     notices.show(`${title} · ${place(lost)}`)
   }
 }
-/** Elige otro archivo para un episodio que ya está en la biblioteca. */
+
 export async function relink(m: Media) {
   if (await apply(m.id, 'locate')) files.forget(m.id)
 }
@@ -94,7 +94,7 @@ export async function rename(m: Media, title: string) {
     if (selected) follow(title, season)
   }
 }
-/** Lee una vez las pistas y la duración del archivo. La ficha funciona sin esta información. */
+
 export async function inspect(m: Media) {
   if (!native || files.asked(m) || library.unavailable(m) || files.reading === m.id) return
   files.reading = m.id
@@ -103,7 +103,6 @@ export async function inspect(m: Media) {
     files.store(m.id, found.info)
     if (found.duration !== m.duration) library.patch(m.id, { duration: found.duration })
   } catch {
-    // El reproductor volverá a intentarlo.
     files.store(m.id, null)
   } finally {
     if (files.reading === m.id) files.reading = 0
@@ -142,5 +141,5 @@ export function details(m: Media) {
   dialogs.show('details', { m })
   inspect(m)
 }
-/** Elige una portada para la serie, o vuelve a la que haya junto a los archivos. */
+
 export const setCover = (m: Media, clear = false) => apply(m.id, 'set_cover', { clear })

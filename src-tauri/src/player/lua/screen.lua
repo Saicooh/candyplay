@@ -1,4 +1,3 @@
--- Compone lo que se ve sobre el vídeo y decide cuándo hace falta volver a dibujarlo.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
@@ -20,7 +19,6 @@ local M = {}
 local overlay = mp.create_osd_overlay('ass-events')
 local shown, shown_w, shown_h = '', nil, nil
 
--- Dentro de los controles, arrastrar no mueve la ventana
 local BAR_HEIGHT = 108
 local areas = {}
 local function area(name, on, x, y, a, b)
@@ -42,7 +40,7 @@ local function lift_subtitles(visible)
 end
 local gradient
 local function shade()
-    -- Franjas de píxeles enteros, para que no se noten las uniones
+    -- Align gradient bands to whole pixels to avoid seams.
     local w, h = D.w, D.h
     if D.opacity == 1 and gradient and gradient.w == w and gradient.h == h and gradient.scale == D.scale then
         D.data[#D.data+1] = gradient.text
@@ -53,7 +51,6 @@ local function shade()
     local count = math.floor(125/band)
     for i = 0, count-1 do D.rect(0, band*i, w, band, '000000', 32+math.floor(223*(i/count)^1.45)) end
     if not T.skin.bar then
-        -- Degradado continuo bajo el diálogo y los controles de Medianoche.
         local count_bottom = math.floor(math.min(224, h*0.36)/band)
         for i = 1, count_bottom do
             local t = i/count_bottom
@@ -66,15 +63,13 @@ local function shade()
 end
 local function pill(text, y, icon)
     local a = B.length(text)*8.4+44+(icon and 26 or 0)
-    -- Con un panel abierto se centra en lo que queda libre
     local mid = S.panel and math.max(a/2+12, (D.w-400)/2) or D.w/2
-    -- Un aviso largo junto a un panel taparía el título
+    -- Move long notices below the title when a panel limits the available width.
     if S.panel and y < 60 and mid-a/2 < 320 then y = y+46 end
     D.rounded(mid-a/2, y, a, 38, 9, T.over.panel, 12)
     if icon then D.glyph(mid-a/2+18, y+20, icon, 17, 'FFFFFF', 4) end
     D.label(mid+(icon and 13 or 0), y+18, text, 17, 'FFFFFF')
 end
--- Vídeo pequeño: pausa, una salida siempre visible y el avance
 local function floating(active)
     local w, h = D.w, D.h
     T.with(T.over, function()
@@ -128,8 +123,7 @@ function M.draw()
     local card = S.card
     if card and card.till and now() >= card.till then card.till = nil; return episode.go_next() end
     if S.undo and now() > S.undo.till then S.undo = nil end
-    -- El último dibujo mantiene la barra hasta que el puntero sale de ella.
-    -- H y Esc pueden ocultarla expresamente aunque el puntero siga encima.
+    -- Explicitly hiding the bar sets S.last to -math.huge, overriding hover.
     if W.hovered and S.last ~= -math.huge then S.last = now() end
     D.data, W.hits, W.panel, W.hovered = {}, {}, nil, false
     local w, h = D.w, D.h
@@ -139,7 +133,6 @@ function M.draw()
     local active = pinned or (S.pause and not S.hidden) or remaining > 0
     local visible = not (card and card.kind == 'next') and not S.floating and active
     M.visible = visible
-    -- El cursor sigue a los controles, también en la ventana flotante y las tarjetas.
     local interactive = active or card ~= nil
     if cursor_visible ~= interactive then
         mp.set_property('cursor-autohide', interactive and 'no' or 'always')
@@ -171,7 +164,6 @@ function M.draw()
     else thumbs.hide() end
     if S.floating and not card then floating(active) end
     if S.fps and not modal then
-        -- Bajo el título, o bajo los botones de la ventana flotante, mientras se ven
         fps.draw(12, visible and 72 or S.floating and active and 56 or 12)
     end
     local skip = not card and not S.panel and not S.floating and (S.undo or marks.target())
@@ -189,7 +181,7 @@ function M.draw()
     bar.hint(visible and not card and not S.panel, skip)
     D.opacity = 1
     if S.panel then
-        -- La barra sigue activa con un panel abierto, pero Tab recorre solo el panel
+        -- The bar remains clickable while keyboard navigation stays inside the panel.
         for _, b in ipairs(W.hits) do b.under = true end
         if not cfg.reducedMotion and S.opened_at then
             local elapsed = now()-S.opened_at
@@ -216,7 +208,7 @@ function M.draw()
         if not found and not S.drag then S.focus = nil end
     end
     area('candy-head', visible and not S.fullscreen and not modal, 0, 0, w, 76)
-    -- Incluye el reloj y los huecos entre los botones de la barra.
+    -- Include gaps between buttons in the hover area.
     W.hovered = active and (W.hovered or (visible and W.mouse_in and W.my >= h-BAR_HEIGHT))
     area('candy-bar', visible and not modal, 0, h-BAR_HEIGHT, w, BAR_HEIGHT)
     if modal or S.floating then area('candy-panel', true, 0, 0, w, h)
@@ -231,8 +223,7 @@ function M.draw()
         if text == '' then overlay:remove() else overlay:update() end
     end
 end
--- Agrupa los movimientos recibidos entre dos refrescos. Una entrada nueva
--- adelanta el próximo dibujo aunque la barra esté oculta o el vídeo en pausa.
+-- Coalesce input between frames, bringing the next redraw forward when needed.
 local timer, deadline
 local function refresh()
     timer = nil

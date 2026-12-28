@@ -14,7 +14,6 @@
   let audio = $derived(tracks.filter((t) => t.type === 'audio'))
   let subs = $derived(tracks.filter((t) => t.type === 'sub'))
   let added = $state(false)
-  // Al añadir un archivo la lista cambia y la selección se vuelve a calcular.
   let audioId = $derived(pick(tracks, 'audio', choice.audio, prefs.audio)?.id ?? 0)
   let subId = $derived(
     (added ? subs.filter((t) => t.external).at(-1)?.id : undefined) ??

@@ -15,7 +15,6 @@ import { updates } from '../state/updates.svelte'
 import { needsApp } from './episodes'
 import { play } from './playback.svelte'
 
-/** Muestra lo que se acaba de abrir y lo reproduce si es un solo vídeo. */
 async function land(data: Snapshot) {
   await tick()
   if (preferences.dirty) return router.ask(() => land(data), { view: 'home', play: data.opened })
@@ -38,9 +37,9 @@ export function toggleExample() {
   queue.clear()
   router.go('home')
 }
-/** Carga la biblioteca y atiende los archivos que se sueltan en la ventana. */
+
 export function start() {
-  // Al cambiar de idioma la ventana se recarga, y los archivos del arranque ya se abrieron
+  // Skip startup imports after a language change to avoid reopening the launch files.
   const later = preferences.reloaded()
   const resume = () => router.go(later?.view ?? 'settings', later?.section)
   if (later) resume()

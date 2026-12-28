@@ -28,7 +28,7 @@
   import { router } from './state/router.svelte'
   $effect(() => localStorage.setItem('prefs', JSON.stringify(preferences.saved)))
   $effect(() => localStorage.setItem('layout', router.listing ? 'list' : 'grid'))
-  // Para conservarla cuando la ventana se recarga al cambiar de idioma
+  // Keep the queue across the reload triggered by a language change.
   $effect(() => sessionStorage.setItem('queue', JSON.stringify(queue.ids)))
   onMount(start)
   $effect(() => {

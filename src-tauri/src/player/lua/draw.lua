@@ -1,9 +1,8 @@
--- Formas y texto en ASS. Las coordenadas son las del diseño, sin escalar.
+-- ASS drawing coordinates use the unscaled layout size.
 local B = require 'base'
 local T = require 'theme'
 local D = {data={}, w=980, h=525, scale=1}
 
--- La opacidad se calcula en cada fotograma, también para trazos y letras.
 D.opacity = 1
 local function alpha_hex(alpha)
     return string.format('%02X', 255-math.floor((255-(alpha or 0))*D.opacity+0.5))
@@ -36,7 +35,6 @@ function D.label(x, y, text, size, color, align, font)
         font or T.BOLD, size or 18, bgr(color or T.C.fg), B.clean(text)))
 end
 function D.glyph(x, y, code, size, color, align) D.label(x, y, code, size or 21, color, align, T.ICONS) end
--- Una parte en negrita y otra normal en la misma línea
 function D.pair(x, y, first, size, second, small, color, dim)
     put(string.format('{\\an4\\pos(%.1f,%.1f)\\fn%s\\fs%d\\bord0\\shad0\\1c&H%s&\\q2}%s{\\fn%s\\fs%d\\1c&H%s&}%s', x, y, T.BOLD, size,
         bgr(color), B.clean(first), T.TEXT, small, bgr(dim), B.clean(second)))

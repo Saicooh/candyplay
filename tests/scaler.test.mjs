@@ -7,7 +7,7 @@ import { readTune, tuning } from '../src/lib/tuning.ts'
 import { run, skip } from './lua.mjs'
 
 const SHADERS = 'src-tauri/src/player/shaders/'
-/** Lo que admite cada parámetro según su propio archivo. */
+
 function parameters(file) {
   const text = readFileSync(SHADERS + file + '.glsl', 'utf8')
   const blocks = text.matchAll(/^\/\/!PARAM (\w+)\n([\s\S]*?)\n([^/\n][^\n]*)/gm)
@@ -18,7 +18,7 @@ function parameters(file) {
     }),
   )
 }
-/** Todas las combinaciones de las opciones de un escalador. */
+
 function combinations(engine) {
   let all = [{}]
   for (const o of tuning[engine]) {
@@ -38,7 +38,6 @@ test('Lo guardado se completa con lo recomendado y se descarta lo que no vale', 
   assert.deepEqual(Object.keys(tune), Object.keys(tuning))
   assert.deepEqual(tune.fsr, { ...readTune().fsr, sharpness: 40 })
   assert.equal(tune.nis.sharpness, 25)
-  // Quien ya tenía Candyplay no ha guardado ninguna de estas opciones
   assert.deepEqual(readSettings('{"scale":"lines"}').tune, readTune())
   assert.equal(readSettings(JSON.stringify({ tune: saved })).tune.fsr.sharpness, 40)
   for (const options of Object.values(tuning))
@@ -70,13 +69,12 @@ test('Cada combinación de opciones usa archivos y parámetros que existen', { s
       const [file, parameter] = name.split('/')
       const { min, max, live } = known[file][parameter]
       assert.ok(value >= min && value <= max, `${name}=${value}`)
-      // Lo que obliga a compilar forma parte del nombre con el que se guarda
       assert.equal(plan.id.includes(`${parameter}=${value}`), !live, plan.id + ' ' + name)
     }
     assert.ok(plan.id.startsWith(cases[i].engine))
   })
   assert.deepEqual([...used].sort(), files.sort(), 'Sobran archivos')
-  // Los equipos que ya prepararon ArtCNN no tienen que repetirlo
+  // Keep existing ArtCNN cache keys valid.
   assert.deepEqual(
     plans.slice(-2).map((p) => p.id),
     ['lines', 'sharp'],
@@ -94,7 +92,6 @@ test('Un escalador se aplica cuando está preparado y la nitidez cambia al momen
     assert(scaler.active() == 'off' and #opened == 0)
     scaler.set('fsr')
     assert(#opened == 1 and scaler.preparing() and not values['glsl-shaders'], 'Se ha aplicado sin preparar')
-    -- La nitidez no obliga a preparar otra vez y se aplica la última
     tune.set('fsr', 'sharpness', 50); scaler.retune()
     assert(#opened == 1)
     opened[1].done(true, {status=0})
@@ -102,29 +99,26 @@ test('Un escalador se aplica cuando está preparado y la nitidez cambia al momen
     assert(values['glsl-shader-opts']['FSR/Sharpness'] == '1.000')
     tune.set('fsr', 'sharpness', 100); scaler.retune()
     assert(#opened == 1 and values['glsl-shader-opts']['FSR/Sharpness'] == '0.000')
-    -- Lo que se compila espera a que se deje de cambiar y no quita lo que ya se ve
+    -- Keep the active shader while the new settings are pending.
     for _, v in ipairs({'3', '4', '8'}) do tune.set('fsr', 'limit', v); scaler.retune() end
     assert(#opened == 1)
     expire(0.5)
     assert(#opened == 2 and values['glsl-shader-opts']['FSR/easuMaxScale'] == '2')
-    -- Si mientras se prepara se elige otro, lo preparado no se aplica
+    -- Finish an outdated request after switching scalers.
     scaler.set('nis')
     assert(#opened == 3)
     opened[2].done(true, {status=0})
     assert(values['glsl-shaders'][1]:find('FSR.glsl', 1, true) and values['glsl-shader-opts']['FSR/easuMaxScale'] == '2')
     opened[3].done(true, {status=0})
     assert(scaler.active() == 'nis' and values['glsl-shader-opts']['NVScaler/Sharpness'] == '0.250')
-    -- Al volver ya está preparado
     scaler.set('fsr')
     assert(#opened == 3 and values['glsl-shader-opts']['FSR/easuMaxScale'] == '8')
-    -- Lo de Ajustes también lo está
     tune.reset('fsr'); scaler.retune(); expire(0.5)
     assert(#opened == 3 and values['glsl-shader-opts']['FSR/easuMaxScale'] == '2' and not S.choice.tune)
     tune.set('fsr', 'flat', true); scaler.retune(); expire(0.5)
     assert(#opened == 4)
     opened[4].done(false)
     assert(scaler.wanted == 'off' and scaler.problem:find('FSR', 1, true))
-    -- La comprobación de lo que se veía antes ya no tiene nada que mirar
     expire(3)
   `)
 })
@@ -139,7 +133,7 @@ test('Anime4K también actúa sin ampliar y los demás no', { skip }, () => {
       assert(scaler.useful() == (mode == 'anime4k'), mode)
       assert(scaler.active() == (mode == 'anime4k' and mode or 'off'), mode)
     end
-    -- Salvo en el modo C, que solo tiene redes que amplían
+    -- Mode C has no restoration pass at native resolution.
     tune.set('anime4k', 'mode', 'C'); scaler.set('anime4k')
     assert(not scaler.useful() and scaler.active() == 'off')
     tune.reset('anime4k')
@@ -147,7 +141,6 @@ test('Anime4K también actúa sin ampliar y los demás no', { skip }, () => {
     for _, mode in ipairs(scaler.ORDER) do
       scaler.set(mode)
       assert(scaler.active() == mode, mode)
-      -- Se comprueba que se ejecuta y que llega a tiempo
       if mode ~= 'off' then
         values['vo-passes'] = {fresh={{desc=models.plan(mode, tune.values(mode)).mark..' x', avg=1e6}}}
         expire(3)
@@ -179,14 +172,13 @@ test('Un escalador demasiado lento se puede recuperar con otras opciones', { ski
     assert(scaler.active() == 'anime4k' and scaler.tuned() == 'anime4k')
     expire(3)
     assert(scaler.wanted == 'off' and scaler.active() == 'off' and scaler.tuned() == 'anime4k')
-    -- Bajar el tamaño lo vuelve a elegir
     slow(false)
     tune.set('anime4k', 'size', 'M'); scaler.retune(); expire(0.5)
     assert(scaler.wanted == 'anime4k' and scaler.tuned() == 'anime4k' and not scaler.problem)
     opened[2].done(true, {status=0})
     expire(3)
     assert(scaler.active() == 'anime4k')
-    -- Lo que va lento no descarta lo que se eligió después y aún se prepara
+    -- A slow active shader must not cancel a pending switch.
     slow(true)
     tune.set('anime4k', 'size', 'UL'); scaler.retune(); expire(0.5)
     scaler.set('fsr')
@@ -195,7 +187,6 @@ test('Un escalador demasiado lento se puede recuperar con otras opciones', { ski
     assert(scaler.wanted == 'fsr' and scaler.active() == 'off' and not scaler.problem)
     opened[3].done(true, {status=0})
     assert(scaler.active() == 'fsr')
-    -- Elegir Normal olvida lo descartado
     scaler.set('off')
     assert(scaler.tuned() == 'off')
   `)

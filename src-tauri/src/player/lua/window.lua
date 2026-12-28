@@ -1,4 +1,3 @@
--- Los modos de ventana pertenecen a Candyplay. mpv ocupa siempre el área cliente.
 local B = require 'base'
 local S = require 'state'
 local M = {}
@@ -19,7 +18,7 @@ function M.fullscreen()
     request()
     S.wake()
 end
--- Mientras flota se conserva el modo al que se volverá, incluso si era pantalla completa.
+-- Keep the fullscreen flag so leaving floating mode restores the previous view.
 function M.float()
     S.floating = not S.floating
     require('panels').close()

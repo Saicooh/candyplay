@@ -12,7 +12,7 @@ function stored(): Measured | undefined {
     return undefined
   }
 }
-/** La última prueba de este equipo y si la pantalla sigue siendo la misma. */
+
 class Equipment {
   measured = $state.raw(stored())
   screen = $state.raw<Screen>()
@@ -21,16 +21,16 @@ class Equipment {
   async look() {
     if (native) this.screen = await invoke<Screen>('screen').catch(() => undefined)
   }
-  /** El modo Fluido elegido genera imágenes con Lossless Scaling. */
+
   get generates() {
     const { smooth, lossless } = preferences.look
     return smooth && lossless && !!this.lossless?.installed && this.lossless.supported
   }
-  /** Busca Lossless Scaling cada vez que se abren los ajustes, por si se acaba de instalar. */
+
   async find() {
     if (native) this.lossless = await invoke<Lossless>('lossless').catch(() => undefined)
   }
-  /** Mide lo que tarda cada modelo. No devuelve nada si se cancela, y la prueba anterior se conserva. */
+  /** Cancelling leaves the previous measurements in place. */
   async measure(progress: (done: number, total: number) => void) {
     const heard = await listen<[number, number]>('measuring', (e) => progress(...e.payload))
     try {

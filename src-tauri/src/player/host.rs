@@ -1,4 +1,3 @@
-//! mpv dibuja en el área cliente de Candyplay. Solo la vista web cede su sitio.
 use super::session::Session;
 use crate::{
     catalog::{err, Result},
@@ -28,7 +27,6 @@ struct View {
     action: Option<Action>,
 }
 
-/// Posición normal de la biblioteca antes de reducirla al tamaño flotante.
 struct Bounds {
     position: PhysicalPosition<i32>,
     size: PhysicalSize<u32>,
@@ -44,7 +42,7 @@ pub struct Player<'a> {
 }
 
 fn embed(cmd: &mut Command, parent: isize) {
-    // mpv recibe el HWND como entero sin signo de 32 bits. De él hereda el tamaño.
+    // mpv expects the Windows handle as a 32-bit unsigned integer.
     cmd.arg(format!("--wid={}", parent as u32));
 }
 
@@ -67,7 +65,7 @@ impl<'a> Player<'a> {
             child,
             floating: None,
         };
-        // Webview::hide solo retira WebView2. El HWND principal permanece visible y activo.
+        // Hide WebView2 while keeping the parent window visible for mpv.
         window.as_ref().hide().map_err(err)?;
         window.set_fullscreen(fullscreen).map_err(err)?;
         Ok(player)
@@ -166,7 +164,6 @@ impl<'a> Player<'a> {
 
 impl Drop for Player<'_> {
     fn drop(&mut self) {
-        // También se llega aquí si falla la base de datos o el intercambio con Lua.
         if !matches!(self.child.try_wait(), Ok(Some(_))) {
             let _ = self.child.kill();
             let _ = self.child.wait();
@@ -193,7 +190,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 fn video_child(parent: isize, pid: u32) -> Option<isize> {
     use std::ptr::null_mut;
     let mut child = null_mut();
-    // WebView2 y mpv son hermanos. Solo interesa la salida del proceso recién iniciado.
+    // WebView2 and mpv are siblings. Identify the video window by its process ID.
     loop {
         child = unsafe { FindWindowExW(parent as _, child, std::ptr::null(), std::ptr::null()) };
         if child.is_null() {
@@ -218,8 +215,7 @@ fn enable_video_input(window: &WebviewWindow, parent: isize, pid: u32) -> Result
     let Some(child) = video_child(parent, pid) else {
         return Ok(());
     };
-    // Con --wid, mpv deshabilita su ventana al crearla. Los controles de Lua
-    // necesitan que Windows le entregue el ratón y permita darle el foco.
+    // mpv starts its embedded window disabled. Lua controls need mouse input and keyboard focus.
     unsafe {
         if IsWindowEnabled(child as _) == 0 {
             EnableWindow(child as _, 1);
@@ -229,8 +225,7 @@ fn enable_video_input(window: &WebviewWindow, parent: isize, pid: u32) -> Result
         cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
         ..Default::default()
     };
-    // Al volver con Alt+Tab, WebView2 intenta recuperar el foco. Nunca se lo quitamos
-    // a otra aplicación ni al diálogo de subtítulos.
+    // WebView2 can reclaim focus after Alt+Tab. Restore video focus only while the parent is active.
     if unsafe { GetGUIThreadInfo(0, &mut gui) } == 0 || gui.hwndActive as isize != parent {
         return Ok(());
     }
@@ -239,7 +234,7 @@ fn enable_video_input(window: &WebviewWindow, parent: isize, pid: u32) -> Result
             .run_on_main_thread(move || {
                 if unsafe { GetForegroundWindow() } as isize == parent {
                     if let Some(child) = video_child(parent, pid) {
-                        // El padre y su hijo comparten la cola de entrada de Windows.
+                        // The parent and embedded child share a Windows input queue.
                         unsafe {
                             SetFocus(child as _);
                         }

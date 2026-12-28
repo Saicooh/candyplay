@@ -18,7 +18,7 @@ if ($LASTEXITCODE -ne 0) { throw 'No se pudieron convertir las imagenes de ejemp
 & node.exe scripts/licenses.mjs .tools/licencias.txt
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron reunir las licencias.' }
 try { & "$PSScriptRoot/mpv/build.ps1" } catch {
-    # Lo que se publica lleva siempre el mpv propio
+    # CI requires the custom mpv build for frame generation.
     if ($env:CI) { throw }
     Write-Warning "No se pudo compilar el mpv de Candyplay. $_"
     if (!(Test-Path .tools/mpv/mpv.exe)) {
@@ -36,7 +36,6 @@ if ($Dev) {
 }
 & .\node_modules\.bin\tauri.cmd build
 if ($LASTEXITCODE -ne 0) { throw 'Error al compilar Candyplay.' }
-# La misma carpeta que deja el instalador, para probarla sin instalar nada
 $release = 'src-tauri/target/release'
 $out = 'build/Candyplay'
 if (Test-Path $out) { Remove-Item -LiteralPath $out -Recurse -Force }

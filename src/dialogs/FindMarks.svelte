@@ -10,7 +10,6 @@
   import { notices } from '../state/notices.svelte'
   import { router } from '../state/router.svelte'
   const m = dialogs.media!
-  // La temporada que se está viendo en la ficha, no la del episodio en curso.
   const season = router.selected ? router.season : m.season
   let episodes = $derived(
     (library.ownerOf(m)?.items ?? []).filter((e) => e.season === season && !library.unavailable(e)),
@@ -33,7 +32,6 @@
     dialogs.element.querySelector<HTMLElement>('.actions .primary')?.focus()
   }
   $effect(() => {
-    // Cerrar el diálogo detiene la búsqueda.
     const stop = () => running && stopListening()
     dialogs.element.addEventListener('close', stop)
     return () => dialogs.element.removeEventListener('close', stop)

@@ -12,7 +12,7 @@
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
   let { m: file, as }: { m: Media; as?: Media } = $props()
-  // La duración y las pistas pueden llegar después de abrir la pantalla.
+  // Track metadata can arrive after the form opens.
   let m = $derived(library.find(file.id) ?? file)
   let all = $derived(library.series)
   const cancel = () => (router.identifying = undefined)
@@ -22,10 +22,9 @@
   const waiting = all.filter((s) =>
     s.items.some((e) => e.missing && e.season === start.season && e.episode === start.episode),
   )
-  // Si solo una serie espera este episodio, es la propuesta más probable.
   // svelte-ignore state_referenced_locally
   const known = as || !m.unsure ? start.title : waiting.length === 1 ? waiting[0].title : ''
-  // Una búsqueda en la cabecera puede interrumpir la identificación del archivo.
+  // A header search can unmount this form before the user finishes editing.
   // svelte-ignore state_referenced_locally
   const editing = router.identifying!
   let query = $state(editing.draft?.query ?? known)
@@ -51,7 +50,6 @@
     }
     const at = s.items.find((e) => e.season === season && e.episode === episode && e.id !== m.id)
     const state = !at || at.missing ? 'missing' : 'present'
-    // Al borrar el número, el campo queda vacío
     const place = { season, episode: episode ?? '' }
     return total + t(season ? `identify.episode.${state}` : `identify.special.${state}`, place)
   }

@@ -1,4 +1,3 @@
--- Ratón, teclado y botones de los auriculares.
 local B = require 'base'
 local S = require 'state'
 local W = require 'widgets'
@@ -14,8 +13,6 @@ local screen = require 'screen'
 local speech = require 'speech'
 local window = require 'window'
 local cfg = B.cfg
-
--- Ratón -------------------------------------------------------------------------
 
 local function contains(b)
     return b and b.w > 0 and W.mx >= b.x and W.mx <= b.x+b.w and W.my >= b.y and W.my <= b.y+b.h
@@ -62,13 +59,12 @@ local function release()
     S.save()
 end
 mp.add_forced_key_binding('mouse_move', 'candy-move', function()
-    -- Cada refresco lee la posición más reciente, incluso al arrastrar.
     screen.moved = true
     if S.focus then S.wake() end
     if not S.panel and not S.card then S.focus = nil end
     S.dirty = true
 end)
--- Las secciones que se activan después tienen prioridad en su zona
+-- Later bindings take precedence where mouse areas overlap.
 mp.set_key_bindings({{'mbtn_left', press}, {'mbtn_left_dbl', function() if not S.card and not S.panel then window.fullscreen() end end}}, 'candy-video', 'force')
 mp.enable_key_bindings('candy-video', 'allow-hide-cursor')
 for _, name in ipairs({'candy-head', 'candy-bar', 'candy-panel'}) do
@@ -80,8 +76,6 @@ mp.add_forced_key_binding('mbtn_right', 'candy-menu', function()
     if not S.card and not S.floating then panels.open('more') end
 end)
 
--- Foco --------------------------------------------------------------------------
-
 local function move_focus(step)
     S.wake()
     screen.draw()
@@ -89,7 +83,6 @@ local function move_focus(step)
     for _, b in ipairs(W.hits) do if not b.under then list[#list+1] = b end end
     if #list == 0 then return end
     if S.panel then
-        -- Las filas ocultas ocupan su lugar en el orden de lectura
         for i, b in ipairs(list) do b.order = b.order or (b.id == 'panel:close' and 1e6 or 1e5)+i end
         table.sort(list, function(a, b) return a.order < b.order end)
     end
@@ -125,7 +118,6 @@ local function escape()
     elseif card then S.quit()
     elseif S.panel and S.parent then S.parent()
     elseif S.panel then
-        -- El foco vuelve al botón que abrió el panel
         local from, keyboard = ORIGIN[S.panel], S.focus ~= nil or S.keyboard
         panels.close()
         if keyboard then S.focus = from end
@@ -134,8 +126,6 @@ local function escape()
     elseif S.fullscreen then window.fullscreen()
     else S.quit() end
 end
-
--- Teclas ------------------------------------------------------------------------
 
 local function horizontal(dir)
     if S.card or S.panel == 'speed' then return move_focus(dir) end
@@ -206,7 +196,6 @@ for key, dir in pairs({WHEEL_UP=1, WHEEL_DOWN=-1}) do
     end, {repeatable=true})
 end
 
--- Auriculares y teclado multimedia. Funcionan aunque la ventana no tenga el foco.
 local function hold(on) if not S.card then mp.set_property_bool('pause', on) end end
 bind('PLAYPAUSE', A.pause)
 for _, key in ipairs({'PLAY', 'PLAYONLY'}) do bind(key, function() hold(false) end) end

@@ -1,4 +1,4 @@
-//! Textos en el idioma de Candyplay. Los envía la interfaz al abrirse, que es la que lee `locales`.
+//! The frontend loads the locale files and supplies native strings at startup.
 use serde_json::Value;
 use std::{fmt::Display, sync::RwLock};
 
@@ -8,11 +8,11 @@ static TEXTS: RwLock<Value> = RwLock::new(Value::Null);
 pub fn speak(texts: Value) {
     *TEXTS.write().unwrap() = texts;
 }
-/// Un grupo entero, para el guion del reproductor.
+
 pub fn section(name: &str) -> Value {
     TEXTS.read().unwrap()[name].clone()
 }
-/// El texto de una clave de `native`.
+
 pub fn t(key: &str) -> String {
     let place = format!("/native/{}", key.replace('.', "/"));
     let texts = TEXTS.read().unwrap();
@@ -22,7 +22,7 @@ pub fn t(key: &str) -> String {
         .unwrap_or(key)
         .into()
 }
-/// El texto de una clave con un valor en el sitio de `{name}`.
+
 pub fn t_with(key: &str, name: &str, value: impl Display) -> String {
     t(key).replace(&format!("{{{name}}}"), &value.to_string())
 }

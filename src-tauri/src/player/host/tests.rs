@@ -56,7 +56,7 @@ fn check(w: &WebviewWindow) {
         "--log-file=run.log",
     ]);
     let parent = w.hwnd().unwrap().0 as isize;
-    // La ventana sin bordes también tiene un hijo de Tauri que gestiona el redimensionado.
+    // Tauri also creates a child window for resizing the borderless frame.
     let library = unsafe {
         FindWindowExW(
             parent as _,
@@ -94,8 +94,7 @@ fn check(w: &WebviewWindow) {
     );
     assert!(!child_visible(library));
     assert!(child_visible(child));
-    // PostMessageW llega incluso a una ventana deshabilitada. Windows no le
-    // entregaría los clics ni permitiría darle el foco para recibir teclas.
+    // Check input separately because PostMessageW can reach a disabled window.
     player.update(&session).unwrap();
     assert_ne!(unsafe { IsWindowEnabled(child as _) }, 0, "mpv sin entrada");
     unsafe {
@@ -136,7 +135,7 @@ fn check(w: &WebviewWindow) {
         assert_eq!(w.is_always_on_top().unwrap(), floating);
         assert_eq!(w.inner_size().unwrap() == original, !floating);
     }
-    // Solo a la superficie oculta de este test, sin enviar teclas al escritorio.
+
     let key = |vk: u16| unsafe {
         PostMessageW(child as _, WM_KEYDOWN, vk as usize, 1);
         PostMessageW(child as _, WM_KEYUP, vk as usize, 0xc0000001);

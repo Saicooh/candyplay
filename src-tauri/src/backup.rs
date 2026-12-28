@@ -1,4 +1,3 @@
-//! Copia del progreso y de las correcciones para llevarlos a otra instalación.
 use crate::{
     catalog::{
         err,
@@ -46,7 +45,7 @@ impl Episode {
             && (self.title == other.title
                 || self.title.to_lowercase() == other.title.to_lowercase())
     }
-    /// El nombre del archivo no bastaba y alguien lo corrigió.
+
     fn corrected(&self) -> bool {
         let g = infer(Path::new(&self.file));
         g.unsure
@@ -56,7 +55,7 @@ impl Episode {
         filename(Path::new(&self.file)).to_lowercase()
     }
 }
-/// Tablas cuyas filas se copian tal cual.
+
 const TABLES: &[(&str, &[&str])] = &[
     ("series", &["title", "paused"]),
     ("seasons", &["title", "season", "total"]),
@@ -105,7 +104,7 @@ fn episodes(db: &Connection) -> Result<Vec<(i64, Episode)>> {
         },
     )
 }
-/// Guarda los episodios que tienen algo que recordar y devuelve cuántos son.
+
 pub fn save(db: &Connection, path: &Path) -> Result<usize> {
     let episodes: Vec<_> = episodes(db)?
         .into_iter()
@@ -162,7 +161,7 @@ fn load(path: &Path) -> Result<Copy> {
         .filter(|c| c.app == APP && c.version == 1)
         .ok_or_else(|| t("backup.invalid"))
 }
-/// Qué hacer con los episodios que tienen un progreso distinto en cada lado.
+
 #[derive(Deserialize, Clone, Copy, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Keep {
@@ -178,19 +177,18 @@ struct Conflict {
     mine: (f64, bool),
     copy: (f64, bool),
 }
-/// Lo que pasaría al restaurar una copia.
+
 #[derive(Serialize)]
 pub struct Comparison {
     path: String,
     created: i64,
     total: usize,
     fresh: usize,
-    /// Episodios cuyos archivos no están en esta biblioteca.
     absent: usize,
     conflicts: usize,
     examples: Vec<Conflict>,
 }
-/// Episodio de la copia y, si existe, su versión local antes de restaurar.
+/// Backup entry paired with its local match before restoration.
 type Pair<'a> = (Episode, Option<&'a (i64, Episode)>);
 fn matched(mine: &[(i64, Episode)], copy: Vec<Episode>) -> Vec<Pair<'_>> {
     let place = |e: &Episode| (e.title.to_lowercase(), e.season, e.episode);
@@ -200,7 +198,7 @@ fn matched(mine: &[(i64, Episode)], copy: Vec<Episode>) -> Vec<Pair<'_>> {
         .map(|e| {
             let found = by_name
                 .get(&e.name())
-                // Dos series pueden tener un «01.mkv». Entonces manda el número.
+                // Unrelated series can both have a file named 01.mkv.
                 .filter(|(_, m)| m.same_place(&e) || (!m.corrected() && e.corrected()))
                 .or_else(|| by_place.get(&place(&e)))
                 .copied();
@@ -267,7 +265,7 @@ fn restore_episodes(tx: &Connection, list: Vec<Pair<'_>>, keep: Keep) -> Result<
         .map_err(err)?;
     for (e, mine) in list {
         let Some((id, m)) = mine else {
-            // Espera sin archivo. Al añadir su carpeta recupera el enlace.
+            // Keep the progress on a missing entry until a scan finds its file.
             insert
                 .execute(params![
                     e.file, e.title, e.season, e.episode, e.position, e.duration, e.watched,
@@ -427,10 +425,8 @@ mod tests {
             .unwrap();
         change(&mut a, one, Change::Watched).unwrap();
         a.execute("UPDATE series SET paused=1", []).unwrap();
-        // El episodio 3 no tiene nada que recordar.
         assert_eq!(save(&a, &file).unwrap(), 3);
 
-        // En otra instalación: el 1 está a medias, el 2 sin empezar y el raro sin corregir.
         let mut b = memory();
         let mine = add(&b, "E:/Anime/Serie - 01.mkv");
         add(&b, "E:/Anime/Serie - 02.mkv");
@@ -456,7 +452,6 @@ mod tests {
         assert!(snapshot(&b).unwrap().items[0].watched);
         assert_eq!(compare(&b, &file).unwrap().conflicts, 0);
 
-        // Sin archivos, el progreso espera y se recupera al añadir la carpeta.
         let mut c = memory();
         restore(&mut c, &file, Keep::Furthest).unwrap();
         assert!(snapshot(&c).unwrap().items.iter().all(|m| m.missing));

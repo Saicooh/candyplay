@@ -5,7 +5,7 @@
   import { library } from '../state/library.svelte'
   const m = dialogs.media!
   const total = m.unsure ? 0 : library.totalOf(m.title, m.season)
-  /** El número cuenta desde el principio de la serie, no de la temporada. */
+  /** A number past the season total may use series-wide numbering. */
   const beyond = total && m.episode > total ? m.episode - total : 0
   let title = $state(m.unsure ? '' : m.title)
   let season = $state(m.season)

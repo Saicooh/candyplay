@@ -6,10 +6,10 @@ import { library } from '../state/library.svelte'
 import { notices } from '../state/notices.svelte'
 import { inspect } from './episodes'
 
-/** Los archivos de unos episodios. Cada versión tiene sus propios tiempos. */
+/** Each version can have different intro and credit timings. */
 export const filesOf = (episodes: Media[]) =>
   episodes.flatMap((m) => m.variants ?? [m]).filter((m) => !library.unavailable(m))
-/** Busca la introducción y los créditos comparando el sonido. Devuelve nada si se canceló. */
+
 export async function findMarks(
   episodes: Media[],
   again: boolean,
@@ -28,9 +28,9 @@ export async function findMarks(
 }
 export const stopListening = () => invoke('stop_listening')
 
-/** Diferencia de duración que no cambia nada: unos fotogramas en negro al final. */
+/** Duration tolerance in seconds before comparing audio across versions. */
 const SAME = 1.5
-/** Punto por el que seguir en otra versión de un episodio, y si hace falta preguntarlo. */
+
 export async function otherVersion(
   m: Media,
 ): Promise<{ at: number; apart: number; sure: boolean } | undefined> {

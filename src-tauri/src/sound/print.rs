@@ -1,22 +1,19 @@
-//! Huella del sonido. Dos grabaciones de la misma canción dan casi los mismos valores aunque cambien la
-//! compresión y el volumen, así que un tramo repetido se encuentra comparando números.
-//! Sigue la idea de Haitsma y Kalker: cada bit dice si la energía sube o baja entre dos bandas vecinas.
+//! Audio fingerprints based on Haitsma and Kalker. Each bit tracks the change in
+//! energy contrast between adjacent frequency bands across successive windows.
 use std::ops::Range;
 
 pub const RATE: u32 = 8000;
 const SIZE: usize = 2048;
 const HOP: usize = 400;
-/// Valores por segundo.
+/// Fingerprints per second.
 pub const PACE: f64 = RATE as f64 / HOP as f64;
-/// El centro de la primera ventana.
+/// Time in seconds from the start of the audio to the center of the first window.
 pub const LEAD: f64 = SIZE as f64 / 2. / RATE as f64;
 const BANDS: usize = 33;
-/// Marca los tramos sin sonido, que de otro modo se parecerían entre sí.
+/// Reserve zero so silent windows do not vote for an alignment.
 pub const SILENCE: u32 = 0;
-/// Amplitud media por debajo de la cual no hay nada que comparar.
 const QUIET: f32 = 30.;
 
-/// Transformada de Fourier con las tablas ya calculadas.
 struct Fourier {
     order: Vec<usize>,
     turns: Vec<(f32, f32)>,
@@ -61,21 +58,21 @@ impl Fourier {
         }
     }
 }
-/// Límites de las bandas entre 300 y 2000 Hz, donde están la voz y la melodía.
+
 fn edges() -> [usize; BANDS + 1] {
     std::array::from_fn(|i| {
         let hz = 300. * (2000f64 / 300.).powf(i as f64 / BANDS as f64);
         (hz * SIZE as f64 / RATE as f64).round() as usize
     })
 }
-/// La huella de una grabación mono a 8 kHz.
+/// Expects mono PCM at 8 kHz.
 pub fn prints(pcm: &[i16]) -> Vec<u32> {
     let fourier = Fourier::new();
     let edges = edges();
     let frames: Vec<&[i16]> = pcm.windows(SIZE).step_by(HOP).collect();
     let mut bands = Vec::with_capacity(frames.len());
     let mut data = vec![(0f32, 0f32); SIZE];
-    // Dos ventanas por transformada: una en la parte real y otra en la imaginaria
+    // Pack two real windows into the real and imaginary parts of one FFT.
     for pair in frames.chunks(2) {
         let (one, two) = (pair[0], pair.get(1).copied().unwrap_or(pair[0]));
         for (i, slot) in data.iter_mut().enumerate() {
@@ -110,20 +107,19 @@ pub fn prints(pcm: &[i16]) -> Vec<u32> {
     out
 }
 
-/// Tramo que suena igual en dos grabaciones.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Shared {
     pub a: Range<usize>,
-    /// Posición en la segunda grabación de lo que en la primera está en cero.
+    /// Add this offset to an index in the first recording to get the matching index in the second.
     pub shift: isize,
 }
-/// Media de bits distintos que se admite. Dos sonidos sin relación difieren en 16 de 32.
+/// Maximum mean bit errors per fingerprint. Random 32-bit pairs differ in 16 bits on average.
 const LIMIT: f32 = 10.;
-/// Se juzga por segundos y no por instantes: un golpe o una frase encima no cortan la canción.
+/// Smooth brief mismatches from speech or sound effects over the music.
 const SMOOTH: usize = 20;
 const GAP: usize = 3 * PACE as usize;
 
-/// Tramos comunes de al menos `least` valores, del más largo al más corto.
+/// Matching spans of at least `least` fingerprints, longest first.
 pub fn shared(a: &[u32], b: &[u32], least: usize) -> Vec<Shared> {
     let mut found: Vec<Shared> = vec![];
     for shift in shifts(a, b) {
@@ -137,8 +133,7 @@ pub fn shared(a: &[u32], b: &[u32], least: usize) -> Vec<Shared> {
     found.sort_by_key(|f| std::cmp::Reverse(f.a.len()));
     found
 }
-/// Los desplazamientos en los que coinciden más valores. Cada mitad de la huella vota por separado, porque
-/// con la compresión pocos valores llegan intactos.
+/// Each half votes independently because compression can alter a few bits per fingerprint.
 fn shifts(a: &[u32], b: &[u32]) -> Vec<isize> {
     const CROWD: usize = 48;
     let half = |v: u32, side: usize| (v >> (16 * side)) as u16 as usize;
@@ -161,7 +156,7 @@ fn shifts(a: &[u32], b: &[u32]) -> Vec<isize> {
         for (i, &v) in a.iter().enumerate().filter(|(_, v)| **v != SILENCE) {
             let key = half(v, side);
             let same = &places[starts[key] as usize..starts[key + 1] as usize];
-            // Un valor que aparece en todas partes no dice nada
+            // Frequent values provide little evidence for any particular offset.
             if same.len() <= CROWD {
                 for &j in same {
                     votes[j as usize + a.len() - i] += 1;
@@ -189,7 +184,7 @@ fn runs(a: &[u32], b: &[u32], shift: isize, least: usize) -> Vec<Range<usize>> {
     if end < start + least {
         return vec![];
     }
-    // Errores acumulados, para obtener la media de cualquier tramo con una resta
+
     let mut sums = vec![0u32];
     for i in start..end {
         let (x, y) = (a[i], b[(i as isize + shift) as usize]);
@@ -213,7 +208,7 @@ fn runs(a: &[u32], b: &[u32], shift: isize, least: usize) -> Vec<Range<usize>> {
         }
     }
     for r in &mut list {
-        // El borde está donde la media queda a medio camino entre la de la canción y la del azar
+        // Place each boundary halfway between the segment's mean error and the random baseline.
         let inside = (sums[r.end] - sums[r.start]) as f32 / r.len() as f32;
         let edge = (inside + 16.) / 2.;
         while r.start > 0 && around(r.start - 1) < edge {
@@ -232,7 +227,6 @@ fn runs(a: &[u32], b: &[u32], shift: isize, least: usize) -> Vec<Range<usize>> {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    /// Números repetibles sin depender de otra biblioteca.
     pub struct Dice(pub u64);
     impl Dice {
         pub fn roll(&mut self) -> f64 {
@@ -242,7 +236,7 @@ pub mod tests {
             (self.0 >> 11) as f64 / (1u64 << 53) as f64
         }
     }
-    /// Acordes que cambian varias veces por segundo, distintos con cada semilla.
+
     pub fn tune(seed: u64, seconds: f64) -> Vec<f64> {
         let mut dice = Dice(seed * 7919 + 1);
         let rate = RATE as f64;

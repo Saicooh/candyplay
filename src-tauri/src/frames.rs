@@ -1,4 +1,3 @@
-//! Un fotograma sin subtítulos por archivo y punto seguro de reproducción.
 use crate::{
     artwork::id_for,
     catalog::{err, video, Result},
@@ -26,7 +25,7 @@ fn seek(duration: f64, position: f64, watched: bool, reveal: bool) -> Option<u64
     if position <= 0. {
         return None;
     }
-    // Un salto estable, siempre anterior al último minuto reproducido.
+    // Use fixed seek points so small changes in progress can reuse a cached frame.
     Some(
         [240, 120, 60, 30, 15, 6, 2, 0]
             .into_iter()
@@ -48,7 +47,7 @@ fn extract(path: &Path, dir: &Path, at: u64) -> Result<String> {
     cmd.args([
         "--no-config",
         "--no-terminal",
-        // Sin consola mpv activa el perfil de ventana de Windows y espera al terminar.
+        // Override mpv's window profile, which can keep a console-free process open after EOF.
         "--no-idle",
         "--keep-open=no",
         "--force-window=no",

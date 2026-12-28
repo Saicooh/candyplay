@@ -34,8 +34,7 @@ fn key(s: &str) -> String {
         .flat_map(char::to_lowercase)
         .collect()
 }
-// Los títulos localizados suelen llevar un subtítulo y el número de temporada al final.
-// La comparación abreviada se limita a nombres principales y descarta extras.
+
 static SEASON: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(?:\b(?:season|temporada|s)\s*(\d{1,2})|\b(\d{1,2})(?:st|nd|rd|th)\s+season|第\s*(\d{1,2})\s*期)\s*$").unwrap()
 });
@@ -109,7 +108,7 @@ pub fn choose(query: &str, season: u32, rows: Vec<Anime>) -> Option<Anime> {
         return None;
     }
     if !matches_season(season, rank) {
-        // Algunas temporadas solo comparten la portada de la primera.
+        // A poster can be reused across seasons, but episode counts and MAL IDs are season-specific.
         first.episodes = None;
         first.mal_id = None;
     }

@@ -1,5 +1,3 @@
-//! Lo que se puede saber de un episodio escuchándolo: dónde suenan la canción de apertura y la de cierre,
-//! y en qué punto de otra versión está el mismo momento.
 mod marks;
 mod print;
 
@@ -14,7 +12,6 @@ use std::{
 };
 use tauri::{Emitter, State, WebviewWindow};
 
-/// Busca la apertura y los créditos comparando los episodios de una temporada entre sí.
 #[tauri::command]
 pub async fn find_marks(
     window: WebviewWindow,
@@ -31,12 +28,12 @@ pub async fn find_marks(
     })
     .await
 }
-/// Detiene la búsqueda en curso.
+
 #[tauri::command]
 pub fn stop_listening(state: State<'_, Library>) {
     state.stop.store(true, Ordering::Relaxed);
 }
-/// El momento de otra versión del episodio en el que suena lo mismo.
+
 #[tauri::command]
 pub async fn same_moment(
     state: State<'_, Library>,
@@ -64,10 +61,9 @@ pub async fn same_moment(
     .await
 }
 fn align(base: &Path, a: &Path, b: &Path, at: f64, apart: f64) -> Result<Option<f64>> {
-    /// Segundos que se escuchan a cada lado del punto.
     const AROUND: f64 = 45.;
     let stop = AtomicBool::new(false);
-    // Lo que una versión tiene de más puede estar todo antes o todo después
+    // Extra footage can fall on either side of the resume point.
     let reach = AROUND + apart.min(900.) + 5.;
     let (start, wide) = ((at - AROUND).max(0.), (at - reach).max(0.));
     let hear =

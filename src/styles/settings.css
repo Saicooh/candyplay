@@ -129,7 +129,7 @@
 .fold[open] summary svg {
   color: var(--accent);
 }
-/* Las opciones de lo que se acaba de elegir */
+
 .tuning {
   padding: 0.3rem 0 0.8rem 1.2rem;
   border-bottom: 1px solid var(--line);

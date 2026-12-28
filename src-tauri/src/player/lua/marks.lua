@@ -1,18 +1,16 @@
--- Introducción, créditos y avance de este archivo. Manda lo que fijó el usuario, después los capítulos y
--- por último lo que se encontró por el sonido.
+-- Use manual marks first, then chapters, then audio matches.
 local B = require 'base'
 local S = require 'state'
 local M = {}
 local t = B.t
-local LENGTH = 90 -- Lo que dura casi cualquier canción, hasta que se ajusta el otro extremo
-local END = 3     -- Si después queda menos que esto, el episodio se da por terminado
+local LENGTH = 90 -- Default span in seconds until the other boundary is set
+local END = 3     -- Seconds from EOF within which a skip ends playback
 
 M.KINDS = {
     {id='intro', name=t('marks.intro.name'), skip=t('marks.intro.skip'), done=t('marks.intro.skipped'), width=160,
         words={'opening', 'intro'}, short='^op%d*%s*$'},
     {id='ending', name=t('marks.ending.name'), skip=t('marks.ending.skip'), done=t('marks.ending.skipped'), width=132,
         words={'ending', 'credit', 'crédit', 'cierre'}, short='^ed%d*%s*$'},
-    -- Solo se reconoce por los capítulos
     {id='preview', skip=t('marks.preview.skip'), done=t('marks.preview.skipped'), width=122, chapters=true,
         words={'preview', 'avance', 'next episode', 'próximo episodio'}, short='^pv%d*%s*$'},
 }
@@ -21,7 +19,7 @@ local chapters, known, length = {}, nil, nil
 local function refresh() known = nil; S.dirty = true end
 mp.observe_property('chapter-list', 'native', function(_, v) chapters = v or {}; refresh() end)
 
--- Cada bloque de créditos va por separado, así que lo que hay entre dos no se pierde
+-- Keep credit blocks separate to preserve scenes between them.
 local function from_chapters(kind)
     local list = {}
     for i, c in ipairs(chapters) do
@@ -51,7 +49,6 @@ function M.all()
     end
     return known
 end
--- Tramo en el que está el vídeo ahora mismo
 function M.target()
     if not B.cfg.skipIntro then return end
     for _, s in ipairs(M.all()) do
@@ -62,7 +59,6 @@ function M.skip()
     local s = M.target()
     if not s then return false end
     if S.duration > 0 and s.to > S.duration-END then
-        -- Detrás no hay nada, así que se pasa al final del episodio
         mp.commandv('seek', S.duration-0.2, 'absolute+exact')
         mp.set_property_bool('pause', false)
         return true
@@ -76,15 +72,11 @@ end
 function M.undo()
     if not S.undo then return false end
     mp.commandv('seek', S.undo.pos, 'absolute+exact')
-    -- Tras deshacer no se ofrece otra vez hasta salir del tramo
     S.undo = nil
     S.wake()
     return true
 end
 
--- Edición -----------------------------------------------------------------------
-
--- El tramo de un tipo. Si hay varios, el que se está viendo.
 function M.of(id)
     local first
     for _, s in ipairs(M.all()) do
@@ -114,9 +106,8 @@ end
 local function kind_of(id)
     for _, k in ipairs(M.KINDS) do if k.id == id then return k end end
 end
--- Lo que se usaría sin la marca del usuario
 function M.fallback(id) return S.marks[id] and automatic(kind_of(id))[1] end
--- Si no hay nada que ocultar basta con olvidar la marca
+-- An explicit off flag suppresses an automatic mark. Removing the override restores it.
 function M.clear(id) store(id, #automatic(kind_of(id)) > 0 and {off=true} or nil) end
 function M.reset(id) store(id, nil) end
 return M

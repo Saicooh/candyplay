@@ -1,4 +1,3 @@
--- Tarjetas que esperan una respuesta: el siguiente episodio, un corte o el modo Fluido.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'

@@ -20,7 +20,7 @@
     if (e.isComposing) return
     const first = (selector: string) => router.body.querySelector<HTMLElement>(selector)
     if (e.key === 'Enter' && router.page === 'results') {
-      // El foco se mueve al abrir la serie. Evita que Intro active también «Volver».
+      // Opening a series moves focus to Back, which the same Enter key could activate.
       e.preventDefault()
       first('.results button')?.click()
     } else if (e.key === 'ArrowDown') {

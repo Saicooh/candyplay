@@ -23,11 +23,9 @@ use std::{
 };
 use tauri::{DragDropEvent, Emitter, Manager, WebviewWindow, WindowEvent};
 
-/// Dónde está la biblioteca y si hay un vídeo abierto.
 pub struct Library {
     pub file: PathBuf,
     pub playing: Arc<AtomicBool>,
-    /// Pide que se deje de escuchar episodios.
     pub stop: Arc<AtomicBool>,
 }
 impl Library {
@@ -38,7 +36,7 @@ impl Library {
         self.dir().join("covers")
     }
 }
-/// Trabaja con la base de datos sin bloquear la ventana.
+
 pub async fn with_db<T: Send + 'static>(
     library: &Library,
     work: impl FnOnce(&mut Connection) -> Result<T> + Send + 'static,
@@ -48,7 +46,7 @@ pub async fn with_db<T: Send + 'static>(
         .await
         .map_err(err)?
 }
-/// Ajusta la ventana a pantallas pequeñas.
+
 fn fit(window: &WebviewWindow) {
     let Ok(Some(monitor)) = window.current_monitor() else {
         return;
@@ -65,7 +63,7 @@ fn fit(window: &WebviewWindow) {
         let _ = window.center();
     }
 }
-/// Los archivos que se sueltan en la biblioteca se añaden a ella.
+
 fn dropped(window: &tauri::Window, paths: Vec<PathBuf>) {
     let w = window.clone();
     if w.state::<Library>().playing.load(Ordering::Acquire) {

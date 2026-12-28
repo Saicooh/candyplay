@@ -1,7 +1,7 @@
 import { t } from './i18n.ts'
 
 export type Shortcut = { id: string; name: string; where: 'library' | 'video'; key: string }
-/** Las teclas usan los nombres de mpv, que recibe tal cual las del vídeo. */
+/** Video shortcuts use mpv key names. */
 const actions = [
   { id: 'search', where: 'library', key: 'Ctrl+k' },
   { id: 'open', where: 'library', key: 'Ctrl+o' },
@@ -49,7 +49,7 @@ const special: Record<string, string> = {
   Backspace: 'BS',
 }
 type KeyPress = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'altKey' | 'shiftKey'>
-/** Nombre de la tecla pulsada, o vacío si solo es un modificador o está reservada. */
+
 export function keyName(e: KeyPress) {
   let base = special[e.key] ?? ''
   const named = base && base !== 'SHARP'
@@ -78,7 +78,7 @@ const caps: Record<string, string> = {
 }
 export function keyCaps(name: string): string[] {
   if (!name) return []
-  // La propia tecla puede ser «+»
+  // The key itself can be "+".
   const parts = name.endsWith('+')
     ? [...name.slice(0, -1).split('+').filter(Boolean), '+']
     : name.split('+')

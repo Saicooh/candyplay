@@ -6,7 +6,6 @@ import { run as start, skip } from './lua.mjs'
 const run = (script, options) =>
   start(
     `
-  -- Pasan dos segundos en los que se presentan tantas imágenes, y otras tantas no salen de LSFG
   local stats = {total=0, fallback=0, unique_generated=0, unique_original=0}
   local function pass(shown, fallback)
     clock = clock+2
@@ -34,7 +33,6 @@ test('Lossless Scaling solo se activa con vídeos que puede mejorar', { skip }, 
     S.speed = 2
     assert(not active(), 'A 48 fps no caben imágenes nuevas en 60 Hz')
     S.speed = 1
-    -- Un archivo sin frecuencia espera a que mpv la mida
     values['container-fps'] = nil
     assert(not active())
     values['estimated-vf-fps'] = 23.97
@@ -51,7 +49,7 @@ test('Si la tarjeta gráfica no llega se reduce el trabajo antes de renunciar', 
     lossless.use(true)
     for i = 1, 5 do pass(480, 0) end
     assert(values['lsfg-multiplier'] == 'display' and math.abs(lossless.rate-240) < 1)
-    -- Un tirón suelto no cuenta
+    -- Only consecutive slow samples trigger a downgrade.
     pass(300, 0); pass(480, 0); pass(300, 0)
     assert(values['lsfg-multiplier'] == 'display')
     pass(300, 0)
@@ -60,7 +58,6 @@ test('Si la tarjeta gráfica no llega se reduce el trabajo antes de renunciar', 
     assert(not lossless.on() and S.toast.text:find('no llega a tiempo', 1, true))
     lossless.use(false); lossless.use(true)
     assert(not lossless.on(), 'No se vuelve a intentar en este episodio')
-    -- Otra pantalla puede pedir menos imágenes
     observed['display-fps']()
     lossless.use(true)
     assert(lossless.on() and values['lsfg-multiplier'] == 'display')
@@ -72,7 +69,7 @@ test('Una pausa, un corte de red o un plano fijo no cuentan como retraso', { ski
     lossless.use(true)
     pass(480, 0)
     for i = 1, 6 do
-      -- La reproducción se para y sigue entre dos comprobaciones
+      -- Simulate a pause and resume between samples.
       observed['core-idle']()
       pass(120, 0)
       pass(300, 0)
@@ -115,16 +112,14 @@ test('Se puede elegir el modelo, las imágenes y el análisis del movimiento', {
     assert(values['lsfg-version'] == '3.1' and values['lsfg-performance-mode'] == 'performance')
     assert(values['lsfg-multiplier'] == '3' and values['lsfg-flow-scale'] == 0.75)
     assert(lossless.model() == 'light' and lossless.name() == 'LSFG 3.1 ligero')
-    -- Si no llega, también se reduce lo elegido
     pass(480, 0); pass(300, 0); pass(300, 0)
     assert(values['lsfg-multiplier'] == '2' and values['lsfg-flow-scale'] == 0.375)
-    -- Cambiar de modelo durante el vídeo empieza de nuevo y se recuerda
     tune.set('lsfg', 'model', '4')
     lossless.retune()
     assert(values['lsfg-version'] == '4' and values['lsfg-performance-mode'] == 'quality')
     assert(values['lsfg-multiplier'] == '3' and S.choice.tune.lsfg.model == '4' and S.changed)
     assert(lossless.model() == '4')
-    -- Una DLL antigua no trae el 4 y mpv usa el 3.1
+    -- An older DLL may fall back to 3.1 even when version 4 was requested.
     values['lsfg-stats'] = {version='3.1'}
     assert(lossless.model() == '3.1' and lossless.name() == 'LSFG 3.1')
     values['lsfg-stats'] = nil
@@ -173,7 +168,7 @@ test('El contador muestra los fotogramas del vídeo y los que genera Lossless Sc
     fps.measure()
     assert(second(240) == '24 / 240')
     assert(second(120, 6) == '18 / 120', 'Lo que se pierde se descuenta')
-    -- Tras un salto mpv cuenta desde cero, y en pausa no hay nada que contar
+    -- mpv resets the counters after a seek.
     values['lsfg-stats'] = {unique_generated=0, unique_original=0}
     fps.measure()
     assert(second(240) == '24 / 240')
@@ -183,7 +178,6 @@ test('El contador muestra los fotogramas del vídeo y los que genera Lossless Sc
     S.speed = 1.5
     second(0)
     assert(second(240) == '36 / 240')
-    -- La interpolación de mpv no crea fotogramas
     lossless.use(false)
     assert(fps.text() == '36')
     fps.toggle()

@@ -22,7 +22,7 @@
       revealed = ''
       return
     }
-    // La ficha de ajustes solo recibe el estado. Pedimos el valor al pulsar el ojo.
+
     const request = ++turn
     try {
       const value = await invoke<string>('reveal_tmdb_token')

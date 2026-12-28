@@ -1,4 +1,3 @@
--- Barra de controles inferior. En ventanas estrechas resume primero los de la derecha.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
@@ -59,7 +58,6 @@ local function volume(x0, y, slider)
     if focused then W.ring(x-6, y-10, 92, 20, 6) end
     return x+108
 end
--- Cada control opcional se dibuja a la izquierda del anterior
 local optional = {}
 function optional.smooth(x, y, segmented)
     local C, on = T.C, image.on()
@@ -95,7 +93,6 @@ optional.next = simple('next', G.next, episode.next, t('actions.next'), 21)
 optional.list = simple('list', G.list, function() require('panels').open('list') end, t('bar.list'))
 optional.float = simple('float', G.float, window.float, t('actions.float'))
 
--- La ayuda aparece al detener el puntero o al recorrer la barra con Tab.
 local hovering, since
 local shortcuts = {tracks='tracks', original='smooth', fluid='smooth', intro='intro', undo='intro'}
 function M.hint(enabled, skip)
@@ -143,7 +140,7 @@ function M.draw()
     local pos, pointing = timeline.draw(x0, x1, line)
     if not pointing then thumbs.hide() end
 
-    -- Los controles de la derecha se resumen antes que la pausa o las pistas
+    -- Budget for compact controls before dropping optional buttons.
     local mid = w/2
     local upcoming, with_next, with_full, rest = episode.upcoming(), false, false, {}
     for i, key in ipairs(cfg.controls) do
@@ -152,7 +149,7 @@ function M.draw()
         elseif optional[key] and (key ~= 'next' or upcoming) then rest[#rest+1] = key end
     end
     local function needed(segmented)
-        local sum = 52+98+(#rest > 0 and 14 or 0) -- Más, Pistas y el separador
+        local sum = 52+98+(#rest > 0 and 14 or 0)
         for _, key in ipairs(rest) do sum = sum+(key == 'smooth' and not segmented and 84 or WIDTH[key]) end
         return sum
     end
@@ -163,11 +160,9 @@ function M.draw()
     local segmented = needed(true) <= free
     local compact = not segmented and needed(false) > free
     if compact then
-        -- Incluso a 620 px caben los tres iconos. El siguiente episodio también está en Más.
         if free < 52+44+(with_full and 42 or 0) then
             with_next, free = false, free+next_width
         end
-        -- Sin separador y con Pistas como icono se ganan 68. Si aún falta sitio, se quitan botones desde el final.
         for i = #rest, 1, -1 do
             if needed(false)-68 <= free then break end
             if rest[i] ~= 'full' then table.remove(rest, i) end
@@ -199,7 +194,7 @@ function M.draw()
     toggle('bar:tracks', narrow and 44 or 98, narrow and '' or t('titles.tracks'), 'tracks', S.panel == 'tracks' or S.panel == 'doubt',
         {icon=G.cc, width=76, base=C.bar or C.panel, name=t('bar.tracks')})
 
-    -- Orden de tabulación de izquierda a derecha
+    -- The timeline comes first in tab order, followed by the buttons from left to right.
     table.sort(W.hits, function(a, b)
         if (a.id == 'bar:time') ~= (b.id == 'bar:time') then return a.id == 'bar:time' end
         return a.x < b.x

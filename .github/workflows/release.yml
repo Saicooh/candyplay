@@ -1,4 +1,3 @@
-# Al subir una etiqueta como v0.3.0 se compila esa versión y se publica con su instalador
 name: Publicar
 on:
   push:
@@ -62,5 +61,4 @@ jobs:
           releaseBody: ${{ steps.changelog.outputs.body }}
           generateReleaseNotes: ${{ !steps.changelog.outputs.body }}
           uploadUpdaterSignatures: false
-          # Crea también la firma con la que Candyplay comprueba las actualizaciones
           args: --config .github/updater.json

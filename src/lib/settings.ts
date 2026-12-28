@@ -25,7 +25,6 @@ export const defaults = {
   autoNext: false,
   skipIntro: true,
   audio: 'jpn',
-  // Los subtítulos, en el idioma de Candyplay
   subs: own in preferred ? own : 'auto',
   subtitleSize: 50,
   subtitleColor: '#ffffff',
@@ -52,7 +51,6 @@ export const defaults = {
 }
 export type Settings = typeof defaults
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
-/** Ajustes de cada sección. «Restablecer» solo cambia los suyos. */
 export const sections = {
   appearance: ['language', 'theme', 'skin', 'skinAuto', 'accent', 'size', 'hide', 'controls'],
   library: ['metadata', 'updates'],
@@ -99,7 +97,7 @@ export const controlNames: Record<string, string> = {
   list: t('controls.list'),
   float: t('controls.float'),
 }
-/** Una acción nueva no le quita la tecla a otra que el usuario ya haya cambiado. */
+/** Saved shortcuts take precedence over defaults added in later versions. */
 function withoutClashes(keys: Record<string, string>, saved: Record<string, string>) {
   for (const s of shortcuts) {
     if (s.id in saved) continue
@@ -115,7 +113,7 @@ export function readSettings(text: string | null): Settings {
     saved.discord = saved.discord === true
     saved.discordHidePaused = saved.discordHidePaused === true
     delete saved.discordId
-    // En la 0.1.0 seguir el tema era una skin más.
+    // Version 0.1.0 stored automatic theme selection as a skin.
     if (saved.skin === 'auto') Object.assign(saved, { skin: base.skin, skinAuto: true })
     if (!(saved.skin in skins)) delete saved.skin
     const keys = withoutClashes({ ...base.keys, ...saved.keys }, saved.keys ?? {})

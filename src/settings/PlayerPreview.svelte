@@ -256,7 +256,7 @@
     background: var(--dark);
     color: var(--on, #17121a);
   }
-  /* Con muchos botones, el reproductor también muestra solo el modo activo. */
+
   .tight em:not(.on) {
     display: none;
   }

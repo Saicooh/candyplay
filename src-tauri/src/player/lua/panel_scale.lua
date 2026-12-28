@@ -1,4 +1,3 @@
--- Panel del escalado. Lo que se elige se ve enseguida, también en pausa.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'

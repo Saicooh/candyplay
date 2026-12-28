@@ -1,4 +1,3 @@
-//! Qué serie y qué episodio es un archivo, según su nombre y su carpeta.
 use regex::Regex;
 use std::{path::Path, sync::LazyLock};
 
@@ -42,7 +41,6 @@ static SPECIAL: LazyLock<Regex> = LazyLock::new(|| {
 static SPECIAL_DIR: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:ovas?|oads?|sp|specials?|especial(?:es)?|extras?)$").unwrap()
 });
-// Carpetas que no dicen de qué serie es un archivo llamado «07.mkv».
 static GENERIC_DIR: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:animes?|series|v[ií]deos?|movies?|pel[ií]culas?|descargas|downloads|escritorio|desktop|documentos|documents|sin clasificar|nuevos?|te?mp|torrents?|media)?$").unwrap()
 });
@@ -58,7 +56,7 @@ fn cleaned(s: &str) -> String {
 pub fn filename(p: &Path) -> &str {
     p.file_name().and_then(|s| s.to_str()).unwrap_or_default()
 }
-/// Grupo que publicó el archivo: «[Grupo] Serie - 01.mkv». Sus subtítulos comparten la sincronía.
+/// The release group in the filename scopes shared subtitle offsets within a series.
 pub fn edition(p: &Path) -> String {
     let name = filename(p);
     name.strip_prefix('[')
@@ -66,7 +64,7 @@ pub fn edition(p: &Path) -> String {
         .map(|(group, _)| group.trim().to_string())
         .unwrap_or_default()
 }
-/// «Temporada 2» y «Especiales» están dentro de la carpeta de la serie.
+
 pub fn season_dir(p: &Path) -> bool {
     let name = cleaned(filename(p));
     SEASON.is_match(&name) || SPECIAL_DIR.is_match(&name)
@@ -76,7 +74,6 @@ pub struct Guess {
     pub title: String,
     pub season: i64,
     pub episode: i64,
-    /// El nombre no permite saber la serie. Espera en «Por identificar».
     pub unsure: bool,
 }
 pub fn infer(p: &Path) -> Guess {

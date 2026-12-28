@@ -38,7 +38,7 @@ export function shortFacts(a: Anime) {
     .filter(Boolean)
     .join('  ·  ')
 }
-/** Como los llaman AniList y TMDB. Las fichas guardadas por versiones anteriores los tienen en español. */
+/** Older cache entries store genre names in Spanish. */
 const genres = {
   action: ['Action', 'Acción'],
   actionAdventure: ['Action & Adventure'],
@@ -69,7 +69,7 @@ const genres = {
   war: ['War', 'Bélica'],
   warPolitics: ['War & Politics'],
 }
-/** El género en el idioma de Candyplay, o tal cual si no se conoce. */
+
 export function genre(name: string) {
   const ids = Object.keys(genres) as (keyof typeof genres)[]
   const id = ids.find((k) => genres[k].includes(name))

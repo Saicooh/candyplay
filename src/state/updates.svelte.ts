@@ -7,20 +7,17 @@ import { notices } from './notices.svelte'
 import { preferences } from './preferences.svelte'
 import { router } from './router.svelte'
 
-/** Busca e instala versiones nuevas. Solo se actualizan las copias que puso el instalador. */
 class Updates {
   installed = $state(false)
   found = $state.raw<Update>()
   looking = $state(false)
-  /** Qué pasó la última vez que se buscó a mano. */
   result = $state<'latest' | 'failed'>()
-  /** Parte descargada, de 0 a 1, o nada si no se está actualizando. */
   progress = $state<number>()
   #downloaded = false
   constructor() {
     if (native) getBundleType().then((type) => (this.installed = type === BundleType.Nsis))
   }
-  /** Al abrir Candyplay no se dice nada si falla. */
+
   async look(asked = false) {
     if (this.looking || this.found || !native) return
     if ((await getBundleType()) !== BundleType.Nsis) return
@@ -37,7 +34,6 @@ class Updates {
   }
   offer = () => {
     router.drawer = false
-    // Al instalarla se cierra Candyplay y se perderían los ajustes sin guardar
     if (preferences.dirty) router.ask(() => dialogs.show('update'))
     else dialogs.show('update')
   }
@@ -56,11 +52,10 @@ class Updates {
         })
         this.#downloaded = true
       }
-      // Cerrar el diálogo aplaza la instalación. La descarga queda hecha para la próxima vez.
+      // Closing the dialog defers installation and keeps the download for this session.
       if (dialogs.element.open && dialogs.name === 'update') await update.install()
     } catch {
       if (this.#downloaded) {
-        // Antes de abrir el instalador se oculta la ventana y se olvida la descarga
         this.found = undefined
         this.#downloaded = false
         await win?.show()

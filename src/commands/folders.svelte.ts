@@ -8,7 +8,6 @@ import { router } from '../state/router.svelte'
 import { apply, needsApp } from './episodes'
 import { open } from './open'
 
-/** Carpeta que se está añadiendo y lo que se ha encontrado en ella. */
 export const adding = $state({ path: '', deep: true, found: '', note: '', error: '' })
 
 export async function addFolder() {
@@ -56,7 +55,7 @@ export function confirmFolder() {
   dialogs.close()
   open(t('notices.addingFolder'), 'add_folder', { path: adding.path, deep: adding.deep })
 }
-/** Las carpetas del ejemplo no existen, así que solo se avisa. */
+
 const real = (work: () => void) => (library.sample ? notices.show(t('notices.exampleFolders')) : work())
 export const refresh = (id: number) =>
   real(async () => {

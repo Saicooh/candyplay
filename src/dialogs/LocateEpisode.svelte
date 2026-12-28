@@ -6,7 +6,6 @@
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   let m = $derived(dialogs.media!)
-  /** Un archivo sin identificar con el mismo número puede ser el que falta. */
   let candidate = $derived(
     library.db.items.find(
       (u) => u.unsure && !library.unavailable(u) && u.season === m.season && u.episode === m.episode,

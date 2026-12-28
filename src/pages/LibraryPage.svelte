@@ -13,7 +13,6 @@
   import { router } from '../state/router.svelte'
   let home = $derived(router.page === 'home')
   let filters = $derived(home ? (['watching', 'all'] as const) : library.filters)
-  // Una serie en pausa no invita a continuarla.
   let first = $derived(library.series.find((s) => s.status !== 'paused') ?? library.series[0])
   let folder = $derived(home ? undefined : library.db.folders.find((f) => f.id === router.within))
   let list = $derived.by(() => {

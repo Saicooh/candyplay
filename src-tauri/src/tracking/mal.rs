@@ -1,4 +1,3 @@
-//! OAuth y API v2 de MyAnimeList. Solo el token de renovación se guarda en Windows.
 use super::{
     auth::{Grant, MAL_REDIRECT},
     Account, Mal, Outcome,
@@ -141,7 +140,7 @@ impl Api {
         Ok((account, tokens))
     }
 
-    // No reutilizar el acceso de otra cuenta. Tras un 401 solo se vuelve a intentar una vez.
+    // The cached access token belongs to the account with the matching refresh token.
     fn request(
         &self,
         account: &mut Account,
@@ -195,7 +194,7 @@ impl Api {
         let Outcome::Set(status) = update else {
             return Ok(update);
         };
-        // MAL usa nombres diferentes para la lectura y la escritura del contador.
+        // MAL uses different field names for reading and writing the watched count.
         let updated: ListStatus = read(self.request(
             account,
             cache,

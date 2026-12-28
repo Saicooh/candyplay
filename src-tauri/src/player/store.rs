@@ -1,4 +1,3 @@
-//! Lo que se recuerda de una reproducción.
 use super::Report;
 use crate::catalog::{err, names::edition, rows, Result};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -6,9 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::HashMap, path::Path};
 
-/// Tramos que se pueden fijar a mano. Cada uno tiene su columna.
 const KINDS: [&str; 2] = ["intro", "ending"];
-/// Un episodio y las preferencias con las que se abre.
 pub struct Episode {
     pub path: String,
     pub title: String,
@@ -19,16 +16,14 @@ pub struct Episode {
     pub watched: bool,
     pub sub: Option<String>,
     pub choice: Option<Value>,
-    /// Introducción y créditos que fijó el usuario y los que se encontraron por el sonido.
     pub marks: HashMap<&'static str, Value>,
     pub found: Option<Value>,
     duration: f64,
-    /// Desfase propio de los subtítulos y el que comparte su grupo.
     pub delay: Option<f64>,
     pub shared_delay: Option<f64>,
 }
 impl Episode {
-    /// Hasta dónde se ha visto alguna vez. Lo que viene después no se adelanta.
+    /// Cutoff for previews that could reveal later scenes.
     pub fn reached(&self) -> f64 {
         if self.watched {
             self.duration.max(self.position)
@@ -71,7 +66,6 @@ pub fn load(db: &Connection, id: i64, remember: bool) -> Result<Episode> {
             },
         )
         .map_err(err)?;
-    // La elección hecha solo para este episodio va antes que la de la serie.
     let series = db
         .query_row("SELECT choice FROM tracks WHERE title=?", [&e.title], |r| {
             r.get(0)
@@ -115,7 +109,7 @@ pub fn remember(db: &Connection, id: i64, title: &str, choice: &Value, series: b
     .map_err(err)?;
     Ok(())
 }
-/// Desfase de los subtítulos en segundos, solo para este archivo o para todo su grupo.
+/// Subtitle offset in seconds, scoped to one file or its release group.
 #[derive(Deserialize)]
 pub struct Delay {
     value: f64,
@@ -138,7 +132,7 @@ fn save_delay(db: &Connection, id: i64, e: &Episode, delay: &Delay) -> Result<()
     .map_err(err)?;
     Ok(())
 }
-/// Instante en el que se vio un artefacto y cómo se estaba mostrando la imagen.
+
 #[derive(Serialize, Deserialize)]
 pub struct Defect {
     #[serde(default)]
@@ -166,7 +160,7 @@ pub fn defects(db: &Connection, id: i64) -> Result<Vec<Defect>> {
         },
     )
 }
-/// Guarda lo que se cambió durante el vídeo. En privado solo cuenta lo que se marcó a propósito.
+/// Private playback still saves metadata, reported defects, skip marks and subtitle offsets.
 pub fn finish(db: &Connection, id: i64, e: &Episode, r: &Report, private: bool) -> Result<()> {
     store_info(db, id, &r.info)?;
     for d in &r.defects {
@@ -177,7 +171,7 @@ pub fn finish(db: &Connection, id: i64, e: &Episode, r: &Report, private: bool) 
         .map_err(err)?;
     }
     for (kind, mark) in r.marks.iter().flatten() {
-        // El nombre de la columna sale de la lista y no del reproductor
+        // SQL identifiers must come from the allowed column names.
         if let Some(column) = KINDS.iter().find(|k| *k == kind) {
             db.execute(
                 &format!("UPDATE media SET {column}=?1 WHERE id=?2"),

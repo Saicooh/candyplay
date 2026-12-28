@@ -1,4 +1,3 @@
-//! Las peticiones autenticadas solo llevan identificadores y progreso.
 use super::{auth::Grant, Account, Outcome};
 use crate::{artwork::authenticated_graphql, catalog::Result, texts::t};
 use serde::Deserialize;
@@ -71,7 +70,7 @@ fn update(
     if media["id"] != id {
         return Err(invalid());
     }
-    // AniList devuelve null si aún no conoce la duración de una serie en emisión.
+    // A null episode count is valid for an ongoing series. A missing field indicates a bad response.
     let total = media.get("episodes").ok_or_else(invalid)?;
     let total = if total.is_null() {
         0

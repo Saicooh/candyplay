@@ -1,4 +1,3 @@
--- Lista lateral: la cola y los episodios de la temporada.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
@@ -46,7 +45,6 @@ return function(M)
         local first = S.scroll == 0
         local current
         S.rows, current = build(M.close)
-        -- Al abrirla se ve el episodio actual con el anterior encima
         if first and current and #S.queue == 0 then S.scroll = math.max(0, current-3) end
     end
     M.list(380, S.rows)

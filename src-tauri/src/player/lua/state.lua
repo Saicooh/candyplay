@@ -1,4 +1,3 @@
--- Estado de la reproducción. La aplicación lo lee de status.json mientras dura el vídeo.
 local B = require 'base'
 local speech = require 'speech'
 local cfg, session, now = B.cfg, B.session, B.now
@@ -8,10 +7,9 @@ local S = {
     choice=session.choice or {}, remember=cfg.remember, changed=false, forget=false,
     info={tracks={}}, queue=cfg.queue or {}, marks=session.marks or {}, defects={},
     delay=session.delay or 0, scroll=0, last=now(), hidden=false,
-    furthest=session.reached or 0, -- Hasta dónde se ha visto alguna vez
-    -- Propiedades de mpv que se consultan al dibujar
+    furthest=session.reached or 0, -- Furthest playback position used for spoiler filtering
     pause=false, mute=false, volume=80, speed=1, fullscreen=cfg.fullscreen or false, floating=false,
-    fps=cfg.fps == true, -- Contador de fotogramas en una esquina
+    fps=cfg.fps == true,
     hideDiscord=cfg.hideDiscord == true,
 }
 function S.wake() S.last = now(); S.hidden = false; S.dirty = true end

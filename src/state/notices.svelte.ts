@@ -1,4 +1,3 @@
-/** Avisos breves y la tarea en curso. Comparten el mismo lugar en pantalla. */
 class Notices {
   text = $state('')
   busy = $state('')

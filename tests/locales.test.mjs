@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { locales } from './texts.mjs'
 import { speak, t } from '../src/lib/i18n.ts'
 
-/** Cada texto por su clave completa. Las formas de un plural cuentan como uno solo. */
+/** Treat all plural forms as one key. */
 function flat(texts, at = '') {
   return Object.entries(texts).flatMap(([key, value]) =>
     typeof value === 'string' || 'other' in value ? [[at + key, value]] : flat(value, at + key + '.'),
@@ -20,7 +20,7 @@ for (const [language, texts] of Object.entries(locales)) {
     assert.deepEqual([...own.keys()].sort(), [...base.keys()].sort())
     for (const [key, text] of own) {
       const values = holes(base.get(key).other ?? base.get(key))
-      // El singular puede escribir el número con letra
+      // Singular forms can spell out the number instead of using a placeholder.
       assert.equal(holes(text.other ?? text), values, key)
       for (const form of forms(text)) {
         assert.ok(form.trim(), key)
@@ -54,7 +54,7 @@ test('las claves que se piden existen y no sobra ninguna', () => {
     for (const [, key] of text.matchAll(/\bt(?:_with)?\(\s*['"]([\w.]+)['"]/g)) {
       assert.ok(known.has(group + key), `${file} pide ${group + key}`)
     }
-    // Las claves también se eligen con condiciones o se completan con un identificador
+    // Include keys assembled at runtime or selected by a conditional.
     for (const [, key] of text.matchAll(/['"`]([\w.]+(?:\$\{[^}`]+\}[\w.]*)*)['"`]/g)) {
       const pattern = new RegExp(
         `^${(group + key).replaceAll('.', '\\.').replace(/\$\{[^}]+\}/g, '[\\w.]+')}$`,

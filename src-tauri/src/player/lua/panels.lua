@@ -1,4 +1,3 @@
--- Paneles laterales.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
@@ -32,7 +31,7 @@ function M.open(name)
     local same, keyboard = S.panel == name, S.focus ~= nil
     M.close()
     if not same then
-        S.keyboard = keyboard -- Para devolver el foco al botón de la barra
+        S.keyboard = keyboard -- Return focus to the toolbar button after Escape.
         S.opened_at = B.now()
         S.panel = name
         if name == 'lines' then lines.start() elseif name == 'smooth' then image.open_compare() end
@@ -40,7 +39,6 @@ function M.open(name)
     end
     S.wake()
 end
--- Volver al menú conserva la posición, incluso si la opción estaba al final de la lista.
 local function submenu(name)
     return function()
         local parent, scroll, focus, up = S.panel, S.scroll, S.focus, S.parent
@@ -65,7 +63,7 @@ local function sync_rows(rows)
     rows[#rows+1] = W.stepper('panel:sync', t('sync.name'), B.seconds(S.delay), function(d) A.delay(S.delay+d*0.1) end)
     local group = B.session.group
     if S.new_delay and not S.new_delay.shared and group ~= '' then
-        -- Afecta a otros episodios, así que se confirma con una segunda pulsación
+        -- Sharing the offset affects other episodes, so require a second press.
         rows[#rows+1] = W.row('panel:shared', t(S.sure and 'sync.confirm' or 'sync.share', {group=group}), function()
             if S.sure then A.delay(S.delay, true); S.say(t('sync.shared', {group=group}), 2.5) end
             S.sure, S.rows = not S.sure, nil
@@ -110,7 +108,6 @@ function panels.doubt()
             mp.set_property('sid', tostring(track.id))
         end, {note=t(track.selected and 'doubt.trying' or 'doubt.try')..'  ·  '..detail, h=50, icon=track.selected and G.cc or G.play, on=track.selected})
     end
-    -- En ventanas muy bajas el sitio es para las pistas
     local top = D.h > 420 and {h=48, draw=function(x, y)
         D.label(x+24, y+14, t('doubt.text', {n=#found, language=tracks.IN_SENTENCE[language] or t('doubt.sameLanguage')}), 16, T.C.dim, 4, T.TEXT)
         D.label(x+24, y+36, t('doubt.hint'), 16, T.C.dim, 4, T.TEXT)
@@ -122,7 +119,6 @@ function panels.doubt()
             {size=16, fill=T.C.solid, color=T.C.solid_fg, icon=G.check, width=106})
     end, top)
 end
--- Las seis velocidades caben incluso si la ventana mide 360 px de alto.
 function panels.speed()
     local x, y, width, C = D.w-344, 26, 316, T.C
     W.box(x, y, width, 160)
@@ -175,7 +171,6 @@ function panels.smooth()
     local C = T.C
     local a, x, y = 340, D.w-368, 26
     local on = image.on()
-    -- Los modelos de Lossless Scaling se comparan con la misma escena, si caben
     local options = lossless.available and 46 or 0
     local models = lossless.available and D.h > 420 and 46 or 0
     W.box(x, y, a, 262+options+models)
@@ -187,7 +182,6 @@ function panels.smooth()
         {fill=on and C.accent or C.soft, color=on and C.on or C.fg, icon=G.moon, width=76})
     W.button('panel:again', x+24, y+168, 292, 38, t('smooth.again'), function() image.replay() end, {fill=C.soft, icon=G.retry, width=160})
     if models > 0 then
-        -- El que se está usando de verdad, que puede no ser el elegido
         local using = lossless.on() and lossless.model()
         for i, choice in ipairs(tune.list('lsfg')[1].choices) do
             local chosen = choice[1] == using
@@ -252,7 +246,6 @@ function panels.help()
     end
     list(410, S.rows)
 end
--- Los paneles más largos tienen su propio archivo
 for name, draw in pairs({marks=require 'panel_marks', list=require 'panel_list', scale=require 'panel_scale', lines=lines.draw,
     tune=require 'panel_tune'.scaler, lsfg=require 'panel_tune'.lossless}) do
     panels[name] = function() draw(M) end

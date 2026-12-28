@@ -1,7 +1,6 @@
 import { t } from './i18n.ts'
 import type { Settings } from './settings.ts'
 
-/** Cómo se amplían los vídeos más pequeños que la pantalla. */
 export const scales: Record<string, string> = {
   off: t('scales.off'),
   lines: t('scales.lines'),
@@ -21,18 +20,16 @@ export const scaleNotes: Record<string, string> = {
   anime4k: t('scales.notes.anime4k'),
 }
 export type Screen = { cards: string; width: number; height: number; hz: number }
-/** Lossless Scaling en este equipo, y si esta copia de Candyplay sabe usarlo. */
 export type Lossless = { installed: boolean; supported: boolean }
-/** Milisegundos de tarjeta gráfica por imagen, o nada si el modelo no funciona. */
+/** GPU time per frame in milliseconds, or null if the model failed. */
 export type Cost = { mode: string; ms: number | null }
 export type Measured = Screen & { costs: Cost[] }
 
-/** Frecuencia habitual del anime y lo que dura cada imagen. */
 const FPS = 24000 / 1001
 export const BUDGET = 1000 / FPS
-/** Windows quita los decimales: 239,96 Hz aparece como 239. */
+/** Windows can report 239.96 Hz as 239 Hz. */
 const nominal = (hz: number) => ((hz + 1) % 12 ? hz : hz + 1)
-/** Todas las imágenes duran lo mismo en la pantalla, sin repartir la diferencia. */
+
 export function even(hz: number) {
   const each = nominal(hz) / 24
   return Math.abs(each - Math.round(each)) < 0.01
@@ -42,16 +39,13 @@ export const describe = (s: Screen) =>
   (s.hz ? ` · ${nominal(s.hz)} Hz` : '')
 export const sameScreen = (a: Screen, b: Screen) =>
   a.cards === b.cards && a.width === b.width && a.height === b.height && a.hz === b.hz
-/** Cuánto margen deja un modelo antes de perder imágenes. */
+
 export function room({ ms }: Cost) {
   if (ms === null) return t('scales.room.broken')
   if (ms < 0.4 * BUDGET) return t('scales.room.ample')
   return t(ms < 0.7 * BUDGET ? 'scales.room.tight' : 'scales.room.slow')
 }
-/**
- * Definido es el que más se parece al original. Nítido queda a gusto de cada uno.
- * Con Lossless Scaling, Fluido también mejora las pantallas que ya reparten bien los fotogramas.
- */
+
 export function advice(m: Measured, generates = false): Pick<Settings, 'smooth' | 'scale'> {
   const lines = m.costs.find((c) => c.mode === 'lines')?.ms ?? Infinity
   return { smooth: generates || (!!m.hz && !even(m.hz)), scale: lines < 0.4 * BUDGET ? 'lines' : 'off' }

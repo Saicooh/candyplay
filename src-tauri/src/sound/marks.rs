@@ -1,4 +1,3 @@
-//! Apertura y créditos de una temporada. Son los tramos que se repiten en varios episodios.
 use super::print::{prints, shared, LEAD, PACE, RATE, SILENCE};
 use crate::{
     catalog::{err, Result},
@@ -15,15 +14,14 @@ use std::{
     },
 };
 
-/// Lo que se escucha del principio y del final de cada episodio, en segundos.
+/// Maximum audio sample lengths in seconds at the start and end of an episode.
 const HEAD: f64 = 600.;
 const TAIL: f64 = 480.;
-/// Un anuncio o una cortinilla no llegan. Dos canciones seguidas casi nunca pasan de aquí.
 const SHORT: f64 = 25.;
 const LONG: f64 = 200.;
-/// Con cuántos episodios vecinos se compara. Las canciones cambian a mitad de temporada.
+/// Compare nearby episodes because the theme can change mid-season.
 const NEAR: usize = 4;
-/// Se deja fuera un poco de cada borde para no cortar un diálogo.
+/// Trim both ends to reduce the risk of skipping dialogue.
 const MARGIN: f64 = 0.25;
 
 type Span = (f64, f64);
@@ -33,7 +31,6 @@ struct Episode {
     number: i64,
     path: PathBuf,
     duration: f64,
-    /// Ya se buscó antes, así que solo sirve para comparar.
     known: Option<Value>,
 }
 #[derive(Serialize)]
@@ -41,11 +38,10 @@ pub struct Found {
     id: i64,
     intro: Option<Span>,
     ending: Option<Span>,
-    /// No se pudo leer el archivo.
     failed: bool,
 }
 
-/// Huella del principio y del final en una sola lista, con un hueco que impide unirlos.
+/// A silence gap keeps matches from crossing between the opening and closing samples.
 struct Sound {
     prints: Vec<u32>,
     tail: usize,
@@ -72,7 +68,7 @@ impl Sound {
         at + LEAD + (i - from) as f64 / PACE
     }
 }
-/// El tramo en el que coinciden al menos `need` episodios distintos.
+
 fn agree(spans: &[(usize, Span)], need: usize) -> Option<Span> {
     let close = |a: Span, b: Span| (a.0 - b.0).abs() < 5. && (a.1 - b.1).abs() < 5.;
     let middle = |mut list: Vec<f64>| {
@@ -104,13 +100,13 @@ fn agree(spans: &[(usize, Span)], need: usize) -> Option<Span> {
             )
         })
 }
-/// Compara cada episodio con sus vecinos. Devuelve la apertura y los créditos de cada uno.
+
 fn compare(sounds: &[Option<Sound>], numbers: &[i64]) -> Vec<(Option<Span>, Option<Span>)> {
     let mut spans: Vec<Vec<(usize, Span)>> = vec![vec![]; sounds.len()];
     for i in 0..sounds.len() {
         let mut near = 0;
         for j in i + 1..sounds.len() {
-            // Dos versiones del mismo episodio coinciden de principio a fin
+            // Alternate versions of the same episode can match well beyond the theme.
             let (Some(a), Some(b)) = (&sounds[i], &sounds[j]) else {
                 continue;
             };
@@ -129,7 +125,7 @@ fn compare(sounds: &[Option<Sound>], numbers: &[i64]) -> Vec<(Option<Span>, Opti
         }
     }
     let heard = sounds.iter().flatten().count();
-    // Un resumen de lo anterior solo se repite en un episodio. Una canción, en varios.
+    // Require a second match when possible to filter out recaps.
     let need = if heard > 2 { 2 } else { 1 };
     spans
         .iter()
@@ -175,11 +171,11 @@ fn load(db: &Connection, base: &std::path::Path, id: i64) -> Result<Episode> {
     if e.duration > 0. {
         return Ok(e);
     }
-    // Sin la duración no se sabe dónde empieza el final
+
     let _ = player::inspect(db, base, id);
     read()
 }
-/// Escucha los episodios que haga falta y guarda lo que encuentre. `ids` va en orden de emisión.
+/// Pass IDs in episode order so comparisons stay local.
 pub fn search(
     db: &mut Connection,
     base: &std::path::Path,
@@ -196,7 +192,7 @@ pub fn search(
         list.push(load(db, base, *id)?);
     }
     let fresh: Vec<bool> = list.iter().map(|e| again || e.known.is_none()).collect();
-    // De los ya conocidos solo se escuchan los vecinos de los nuevos
+    // Cached episodes still provide comparison audio for nearby unscanned episodes.
     let needed: Vec<usize> = (0..list.len())
         .filter(|&i| {
             (i.saturating_sub(NEAR)..(i + NEAR + 1).min(list.len())).any(|j| fresh[j])
@@ -277,7 +273,6 @@ pub fn search(
 mod tests {
     use super::super::print::tests::{pcm, tune};
     use super::*;
-    /// Un episodio inventado: escena, apertura, escena… créditos y epílogo.
     fn episode(n: u64, before: f64, intro: Option<u64>, ending: Option<u64>) -> Sound {
         let song = |s: Option<u64>| s.map(|s| tune(s, 40.)).unwrap_or_default();
         let head = pcm(
@@ -297,7 +292,7 @@ mod tests {
     }
     #[test]
     fn season() {
-        // La apertura cambia en el quinto. El tercero no tiene canción y solo el sexto trae otra al final.
+        // Episode 3 skips the opening, episode 5 changes it and episode 6 has a unique ending.
         let list: Vec<_> = [
             (0, 5., Some(1), Some(9)),
             (1, 31., Some(1), Some(9)),
@@ -316,14 +311,12 @@ mod tests {
         }
         assert_eq!(found[2].0, None);
         for (i, f) in found.iter().enumerate() {
-            // El epílogo empieza donde acaban los créditos
             assert_eq!(near(f.1, 1050., 1090.), i != 5, "{i} {f:?}");
         }
         assert_eq!(found[5].1, None);
     }
     #[test]
     fn recap_is_not_an_opening() {
-        // Cada episodio empieza repitiendo una escena del anterior
         let list: Vec<_> = (0..4)
             .map(|n| {
                 let parts = [tune(500 + n, 35.), tune(600 + n, 60.), tune(501 + n, 35.)];

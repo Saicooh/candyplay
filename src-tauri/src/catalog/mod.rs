@@ -1,4 +1,3 @@
-//! Biblioteca: qué archivos hay, a qué episodio corresponde cada uno y hasta dónde se han visto.
 mod edit;
 pub mod names;
 mod scan;
@@ -13,7 +12,7 @@ pub type Result<T> = std::result::Result<T, String>;
 pub fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
-/// Recoge las filas de una consulta.
+
 pub fn rows<T>(
     db: &rusqlite::Connection,
     sql: &str,

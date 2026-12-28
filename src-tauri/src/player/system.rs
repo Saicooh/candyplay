@@ -1,4 +1,3 @@
-//! Lo que solo puede responder Windows.
 use crate::texts::t;
 use std::path::Path;
 
@@ -29,7 +28,7 @@ mod win {
         ) -> i32;
     }
 }
-/// El archivo está en otro equipo, así que leer por adelantado tiene un coste.
+
 pub fn remote(path: &Path) -> bool {
     let text = path.to_string_lossy();
     if text.starts_with(r"\\") && !text.starts_with(r"\\?\") {
@@ -39,18 +38,18 @@ pub fn remote(path: &Path) -> bool {
     if let Some(drive) = text.get(..2).filter(|d| d.ends_with(':')) {
         let root: Vec<u16> = format!("{drive}\\\0").encode_utf16().collect();
         const DRIVE_REMOTE: u32 = 4;
-        // La cadena termina en cero y vive hasta el final de la llamada.
+        // The NUL-terminated root buffer lives through the call.
         return unsafe { win::GetDriveTypeW(root.as_ptr()) } == DRIVE_REMOTE;
     }
     false
 }
-/// Hay un lector de pantalla en marcha.
+
 pub fn screen_reader() -> bool {
     #[cfg(windows)]
     {
         const SPI_GETSCREENREADER: u32 = 0x46;
         let mut on: i32 = 0;
-        // Windows escribe un BOOL en la variable.
+        // SPI_GETSCREENREADER writes a Win32 BOOL into the i32 buffer.
         let ok =
             unsafe { win::SystemParametersInfoW(SPI_GETSCREENREADER, 0, (&raw mut on).cast(), 0) };
         ok != 0 && on != 0

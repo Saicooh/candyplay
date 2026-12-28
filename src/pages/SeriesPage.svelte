@@ -26,7 +26,6 @@
   let total = $derived(
     safeTotal(manual, episodes.length ? artwork.of(episodes[0])?.episodes : null, episodes),
   )
-  /** El primer episodio que cuenta desde el principio de la serie y no de la temporada. */
   let beyond = $derived(total ? episodes.find((m) => m.episode > total) : undefined)
   let from = $derived(
     router.query
@@ -70,7 +69,7 @@
       role="switch"
       bind:checked={preferences.saved.spoilers}
       onchange={() => {
-        // Ajustes puede seguir abierto debajo de una búsqueda.
+        // A search can leave the settings draft open in the background.
         if (preferences.draft) preferences.draft.spoilers = preferences.saved.spoilers
       }}
     />

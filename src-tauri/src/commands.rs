@@ -1,4 +1,3 @@
-//! Órdenes que la interfaz puede pedir.
 use crate::{
     backup,
     catalog::{
@@ -61,7 +60,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
 #[tauri::command]
 async fn startup(state: State<'_, Library>) -> Result<Snapshot> {
     with_db(&state, |db| {
-        // El instalador reabre Candyplay con los argumentos de antes, y ese vídeo ya se vio
+        // The updater can relaunch with the original arguments. Skip files already opened.
         let updated = std::env::args_os().any(|a| a == "--updated");
         let paths = std::env::args_os()
             .skip(1)
@@ -99,8 +98,6 @@ async fn choose(window: WebviewWindow, state: State<'_, Library>) -> Result<Opti
     })
     .await
 }
-
-// Carpetas
 
 #[tauri::command]
 async fn browse(window: WebviewWindow) -> Result<Option<PathBuf>> {
@@ -160,8 +157,6 @@ async fn forget(state: State<'_, Library>, id: i64) -> Result<Snapshot> {
     .await
 }
 
-// Episodios
-
 #[tauri::command]
 async fn change(state: State<'_, Library>, id: i64, change: Change) -> Result<Snapshot> {
     with_db(&state, move |db| {
@@ -185,7 +180,7 @@ async fn locate(
     })
     .await
 }
-/// Pistas y duración de un episodio. Solo abre el archivo la primera vez.
+
 #[tauri::command]
 async fn inspect(state: State<'_, Library>, id: i64) -> Result<Info> {
     let base = state.dir();
@@ -245,7 +240,7 @@ async fn set_tracks(
     })
     .await
 }
-/// Elige una imagen para la serie, o vuelve a la que haya junto a los archivos.
+
 #[tauri::command]
 async fn set_cover(
     window: WebviewWindow,
@@ -273,7 +268,7 @@ async fn set_cover(
     })
     .await
 }
-/// Muestra un episodio o una carpeta en el Explorador.
+
 #[tauri::command]
 async fn reveal(state: State<'_, Library>, id: i64, folder: bool) -> Result<()> {
     with_db(&state, move |db| {
@@ -299,7 +294,7 @@ async fn reveal(state: State<'_, Library>, id: i64, folder: bool) -> Result<()> 
     })
     .await
 }
-/// Defectos de imagen que se marcaron en un episodio.
+
 #[tauri::command]
 async fn defects(state: State<'_, Library>, id: i64) -> Result<Vec<player::Defect>> {
     with_db(&state, move |db| player::defects(db, id)).await
@@ -314,10 +309,8 @@ async fn forget_defect(state: State<'_, Library>, id: i64) -> Result<()> {
     .await
 }
 
-// Copia del historial
-
 const COPY: &[&str] = &["json"];
-/// Guarda una copia y devuelve cuántos episodios contiene.
+
 #[tauri::command]
 async fn export(window: WebviewWindow, state: State<'_, Library>) -> Result<Option<usize>> {
     with_db(&state, move |db| {
@@ -334,7 +327,7 @@ async fn export(window: WebviewWindow, state: State<'_, Library>) -> Result<Opti
     })
     .await
 }
-/// Lee una copia y la compara con la biblioteca, sin cambiar nada todavía.
+
 #[tauri::command]
 async fn read_backup(
     window: WebviewWindow,
@@ -360,21 +353,18 @@ async fn restore(state: State<'_, Library>, path: PathBuf, keep: backup::Keep) -
     .await
 }
 
-// Ajuste de la imagen a este equipo
-
-/// La pantalla en la que está la ventana y las tarjetas gráficas del equipo.
 #[tauri::command]
 fn screen(window: WebviewWindow) -> Result<player::Screen> {
     player::Screen::of(&window)
 }
-/// Si Lossless Scaling está instalado y se puede usar. Vuelve a buscarlo en el equipo.
+
 #[tauri::command]
 async fn lossless() -> Result<player::Lossless> {
     tauri::async_runtime::spawn_blocking(player::Lossless::look)
         .await
         .map_err(err)
 }
-/// Lo que tarda cada modelo de escalado en este equipo. Se cancela como la escucha de episodios.
+
 #[tauri::command]
 async fn measure(
     window: WebviewWindow,

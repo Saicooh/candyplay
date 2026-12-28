@@ -1,4 +1,3 @@
--- Botones, casillas y paneles de filas. Cada uno declara su zona activa y cómo se lee en voz alta.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
@@ -7,7 +6,6 @@ local G = T.G
 local t = B.t
 local W = {hits={}, mx=0, my=0, mouse_in=false}
 
--- Zona activa. Devuelve si está bajo el puntero o tiene el foco del teclado.
 function W.hit(id, x, y, a, b, fn, name, slide)
     W.hits[#W.hits+1] = {id=id, x=x, y=y, w=a, h=b, fn=fn, name=name, slide=slide}
     local hover = W.mouse_in and W.mx >= x and W.mx <= x+a and W.my >= y and W.my <= y+b
@@ -26,7 +24,7 @@ function W.button(id, x, y, a, b, text, fn, style)
     local size = style.size or 17
     if style.icon and text ~= '' then
         if style.width then
-            -- `width` es lo que ocupa en español. Un texto más corto se centra según sus letras.
+            -- Center shorter translations within the width reserved for the icon and label.
             local left = x+a/2-math.min(style.width, size+12+B.length(text)*size*0.461)/2
             D.glyph(left, y+b/2+1, style.icon, size+1, style.icon_color or color, 4)
             D.label(left+size+12, y+b/2, text, size, color, 4)
@@ -63,8 +61,7 @@ function W.header(x, y, a, title, close)
     W.button('panel:close', x+a-52, y+13, 36, 36, '', close, {icon=G.close, size=12, color=T.C.dim, name=t('panel.close')})
 end
 
--- Panel de filas con desplazamiento. Cada fila tiene alto propio.
--- `top` es una zona fija bajo el título.
+-- The optional top section stays fixed below the title as rows scroll.
 function W.list(a, title, rows, close, foot, top)
     local C, w, h = T.C, D.w, D.h
     local total = 0
@@ -77,7 +74,6 @@ function W.list(a, title, rows, close, foot, top)
     end
     local visible, count, skip = 0, 0, 0
     if total > limit then
-        -- La fila con el foco del teclado siempre queda a la vista
         for i, r in ipairs(rows) do
             if S.focus and (r.id == S.focus or (r.within and S.focus:find(r.within, 1, true) == 1)) and S.follow ~= S.focus then
                 if i <= S.scroll then S.scroll = i-1 end
@@ -103,7 +99,6 @@ function W.list(a, title, rows, close, foot, top)
     local cy = y+high-4
     for i = skip+1, skip+count do
         local r, from = rows[i], #W.hits
-        -- Una separación al final se juntaría con el borde
         if r ~= W.divider or i < skip+count then r.draw(x, cy, a, r) end
         for j = from+1, #W.hits do W.hits[j].order = i+(j-from)/10 end
         cy = cy+r.h
@@ -113,7 +108,7 @@ function W.list(a, title, rows, close, foot, top)
         D.rounded(x+a-9, y+high, 3, track, 1.5, C.edge)
         D.rounded(x+a-9, y+high+track*skip/#rows, 3, track*count/#rows, 1.5, C.dim)
     end
-    -- Las filas ocultas siguen disponibles para el teclado
+    -- Zero-sized targets keep offscreen rows in the keyboard navigation order.
     for i, r in ipairs(rows) do
         if i <= skip or i > skip+count then
             if r.id then
@@ -141,7 +136,6 @@ function W.row(id, text, fn, o)
     if o.note then name = name..', '..o.note end
     return {id=id, h=o.h or 34, fn=fn, name=name, within=o.within, draw=function(x, y, a, r)
         local C = T.C
-        -- Los botones propios de la fila van a la derecha
         local room = o.buttons and #o.buttons*34+8 or 0
         local hover, focused = W.hit(id, x+12, y, a-28-room, r.h-2, fn, name)
         ground(x+12, y, a-28, r.h-2, o.on, hover, focused)
@@ -166,7 +160,6 @@ function W.section(text, code, note)
     end}
 end
 W.divider = {h=15, draw=function(x, y, a) D.rect(x+24, y+7, a-48, 1, T.C.edge) end}
--- Dato que solo se lee. Con identificador también se recorre con el teclado.
 function W.fact(name, value, id)
     return {h=30, id=id, fn=function() end, name=name..', '..value, draw=function(x, y, a, r)
         if r.id then
@@ -177,7 +170,6 @@ function W.fact(name, value, id)
         D.label(x+a-24, y+14, B.cut(value, 34), 16, T.C.fg, 6)
     end}
 end
--- Un valor con botones para bajarlo y subirlo
 function W.stepper(id, text, value, change, extra)
     local controls = {
         {id=id..':less', name=t('panel.less', {name=text}), fn=function() change(-1) end},
@@ -196,7 +188,6 @@ function W.stepper(id, text, value, change, extra)
         end
     end}
 end
--- Un valor de una lista, con botones para pasar al anterior y al siguiente
 function W.choice(id, text, value, change)
     local controls = {
         {id=id..':less', name=t('panel.previous', {name=text, value=value}), fn=function() change(-1) end},

@@ -15,7 +15,6 @@
   let editing = $state('')
   let tab = $derived(router.settingsTab)
   let confirmed = $state(false)
-  // Si el desplegable queda junto al pie fijo, muestra también su contenido.
   $effect(() => {
     const main = router.body
     function showDetails(event: Event) {

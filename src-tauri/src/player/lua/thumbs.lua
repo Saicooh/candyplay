@@ -1,5 +1,3 @@
--- Miniaturas de la línea de tiempo. Un segundo mpv saca un fotograma cuando se señala un punto, así que
--- la búsqueda no espera por ellas: si el archivo tarda, simplemente no aparecen.
 local B = require 'base'
 local S = require 'state'
 local D = require 'draw'
@@ -38,13 +36,11 @@ local function make(job)
             else
                 ready[job.key] = false
                 failed = failed+1
-                -- Un formato que no se puede leer así no va a mejorar
                 if failed >= 4 then enabled = false end
             end
             S.dirty = true
         end)
 end
--- Alto que ocupa la miniatura, o nada si no está lista
 function M.show(at, center, bottom)
     if not enabled or S.duration <= 0 then return end
     local w, h, ratio = size()
@@ -52,7 +48,7 @@ function M.show(at, center, bottom)
     local step = math.max(2, S.duration/240)
     local slot = math.floor(at/step)
     local key = slot..'@'..w
-    -- No iniciar otro mpv por cada tramo que el puntero cruza sin detenerse.
+    -- Wait for the pointer to settle before starting a thumbnail process.
     if pending and pending.key ~= key then cancel() end
     local file = ready[key]
     if file == nil and not running and not pending then

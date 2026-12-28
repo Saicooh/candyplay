@@ -26,7 +26,7 @@ const languages: Record<string, string> = {
   kor: t('languages.kor'),
   zho: t('languages.zho'),
 }
-/** Idiomas que se ofrecen como preferidos en Ajustes. */
+
 export const preferred = {
   auto: t('languages.auto'),
   jpn: languages.jpn,
@@ -35,14 +35,13 @@ export const preferred = {
   por: languages.por,
 }
 const signsWords = /sign|song|cartel|letrero|canci[oó]n|forzad|forced|karaoke/
-/** El código de tres letras de un idioma, sin el país. */
 export const code = (lang: string) => {
   const l = lang.toLowerCase().split(/[-_]/)[0]
   return iso[l] ?? l
 }
 const language = (t: Track) => code(t.lang)
 const signs = (t: Track) => t.forced || signsWords.test(t.title.toLowerCase())
-/** Mismo criterio que select en tracks.lua. Sirve para anticipar las pistas en la ficha. */
+/** Keep the preview in sync with track selection in tracks.lua. */
 export function pick(
   tracks: Track[],
   kind: Track['type'],

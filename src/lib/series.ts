@@ -3,18 +3,17 @@ import { t } from './i18n.ts'
 import { indexTitles, key } from './titles.ts'
 import type { Media, Series, SeriesNote } from './types.ts'
 
-// Los especiales quedan al final de la lista y nunca siguen a un episodio normal.
+// Season zero denotes specials, which sort after regular episodes.
 const rank = (m: Media) => (m.season ? m.season : Infinity)
 const order = (a: Media, b: Media) =>
   (a.season === b.season ? 0 : rank(a) - rank(b)) || a.episode - b.episode || a.id - b.id
 export type Next = { media: Media; gap?: string }
-/** El siguiente episodio que se puede abrir y, si antes falta alguno, cuál. */
+
 export function nextEpisode(
   episodes: Media[],
   m: Media,
   usable: (e: Media) => boolean = () => true,
 ): Next | undefined {
-  // Basta buscar el mínimo, incluso cuando la lista viene desordenada.
   let media: Media | undefined
   let skipped: Media | undefined
   for (const e of episodes) {
@@ -37,16 +36,13 @@ export function nextEpisode(
   if (media.season === m.season) gap = absent(m.episode + 1, media.episode - 1)
   else if (skipped) gap = t('gap.episode', { n: skipped.episode })
   else if (media.season > m.season + 1) gap = t('gap.season', { n: m.season + 1 })
-  // La numeración continua (T2 E13 tras T1 E12) no deja huecos.
+  // Some series continue numbering across seasons, e.g. S1E12 followed by S2E13.
   else if (media.episode !== m.episode + 1) gap = absent(1, media.episode - 1)
   return gap ? { media, gap } : { media }
 }
 export const started = (m: Media) => m.watched || m.played > 0 || m.position > 0
 const usableFile = (m: Media) => !m.missing
-/**
- * Une las versiones de un mismo episodio. Se abre la última que se vio o la de la carpeta que se
- * venía viendo, y siempre desde el punto al que se llegó con cualquiera de ellas.
- */
+/** Carry the resume position across versions when the last file is unavailable. */
 function merge(files: Media[], usable: (m: Media) => boolean, home: string): Media {
   const last = files.reduce((a, b) => (b.played > a.played ? b : a))
   const shown =
@@ -63,15 +59,14 @@ function merge(files: Media[], usable: (m: Media) => boolean, home: string): Med
     variants: files,
   }
 }
-/** El archivo de otro episodio que acompaña al que se está viendo, si aún no se ha abierto ninguno. */
+
 export function sameEdition(e: Media, m: Media, usable: (m: Media) => boolean) {
   if (e.played || !e.variants) return e
   const home = dirname(m.path)
   return e.variants.find((v) => usable(v) && dirname(v.path) === home) ?? e
 }
-/** Los episodios de una serie en orden, con una sola fila para cada uno. */
+
 function rowsOf(files: Media[], usable: (m: Media) => boolean) {
-  // Las altas consecutivas de una carpeta suelen venir ya en orden y sin versiones.
   if (
     files.every((m, i) => {
       if (!i) return true
@@ -111,7 +106,7 @@ export function group(items: Media[], notes: SeriesNote[] = [], usable = usableF
   return Array.from(map, ([slug, files]): Series => {
     const episodes = rowsOf(files, usable)
     const latest = episodes.reduce((a, b) => (b.played > a.played ? b : a))
-    // Los especiales están al final. Solo cuentan como pendientes si no hay capítulos normales.
+    // Specials count toward completion only in series without regular episodes.
     let first: Media | undefined
     let current: Media | undefined
     for (const e of episodes) {
@@ -139,7 +134,7 @@ export function group(items: Media[], notes: SeriesNote[] = [], usable = usableF
     }
   }).sort((a, b) => b.played - a.played)
 }
-/** Separa las carpetas de una pasada, sin mezclar versiones de carpetas diferentes. */
+
 export function byFolder(items: Media[]) {
   const folders = new Map<number, Media[]>()
   for (const m of items) {
@@ -151,9 +146,7 @@ export function byFolder(items: Media[]) {
   return folders
 }
 
-/** Las rutas no cambian cuando llega una ficha nueva con otros nombres para la serie. */
 export function indexFiles(items: Media[], all: Series[]) {
-  // Si coincide una serie, solo se muestra el archivo del episodio en curso.
   const hiddenBy = new Map<number, Series>()
   for (const s of all) {
     for (const m of s.items) if (m.id !== s.current.id) hiddenBy.set(m.id, s)
@@ -164,13 +157,11 @@ export function indexFiles(items: Media[], all: Series[]) {
   let candidates = paths
   return (q: string, series: Series[]) => {
     const found = new Set(series)
-    // Al ampliar la consulta solo pueden coincidir rutas que ya coincidían.
-    // Se conservan incluso las ocultas, pues puede dejar de coincidir su serie.
+    // Keep hidden files as candidates. A longer query may stop matching their series.
     const source = q.includes(previous) ? candidates : paths
     const files: Media[] = []
     candidates = source.filter((p) => {
       if (p.owner && found.has(p.owner)) return true
-      // No procesar miles de rutas aún ocultas al escribir la primera letra.
       if (!p.name) {
         const dir = dirname(p.media.path)
         if (!folders.has(dir)) folders.set(dir, key(dir))
@@ -196,7 +187,7 @@ export function search(
   const series = titles.matching(q)
   return { series, files: paths(q, series) }
 }
-/** Series por título o alias y archivos por nombre o carpeta. */
+
 export function find(
   all: Series[],
   items: Media[],

@@ -9,10 +9,7 @@ import { tuning } from '../src/lib/tuning.ts'
 
 const mpv = resolve('.tools/mpv/mpv.exe')
 export const skip = !existsSync(mpv) || process.platform !== 'win32'
-/**
- * Ejecuta un guion con los módulos del reproductor, sin vídeo y con las propiedades de mpv simuladas.
- * Devuelve lo que el guion deja con `B.write('result.json', …)`.
- */
+/** Run a Lua snippet against simulated mpv properties and return the contents of result.json. */
 export function run(script, { lossless = true, opts = {}, choice, language = 'es' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'candyplay-lua-'))
   try {
@@ -55,7 +52,6 @@ const fake = `
     timers[#timers+1] = timer
     return timer
   end
-  -- Vence lo que esperaba hasta esos segundos
   local function expire(seconds)
     local due = timers
     timers = {}
@@ -64,7 +60,7 @@ const fake = `
     end
   end
   mp.add_periodic_timer = function(every, fn) if every == 0.25 then tick = fn end end
-  -- Los programas que se abren terminan cuando lo dice la prueba
+  -- Tests complete each subprocess by invoking its saved callback.
   local opened = {}
   mp.command_native_async = function(command, fn) opened[#opened+1] = {args=command.args, done=fn} end
   local B = require 'base'

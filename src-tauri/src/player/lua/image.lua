@@ -1,4 +1,3 @@
--- Original o Fluido, y la comparación del mismo fragmento en los dos modos.
 local B = require 'base'
 local S = require 'state'
 local scaler = require 'scaler'
@@ -7,9 +6,7 @@ local M = {wanted=B.session.smooth}
 local t = B.t
 
 function M.on() return mp.get_property_bool('interpolation', false) end
--- En Original, mpv solo presenta el OSD al llegar otro fotograma del vídeo.
--- Mientras se usan los controles, repetir el fotograma a la frecuencia de la
--- pantalla deja actualizar la interfaz sin interpolar ni cambiar el audio.
+-- Use display-vdrop while controls are visible so the overlay can refresh between video frames.
 local controls = false
 local function sync(smooth)
     mp.set_property('video-sync', smooth and 'display-resample' or controls and 'display-vdrop' or 'audio')
@@ -24,7 +21,6 @@ local function apply(on)
     mp.set_property_bool('interpolation', on)
     lossless.use(on)
 end
--- Quién hace las imágenes intermedias
 function M.engine() return lossless.on() and lossless.name() or t('smooth.interpolation') end
 local function reason()
     if not mp.get_property_number('display-fps') then
@@ -34,7 +30,6 @@ local function reason()
     end
     return t('smooth.noSync')
 end
--- Lo solicitado y lo que mpv consigue activar pueden ser distintos.
 local check
 function M.verify()
     if check then check:kill() end
@@ -57,7 +52,6 @@ function M.set(on, quiet)
     if not quiet then S.say(on and t('modes.smooth')..' · '..M.engine() or t('modes.original')) end
     S.save()
 end
--- Cómo se está mostrando la imagen, para acompañar a un defecto marcado
 function M.profile()
     local hwdec = mp.get_property('hwdec-current') or 'no'
     local scale = scaler.active()
@@ -66,7 +60,6 @@ function M.profile()
         mp.get_property('video-format') or '', hwdec ~= 'no' and 'GPU '..hwdec or 'CPU'}, ' · ')
 end
 
--- Al abrir ya se pidió a mpv el modo elegido, pero no la generación de imágenes
 lossless.use(M.wanted)
 
 function M.stop_compare()
@@ -91,7 +84,7 @@ end
 mp.observe_property('time-pos', 'number', function(_, v)
     local compare = S.compare
     if not (compare and compare.running and v) then return end
-    -- Hasta que el salto se completa todavía llega la posición anterior
+    -- mpv may still report the old position until the seek completes.
     if v < compare.b-0.1 then compare.armed = true end
     if compare.armed and v >= compare.b-0.02 then
         compare.running = false

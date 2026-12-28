@@ -1,5 +1,3 @@
-//! La actividad pertenece al vídeo abierto. Al salir de watch, incluso por error,
-//! se cierra el canal y el cliente retira la actividad.
 mod ipc;
 mod layout;
 
@@ -62,8 +60,7 @@ impl<'a> Presence<'a> {
             .duration_since(SystemTime::UNIX_EPOCH)
             .unwrap_or_default();
         let next = Timeline::new(r, now.as_millis() as i64);
-        // La búsqueda de portadas puede terminar cuando el vídeo ya está en marcha.
-        // data_version solo cambia cuando escribe otra conexión.
+        // Artwork can arrive during playback. SQLite's data_version tracks other connections' writes.
         let version = db
             .pragma_query_value(None, "data_version", |row| row.get(0))
             .ok();
@@ -122,7 +119,6 @@ impl Timeline {
             .zip(r.info["height"].as_u64())
             .filter(|&(w, h)| w > 0 && h > 0);
         let playing = (!r.paused && !r.buffering).then(|| {
-            // A 2×, diez minutos de vídeo ocupan cinco en la barra de Discord.
             let speed = r.speed.clamp(0.25, 4.);
             let millis = |s: f64| (s * 1000. / speed).round() as i64;
             Playing {
@@ -138,7 +134,7 @@ impl Timeline {
         }
     }
 
-    // El informe de mpv se graba cada segundo. Ignora ese margen al detectar saltos.
+    // Allow for the delay between mpv status reports when detecting seeks.
     fn matches(&self, other: &Self) -> bool {
         if self.resolution != other.resolution {
             return false;

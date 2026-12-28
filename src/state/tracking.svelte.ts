@@ -18,7 +18,7 @@ export class ListSync {
   busy = $state<Command | null>(null)
   private again = false
 
-  // Si llega otro final durante el envío, leer la cola de nuevo al terminar.
+  // Check the queue again if another episode finishes during a sync.
   sync() {
     if (this.busy) this.again = true
     else void this.run('sync')

@@ -1,4 +1,3 @@
-//! Los finales nuevos se guardan localmente. Cada lista tiene su propia sesión y cola.
 mod anilist;
 mod auth;
 mod mal;
@@ -31,7 +30,7 @@ struct Account {
     id: u64,
     name: String,
     client_id: String,
-    // El token persistente es el de renovación en MAL y el de acceso en AniList.
+    // MAL persists the refresh token and AniList persists the access token.
     #[serde(alias = "refresh")]
     token: String,
 }
@@ -59,7 +58,6 @@ pub struct Status {
     issue: Option<String>,
 }
 
-// La red de un proveedor no bloquea al otro ni la reproducción.
 static MAL_SESSION: Mutex<Option<mal::Tokens>> = Mutex::new(None);
 static ANILIST_SESSION: Mutex<()> = Mutex::new(());
 static MAL_CANCEL: AtomicBool = AtomicBool::new(false);
@@ -175,7 +173,7 @@ impl Provider {
         account: u64,
         mut advance: impl FnMut(u64, u32) -> Result<Outcome>,
     ) -> Result<Option<String>> {
-        // Un reinicio del progreso, un archivo eliminado o «Solo archivos locales» anulan el envío.
+        // Recheck queued items because progress or artwork preferences may have changed.
         let table = self.table();
         db.execute(
             &format!(
@@ -220,7 +218,7 @@ impl Provider {
                 }
                 Outcome::Set(_) | Outcome::Unchanged => (),
             }
-            // Un episodio posterior puede haber llegado mientras respondía el servidor.
+            // A later episode may have been queued while the request was in flight.
             db.execute(
                 &format!(
                     "DELETE FROM {table} WHERE account=? AND title=? AND season=? AND episode<=?"
@@ -235,7 +233,6 @@ impl Provider {
     fn connect(self, db: &Connection, account: Account) -> Result<Status> {
         self.check_cancelled()?;
         self.save(&account)?;
-        // Renovar el permiso conserva solo los pendientes de la misma cuenta.
         db.execute(
             &format!("DELETE FROM {} WHERE account<>?", self.table()),
             [account.id],

@@ -1,5 +1,3 @@
-//! RPC local de Discord en Windows. El reproductor solo entrega la última
-//! actividad. Las esperas, las respuestas y la reconexión se atienden en Tauri.
 use super::{layout::LOGO, APPLICATION_ID};
 use serde_json::{json, Value};
 use std::{io, time::Duration};
@@ -32,7 +30,7 @@ async fn run(
     connect: impl Fn() -> Option<NamedPipeClient>,
     retry_after: Duration,
 ) {
-    // Un cambio de episodio no debe borrar la actividad del siguiente.
+    // Serialize sessions so the previous episode's cleanup cannot clear the new activity.
     static SESSION: Mutex<()> = Mutex::const_new(());
     let mut delay = retry_after;
     while rx.has_changed().is_ok() {
@@ -52,7 +50,7 @@ async fn run(
         }
         let retry = Instant::now() + delay;
         delay = (delay * 2).min(Duration::from_secs(60));
-        // Mientras Discord está cerrado, ni un salto ni una pausa adelantan el reintento.
+        // Keep the retry deadline fixed across pause and seek events.
         while let Ok(changed) = timeout_at(retry, rx.changed()).await {
             if changed.is_err() {
                 return;
@@ -89,7 +87,6 @@ fn command(activity: Option<Value>) -> Value {
     json!({"cmd":"SET_ACTIVITY", "args":args, "nonce":Uuid::new_v4().to_string()})
 }
 
-/// Permite probar la conexión desde Ajustes sin publicar ninguna actividad.
 pub(super) async fn handshake(pipe: &mut NamedPipeClient) -> io::Result<()> {
     write(pipe, 0, &json!({"v":1, "client_id":APPLICATION_ID})).await?;
     let deadline = Instant::now() + DEADLINE;
@@ -139,7 +136,7 @@ async fn serve(stream: NamedPipeClient, rx: &mut watch::Receiver<Value>) -> io::
             _ = sleep_until(deadline), if pending.is_some() => {
                 return Err(io::ErrorKind::TimedOut.into());
             }
-            // Solo se cancela la espera del primer byte, nunca la lectura de medio mensaje.
+            // Wait for data in select! so an activity change cannot interrupt a partial packet read.
             bytes = pipe.fill_buf() => {
                 if bytes?.is_empty() {
                     return Err(io::ErrorKind::UnexpectedEof.into());
@@ -151,7 +148,6 @@ async fn serve(stream: NamedPipeClient, rx: &mut watch::Receiver<Value>) -> io::
                     1 if pending.as_ref().is_some_and(|(nonce, _)| nonce == &body["nonce"]) => {
                         let (_, poster) = pending.take().unwrap();
                         if body["evt"] == "ERROR" {
-                            // Si falla la portada, conserva el indicador y el enlace con el logo.
                             if !poster.is_string() {
                                 return Err(io::ErrorKind::InvalidData.into());
                             }
@@ -178,7 +174,6 @@ mod tests {
 
     #[tokio::test]
     async fn discord_session() {
-        // Un pipe de prueba independiente del cliente de Discord del usuario.
         let name = format!(r"\\.\pipe\candyplay-test-{}", Uuid::new_v4());
         let mut server = ServerOptions::new().create(&name).unwrap();
         let mut pipe = ClientOptions::new().open(&name).unwrap();
@@ -202,7 +197,6 @@ mod tests {
             assert_eq!(msg["cmd"], "SET_ACTIVITY");
             assert_eq!(msg["args"]["activity"], first);
             assert_eq!(msg["args"]["pid"], std::process::id());
-            // Durante una respuesta pendiente solo cuenta la última actualización.
             tx.send(json!({"state":"old"})).unwrap();
             tx.send(json!({"state":"paused"})).unwrap();
             write(&mut server, 1, &json!({"nonce":"otro"}))

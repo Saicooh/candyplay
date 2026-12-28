@@ -1,4 +1,3 @@
-//! Metadatos por título y temporada. Ninguna búsqueda externa recibe rutas ni datos de reproducción.
 mod http;
 mod providers;
 pub(crate) mod token;
@@ -36,7 +35,6 @@ pub struct Anime {
     synopsis: String,
     color: String,
     poster: String,
-    /// Discord puede mostrar la portada del catálogo sin subir la copia local.
     #[serde(rename = "posterUrl")]
     poster_url: String,
     banner: String,
@@ -99,7 +97,6 @@ pub async fn search_art(query: String) -> Result<Vec<Anime>> {
             }
         }
         let mut rows = results?;
-        // La vista de selección es textual. No descargamos las imágenes de todos los resultados.
         for a in &mut rows {
             a.poster.clear();
             a.banner.clear();
@@ -133,7 +130,7 @@ fn index(db: &Connection, dir: &Path, tmdb: bool) -> Result<Vec<Entry>> {
                 .as_str()
                 .is_some_and(|s| !s.is_empty() && !dir.join(s).is_file())
         });
-        // La elección manual prevalece. "Solo archivos locales" es una ficha nula fijada.
+        // A pinned null records the user's choice to use local files only.
         let ttl = if anime.is_null() { 86_400 } else { 7 * 86_400 };
         let needs_tmdb = tmdb && anime["tmdb"] != true && age > 3600;
         Ok(Entry {
@@ -184,7 +181,7 @@ fn cached_entry(db: &Connection, title: &str, season: u32) -> Result<Option<(Str
     .map_err(err)
 }
 
-/// Una portada prestada de otra temporada no identifica la entrada de la lista.
+/// Seasons can share artwork while having separate AniList entries.
 pub(crate) fn anilist_id(db: &Connection, title: &str, season: u32) -> Result<Option<u64>> {
     let Some((payload, pinned)) = cached_entry(db, title, season)? else {
         return Ok(None);
@@ -200,8 +197,7 @@ pub(crate) fn anilist_id(db: &Connection, title: &str, season: u32) -> Result<Op
         .filter(|&n| n > 0 && n <= i32::MAX as u64))
 }
 
-/// Las fichas antiguas solo tienen el ID de AniList. Se completa la de la temporada
-/// que se acaba de ver, sin buscar por título ni volver a descargar las imágenes.
+/// Backfill older cache entries using their saved AniList ID.
 pub(crate) fn mal_id(db: &Connection, title: &str, season: u32) -> Result<Option<u64>> {
     let Some((payload, pinned)) = cached_entry(db, title, season)? else {
         return Ok(None);
@@ -243,7 +239,6 @@ pub async fn resolve_art(
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .map_err(err)?;
-        // Una búsqueda manual puede estar eligiendo una ficha por un nombre alternativo.
         let local = selection.as_ref().is_some_and(|s| s.source == "local");
         let mut info = match selection.as_ref() {
             _ if local => None,
@@ -265,7 +260,7 @@ pub async fn resolve_art(
                 return Err(t("artwork.downloadFailed"));
             }
         }
-        // Un error transitorio no reemplaza una ficha que ya funcionaba.
+
         let existing: bool = db
             .query_row(
                 "SELECT EXISTS(SELECT 1 FROM artwork WHERE title=? AND season=? AND data!='null')",

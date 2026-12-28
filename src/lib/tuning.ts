@@ -1,14 +1,10 @@
 import { t } from './i18n.ts'
 
-/**
- * Opciones de los escaladores y de Lossless Scaling. Ajustes y el reproductor las dibujan a partir de esta lista.
- * El guion del reproductor las convierte en parámetros de cada archivo de `player/shaders`.
- */
+/** Settings and the Lua player build their controls from this list. */
 type Common = {
   id: string
   name: string
   note?: string
-  /** En Ajustes queda dentro de «Más opciones». */
   extra?: true
 }
 export type Toggle = Common & { value: boolean }
@@ -16,7 +12,6 @@ export type Amount = Common & { value: number; min: number; max: number; step: n
 export type Choice = Common & { value: string; choices: [value: string, name: string][] }
 export type Option = Toggle | Amount | Choice
 export type Value = Option['value']
-/** Lo elegido para cada escalador, por su identificador. */
 export type Tune = Record<string, Record<string, Value>>
 
 const percent = (n: number | string) => t('settings.percent', { n })
@@ -171,7 +166,7 @@ function allowed(o: Option, value: unknown): value is Value {
   if ('choices' in o) return o.choices.some(([v]) => v === value)
   return !('min' in o) || (Number(value) >= o.min && Number(value) <= o.max)
 }
-/** Completa lo guardado con lo recomendado y descarta lo que ya no existe. */
+
 export function readTune(saved?: Tune): Tune {
   return Object.fromEntries(
     Object.entries(tuning).map(([engine, options]) => [

@@ -23,7 +23,6 @@ export type DialogName =
   | 'otherVersion'
   | 'measure'
   | 'update'
-/** Selector del control que recibe el foco cuando no es el botón principal. */
 const focus: Partial<Record<DialogName, string>> = {
   edit: 'form input',
   match: 'form input',
@@ -37,10 +36,9 @@ class Dialogs {
   name = $state<DialogName>()
   folder = $state.raw<Folder>()
   copy = $state.raw<Comparison>()
-  /** Cambia cada vez que se abre, para empezar siempre con los datos actuales. */
+  /** A new key resets the form even when reopening the same dialog. */
   turn = $state(0)
   #media = $state.raw<Media>()
-  /** El episodio al que se refiere, con sus datos más recientes. */
   media = $derived(this.#media && (library.find(this.#media.id) ?? this.#media))
   async show(name: DialogName, about: { m?: Media; folder?: Folder; copy?: Comparison } = {}) {
     menu.close()
@@ -50,7 +48,6 @@ class Dialogs {
     this.folder = about.folder
     this.copy = about.copy
     if (!this.element.open) this.element.showModal()
-    // Intro confirma lo principal, salvo al quitar algo.
     await tick()
     const first = ['forgetFolder', 'remove'].includes(name)
       ? '.actions .plain'
@@ -59,7 +56,7 @@ class Dialogs {
   }
   close = () => this.element.close()
 }
-/** Menú de un episodio o de una serie, junto al botón que lo abre. */
+
 class Menu {
   media = $state.raw<Media>()
   series = $state.raw<Series>()

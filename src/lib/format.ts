@@ -23,7 +23,7 @@ export function dirname(path: string) {
   const at = separator(path)
   return at < 0 || at === path.length - 1 ? '' : path.slice(0, at)
 }
-/** Última vez que se abrió, aunque fuera para repasar un episodio ya visto. */
+
 export const seen = (m: Media) => Math.max(m.played, m.reviewed)
 const midnight = (time: number) => new Date(time).setHours(0, 0, 0, 0)
 function dateFormats(language: string) {
@@ -35,7 +35,6 @@ function dateFormats(language: string) {
     year: format({ day: 'numeric', month: 'long', year: 'numeric' }),
     time: format({
       minute: '2-digit',
-      // En español siempre son 24 horas, aunque el sistema proponga 12.
       ...(language.startsWith('es') ? { hour: '2-digit', hour12: false } : { hour: 'numeric' }),
     }),
   }
@@ -45,7 +44,7 @@ function formats() {
   if (dates?.language !== locale) dates = dateFormats(locale)
   return dates
 }
-/** El día tal como se escribe dentro de una frase. */
+
 export function dayInSentence(time: number, now = Date.now()) {
   const days = Math.round((midnight(now) - midnight(time)) / 86400000)
   if (days === 0) return t('format.today').toLowerCase()
@@ -68,7 +67,7 @@ export function hour(time: number) {
   const date = new Date(time)
   return Number.isNaN(date.getTime()) ? date.toString() : formats().time.format(date)
 }
-/** Punto en el que quedó, como «08:14 de 23:40». */
+
 export const reached = (m: Media) =>
   t('format.reached', { at: clock(m.position), total: clock(m.duration) })
 export const remaining = (m: Media) =>

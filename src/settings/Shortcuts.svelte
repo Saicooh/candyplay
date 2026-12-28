@@ -12,11 +12,9 @@
     extra: t('settings.shortcuts.extra'),
   }
   type Group = keyof typeof titles
-  /** Acción que espera una tecla nueva. */
   let { editing = $bindable() }: { editing: string } = $props()
   let prefs = $derived(preferences.draft!)
   let filter = $state('')
-  /** La tecla elegida ya se usa en otra acción. Se olvida al cambiar de acción. */
   let clash = $derived.by<{ key: string; other: Shortcut } | undefined>(() => {
     void editing
     return undefined
@@ -71,7 +69,7 @@
       return
     }
     if (clash) return
-    // Tab e Intro recorren y activan los controles del reproductor.
+    // Keep Tab and Enter available for keyboard navigation.
     if (e.key === 'Tab' || e.key === 'Enter') return
     e.preventDefault()
     const key = keyName(e)

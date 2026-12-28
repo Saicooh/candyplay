@@ -1,6 +1,5 @@
 use std::{env, fs, io::Write, path::Path};
 
-/// Junta los escaladores en un solo archivo comprimido, que ocupa la cuarta parte.
 fn pack_shaders() {
     let dir = Path::new("src/player/shaders");
     println!("cargo:rerun-if-changed={}", dir.display());
@@ -19,7 +18,7 @@ fn pack_shaders() {
         list.push((file.file_name().unwrap().to_str().unwrap(), data.len()));
         text.extend(data);
     }
-    // Comprimir al máximo solo compensa en la versión que se distribuye
+
     let quality = if env::var("PROFILE").is_ok_and(|p| p == "release") {
         11
     } else {
@@ -36,8 +35,7 @@ fn pack_shaders() {
 
 fn main() {
     pack_shaders();
-    // MinGW 16 inyecta su propio manifiesto. Conservamos el de Tauri, que
-    // activa Common Controls 6, con una especificación local a este enlace.
+    // Skip MinGW's default manifest so Tauri's manifest can enable Common Controls 6.
     if std::env::var("TARGET").is_ok_and(|t| t.ends_with("windows-gnu")) {
         if let Ok(specs) = std::process::Command::new("gcc").arg("-dumpspecs").output() {
             let specs = String::from_utf8_lossy(&specs.stdout);

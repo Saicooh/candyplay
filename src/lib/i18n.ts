@@ -1,6 +1,5 @@
 import type base from '../../locales/es.json'
 
-/** Los textos de un idioma, agrupados. Un plural es un grupo con `other` y las formas que use el idioma. */
 export type Texts = { [key: string]: string | Texts }
 type Paths<T> = {
   [K in keyof T & string]: T[K] extends string | { other: string } ? K : `${K}.${Paths<T[K]>}`
@@ -9,10 +8,9 @@ export type Key = Paths<typeof base>
 
 let texts: Texts = {}
 let rules = new Intl.PluralRules('es')
-/** Idioma y país para fechas y para ordenar. */
 export let locale = 'es'
 
-/** Los textos de `over` y, donde falten, los de `under`. */
+/** Replace plural groups as a unit because languages use different plural categories. */
 function merge(under: Texts, over: Texts): Texts {
   const all = { ...under }
   for (const [key, value] of Object.entries(over)) {
@@ -24,16 +22,16 @@ function merge(under: Texts, over: Texts): Texts {
   }
   return all
 }
-/** Elige el idioma. Lo que le falte se lee en inglés y, si tampoco está, en español. */
+
 export function speak(language: string, all: Record<string, Texts>, preferred: readonly string[] = []) {
   texts = [all.es, all.en, all[language]].reduce<Texts>((under, over) => merge(under, over ?? {}), {})
   locale = preferred.find((l) => l.split('-')[0] === language) ?? language
   rules = new Intl.PluralRules(language)
 }
-/** Un grupo de textos, para quien no los pide de uno en uno. */
+
 export const section = (name: string) => texts[name] as Texts
 
-/** El texto de una clave, con los valores en su sitio. Si es un plural, `n` decide la forma. */
+/** For plural keys, `n` selects the form. */
 export function t(key: Key, values: Record<string, string | number> = {}): string {
   let found: string | Texts | undefined = texts
   for (const part of key.split('.')) found = typeof found === 'object' ? found[part] : undefined
@@ -41,6 +39,6 @@ export function t(key: Key, values: Record<string, string | number> = {}): strin
   if (typeof found !== 'string') return key
   return found.replace(/\{(\w+)\}/g, (all, name) => String(values[name] ?? all))
 }
-/** Un número con el signo decimal del idioma, el mismo que usa el reproductor. */
+
 export const decimal = (value: number, digits?: number) =>
   (digits === undefined ? String(value) : value.toFixed(digits)).replace('.', t('player.decimal'))

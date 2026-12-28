@@ -11,7 +11,7 @@
   let m = $derived(dialogs.media!)
   let versions = $derived(m.variants ?? [m])
   $effect(() => {
-    // De una en una, para no abrir varios archivos de red a la vez.
+    // Probe files in sequence to limit concurrent reads on network shares.
     const next = versions.find((v) => !files.asked(v) && !library.unavailable(v))
     if (next && !files.reading) inspect(next)
   })

@@ -8,15 +8,12 @@ import { preferences } from './preferences.svelte'
 import type { Tab } from './router.svelte'
 const empty: Snapshot = { items: [], folders: [], choices: {}, series: [], seasons: [] }
 const slug = (title: string) => title.toLocaleLowerCase()
-/**
- * Biblioteca del usuario o la de ejemplo.
- * Cada cambio llega como una copia completa, así que no hace falta vigilar cada campo.
- */
+/** Updates replace the whole snapshot, so nested fields need no reactive proxies. */
 class Library {
   own = $state.raw(empty)
   demo = $state.raw(empty)
   sample = $state(false)
-  /** Cambia al buscar episodios, por si hay portadas nuevas junto a los archivos. */
+  /** Invalidate cached covers after a rescan, even if the video paths stayed the same. */
   scans = $state(Date.now())
   db = $derived(this.sample ? this.demo : this.own)
   #offline = $derived(new Set(this.db.folders.filter((f) => !f.online).map((f) => f.id)))
@@ -25,7 +22,6 @@ class Library {
 
   series = $derived(group(this.db.items, this.db.series, (m) => !this.unavailable(m)))
   titles = $derived(indexTitles(this.series))
-  /** Secciones de la biblioteca. «Pausadas» aparece cuando hay alguna. */
   filters = $derived<Tab[]>([
     'all',
     'watching',
@@ -33,7 +29,6 @@ class Library {
     ...(this.series.some((s) => s.status === 'paused') ? (['paused'] as const) : []),
     'finished',
   ])
-  /** Una entrada por episodio, más los archivos que no se han identificado. */
   episodes = $derived.by(() => {
     const items: Media[] = []
     for (const s of this.series) for (const m of s.items) items.push(m)
@@ -62,14 +57,10 @@ class Library {
 
   find = (id: number) => this.#byId.get(id)
   ownerOf = (m: Media) => this.#owner.get(m.id)
-  /** La fila en la que aparece un archivo, junto a sus otras versiones. */
   sameEpisode = (m: Media) =>
     this.ownerOf(m)?.items.find((e) => e.season === m.season && e.episode === m.episode)
-  /** Episodios que tiene la temporada completa, si se ha indicado. */
   totalOf = (title: string, season: number) => this.#totals.get(slug(title) + '/' + season) ?? 0
-  /** Portada elegida a mano. */
   coverOf = (title: string) => this.#covers.get(slug(title)) ?? undefined
-  /** Lo elegido para el episodio va antes que lo elegido para la serie. */
   choiceOf = (m: Media): Choice =>
     m.choice ?? (preferences.saved.remember ? this.db.choices[m.title] : undefined) ?? {}
 
@@ -77,7 +68,7 @@ class Library {
     this.sample = !this.sample
     this.demo = this.sample ? example() : empty
   }
-  /** Sustituye un episodio sin tocar los demás. */
+
   patch(id: number, changes: Partial<Media>) {
     const swap = (s: Snapshot) => ({
       ...s,
@@ -94,7 +85,7 @@ class Library {
   async reload() {
     this.own = await invoke<Snapshot>('library')
   }
-  /** Ejecuta una orden que devuelve la biblioteca actualizada, o nada si se canceló. */
+
   async run(label: string, command: string, args: Record<string, unknown>) {
     if (notices.busy) return null
     notices.busy = label

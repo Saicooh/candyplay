@@ -5,12 +5,11 @@ import { router } from '../state/router.svelte'
 import { addFolder } from './folders.svelte'
 import { chooseFile } from './open'
 
-/** Atajos de la biblioteca. Los del vídeo los atiende el reproductor. */
 export function shortcut(e: KeyboardEvent) {
   if (e.defaultPrevented || e.isComposing || dialogs.element.open || menu.shown) return
   const { keys } = preferences.saved
   const pressed = keyName(e)
-  // Las teclas reservadas y los modificadores no deben activar un atajo sin asignar.
+  // An empty key name would match unassigned shortcuts.
   const id = pressed && shortcuts.find((s) => s.where === 'library' && keys[s.id] === pressed)?.id
   const typing = e.target instanceof HTMLInputElement && !e.ctrlKey && !e.altKey && !/^F\d/.test(e.key)
   if (id && !typing) {
@@ -23,13 +22,12 @@ export function shortcut(e: KeyboardEvent) {
     else addFolder()
   } else if (e.key === 'Escape') leave()
 }
-/** Esc vuelve un paso atrás. */
+
 function leave() {
   if (router.drawer) {
     router.drawer = false
     document.querySelector<HTMLElement>('.burger')?.focus()
   } else if (document.activeElement === router.searchbox) {
-    // En una serie abierta desde los resultados, el siguiente Esc vuelve a ellos.
     if (router.page === 'results') router.clearSearch()
     router.searchbox.blur()
   } else if (router.identifying) router.identifying = undefined
@@ -39,7 +37,7 @@ function leave() {
     router.searchbox.focus()
   } else if (router.view !== 'home') router.go('home')
 }
-/** Las flechas recorren las portadas según su posición en pantalla. */
+
 export function arrows(e: KeyboardEvent) {
   const cards = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[data-series]')]
   const at = cards.indexOf(document.activeElement as HTMLElement)

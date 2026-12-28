@@ -1,10 +1,9 @@
-// Reúne las licencias de lo que va dentro del ejecutable. Uso: node scripts/licenses.mjs <destino>
+// node scripts/licenses.mjs <output>
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const read = (file) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n').trim()
-/** Cada texto, con los componentes que lo comparten. */
 const notices = new Map()
 function add(name, text) {
   const key = text.replace(/\s+/g, ' ')

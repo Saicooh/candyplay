@@ -1,8 +1,7 @@
-# El modelo se copia tal cual al ejecutable
+# Shader sources are embedded byte for byte.
 *.glsl text eol=lf
-# MSYS2 y patch no admiten los finales de línea de Windows. Los ps1 no pueden cambiar porque su hash decide si se recompila mpv
+# Keep LF endings for MSYS2 and stable hashes of the mpv build inputs.
 *.sh text eol=lf
 *.patch text eol=lf
 *.ps1 text eol=lf
-# El hash de estos textos tampoco puede cambiar
 scripts/mpv/licencias/** text eol=lf

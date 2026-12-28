@@ -1,4 +1,3 @@
-//! Credenciales del usuario de Windows, separadas por proveedor y biblioteca de prueba.
 use crate::{catalog::Result, texts::t};
 pub use platform::{read, write};
 
@@ -27,7 +26,7 @@ mod platform {
     pub fn read(name: &str) -> Result<Option<String>> {
         let target = wide(name);
         let mut raw = std::ptr::null_mut();
-        // CredReadW entrega un solo bloque. Copiamos el contenido antes de liberarlo con CredFree.
+        // The blob belongs to the CredReadW allocation. Copy it before calling CredFree.
         unsafe {
             if CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut raw) == 0 {
                 return if GetLastError() == ERROR_NOT_FOUND {
@@ -53,7 +52,6 @@ mod platform {
     pub fn write(service: &str, name: &str, value: Option<&str>) -> Result<()> {
         let mut target = wide(name);
         let Some(token) = value else {
-            // Si ya se eliminó desde Windows, el resultado es el mismo.
             unsafe {
                 if CredDeleteW(target.as_ptr(), CRED_TYPE_GENERIC, 0) == 0
                     && GetLastError() != ERROR_NOT_FOUND
@@ -76,7 +74,7 @@ mod platform {
             Persist: CRED_PERSIST_LOCAL_MACHINE,
             ..Default::default()
         };
-        // CredWriteW solo lee los datos y todas las referencias viven hasta que regresa.
+        // The backing buffers stay alive until CredWriteW finishes reading them.
         if unsafe { CredWriteW(&credential, 0) } == 0 {
             return Err(t("token.saveFailed"));
         }

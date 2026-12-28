@@ -59,11 +59,11 @@
   position: relative;
   padding: 0.72rem 1rem;
 }
-/* Lo que no se ve no se calcula. Una serie puede tener más de mil episodios. */
+
 .episode,
 .history {
   content-visibility: auto;
-  /* Alto del contenido, sin los márgenes. Tiene que ser el real para poder ir a un episodio. */
+  /* Estimate the content height without margins so jumps to offscreen rows land correctly. */
   contain-intrinsic-size: auto 4rem;
 }
 .history {
@@ -204,7 +204,7 @@
   .details .episode {
     scroll-margin-top: 4.4rem;
   }
-  /* El foco del teclado no queda debajo de la barra de temporada. */
+
   .details .episode button {
     scroll-margin-top: 4.8rem;
   }

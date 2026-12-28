@@ -22,7 +22,6 @@
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import Artwork from './Artwork.svelte'
-  /** Portada del episodio en curso. En la ficha es más baja y muestra las pistas. */
   let { s, compact = false, featured }: { s: Series; compact?: boolean; featured?: Media } = $props()
   let m = $derived(featured ?? s.current)
   let choice = $derived(library.choiceOf(m))

@@ -1,4 +1,3 @@
-//! Sonido de un tramo de vídeo, sin abrir una ventana.
 use super::session::Session;
 use crate::{
     catalog::{err, Result},
@@ -13,7 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Muestras mono de `from` a `to`, en segundos. Prefiere la pista original, común a más versiones.
+/// Decode mono PCM between two timestamps in seconds. Prefer Japanese audio across editions.
 pub fn listen(
     base: &Path,
     video: &Path,
@@ -44,7 +43,6 @@ pub fn listen(
     let mut child = spawn(cmd.arg("--").arg(video))?;
     let start = Instant::now();
     while child.try_wait().map_err(err)?.is_none() {
-        // Una carpeta de red lenta tiene margen, pero no todo el del mundo
         if stop.load(Ordering::Relaxed) || start.elapsed() > Duration::from_secs(180) {
             let _ = child.kill();
             let _ = child.wait();

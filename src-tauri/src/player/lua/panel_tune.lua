@@ -1,4 +1,3 @@
--- Opciones del escalador elegido y de Lossless Scaling. Se ven enseguida, también en pausa.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
@@ -52,7 +51,7 @@ local function draw(P, engine, apply)
 end
 return {
     scaler=function(P)
-        -- El escalador pudo cambiar con el panel abierto
+        -- The active scaler may have changed while the panel was open.
         local engine = scaler.tuned()
         if #tune.list(engine) == 0 then return P.open('scale') end
         draw(P, engine, scaler.retune)

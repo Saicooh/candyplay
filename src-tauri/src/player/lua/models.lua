@@ -1,14 +1,11 @@
--- Los escaladores: qué archivos y parámetros usa cada uno, si este equipo ya los tiene preparados y cuánto tardan.
--- Direct3D necesita hasta unos segundos para compilarlos y mientras tanto el vídeo se congelaría. Por eso los
--- prepara otro mpv, pequeño y fuera de la pantalla, y aquí solo se leen de la caché que comparten.
+-- A second mpv process warms the shared shader cache to avoid compiling during playback.
 local B = require 'base'
--- Relativo al directorio de la sesión, así que no importa cómo se llame el del usuario
 local DIR = '../shaders/'
 local M = {CACHE=DIR..'cache'}
 
 local function flag(on) return on and '1' or '0' end
 local function number(v) return (string.format('%.3f', v):gsub(',', '.')) end
--- Cada archivo solo puede aparecer una vez, así que la segunda pasada usa una red más pequeña
+-- Use a smaller network on the second pass to avoid loading the same shader twice.
 local SECOND = {M='S', L='S', VL='M', UL='L'}
 local function anime4k(o)
     local small = SECOND[o.size]
@@ -24,31 +21,27 @@ local function anime4k(o)
     for i, name in ipairs(list) do list[i] = 'Anime4K_'..name end
     return list
 end
--- `mark` es como se presenta en vo-passes y `from`, cuánto hay que ampliar para que haga algo.
--- Cambiar algo de `fixed` obliga a compilar otra vez. Lo de `live` se ve al momento.
+-- `mark` identifies the shader in vo-passes. `from` sets the minimum scale factor.
+-- Include `fixed` options in the cache key. Apply `live` options without recompiling.
 local ENGINES = {
-    -- Los modelos de ArtCNN doblan la imagen
     lines={mark='ArtCNN', from=1.3, files={'ArtCNN_C4F16'}},
     sharp={mark='ArtCNN', from=1.3, files={'ArtCNN_C4F16_DS'}},
     fsr={mark='FidelityFX', from=1, files={'FSR'}, fixed=function(o)
         return {UpscaleMode=flag(o.luma), rcasEnable=flag(o.sharpness > 0), rcasDenoise=flag(o.denoise),
             rcasAntiRinging=flag(o.halos), easuMaxScale=o.limit, easuFastFlat=flag(o.flat), FastLuma=flag(o.green), FastMath=flag(o.fast)}
-    -- AMD mide la nitidez al revés, de 2 a 0
+    -- FSR sharpness runs from 2 (softest) to 0 (sharpest).
     end, live=function(o) return {Sharpness=number(2-o.sharpness/50)} end},
     nis={mark='NVIDIA', from=1, files={'NVScaler'}, live=function(o) return {Sharpness=number(o.sharpness/100)} end},
     sgsr={mark='Snapdragon', from=1, files={'SGSR'}, fixed=function(o) return {UseEdgeDirection=flag(o.direction)} end,
         live=function(o) return {EdgeSharpness=number(1+o.sharpness/100), EdgeThreshold=number(o.threshold)} end},
-    -- Restaura las líneas aunque no se amplíe, salvo en el modo C, que solo tiene redes que amplían
+    -- Mode C has no restoration pass at native resolution.
     anime4k={mark='Anime4K', from=function(o) return o.mode == 'C' and 1.2 or 0 end, files=anime4k},
 }
--- mpv escribe el blanco de la pantalla dentro de cada modelo compilado, y una ventana que no se ve no tiene
--- pantalla. Con el mismo valor en todas partes, lo que se prepara fuera sirve luego en cualquier monitor.
+-- Use the same SDR reference white for offscreen compilation and playback so the cache matches.
 local WHITE = '203'
--- Con otra tarjeta u otra versión de mpv hay que volver a prepararlos
 local key = (B.session.gpu or '')..' · '..mp.get_property('mpv-version', '')
 local pending, used = {}, false
 
--- Lo que necesita mpv para usar un escalador con unas opciones. `id` cambia con lo que se compila.
 function M.plan(mode, values)
     local engine = ENGINES[mode]
     local files, options, id = {}, {}, {}
@@ -73,7 +66,7 @@ function M.mark(plan)
     ready[plan.id] = key
     B.write(DIR..'ready.json', ready)
 end
--- Copia que se ejecuta siempre. La original solo lo hace si la ventana es mayor que el vídeo.
+-- Strip the size conditions so the benchmark runs the shader even in a small window.
 function M.always(plan)
     for i, file in ipairs(plan.files) do
         local from = io.open(file, 'rb')
@@ -86,7 +79,7 @@ function M.always(plan)
     end
     return plan
 end
--- Con un vídeo o una pantalla HDR el valor fijo cambiaría el brillo. Ahí se respeta el suyo aunque haya que compilar.
+-- Let mpv choose the reference white for HDR to preserve brightness.
 local function white()
     local fixed = used
     for _, name in ipairs({'video-params/gamma', 'video-target-params/gamma'}) do
@@ -97,7 +90,6 @@ local function white()
 end
 mp.observe_property('video-params/gamma', 'string', white)
 mp.observe_property('video-target-params/gamma', 'string', white)
--- Sin plan vuelve al escalado de mpv
 function M.use(plan)
     used = plan ~= nil
     white()
@@ -125,7 +117,7 @@ function M.prepare(plan, done)
             done(ok)
         end)
 end
--- Milisegundos de tarjeta gráfica por imagen, y si el escalador se está ejecutando de verdad
+-- Return GPU milliseconds per frame and whether the requested shader ran.
 function M.cost(plan, which)
     local sum, running = 0, false
     for _, pass in ipairs((mp.get_property_native('vo-passes') or {}).fresh or {}) do

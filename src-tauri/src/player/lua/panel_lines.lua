@@ -1,4 +1,3 @@
--- Buscar una frase entre las que ya se han oído.
 local B = require 'base'
 local S = require 'state'
 local T = require 'theme'
@@ -20,7 +19,6 @@ function M.type(text) update(query..text) end
 local function erase()
     update((query:gsub('[%z\1-\127\194-\244][\128-\191]*$', '')))
 end
--- Las teclas solo escriben mientras el panel está abierto
 function M.start()
     query, built, shown = '', nil, nil
     dialogue.load()
@@ -33,12 +31,10 @@ function M.stop()
     mp.remove_key_binding('candy-type')
     mp.remove_key_binding('candy-erase')
 end
--- Intro sin selección reproduce la primera coincidencia visible.
 function M.first()
     local row = S.rows and S.rows[S.scroll+1]
     if row and row.id then row.fn() end
 end
--- La parte de una frase larga en la que está lo buscado
 local function excerpt(l)
     local at = query ~= '' and l.plain and l.plain:find(dialogue.plain(query), 1, true)
     if not at or at <= 38 then return l.text end
@@ -67,7 +63,7 @@ local function build(panels)
     elseif query == '' then S.scroll = math.max(0, (current or #rows)-4) end
     return rows
 end
--- Muestra el final de una consulta larga sin cortar un carácter UTF-8 por la mitad.
+-- Keep the end of the query visible without splitting a UTF-8 character.
 local function tail(text)
     local chars, units = {}, 0
     for c in text:gmatch('[%z\1-\127\194-\244][\128-\191]*') do chars[#chars+1] = c end

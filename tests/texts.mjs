@@ -1,4 +1,4 @@
-// Pone los textos en español. Va antes que los módulos que los leen al cargarse.
+// Set the locale before importing modules that translate labels at load time.
 import { readFileSync, readdirSync } from 'node:fs'
 import { speak } from '../src/lib/i18n.ts'
 

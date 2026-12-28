@@ -1,4 +1,3 @@
-//! Cambios en los episodios y en su progreso.
 use super::{
     err,
     names::{infer, Guess},
@@ -9,13 +8,12 @@ use rusqlite::{params, Connection, Transaction, TransactionBehavior};
 use serde::Deserialize;
 use std::{collections::HashMap, path::Path};
 
-/// Lo que se puede cambiar de un episodio o de su serie desde la biblioteca.
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase")]
 pub enum Change {
     Watched,
     Reset,
-    /// Quita la entrada del historial. Conserva el minuto y la marca de visto.
+    /// Remove from history while retaining the resume position and watched flag.
     Unlist,
     Remove,
     #[serde(rename_all = "camelCase")]
@@ -23,27 +21,27 @@ pub enum Change {
         title: String,
         season: u32,
         episode: u32,
-        /// Aplicar la misma diferencia a los episodios siguientes, también a los que lleguen.
+        /// Apply the offset to later episodes, including future imports.
         #[serde(default)]
         following: bool,
     },
     Link {
         target: i64,
     },
-    /// Nuevo nombre de la serie. Si ya existe, se unen.
+    /// Renaming to an existing title merges the two series.
     Rename {
         title: String,
     },
     Pause {
         on: bool,
     },
-    /// Episodios que tiene la temporada completa. Cero si no se sabe.
+    /// A total of zero clears the manual episode count.
     Total {
         season: u32,
         total: u32,
     },
 }
-/// El mismo episodio puede estar en varios archivos.
+/// Match all versions of an identified episode, or just the selected file if unidentified.
 const SAME: &str = "(id=?1 OR (unsure=0 AND (title COLLATE NOCASE,season,episode)=
     (SELECT title,season,episode FROM media WHERE id=?1 AND unsure=0)))";
 
@@ -107,10 +105,10 @@ pub fn change(db: &mut Connection, id: i64, change: Change) -> Result<()> {
     .map_err(err)?;
     Ok(())
 }
-/// Lo que el usuario ha corregido y se aplica a los archivos nuevos.
+
 pub struct Corrections {
     aliases: HashMap<String, String>,
-    /// Por serie y temporada, desde qué número cambia y a cuál.
+    /// Each rule maps a starting episode to a new season and starting episode.
     numbering: HashMap<(String, i64), Vec<(i64, i64, i64)>>,
 }
 impl Corrections {
@@ -158,13 +156,12 @@ impl Corrections {
         g
     }
 }
-/// Reserva la escritura antes de leer, para que otra conexión no invalide la selección.
+/// Reserve the write lock before selecting the rows to edit.
 fn begin_edit(db: &mut Connection) -> Result<Transaction<'_>> {
     db.transaction_with_behavior(TransactionBehavior::Immediate)
         .map_err(err)
 }
-/// Si falta algún archivo hay que aplicar los cambios en orden. Un episodio de
-/// origen que esté perdido también puede recibir el archivo de otro al cambiar de número.
+/// Renumber in order when a missing source entry could receive another episode's file.
 fn may_link(db: &Connection, from: &str, to: &str) -> Result<bool> {
     db.query_row(
         "SELECT EXISTS(SELECT 1 FROM media WHERE title COLLATE NOCASE IN (?1,?2) AND missing=1)",
@@ -173,7 +170,7 @@ fn may_link(db: &Connection, from: &str, to: &str) -> Result<bool> {
     )
     .map_err(err)
 }
-/// Enlaza un episodio y los siguientes con otra numeración: del 14 en adelante, T2 E1, T2 E2…
+
 fn renumber(db: &mut Connection, id: i64, title: &str, season: u32, episode: u32) -> Result<()> {
     let tx = begin_edit(db)?;
     let db = &tx;
@@ -184,7 +181,7 @@ fn renumber(db: &mut Connection, id: i64, title: &str, season: u32, episode: u32
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
         )
         .map_err(err)?;
-    // La regla se guarda con el número que lleva el nombre del archivo.
+    // Future scans start from the episode number in the filename.
     let g = infer(Path::new(&path));
     if !g.unsure {
         if g.title.to_lowercase() != title.to_lowercase() {
@@ -211,8 +208,7 @@ fn renumber(db: &mut Connection, id: i64, title: &str, season: u32, episode: u32
             identify_in(db, other, title, season, to)?;
         }
     } else {
-        // La fila elegida se corrige incluso si aún no estaba identificada.
-        // Leer el resultado como u32 comprueba el mismo límite que al enlazar uno a uno.
+        // Reading each returned number as u32 enforces the same range as individual edits.
         let mut update = db
             .prepare(
                 "UPDATE media SET title=?5,season=?6,episode=episode-?3+?7,unsure=0
@@ -244,7 +240,7 @@ fn alias(db: &Connection, name: &str, title: &str) -> Result<()> {
     .map_err(err)?;
     Ok(())
 }
-/// Cambia el nombre de una serie. Los archivos nuevos con el nombre anterior también la siguen.
+
 fn rename(db: &mut Connection, id: i64, to: &str) -> Result<()> {
     let tx = begin_edit(db)?;
     let db = &tx;
@@ -273,7 +269,6 @@ fn rename(db: &mut Connection, id: i64, to: &str) -> Result<()> {
     }
     if !same {
         alias(db, from, to)?;
-        // Lo que ya tuviera la serie de destino se respeta.
         for table in [
             "series",
             "seasons",
@@ -305,7 +300,7 @@ fn rename(db: &mut Connection, id: i64, to: &str) -> Result<()> {
     }
     tx.commit().map_err(err)
 }
-/// Usa el archivo de `from` para el episodio `to`, que conserva su progreso.
+/// The target inherits the source file's progress when its own `played` timestamp is zero.
 pub fn link(db: &mut Connection, from: i64, to: i64) -> Result<()> {
     if from == to {
         return Ok(());
@@ -336,7 +331,7 @@ fn link_in(tx: &Transaction<'_>, from: i64, to: i64) -> Result<()> {
     .map_err(err)?;
     Ok(())
 }
-/// Corrige la serie y el número. Si ese episodio existía sin archivo, recupera su progreso.
+
 pub fn identify(
     db: &mut Connection,
     id: i64,
@@ -373,7 +368,7 @@ fn identify_in(
     Ok(())
 }
 
-/// Devuelve true solo la primera vez que termina el episodio en cualquiera de sus versiones.
+/// Returns true on completion if no version of this episode was already marked watched.
 pub fn progress(
     db: &Connection,
     id: i64,
@@ -392,7 +387,7 @@ pub fn progress(
                 |r| r.get::<_, bool>(0),
             )
             .map_err(err)?;
-    // Repasar un episodio visto solo cambia su fecha en el historial.
+    // Rewatching updates the history date while preserving the original resume position.
     db.execute(
         "UPDATE media SET duration=CASE WHEN ?2>0 THEN ?2 ELSE duration END,
          position=CASE WHEN watched THEN position ELSE ?1 END,
@@ -402,7 +397,6 @@ pub fn progress(
         params![position, duration, complete, id],
     )
     .map_err(err)?;
-    // Volver a ver una serie en pausa la devuelve a Continuar.
     db.execute(
         "UPDATE series SET paused=0 WHERE paused AND title=(SELECT title FROM media WHERE id=?)",
         [id],
@@ -444,7 +438,6 @@ mod tests {
         let m = &snap.items[0];
         assert_eq!((m.id, m.position, m.missing), (old, 80., false));
         assert!(m.path.ends_with("T02E09.mkv"));
-        // Una corrección manual sobrevive a otra exploración.
         identify(&mut db, old, "Otra", 1, 4).unwrap();
         add(&db, "D:/Sin clasificar/T02E09.mkv");
         assert_eq!(snapshot(&db).unwrap().items[0].title, "Otra");
@@ -477,11 +470,9 @@ mod tests {
         change(&mut db, id, edit("Serie", 2, 1)).unwrap();
         let s = |a, b| ("Serie".to_string(), a, b);
         assert_eq!(list(&db), [s(1, 13), s(2, 1), s(2, 2)]);
-        // El progreso sigue en su episodio y el nombre del archivo no cambia.
         let snap = snapshot(&db).unwrap();
         let m = snap.items.iter().find(|m| m.id == next).unwrap();
         assert_eq!((m.position, m.path.as_str()), (80., "D:/Serie - 15.mkv"));
-        // Los que lleguen después usan la misma equivalencia.
         add(&db, "D:/Serie - 16.mkv");
         assert_eq!(list(&db)[3], s(2, 3));
     }
@@ -546,7 +537,6 @@ mod tests {
             let first = &snap.items[0];
             assert_eq!((first.id, first.position, first.missing), (old, 75., false));
             assert_eq!(first.path, "E:/Serie - 01.mkv");
-            // El segundo archivo ya tenía progreso y se conserva como otra versión.
             assert!(snap.items[1].id == missing && snap.items[1].missing);
             assert_eq!((snap.items[2].id, snap.items[2].position), (other, 22.));
         }
@@ -569,7 +559,6 @@ mod tests {
         let f = |e| ("Frieren".to_string(), 1, e);
         assert_eq!(list(&db), [f(1), f(2), f(3)]);
         assert!(snapshot(&db).unwrap().series[0].paused);
-        // Ver un episodio saca la serie de la pausa.
         progress(&db, id, 5., 100., false).unwrap();
         assert!(snapshot(&db).unwrap().series.is_empty());
     }

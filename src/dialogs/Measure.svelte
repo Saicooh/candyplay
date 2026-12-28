@@ -32,7 +32,7 @@
     notices.show(t(preferences.dirty ? 'dialogs.measure.used' : 'dialogs.measure.same'))
   }
   $effect(() => {
-    // Cerrar el diálogo cancela la prueba y no cambia nada.
+    // Benchmarks and audio scans share the same cancellation signal.
     const stop = () => step && stopListening()
     dialogs.element.addEventListener('close', stop)
     return () => dialogs.element.removeEventListener('close', stop)
@@ -51,7 +51,6 @@
   <div class="bar wide"><i style:width={(100 * step[0]) / (step[1] || 1) + '%'}></i></div>
 {:else if result && best}
   <p role="status">
-    <!-- El modo y el escalado van en negrita, cada uno en su hueco del texto -->
     {#each t('dialogs.measure.advice').split(/\{(\w+)\}/) as part, i}
       {#if i % 2 === 0}{part}
       {:else if part === 'mode'}<b

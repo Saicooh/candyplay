@@ -8,7 +8,7 @@ import { preferences, type TokenSource } from './preferences.svelte'
 
 type RecordArt = { title: string; season: number; anime: Anime | null; stale: boolean; pinned: boolean }
 export function asset(path: string) {
-  // Tauri codifica las barras si se le pasa la ruta de una sola vez.
+  // Passing the full path to convertFileSrc would encode the slashes.
   const [kind, ...parts] = path.split('/')
   return [convertFileSrc(kind, 'cover'), ...parts.map(encodeURIComponent)].join('/')
 }
@@ -29,14 +29,14 @@ class Artwork {
   matching = $state('')
   of = (m: Media) => (m.id > 0 ? this.data.get(identity(m)) : undefined)
   detail = (m: Media) => m.sample?.detail ?? this.of(m)?.details[m.episode]
-  // Las fichas antiguas solo guardaban el nombre de la copia local. Actualiza la que se va a ver.
+  // Older entries have only a local filename. Discord needs the poster URL.
   async refreshPoster(m: Media) {
     await this.init
     const anime = this.of(m)
     if (!anime?.poster || anime.posterUrl !== undefined || this.matching === identity(m)) return
     await this.resolve(m, this.pins.get(identity(m)), true)
   }
-  // La base de datos ya trasladó las fichas de la serie renombrada.
+
   rename(from: string, to: string) {
     const prefix = from.toLowerCase() + '\0'
     if (from.toLowerCase() === to.toLowerCase()) return
@@ -65,7 +65,7 @@ class Artwork {
       if (row.pinned) this.pins.set(key, row.anime?.selection ?? { source: 'local', id: 0 })
     }
   }
-  // El episodio abierto tiene prioridad sobre el resto de la colección.
+
   async sync(series: Series[], focus: Media | undefined, enabled: boolean) {
     if (!native) return
     const revision = preferences.tokenRevision
@@ -73,7 +73,7 @@ class Artwork {
       this.issue = String(e)
     }))
     await init
-    // Al activar TMDB se vuelven a buscar las fichas incompletas, salvo las elegidas a mano.
+    // Retry incomplete matches when TMDB becomes available, preserving manual selections.
     if (revision !== this.tokenRevision) {
       this.tokenRevision = revision
       if (this.tmdb) {
@@ -109,7 +109,6 @@ class Artwork {
           this.issue = ''
         } catch (e) {
           this.issue = String(e)
-          // No repetir peticiones en bucle si el equipo está desconectado.
           this.checked.delete(key)
           await new Promise((resolve) => setTimeout(resolve, 3000))
         }
@@ -144,7 +143,6 @@ class Artwork {
 }
 export const artwork = new Artwork()
 
-// Los componentes visibles comparten peticiones. Se cede el decodificador a la reproducción.
 const frames = new Map<string, Promise<string>>()
 let decoding = 0
 const waiting: (() => void)[] = []

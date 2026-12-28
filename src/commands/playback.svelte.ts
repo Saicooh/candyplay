@@ -28,25 +28,22 @@ type Outcome = {
   hideDiscord: boolean
 }
 type Privacy = {
-  /** Sin historial ni actividad en Discord. */
+  /** Disable history updates and Discord activity for this session. */
   hidden?: boolean
-  /** Solo ocultar la actividad hasta volver a la biblioteca. */
+  /** Hide Discord activity until the player returns to the library. */
   hideDiscord?: boolean
 }
 type Start = Privacy & {
-  /** Desde el principio, aunque quedara a medias. */
   restart?: boolean
   at?: number
 }
-/** Punto en el que se cortó la última reproducción. */
+
 export const interrupted = $state({ at: 0, privacy: {} as Privacy })
-/** Mantiene la biblioteca montada detrás del vídeo, incluso al encadenar episodios. */
 export const playback = $state({ active: false })
-/** Dónde se seguiría en una versión con otra duración, y cuánto más dura. */
 export const elsewhere = $state({ at: 0, apart: 0, privacy: {} as Privacy })
 
 const video = shortcuts.filter((s) => s.where === 'video')
-/** La temporada y la cola, para la lista lateral del reproductor. */
+
 function lists(m: Media) {
   const usable = (e: Media) => !library.unavailable(e)
   const all = (library.ownerOf(m)?.items ?? []).map((e) => sameEdition(e, m, usable))
@@ -67,7 +64,7 @@ function lists(m: Media) {
       .map((e) => ({ id: e.id, title: e.title, label: place(e) })),
   }
 }
-/** Lo que el reproductor necesita saber para un episodio. */
+
 function options(m: Media, { restart, at, hidden, hideDiscord }: Start, carried: Partial<Outcome>) {
   const prefs = preferences.saved
   return {
@@ -94,13 +91,13 @@ function options(m: Media, { restart, at, hidden, hideDiscord }: Start, carried:
     ]),
   }
 }
-/** Muestra la serie que se está viendo cuando la ficha abierta era la de otro episodio. */
+
 function follow(m: Media) {
   if (!router.selected) return
   router.selected = library.ownerOf(m)?.title ?? router.selected
   router.season = m.season
 }
-/** Reproduce un episodio y los que se pidan desde el reproductor. */
+
 export async function play(media: Media, start: Start = {}) {
   dialogs.close()
   menu.close()
@@ -142,7 +139,7 @@ export async function play(media: Media, start: Start = {}) {
       }
       const result: Outcome = await invoke('play', { id: m.id, options: opts })
       await library.reload()
-      // Durante el vídeo pudo añadirse un archivo de subtítulos.
+      // Playback may have added external subtitles.
       files.forget(m.id)
       queue.ids = result.queue
       start = { hidden: start.hidden, hideDiscord: result.hideDiscord }
@@ -171,14 +168,14 @@ export async function play(media: Media, start: Start = {}) {
   }
 }
 export const playOrLocate = (m: Media) => (library.unavailable(m) ? locate(m) : play(m))
-/** Abre lo primero de la cola. */
+
 export function playQueue() {
   const [first] = queue.items
   if (!first) return
   queue.remove(first.id)
   play(first)
 }
-/** Lleva a la ficha del episodio que se interrumpió. */
+
 export async function returnTo(m: Media) {
   dialogs.close()
   const s = library.ownerOf(m)

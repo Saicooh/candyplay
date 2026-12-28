@@ -1,5 +1,4 @@
 <script lang="ts">
-  /** Pide más filas cuando queda poco para llegar al final de una lista larga. */
   let { onmore }: { onmore: () => void } = $props()
   function watch(node: HTMLElement) {
     const near = new IntersectionObserver((e) => e.some((i) => i.isIntersecting) && onmore(), {

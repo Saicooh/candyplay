@@ -1,4 +1,3 @@
--- Datos de la sesión y utilidades de texto.
 local util = require 'mp.utils'
 local B = {util=util, now=mp.get_time}
 
@@ -19,7 +18,6 @@ end
 B.session = B.read('session.json')
 B.cfg = B.session.opts
 
--- El texto de una clave en el idioma de Candyplay. Si es un plural, n decide la forma.
 local texts = B.session.texts or {}
 function B.t(key, values)
     local found = texts
@@ -29,7 +27,6 @@ function B.t(key, values)
     return (found:gsub('{(%w+)}', function(name) return values and values[name] and tostring(values[name]) end))
 end
 local t = B.t
--- Un número con el signo decimal del idioma
 function B.decimal(format, v) return (string.format(format, v):gsub('%.', t('decimal'))) end
 function B.clock(v)
     v = math.max(0, math.floor(v))
@@ -58,7 +55,7 @@ function B.cut(text, max)
     end
     return table.concat(out)
 end
--- Una línea japonesa o coreana ocupa aproximadamente el doble por carácter.
+-- Approximate the width of CJK characters as two units.
 function B.fit(text, units)
     local n, out = 0, {}
     for c in B.clean(text):gmatch(CHAR) do

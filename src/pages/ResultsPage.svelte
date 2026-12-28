@@ -35,7 +35,7 @@
   )
   let count = $derived(series.length + episodes.length + files.length)
   const hidden = (m: Media) => preferences.saved.spoilers && !started(m) && !m.unsure
-  // Una coincidencia como «mkv» tampoco debe revelar el título de un episodio.
+  // Even an extension search can match filenames containing spoilers.
   const fileName = (m: Media) => (hidden(m) ? m.title + ' · ' + place(m) : basename(m.path))
 </script>
 

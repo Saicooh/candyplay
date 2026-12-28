@@ -1,12 +1,10 @@
-//! Formato de vídeo predeterminado de VLC-RPC. Discord añade el nombre de la aplicación.
 use super::{Episode, APPLICATION_ID};
 use crate::artwork;
 use regex::Regex;
 use serde_json::{json, Value};
 use std::sync::LazyLock;
 
-// Las claves «playing» y «paused» pertenecen a VLC-RPC. Sus URL públicas permiten
-// mostrar los mismos iconos con el ID de Candyplay.
+// VLC-RPC asset keys are scoped to its application ID. Use public URLs here.
 const PLAYING: &str =
     "https://cdn.discordapp.com/app-assets/1345358480671772683/1346544573677174815.png";
 const PAUSED: &str =
@@ -15,7 +13,7 @@ pub(super) static LOGO: LazyLock<String> = LazyLock::new(|| {
     format!("https://cdn.discordapp.com/app-icons/{APPLICATION_ID}/c4af6a378b8443b624c72b8aa520f785.png")
 });
 
-// La temporada ya aparece en S2E5. Conserva las cifras que forman parte del título.
+// The episode label already includes the season. Strip only a matching season suffix.
 static SEASON: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\s+(?:(?:season|part|temporada)\s*(\d{1,2})|s(\d{1,2})|(\d{1,2})(?:st|nd|rd|th)\s+season)$").unwrap()
 });
@@ -35,7 +33,7 @@ fn series_title(title: &str, season: i64) -> &str {
     title
 }
 
-// VLC-RPC mide las líneas en unidades UTF-16. Evita partir caracteres al truncar.
+// Match VLC-RPC's UTF-16 limit while truncating at a UTF-8 character boundary.
 pub(super) fn line(text: &str) -> String {
     let mut s = text.split_whitespace().collect::<Vec<_>>().join(" ");
     let length = s.encode_utf16().count();

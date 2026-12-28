@@ -6,7 +6,6 @@
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
   const m = dialogs.media!
-  // La temporada que se está viendo en la ficha, no la del episodio en curso.
   const season = router.selected ? router.season : m.season
   let total = $state(library.totalOf(m.title, season) || undefined)
 </script>

@@ -33,7 +33,6 @@ opt-level = "s"
 lto = true
 codegen-units = 1
 strip = true
-# También acelera la compresión de build.rs
 [profile.release.package.brotli]
 opt-level = 3
 [profile.release.package.brotli-decompressor]
