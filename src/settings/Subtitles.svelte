@@ -47,16 +47,22 @@
       </select>
     </label>
     <label>
-      {t('settings.subtitles.color')}<select bind:value={prefs.subtitleColor}>
-        {#each Object.entries(colors) as [v, n]}<option value={v}>{n}</option>{/each}
+      {t('settings.subtitles.color')}<select
+        class="swatches"
+        style:--swatch={prefs.subtitleColor}
+        bind:value={prefs.subtitleColor}
+      >
+        {#each Object.entries(colors) as [v, n]}<option value={v} style:--swatch={v}>{n}</option>{/each}
       </select>
     </label>
     <label>
       {t('settings.subtitles.border')}<select
+        class="swatches"
+        style:--swatch={prefs.subtitleBorder}
         bind:value={prefs.subtitleBorder}
         disabled={prefs.subtitleBack}
       >
-        {#each Object.entries(edges) as [v, n]}<option value={v}>{n}</option>{/each}
+        {#each Object.entries(edges) as [v, n]}<option value={v} style:--swatch={v}>{n}</option>{/each}
       </select>
     </label>
   </section>

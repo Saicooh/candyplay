@@ -971,14 +971,14 @@
     "marks": {
       "intro": {
         "name": "Introducción",
-        "skip": "Saltar introducción",
+        "skip": "Saltar opening",
         "skipped": "Introducción saltada",
         "startsHere": "La introducción empieza aquí",
         "endsHere": "La introducción termina aquí"
       },
       "ending": {
         "name": "Créditos",
-        "skip": "Saltar créditos",
+        "skip": "Saltar ending",
         "skipped": "Créditos saltados. Aún queda vídeo.",
         "startsHere": "Los créditos empiezan aquí",
         "endsHere": "Los créditos terminan aquí"

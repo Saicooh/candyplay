@@ -9,13 +9,31 @@ import { defaults, skins } from '../src/lib/settings.ts'
 import { tuning } from '../src/lib/tuning.ts'
 import { run, skip } from './lua.mjs'
 const mpv = resolve('.tools/mpv/mpv.exe')
-test('Saltar introducción y créditos se desvanece a los seis segundos con la barra oculta o visible', { skip }, () => {
+test('El icono y el texto de salto quedan centrados juntos al cambiar de etiqueta', { skip }, () => {
   run(`
-    local idle, panel_width, jump, shortcut
+    local D, W, G = require 'draw', require 'widgets', require('theme').G
+    local widths = {['Saltar opening']=84, ['Saltar ending']=77}
+    local left, right, measured = nil, nil, 0
+    D.text_width = function(text, size)
+      measured = measured+1
+      return widths[text]*size/16
+    end
+    D.glyph = function(x, _, _, size, _, align) left = align == 4 and x or x-size/2 end
+    D.label = function(x, _, text, _, _, align) right = x+widths[text]*(align == 4 and 1 or 0.5) end
+    for _, text in ipairs({'Saltar opening', 'Saltar opening', 'Saltar ending'}) do
+      W.button('bar:intro', 30, 50, 176, 38, text, nil, {icon=G.next, size=16, width=160})
+      assert(left-30 == 206-right)
+    end
+    assert(measured == 2)
+  `)
+})
+test('Los botones de salto mantienen su altura y se desvanecen a los seis segundos', { skip }, () => {
+  run(`
+    local idle, panel_width, panel_y, jump, shortcut
     mp.register_idle = function(fn) idle = fn end
     mp.get_osd_size = function() return 1280, 720 end
-    mp.set_mouse_area = function(x, _, right, _, name)
-      if name == 'candy-panel' then panel_width = right-x end
+    mp.set_mouse_area = function(x, y, right, _, name)
+      if name == 'candy-panel' then panel_width, panel_y = right-x, y end
     end
     mp.create_osd_overlay = function() return {update=function() end, remove=function() end} end
     mp.add_forced_key_binding = function(_, name, fn) if name=='candy-intro' then shortcut=fn end end
@@ -35,16 +53,21 @@ test('Saltar introducción y créditos se desvanece a los seis segundos con la b
       clock, opacity = at, nil
       screen.draw()
       assert(D.opacity == 1)
-      return shown('bar:intro')
+      local skip = shown('bar:intro')
+      if skip then assert(skip.y == panel_y and skip.w == panel_width) end
+      return skip
     end
     S.ready, S.duration, S.last = true, 1400, -math.huge
     local chapters = {{title='OP',time=10},{title='Part A',time=100},
       {title='ED',time=1200},{title='After',time=1290},{title='Preview',time=1380}}
     observed['chapter-list']('chapter-list', chapters)
     S.position = 25
-    assert(draw(0) and not screen.visible and opacity == 1 and panel_width > 0)
+    local opening = draw(0)
+    assert(opening.name == 'Saltar opening' and not screen.visible and opacity == 1)
+    S.wake()
+    assert(draw(1).y == opening.y and screen.visible)
     S.position = 35
-    assert(draw(5.5) and opacity == 1)
+    assert(draw(5.5).y == opening.y and not screen.visible and opacity == 1)
     idle()
     assert(math.abs(timers[#timers].after-0.1) < 1e-6)
     assert(draw(5.8) and math.abs(opacity-0.5)<1e-6 and not screen.visible)
@@ -63,11 +86,12 @@ test('Saltar introducción y créditos se desvanece a los seis segundos con la b
     draw(15.1)
     assert(not shown('bar:undo'))
     S.position = 1201
-    assert(draw(16) and not screen.visible)
+    local ending = draw(16)
+    assert(ending.name == 'Saltar ending' and ending.y == opening.y and not screen.visible)
     S.wake()
-    assert(draw(17) and screen.visible)
+    assert(draw(17).y == ending.y and screen.visible)
     S.last = -math.huge
-    assert(draw(20) and not screen.visible)
+    assert(draw(20).y == ending.y and not screen.visible)
     S.wake()
     assert(draw(21.8) and screen.visible and math.abs(opacity-0.5)<1e-6)
     assert(not draw(22) and screen.visible)
@@ -234,7 +258,8 @@ test('Los controles siguen a la pantalla y dejan de repetir fotogramas al oculta
     mp.get_osd_size = function() return 1280, 720 end
     mp.set_mouse_area = function() end
     mp.create_osd_overlay = function()
-      return {update=function() updates=updates+1 end, remove=function() end}
+      -- Measuring a label on a hidden overlay does not present a frame.
+      return {update=function(self) if not self.hidden then updates=updates+1 end end, remove=function() end}
     end
     mp.add_forced_key_binding = function(key, _, fn) if key=='mouse_move' then move=fn end end
     local press, release

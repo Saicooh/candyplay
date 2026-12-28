@@ -43,13 +43,6 @@ form input {
   cursor: pointer;
   min-width: 0;
 }
-select {
-  border-right-width: 0.75rem;
-  border-right-color: transparent;
-  box-shadow: 0 0 0 1px var(--line);
-  border-block: none;
-  border-left: 0;
-}
 input[type='checkbox'] {
   appearance: none;
   flex-shrink: 0;
@@ -236,9 +229,6 @@ label,
 .status.muted {
   color: var(--muted);
   font-weight: 400;
-}
-select option {
-  background: var(--control);
 }
 hr {
   border: 0;

@@ -196,14 +196,14 @@ function M.draw()
         fps.draw(12, visible and 72 or S.floating and active and 56 or 12)
     end
     local skip, opacity = skip_prompt(card or S.panel or S.floating)
+    local skip_x, skip_y = w-206, h-(T.skin.bar and 156 or 140)
     if skip then
         D.opacity = opacity
-        local y = visible and h-(T.skin.bar and 156 or 140) or h-64
         T.with(T.over, function()
             if S.undo then
-                W.button('bar:undo', w-206, y, 176, 38, t('marks.undo'), marks.undo, {fill='1B1B21', size=16, icon=G.undo, width=150})
+                W.button('bar:undo', skip_x, skip_y, 176, 38, t('marks.undo'), marks.undo, {fill='1B1B21', size=16, icon=G.undo, width=150})
             else
-                W.button('bar:intro', w-206, y, 176, 38, skip.kind.skip, marks.skip, {fill='1B1B21', size=16, icon=G.next, width=skip.kind.width})
+                W.button('bar:intro', skip_x, skip_y, 176, 38, skip.kind.skip, marks.skip, {fill='1B1B21', size=16, icon=G.next, width=skip.kind.width})
             end
         end)
     end
@@ -243,7 +243,7 @@ function M.draw()
     area('candy-bar', visible and not modal, 0, h-BAR_HEIGHT, w, BAR_HEIGHT)
     if modal or S.floating then area('candy-panel', true, 0, 0, w, h)
     elseif S.panel or card then area('candy-panel', true, w-450, 0, 450, h)
-    elseif skip then area('candy-panel', true, w-215, visible and h-160 or h-70, 215, 50)
+    elseif skip then area('candy-panel', true, skip_x, skip_y, 176, 38)
     else area('candy-panel', false) end
     overlay.res_x, overlay.res_y = w, h
     local text = table.concat(D.data, '\n')

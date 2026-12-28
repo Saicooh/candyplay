@@ -19,6 +19,17 @@ function W.hit(id, x, y, a, b, fn, name, slide)
     return hover, S.focus == id
 end
 function W.ring(x, y, a, b, r) D.rounded(x-3, y-3, a+6, b+6, r+3, T.C.fg, 255, T.C.fg, 2) end
+-- Keep one measurement per button, even when its label changes during playback.
+local button_labels = {}
+local function label_width(id, text, size)
+    local label = button_labels[id]
+    if not label or label.text ~= text or label.size ~= size then
+        -- Measure at 4x to reduce libass pixel rounding at small font sizes.
+        label = {text=text, size=size, width=D.text_width(text, size*4)/4}
+        button_labels[id] = label
+    end
+    return label.width
+end
 function W.button(id, x, y, a, b, text, fn, style)
     style = style or {}
     local C = T.C
@@ -30,10 +41,11 @@ function W.button(id, x, y, a, b, text, fn, style)
     local size = style.size or 17
     if style.icon and text ~= '' then
         if style.width then
-            -- Center shorter translations within the width reserved for the icon and label.
-            local left = x+a/2-math.min(style.width, size+12+B.length(text)*size*0.461)/2
-            D.glyph(left, y+b/2+1, style.icon, size+1, style.icon_color or color, 4)
-            D.label(left+size+12, y+b/2, text, size, color, 4)
+            local width, icon = label_width(id, text, size), size+1
+            local gap = math.max(0, math.min(7, style.width-icon-width))
+            local mid = x+a/2
+            D.glyph(mid-(width+gap)/2, y+b/2, style.icon, icon, style.icon_color or color)
+            D.label(mid+(icon+gap)/2, y+b/2-1, text, size, color)
         else
             D.glyph(x+13, y+b/2+1, style.icon, size+1, style.icon_color or color, 4)
             D.label(x+42, y+b/2, text, size, color, 4)

@@ -7,11 +7,17 @@ import { chooseFile } from './open'
 
 export function shortcut(e: KeyboardEvent) {
   if (e.defaultPrevented || e.isComposing || dialogs.element.open || menu.shown) return
+  // Escape and type-ahead belong to the open picker, even when nested in Settings.
+  if (e.target instanceof HTMLOptionElement) return
   const { keys } = preferences.saved
   const pressed = keyName(e)
   // An empty key name would match unassigned shortcuts.
   const id = pressed && shortcuts.find((s) => s.where === 'library' && keys[s.id] === pressed)?.id
-  const typing = e.target instanceof HTMLInputElement && !e.ctrlKey && !e.altKey && !/^F\d/.test(e.key)
+  const typing =
+    (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !/^F\d/.test(e.key)
   if (id && !typing) {
     e.preventDefault()
     if (id === 'search') {
