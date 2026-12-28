@@ -31,6 +31,10 @@ pub fn init(db: &Connection) -> Result<()> {
     CREATE TABLE IF NOT EXISTS seasons(title TEXT COLLATE NOCASE, season INTEGER, total INTEGER NOT NULL, PRIMARY KEY(title,season));
     CREATE TABLE IF NOT EXISTS artwork(title TEXT COLLATE NOCASE, season INTEGER, data TEXT NOT NULL,
         updated INTEGER NOT NULL DEFAULT (unixepoch()), pinned INTEGER NOT NULL, PRIMARY KEY(title,season));
+    CREATE TABLE IF NOT EXISTS mal_pending(account INTEGER, title TEXT COLLATE NOCASE, season INTEGER, episode INTEGER,
+        PRIMARY KEY(account,title,season,episode));
+    CREATE TABLE IF NOT EXISTS anilist_pending(account INTEGER, title TEXT COLLATE NOCASE, season INTEGER, episode INTEGER,
+        PRIMARY KEY(account,title,season,episode));
     -- Otros nombres de la misma serie y numeraciones que no coinciden con la de los archivos.
     CREATE TABLE IF NOT EXISTS aliases(name TEXT PRIMARY KEY COLLATE NOCASE, title TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS numbering(title TEXT COLLATE NOCASE, season INTEGER, first INTEGER,

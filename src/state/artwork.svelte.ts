@@ -2,6 +2,7 @@ import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { SvelteMap } from 'svelte/reactivity'
 import { identity, type Anime, type Selection } from '../lib/artwork'
 import type { Media, Series } from '../lib/types'
+import { lists } from './tracking.svelte'
 import { native } from './native'
 import { preferences, type TokenSource } from './preferences.svelte'
 
@@ -135,6 +136,9 @@ class Artwork {
     if (selection) this.pins.set(key, selection)
     else this.pins.delete(key)
     this.data.set(key, data)
+    for (const list of lists) {
+      if (list.pending.some((job) => identity(job) === key)) list.sync()
+    }
     return data
   }
 }

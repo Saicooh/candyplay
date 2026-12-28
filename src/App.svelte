@@ -21,6 +21,8 @@
   import { menu } from './state/dialogs.svelte'
   import { artwork } from './state/artwork.svelte'
   import { library } from './state/library.svelte'
+  import { lists } from './state/tracking.svelte'
+  import { notices } from './state/notices.svelte'
   import { preferences } from './state/preferences.svelte'
   import { queue } from './state/queue.svelte'
   import { router } from './state/router.svelte'
@@ -29,6 +31,12 @@
   // Para conservarla cuando la ventana se recarga al cambiar de idioma
   $effect(() => sessionStorage.setItem('queue', JSON.stringify(queue.ids)))
   onMount(start)
+  $effect(() => {
+    if (playback.active) return
+    const pending = lists.filter((list) => list.issue && list.pending.length)
+    if (pending.length)
+      notices.show(t('tracking.review', { service: pending.map((list) => list.name).join(' · ') }))
+  })
   $effect(() => {
     const focus = router.active?.items.find((m) => m.season === router.season)
     void artwork.sync(library.series, focus, preferences.saved.metadata && !library.sample)

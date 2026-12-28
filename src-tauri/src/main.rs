@@ -9,6 +9,7 @@ mod frames;
 mod player;
 mod sound;
 mod texts;
+mod tracking;
 mod vault;
 use catalog::{connect, err, import, Result};
 use rusqlite::Connection;

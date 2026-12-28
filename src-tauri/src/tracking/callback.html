@@ -1,0 +1,39 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Candyplay · AniList</title>
+<style nonce="NONCE">
+  body {
+    background: #111116;
+    color: #efeef5;
+    font: 1.1rem/1.6 system-ui, sans-serif;
+    max-width: 29rem;
+    margin: 20vh auto;
+    padding: 1.5rem;
+  }
+  h1 { color: #ff9abe; font-size: 1.4rem; }
+</style>
+<h1>Candyplay · AniList</h1>
+<p id="result" hidden>INVALID</p>
+<script nonce="NONCE">
+  // El navegador no envía el fragmento al servidor. Se borra antes del envío local.
+  const fields = new URLSearchParams(location.hash.slice(1))
+  for (const [name, value] of new URLSearchParams(location.search)) {
+    if (name === 'state' || name === 'error') fields.append(name, value)
+  }
+  history.replaceState(null, '', '/callback')
+  const result = document.getElementById('result')
+  fetch('/callback', {
+    method: 'POST',
+    body: fields,
+    credentials: 'omit',
+    redirect: 'error',
+    headers: { 'X-Candyplay': 'AniList' },
+  })
+    .then(response => response.text())
+    .then(message => {
+      result.textContent = message
+      result.hidden = false
+    })
+    .catch(() => { result.hidden = false })
+</script>

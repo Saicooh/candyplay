@@ -111,7 +111,7 @@
       "images": "Use your own images",
       "imagesNote": "Save {poster}, {banner} or {logo} next to the videos. They take priority over downloaded images.",
       "privacy": "Privacy and offline use",
-      "privacyNote": "Your videos, file paths and history stay on your PC. Downloaded series info stays available offline.",
+      "privacyNote": "Videos and file paths stay on your PC. Only accounts you connect receive your progress. Downloaded series info remains available offline.",
       "providers": "Providers",
       "anilistNote": "Covers, synopses and genres.",
       "standard": "Default",
@@ -1274,7 +1274,42 @@
     "seasonZero": "Season 0 appears as {name}.",
     "link": "Link episode"
   },
+  "tracking": {
+    "title": "Sync progress",
+    "note": "Connect either list or both. Only new episodes you finish with history enabled are synced.",
+    "connect": "Sign in with {service}",
+    "disconnect": "Disconnect",
+    "renew": "Renew access",
+    "retry": "Retry",
+    "wait": "Authorize Candyplay in your browser. Your account will connect automatically.",
+    "confirm": "Disconnecting will discard pending updates.",
+    "syncing": "Updating your list…",
+    "review": "Some {service} updates are pending. Review them in Settings → Library.",
+    "pending": {
+      "one": "One season pending",
+      "other": "{n} seasons pending"
+    }
+  },
   "native": {
+    "tracking": {
+      "browser": "Could not open the browser.",
+      "cancelled": "Connection cancelled.",
+      "denied": "{service} access was denied.",
+      "returnToApp": "You can close this tab and return to Candyplay to check the connection.",
+      "invalid": "This request does not match the current sign-in attempt.",
+      "unavailable": "This build of Candyplay does not include {service} sign-in.",
+      "port": "Local port {port} is unavailable. Close any other sign-in attempts and try again.",
+      "timeout": "Authorization timed out. Try connecting again.",
+      "number": "The episode number exceeds the {service} total. Check the season and episode numbering.",
+      "unmatched": "Choose the AniList entry for this season to sync it with {service}."
+    },
+    "mal": {
+      "network": "Could not reach MyAnimeList. Check your connection.",
+      "expired": "MyAnimeList access expired. Renew access to continue.",
+      "failed": "MyAnimeList returned error {status}.",
+      "response": "MyAnimeList did not confirm the operation. Try again.",
+      "login": "MyAnimeList rejected the connection. Sign in again and authorize Candyplay."
+    },
     "discord": {
       "offline": "Open the Discord desktop app and try again.",
       "failed": "Discord didn't confirm the connection. Make sure you're signed in and try again."
@@ -1346,7 +1381,8 @@
     "anilist": {
       "unreachable": "Couldn't connect to AniList.",
       "busy": "AniList is busy. Try again in a few minutes.",
-      "failed": "AniList couldn't complete the request."
+      "failed": "AniList couldn't complete the request.",
+      "expired": "AniList access expired. Renew access to continue."
     },
     "tmdb": {
       "language": "en-US",

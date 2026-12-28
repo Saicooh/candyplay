@@ -43,15 +43,21 @@ fn json(res: Response) -> Result<Value> {
 
 static NEXT: LazyLock<Mutex<Instant>> = LazyLock::new(|| Mutex::new(Instant::now()));
 pub fn graphql(body: Value) -> Result<Value> {
-    // Compartido por el buscador manual y la cola automática.
+    anilist(body, None)
+}
+pub(crate) fn authenticated_graphql(token: &str, body: Value) -> Result<Value> {
+    anilist(body, Some(token))
+}
+fn anilist(body: Value, token: Option<&str>) -> Result<Value> {
+    // El buscador, las fichas y las listas comparten el límite de AniList.
     let mut next = NEXT.lock().map_err(err)?;
     std::thread::sleep(next.saturating_duration_since(Instant::now()));
     *next = Instant::now() + Duration::from_millis(2150);
-    let res = client()?
-        .post("https://graphql.anilist.co")
-        .json(&body)
-        .send()
-        .map_err(|_| t("anilist.unreachable"))?;
+    let mut request = client()?.post("https://graphql.anilist.co").json(&body);
+    if let Some(token) = token {
+        request = request.bearer_auth(token);
+    }
+    let res = request.send().map_err(|_| t("anilist.unreachable"))?;
     if res.status().as_u16() == 429 {
         let wait = res
             .headers()
@@ -63,8 +69,17 @@ pub fn graphql(body: Value) -> Result<Value> {
         return Err(t("anilist.busy"));
     }
     drop(next);
+    if token.is_some() && res.status().as_u16() == 401 {
+        return Err(t("anilist.expired"));
+    }
+    if token.is_some() && res.status().as_u16() == 404 {
+        return Ok(Value::Null);
+    }
     let data = json(res)?;
-    if data["data"].is_null() {
+    // No escribir basándose en un resultado parcial (p. ej. si falló mediaListEntry).
+    if data["data"].is_null()
+        || (token.is_some() && data["errors"].as_array().is_some_and(|e| !e.is_empty()))
+    {
         return Err(t("anilist.failed"));
     }
     Ok(data)

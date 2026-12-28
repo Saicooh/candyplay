@@ -86,6 +86,17 @@ fn score(s: &str, season: u32, a: &Anime) -> u8 {
     }
     best
 }
+pub(super) fn matches_season(season: u32, rank: u8) -> bool {
+    season > 0 && rank >= if season == 1 { 75 } else { 98 }
+}
+pub(super) fn matches_cached(title: &str, season: u32, data: &Value) -> bool {
+    let anime = Anime {
+        aliases: list(&data["aliases"]).iter().map(string).collect(),
+        format: string(&data["format"]),
+        ..Default::default()
+    };
+    matches_season(season, score(title, season, &anime))
+}
 pub fn choose(query: &str, season: u32, rows: Vec<Anime>) -> Option<Anime> {
     let mut sorted: Vec<_> = rows
         .into_iter()
@@ -97,12 +108,14 @@ pub fn choose(query: &str, season: u32, rows: Vec<Anime>) -> Option<Anime> {
     if sorted.get(1).is_some_and(|(v, _)| *v == rank) {
         return None;
     }
-    if season == 0 || (season > 1 && rank < 98) || rank < 75 {
-        first.episodes = None
+    if !matches_season(season, rank) {
+        // Algunas temporadas solo comparten la portada de la primera.
+        first.episodes = None;
+        first.mal_id = None;
     }
     Some(first)
 }
-const FIELDS:&str="id title{romaji english native} synonyms format episodes startDate{year} genres description(asHtml:false) coverImage{extraLarge large color} bannerImage averageScore";
+const FIELDS:&str="id idMal title{romaji english native} synonyms format episodes startDate{year} genres description(asHtml:false) coverImage{extraLarge large color} bannerImage averageScore";
 fn anilist(v: &Value) -> Option<Anime> {
     let id = v["id"].as_u64()?;
     let t = &v["title"];
@@ -119,6 +132,7 @@ fn anilist(v: &Value) -> Option<Anime> {
             source: "anilist".into(),
             id,
         },
+        mal_id: v["idMal"].as_u64().filter(|n| *n > 0),
         title,
         aliases,
         native: string(&t["native"]),
@@ -318,6 +332,19 @@ mod tests {
             episodes: Some(12),
             ..Default::default()
         }
+    }
+    #[test]
+    fn separate_mal_ids_for_each_season() {
+        let row = || anilist(&json!({"id":12,"idMal":79,"title":{"romaji":"Serie"}})).unwrap();
+        assert_eq!(choose("Serie", 1, vec![row()]).unwrap().mal_id, Some(79));
+        assert_eq!(choose("Serie", 2, vec![row()]).unwrap().mal_id, None);
+        let second =
+            anilist(&json!({"id":13,"idMal":80,"title":{"romaji":"Serie 2nd Season"}})).unwrap();
+        assert_eq!(
+            choose("Serie", 2, vec![row(), second]).unwrap().mal_id,
+            Some(80)
+        );
+        assert!(choose("Serie", 1, vec![row(), row()]).is_none());
     }
     #[test]
     fn unicode_and_seasons() {

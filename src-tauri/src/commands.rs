@@ -16,6 +16,11 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         texts::speak,
         startup,
+        crate::tracking::tracking_status,
+        crate::tracking::tracking_connect,
+        crate::tracking::tracking_disconnect,
+        crate::tracking::tracking_sync,
+        crate::tracking::tracking_cancel,
         crate::artwork::artwork_index,
         crate::artwork::token::set_tmdb_token,
         crate::artwork::token::reveal_tmdb_token,

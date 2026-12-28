@@ -16,6 +16,14 @@ jobs:
         env:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: if (!$env:KEY) { throw 'Falta el secreto TAURI_SIGNING_PRIVATE_KEY.' }
+      - name: Comprobar el inicio de sesión de MyAnimeList
+        env:
+          CLIENT_ID: ${{ secrets.CANDYPLAY_MAL_CLIENT_ID }}
+        run: if (([string]$env:CLIENT_ID).Trim() -notmatch '^[A-Za-z0-9]{32}$') { throw 'Revisa el secreto CANDYPLAY_MAL_CLIENT_ID.' }
+      - name: Comprobar el inicio de sesión de AniList
+        env:
+          CLIENT_ID: ${{ secrets.CANDYPLAY_ANILIST_CLIENT_ID }}
+        run: if (([string]$env:CLIENT_ID).Trim() -notmatch '^[1-9][0-9]*$') { throw 'Revisa el secreto CANDYPLAY_ANILIST_CLIENT_ID.' }
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -33,6 +41,8 @@ jobs:
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CANDYPLAY_MAL_CLIENT_ID: ${{ secrets.CANDYPLAY_MAL_CLIENT_ID }}
+          CANDYPLAY_ANILIST_CLIENT_ID: ${{ secrets.CANDYPLAY_ANILIST_CLIENT_ID }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
         with:

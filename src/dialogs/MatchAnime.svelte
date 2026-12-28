@@ -2,6 +2,7 @@
   import { invoke } from '@tauri-apps/api/core'
   import { Search, Check, RotateCw } from '@lucide/svelte'
   import { artwork } from '../state/artwork.svelte'
+  import { trackers } from '../state/tracking.svelte'
   import { shortFacts, type Anime, type Selection } from '../lib/artwork'
   import { seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
@@ -63,6 +64,10 @@
           : info.tmdb
             ? t('dialogs.match.bothSources')
             : 'AniList'}
+        {#if trackers.anilist.user && info.selection.source === 'anilist'}
+          #{info.selection.id}{/if}
+        {#if trackers.mal.user && info.malId}
+          · MyAnimeList #{info.malId}{/if}
       </p>
       <div class="synopsis">{info.synopsis}</div>
     {:else}<h3>{t('dialogs.match.noInfo')}</h3>
@@ -91,9 +96,19 @@
     <button disabled={busy} onclick={() => use(a.selection)}>
       <div>
         <h3>{a.title}</h3>
-        <small>{a.native !== a.title ? a.native : ''} {shortFacts(a)}</small>
+        <small
+          >{a.native !== a.title ? a.native : ''}
+          {shortFacts(a)}
+          {#if trackers.mal.user && a.malId}
+            · MyAnimeList #{a.malId}{/if}
+        </small>
       </div>
-      <span>{a.selection.source === 'anilist' ? 'AniList' : 'TMDB'}</span>
+      <span
+        >{a.selection.source === 'anilist'
+          ? 'AniList'
+          : 'TMDB'}{#if trackers.anilist.user && a.selection.source === 'anilist'}
+          #{a.selection.id}{/if}</span
+      >
       {#if a.selection.id === info?.selection.id && a.selection.source === info.selection.source}<Check
         />{/if}
     </button>

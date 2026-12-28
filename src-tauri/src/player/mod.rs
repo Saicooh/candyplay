@@ -36,7 +36,7 @@ use std::{
     thread::sleep,
     time::{Duration, Instant},
 };
-use tauri::{Manager, WebviewWindow};
+use tauri::{Emitter, Manager, WebviewWindow};
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -256,6 +256,13 @@ fn hex(color: &str) -> &str {
     }
 }
 
+fn save_progress(db: &Connection, id: i64, r: &Report, private: bool) -> Result<bool> {
+    if private || (r.pos <= 0. && !r.ended) {
+        return Ok(false);
+    }
+    progress(db, id, r.pos.max(0.), r.dur, r.ended)
+}
+
 /// Reproduce hasta que se cierra el vídeo. Deja en `report` lo último que contó el guion y dice si mpv terminó bien.
 fn watch(
     db: &Connection,
@@ -305,8 +312,18 @@ fn watch(
                         presence.update(db, &r);
                     }
                 }
-                if !opts.private && (r.pos > 0. || r.ended) {
-                    progress(db, id, r.pos.max(0.), r.dur, r.ended)?;
+                if save_progress(db, id, &r, opts.private)? && !e.unsure {
+                    for provider in crate::tracking::PROVIDERS {
+                        match provider.record(db, id) {
+                            Ok(true) => {
+                                let _ = window.emit("tracking-pending", provider);
+                            }
+                            Err(error) => {
+                                let _ = window.emit("tracking-error", (provider, error));
+                            }
+                            Ok(false) => (),
+                        }
+                    }
                 }
                 *report = Some(r);
                 last = Instant::now();
@@ -369,4 +386,32 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
         speed: r.speed,
         fps: r.fps,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::catalog::{change, memory, Change};
+
+    #[test]
+    fn only_the_first_public_end_counts_across_editions() {
+        let mut db = memory();
+        let a = upsert(&db, Path::new("D:/[A] Serie - 03.mkv"), None).unwrap();
+        let b = upsert(&db, Path::new("D:/[B] Serie - 03.mkv"), None).unwrap();
+        let mut r: Report = serde_json::from_value(json!({
+            "pos":1199,"dur":1200,"ended":false,"choice":{},"changed":false,
+            "remember":false,"forget":false,"info":{},"fullscreen":false,"volume":80,"speed":1
+        }))
+        .unwrap();
+        assert!(!save_progress(&db, a, &r, false).unwrap());
+        r.ended = true;
+        assert!(!save_progress(&db, a, &r, true).unwrap());
+        assert!(!store::load(&db, a, false).unwrap().watched);
+        assert!(save_progress(&db, a, &r, false).unwrap());
+        assert!(!save_progress(&db, a, &r, false).unwrap());
+        assert!(!save_progress(&db, b, &r, false).unwrap());
+        change(&mut db, a, Change::Reset).unwrap();
+        change(&mut db, a, Change::Watched).unwrap();
+        assert!(!save_progress(&db, b, &r, false).unwrap());
+    }
 }

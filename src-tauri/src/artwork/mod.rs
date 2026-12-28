@@ -7,6 +7,7 @@ use crate::{
     texts::t,
     with_db, Library,
 };
+pub(crate) use http::authenticated_graphql;
 pub(crate) use http::{id_for, image_url};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
@@ -22,6 +23,8 @@ pub struct Selection {
 #[derive(Clone, Default, Serialize)]
 pub struct Anime {
     selection: Selection,
+    #[serde(rename = "malId")]
+    mal_id: Option<u64>,
     title: String,
     native: String,
     aliases: Vec<String>,
@@ -169,6 +172,61 @@ fn save(
         .map_err(err)?;
     Ok(())
 }
+
+fn cached_entry(db: &Connection, title: &str, season: u32) -> Result<Option<(String, bool)>> {
+    use rusqlite::OptionalExtension;
+    db.query_row(
+        "SELECT data,pinned FROM artwork WHERE title=? AND season=?",
+        params![title, season],
+        |r| Ok((r.get::<_, String>(0)?, r.get::<_, bool>(1)?)),
+    )
+    .optional()
+    .map_err(err)
+}
+
+/// Una portada prestada de otra temporada no identifica la entrada de la lista.
+pub(crate) fn anilist_id(db: &Connection, title: &str, season: u32) -> Result<Option<u64>> {
+    let Some((payload, pinned)) = cached_entry(db, title, season)? else {
+        return Ok(None);
+    };
+    let data: Value = serde_json::from_str(&payload).map_err(err)?;
+    if data["selection"]["source"] != "anilist"
+        || (!pinned && !providers::matches_cached(title, season, &data))
+    {
+        return Ok(None);
+    }
+    Ok(data["selection"]["id"]
+        .as_u64()
+        .filter(|&n| n > 0 && n <= i32::MAX as u64))
+}
+
+/// Las fichas antiguas solo tienen el ID de AniList. Se completa la de la temporada
+/// que se acaba de ver, sin buscar por título ni volver a descargar las imágenes.
+pub(crate) fn mal_id(db: &Connection, title: &str, season: u32) -> Result<Option<u64>> {
+    let Some((payload, pinned)) = cached_entry(db, title, season)? else {
+        return Ok(None);
+    };
+    let data: Value = serde_json::from_str(&payload).map_err(err)?;
+    if data["selection"]["source"] != "anilist" {
+        return Ok(None);
+    }
+    if let Some(value) = data.get("malId") {
+        return Ok(value.as_u64().filter(|n| *n > 0));
+    }
+    let selection: Selection = serde_json::from_value(data["selection"].clone()).map_err(err)?;
+    let anime = providers::selected(&selection)?;
+    let id = if pinned {
+        anime.mal_id
+    } else {
+        providers::choose(title, season, vec![anime]).and_then(|a| a.mal_id)
+    };
+    let saved = db.execute(
+        "UPDATE artwork SET data=json_set(data,'$.malId',?1) WHERE title=?2 AND season=?3 AND data=?4 AND pinned=?5",
+        params![id, title, season, payload, pinned],
+    ).map_err(err)?;
+    Ok(id.filter(|_| saved > 0))
+}
+
 #[tauri::command]
 pub async fn resolve_art(
     state: State<'_, Library>,

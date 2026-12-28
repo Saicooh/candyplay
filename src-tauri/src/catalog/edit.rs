@@ -281,6 +281,8 @@ fn rename(db: &mut Connection, id: i64, to: &str) -> Result<()> {
             "tracks",
             "numbering",
             "artwork",
+            "mal_pending",
+            "anilist_pending",
         ] {
             db.execute(
                 &format!("UPDATE OR IGNORE {table} SET title=?2 WHERE title=?1 COLLATE NOCASE"),
@@ -371,16 +373,25 @@ fn identify_in(
     Ok(())
 }
 
+/// Devuelve true solo la primera vez que termina el episodio en cualquiera de sus versiones.
 pub fn progress(
     db: &Connection,
     id: i64,
     position: f64,
     duration: f64,
     complete: bool,
-) -> Result<()> {
+) -> Result<bool> {
     if !position.is_finite() || position < 0.0 || !duration.is_finite() || duration < 0.0 {
         return Err(t("episode.badTime"));
     }
+    let first = complete
+        && !db
+            .query_row(
+                &format!("SELECT EXISTS(SELECT 1 FROM media WHERE watched AND {SAME})"),
+                [id],
+                |r| r.get::<_, bool>(0),
+            )
+            .map_err(err)?;
     // Repasar un episodio visto solo cambia su fecha en el historial.
     db.execute(
         "UPDATE media SET duration=CASE WHEN ?2>0 THEN ?2 ELSE duration END,
@@ -397,7 +408,7 @@ pub fn progress(
         [id],
     )
     .map_err(err)?;
-    Ok(())
+    Ok(first)
 }
 
 #[cfg(test)]

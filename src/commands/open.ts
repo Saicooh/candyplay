@@ -5,6 +5,7 @@ import { section, t } from '../lib/i18n'
 import type { Snapshot } from '../lib/types'
 import { dialogs } from '../state/dialogs.svelte'
 import { library } from '../state/library.svelte'
+import { lists, trackers, type Provider } from '../state/tracking.svelte'
 import { native } from '../state/native'
 import { notices } from '../state/notices.svelte'
 import { queue } from '../state/queue.svelte'
@@ -58,9 +59,14 @@ export function start() {
       receive(e.payload)
     }),
     listen<string>('failed', (e) => notices.fail(e.payload)),
+    listen<Provider>('tracking-pending', ({ payload }) => trackers[payload].sync()),
+    listen<[Provider, string]>('tracking-error', ({ payload: [provider, issue] }) => {
+      trackers[provider].issue = issue
+    }),
   ]
   invoke('speak', { texts: { native: section('native'), player: section('player') } })
     .then(async () => {
+      for (const list of lists) void list.run('status')
       if (!later) return receive(await invoke<Snapshot>('startup'))
       await library.reload()
       if (later.view) resume()
@@ -68,5 +74,12 @@ export function start() {
       if (m) await play(m)
     })
     .catch(notices.fail)
-  return () => events.forEach((f) => f.then((remove) => remove()))
+  const retry = () => {
+    for (const list of lists) if (list.pending.length) list.sync()
+  }
+  window.addEventListener('online', retry)
+  return () => {
+    window.removeEventListener('online', retry)
+    events.forEach((f) => f.then((remove) => remove()))
+  }
 }

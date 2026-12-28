@@ -4,6 +4,7 @@
 /src-tauri/gen
 /.tools
 /.cache
+/.cargo/config.toml
 /local
 /build
 *.log

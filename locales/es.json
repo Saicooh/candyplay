@@ -111,7 +111,7 @@
       "images": "Usar imágenes propias",
       "imagesNote": "Guarda {poster}, {banner} o {logo} junto a los vídeos. Tienen prioridad sobre las imágenes descargadas.",
       "privacy": "Privacidad y uso sin conexión",
-      "privacyNote": "Los vídeos, las rutas y el historial se quedan en tu equipo. Las fichas descargadas siguen disponibles sin conexión.",
+      "privacyNote": "Los vídeos y las rutas se quedan en tu equipo. Solo las cuentas que conectes reciben tu progreso. Las fichas descargadas se pueden consultar sin conexión.",
       "providers": "Proveedores",
       "anilistNote": "Portadas, sinopsis y géneros.",
       "standard": "Predeterminado",
@@ -1274,7 +1274,42 @@
     "seasonZero": "La temporada 0 aparece como {name}.",
     "link": "Vincular episodio"
   },
+  "tracking": {
+    "title": "Sincronizar progreso",
+    "note": "Conecta una o ambas listas. Solo se envían los episodios nuevos que terminas con el historial activado.",
+    "connect": "Iniciar sesión con {service}",
+    "disconnect": "Desconectar",
+    "renew": "Renovar permiso",
+    "retry": "Reintentar",
+    "wait": "Autoriza a Candyplay en tu navegador. La sesión se conectará automáticamente.",
+    "confirm": "Al desconectar se descartarán los envíos pendientes.",
+    "syncing": "Actualizando tu lista…",
+    "review": "Hay episodios pendientes en {service}. Revísalos en Ajustes → Biblioteca.",
+    "pending": {
+      "one": "Una temporada pendiente",
+      "other": "{n} temporadas pendientes"
+    }
+  },
   "native": {
+    "tracking": {
+      "browser": "No se pudo abrir el navegador.",
+      "cancelled": "Conexión cancelada.",
+      "denied": "No se concedió el permiso de {service}.",
+      "returnToApp": "Puedes cerrar esta pestaña y volver a Candyplay para comprobar la conexión.",
+      "invalid": "Esta solicitud no corresponde al inicio de sesión actual.",
+      "unavailable": "Esta compilación de Candyplay no incluye el inicio de sesión con {service}.",
+      "port": "El puerto local {port} no está disponible. Cierra cualquier otro intento de conexión y vuelve a probar.",
+      "timeout": "Se agotó el tiempo para autorizar a Candyplay. Vuelve a conectar.",
+      "number": "El número de episodio supera el total de {service}. Revisa la temporada y la numeración.",
+      "unmatched": "Elige la ficha de AniList de esta temporada para sincronizarla con {service}."
+    },
+    "mal": {
+      "network": "No se pudo contactar con MyAnimeList. Comprueba tu conexión.",
+      "expired": "El permiso de MyAnimeList caducó. Renueva el permiso para continuar.",
+      "failed": "MyAnimeList devolvió el error {status}.",
+      "response": "MyAnimeList no confirmó la operación. Vuelve a intentarlo.",
+      "login": "MyAnimeList rechazó la conexión. Vuelve a iniciar sesión y autoriza a Candyplay."
+    },
     "discord": {
       "offline": "Abre Discord de escritorio y vuelve a intentarlo.",
       "failed": "Discord no confirmó la conexión. Comprueba que hayas iniciado sesión y vuelve a intentarlo."
@@ -1346,7 +1381,8 @@
     "anilist": {
       "unreachable": "No se pudo conectar con AniList.",
       "busy": "AniList está ocupado. Vuelve a intentarlo en unos minutos.",
-      "failed": "AniList no pudo completar la consulta."
+      "failed": "AniList no pudo completar la consulta.",
+      "expired": "El permiso de AniList caducó. Renueva el permiso para continuar."
     },
     "tmdb": {
       "language": "es-ES",
