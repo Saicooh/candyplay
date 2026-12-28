@@ -42,6 +42,7 @@ export const defaults = {
   volume: 80,
   spoilers: true,
   discord: false,
+  discordHidePaused: false,
   thumbs: 'local',
   metadata: true,
   updates: true,
@@ -62,6 +63,7 @@ export const sections = {
     'skipIntro',
     'spoilers',
     'discord',
+    'discordHidePaused',
     'seek',
     'audio',
     'remember',
@@ -111,6 +113,7 @@ export function readSettings(text: string | null): Settings {
   try {
     const saved = JSON.parse(text || '{}')
     saved.discord = saved.discord === true
+    saved.discordHidePaused = saved.discordHidePaused === true
     delete saved.discordId
     // En la 0.1.0 seguir el tema era una skin más.
     if (saved.skin === 'auto') Object.assign(saved, { skin: base.skin, skinAuto: true })

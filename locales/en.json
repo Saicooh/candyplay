@@ -150,6 +150,8 @@
       "rememberNote": "Audio, subtitles and picture.",
       "discord": "Show what I watch on Discord",
       "discordNote": "Shares the series, episode and progress with the Discord desktop app. Playing without history keeps them private.",
+      "discordHidePaused": "Hide activity when paused",
+      "discordHidePausedNote": "Your activity reappears on Discord when you resume playback.",
       "discordTest": "Test connection",
       "discordTestNote": "Check the connection without showing activity on your profile.",
       "discordChecking": "Connecting to Discord…",

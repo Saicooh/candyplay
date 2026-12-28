@@ -174,6 +174,12 @@ test('Compartir en Discord requiere activarlo en Reproducción', () => {
   assert.ok(!('discordId' in readSettings('{"discordId":"anterior"}')))
   assert.ok(sections.playback.includes('discord'))
 })
+test('Ocultar Discord al pausar es opcional y se guarda con los ajustes de reproducción', () => {
+  assert.equal(readSettings('{"discord":true}').discordHidePaused, false)
+  assert.equal(readSettings('{"discordHidePaused":true}').discordHidePaused, true)
+  assert.equal(readSettings('{"discordHidePaused":"false"}').discordHidePaused, false)
+  assert.ok(sections.playback.includes('discordHidePaused'))
+})
 test('Los ajustes de la versión anterior se conservan', () => {
   const s = readSettings('{"skin":"auto","volume":35,"keys":{"next":"b"}}')
   assert.deepEqual(

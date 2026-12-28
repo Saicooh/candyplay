@@ -183,12 +183,12 @@ test('mpv informa de pausas, velocidad y cortes de reproducción', { skip }, () 
     B.write('result.json', {paused, playing, waiting, B.read('status.json')})
   `)
   assert.deepEqual(
-    rows.map(({ live, paused, speed }) => [live, paused, speed]),
+    rows.map(({ live, paused, buffering, speed }) => [live, paused, buffering, speed]),
     [
-      [true, true, 1.5],
-      [true, false, 1.5],
-      [true, true, 1.5],
-      [false, false, 1.5],
+      [true, true, false, 1.5],
+      [true, false, false, 1.5],
+      [true, false, true, 1.5],
+      [false, false, false, 1.5],
     ],
   )
 })

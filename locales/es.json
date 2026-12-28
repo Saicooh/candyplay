@@ -150,6 +150,8 @@
       "rememberNote": "Audio, subtítulos e imagen.",
       "discord": "Mostrar lo que veo en Discord",
       "discordNote": "Comparte la serie, el episodio y el progreso con Discord de escritorio. Se oculta al reproducir sin historial.",
+      "discordHidePaused": "Ocultar actividad al pausar",
+      "discordHidePausedNote": "La actividad vuelve a aparecer en Discord cuando reanudas el vídeo.",
       "discordTest": "Probar conexión",
       "discordTestNote": "Comprueba la conexión sin mostrar actividad en tu perfil.",
       "discordChecking": "Conectando con Discord…",

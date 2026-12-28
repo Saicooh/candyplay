@@ -21,6 +21,7 @@ pub async fn check_discord() -> crate::catalog::Result<()> {
 
 pub(super) struct Presence<'a> {
     episode: &'a Episode,
+    hide_when_paused: bool,
     show_title: bool,
     version: Option<i64>,
     card: Value,
@@ -35,6 +36,7 @@ impl<'a> Presence<'a> {
         }
         Some(Self {
             episode: e,
+            hide_when_paused: opts.discord_hide_paused,
             show_title: e.watched
                 || e.position > 0.
                 || opts.rest.get("spoilers") == Some(&Value::Bool(false)),
@@ -46,7 +48,12 @@ impl<'a> Presence<'a> {
     }
 
     pub fn update(&mut self, db: &Connection, r: &Report) {
-        if !r.live || r.ended || r.open.is_some() || r.hide_discord {
+        if !r.live
+            || r.ended
+            || r.open.is_some()
+            || r.hide_discord
+            || (self.hide_when_paused && r.paused)
+        {
             self.sender = None;
             self.timeline = None;
             return;
@@ -114,7 +121,7 @@ impl Timeline {
             .as_u64()
             .zip(r.info["height"].as_u64())
             .filter(|&(w, h)| w > 0 && h > 0);
-        let playing = (!r.paused).then(|| {
+        let playing = (!r.paused && !r.buffering).then(|| {
             // A 2×, diez minutos de vídeo ocupan cinco en la barra de Discord.
             let speed = r.speed.clamp(0.25, 4.);
             let millis = |s: f64| (s * 1000. / speed).round() as i64;

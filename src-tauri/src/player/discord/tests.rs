@@ -221,6 +221,49 @@ fn updates_only_for_the_current_season_when_art_arrives() {
 }
 
 #[test]
+fn hide_during_pause_and_restore_on_resume_unless_hidden_for_the_session() {
+    let db = catalog::memory();
+    let e = episode(&db);
+    let mut settings = serde_json::to_value(options()).unwrap();
+    settings["discord"] = json!(true);
+    settings["discordHidePaused"] = json!(true);
+    let opts = serde_json::from_value(settings).unwrap();
+    let mut presence = Presence::new(&e, &opts).unwrap();
+    let mut r = report();
+    let (tx, mut rx) = watch::channel(Value::Null);
+    presence.sender = Some(tx);
+    presence.update(&db, &r);
+    assert!(rx.borrow_and_update()["timestamps"]["end"].is_number());
+
+    // Una espera por datos detiene el reloj, pero no retira la actividad.
+    r.buffering = true;
+    presence.update(&db, &r);
+    assert!(rx.has_changed().unwrap());
+    assert!(rx.borrow_and_update().get("timestamps").is_none());
+    r.paused = true;
+    presence.update(&db, &r);
+    assert!(rx.has_changed().is_err());
+    assert!(presence.timeline.is_none());
+    r.buffering = false;
+    presence.update(&db, &r);
+    assert!(presence.sender.is_none());
+
+    // Interceptar la nueva publicación sin contactar al Discord real.
+    let (tx, mut resumed) = watch::channel(Value::Null);
+    presence.sender = Some(tx);
+    r.paused = false;
+    presence.update(&db, &r);
+    assert!(resumed.borrow_and_update()["timestamps"]["end"].is_number());
+    r.paused = true;
+    presence.update(&db, &r);
+    assert!(resumed.has_changed().is_err());
+    r.paused = false;
+    r.hide_discord = true;
+    presence.update(&db, &r);
+    assert!(presence.sender.is_none());
+}
+
+#[test]
 fn sends_changes_and_clears_on_stop() {
     let db = catalog::memory();
     let e = episode(&db);

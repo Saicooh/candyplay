@@ -11,6 +11,7 @@
       | 'skipIntro'
       | 'spoilers'
       | 'discord'
+      | 'discordHidePaused'
       | 'fullscreen'
       | 'remember'
       | 'subtitleStyle'

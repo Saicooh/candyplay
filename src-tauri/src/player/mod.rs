@@ -62,6 +62,8 @@ pub struct Options {
     #[serde(default)]
     discord: bool,
     #[serde(default)]
+    discord_hide_paused: bool,
+    #[serde(default)]
     announce: bool,
     /// Lo demás solo lo usan los controles del reproductor.
     #[serde(flatten)]
@@ -90,6 +92,8 @@ struct Report {
     live: bool,
     #[serde(default)]
     paused: bool,
+    #[serde(default)]
+    buffering: bool,
     #[serde(default, rename = "hideDiscord")]
     hide_discord: bool,
     ended: bool,

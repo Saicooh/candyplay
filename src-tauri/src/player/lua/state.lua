@@ -18,7 +18,7 @@ function S.wake() S.last = now(); S.hidden = false; S.dirty = true end
 function S.save()
     if not S.ready then return end
     B.write('status.json', {pos=S.position, dur=S.duration, ended=S.ended, open=S.open, queue=S.queue, choice=S.choice,
-        live=S.live, paused=S.pause or S.starved == true, hideDiscord=S.hideDiscord,
+        live=S.live, paused=S.pause, buffering=S.starved == true, hideDiscord=S.hideDiscord,
         changed=S.changed, remember=S.remember, forget=S.forget, sub=S.external, info=S.info, fullscreen=S.fullscreen,
         delay=S.new_delay, marks=S.new_marks, defects=S.defects, volume=S.volume, speed=S.speed, fps=S.fps})
 end
