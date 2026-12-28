@@ -9,6 +9,7 @@ mod frames;
 mod player;
 mod sound;
 mod texts;
+mod vault;
 use catalog::{connect, err, import, Result};
 use rusqlite::Connection;
 use std::{

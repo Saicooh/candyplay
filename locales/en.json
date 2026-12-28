@@ -1356,12 +1356,12 @@
     },
     "token": {
       "incomplete": "Paste the full TMDB read access token, without spaces.",
-      "tooLong": "The token is too long. Copy only the API Read Access Token.",
+      "tooLong": "This credential is too long to store in Windows.",
       "none": "There's no token saved in Windows.",
       "unreadable": "The saved token can't be read.",
-      "readFailed": "Windows couldn't read the TMDB token.",
-      "saveFailed": "Windows couldn't save the TMDB token.",
-      "deleteFailed": "Windows couldn't delete the TMDB token.",
+      "readFailed": "Windows could not read the credential.",
+      "saveFailed": "Windows could not save the credential.",
+      "deleteFailed": "Windows could not delete the credential.",
       "needsWindows": "Saving the token requires Windows."
     },
     "player": {

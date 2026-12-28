@@ -1356,12 +1356,12 @@
     },
     "token": {
       "incomplete": "Pega el token de lectura de TMDB completo, sin espacios.",
-      "tooLong": "El token es demasiado largo. Copia solo el API Read Access Token.",
+      "tooLong": "La credencial es demasiado larga para guardarla en Windows.",
       "none": "No hay un token guardado en Windows.",
       "unreadable": "El token guardado no se puede leer.",
-      "readFailed": "Windows no pudo leer el token de TMDB.",
-      "saveFailed": "Windows no pudo guardar el token de TMDB.",
-      "deleteFailed": "Windows no pudo eliminar el token de TMDB.",
+      "readFailed": "Windows no pudo leer la credencial.",
+      "saveFailed": "Windows no pudo guardar la credencial.",
+      "deleteFailed": "Windows no pudo eliminar la credencial.",
       "needsWindows": "El almacenamiento de credenciales requiere Windows."
     },
     "player": {
