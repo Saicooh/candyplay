@@ -21,6 +21,7 @@ local overlay = mp.create_osd_overlay('ass-events')
 local shown, shown_w, shown_h = '', nil, nil
 
 -- Dentro de los controles, arrastrar no mueve la ventana
+local BAR_HEIGHT = 108
 local areas = {}
 local function area(name, on, x, y, a, b)
     local k = D.scale
@@ -107,6 +108,7 @@ local function measure()
     return true
 end
 local last_draw, frame, animating = -math.huge, 1/60, false
+local cursor_visible
 mp.observe_property('display-fps', 'number', function(_, hz)
     frame = 1/math.min(240, hz and hz > 0 and hz or 60)
     S.dirty = true
@@ -120,13 +122,16 @@ function M.draw()
     if M.moved then
         M.moved = false
         if S.drag then S.drag.update(false)
-        elseif M.near then S.wake() end
+        elseif W.mouse_in then S.wake() end
     end
     S.dirty = false
     local card = S.card
     if card and card.till and now() >= card.till then card.till = nil; return episode.go_next() end
     if S.undo and now() > S.undo.till then S.undo = nil end
-    D.data, W.hits, W.panel = {}, {}, nil
+    -- El último dibujo mantiene la barra hasta que el puntero sale de ella.
+    -- H y Esc pueden ocultarla expresamente aunque el puntero siga encima.
+    if W.hovered and S.last ~= -math.huge then S.last = now() end
+    D.data, W.hits, W.panel, W.hovered = {}, {}, nil, false
     local w, h = D.w, D.h
     local modal = card and card.kind ~= 'fluid'
     local pinned = S.panel ~= nil or S.drag ~= nil or S.focus ~= nil or modal
@@ -134,7 +139,13 @@ function M.draw()
     local active = pinned or (S.pause and not S.hidden) or remaining > 0
     local visible = not (card and card.kind == 'next') and not S.floating and active
     M.visible = visible
-    image.controls(active or card ~= nil)
+    -- El cursor sigue a los controles, también en la ventana flotante y las tarjetas.
+    local interactive = active or card ~= nil
+    if cursor_visible ~= interactive then
+        mp.set_property('cursor-autohide', interactive and 'no' or 'always')
+        cursor_visible = interactive
+    end
+    image.controls(interactive)
     lift_subtitles(visible)
     local bar_opacity = 1
     if visible then
@@ -205,7 +216,9 @@ function M.draw()
         if not found and not S.drag then S.focus = nil end
     end
     area('candy-head', visible and not S.fullscreen and not modal, 0, 0, w, 76)
-    area('candy-bar', visible and not modal, 0, h-108, w, 108)
+    -- Incluye el reloj y los huecos entre los botones de la barra.
+    W.hovered = active and (W.hovered or (visible and W.mouse_in and W.my >= h-BAR_HEIGHT))
+    area('candy-bar', visible and not modal, 0, h-BAR_HEIGHT, w, BAR_HEIGHT)
     if modal or S.floating then area('candy-panel', true, 0, 0, w, h)
     elseif S.panel or card then area('candy-panel', true, w-450, 0, 450, h)
     elseif skip then area('candy-panel', true, w-215, visible and h-160 or h-70, 215, 50)

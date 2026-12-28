@@ -34,7 +34,7 @@ test('Los controles siguen a la pantalla y dejan de repetir fotogramas al oculta
     idle()
     assert(not screen.visible and timers[#timers].after == 0.25)
     -- Un solo movimiento debe bastar. El segundo antes del refresco se agrupa con él.
-    values['mouse-pos'].y = 637
+    values['mouse-pos'].x = 640
     move()
     idle()
     local next_frame = timers[#timers]
@@ -90,6 +90,66 @@ test('Los controles siguen a la pantalla y dejan de repetir fotogramas al oculta
     screen.draw()
     assert(values['video-sync'] == 'audio' and not image.on())
   `, { lossless: false, opts: { thumbs: 'off' } })
+})
+test('El cursor sigue a los controles al desvanecerse, al pausar y en la ventana flotante', { skip }, () => {
+  run(`
+    mp.register_idle = function() end
+    mp.get_osd_size = function() return 1280, 720 end
+    mp.set_mouse_area = function() end
+    mp.create_osd_overlay = function()
+      return {update=function() end, remove=function() end}
+    end
+    local screen, panels = require 'screen', require 'panels'
+    local function check(visible)
+      screen.draw()
+      assert(values['cursor-autohide'] == (visible and 'no' or 'always'))
+      if not S.floating then assert(screen.visible == visible) end
+    end
+    S.ready = true
+    for _, floating in ipairs({false, true}) do
+      S.floating = floating
+      S.wake()
+      clock = clock+B.cfg.hide-0.1
+      check(true)
+      clock = clock+0.11
+      check(false)
+      S.pause = true
+      check(true)
+      S.pause = false
+      check(false)
+    end
+    S.floating = false
+    panels.open('more')
+    clock = clock+B.cfg.hide+1
+    check(true)
+    panels.close()
+    check(false)
+    -- El ratón quieto conserva la barra, incluso en los espacios entre botones.
+    local mouse = {hover=true}
+    values['mouse-pos'] = mouse
+    local function hold(x, y)
+      mouse.x, mouse.y, screen.moved = x, y, true
+      check(true)
+      clock = clock+B.cfg.hide+1
+      check(true)
+    end
+    hold(640, 637) -- línea de tiempo
+    hold(122, 679) -- volumen
+    hold(260, 679) -- reloj
+    hold(42, 40) -- volver
+    mouse.hover = false
+    check(true)
+    clock = clock+B.cfg.hide-0.1
+    check(true)
+    clock = clock+0.11
+    check(false)
+    mouse.hover, S.floating = true, true
+    hold(640, 360) -- pausa flotante
+    mouse.x, screen.moved = 270, true
+    check(true)
+    clock = clock+B.cfg.hide+1
+    check(false)
+  `, { opts: { hide: 5, thumbs: 'off' } })
 })
 test('Al recorrer la barra solo se prepara la miniatura donde se detiene el ratón', { skip }, () => {
   run(`
@@ -258,9 +318,10 @@ test(
     -- Probar los manejadores reales sin generar pulsaciones en el escritorio.
     local keys={}
     mp.add_forced_key_binding=function(key, _, fn) keys[key]=fn end
-    local click
+    local click, click_video
     mp.set_key_bindings=function(bindings, name)
       if name=='candy-panel' then click=bindings[1][3] end
+      if name=='candy-video' then click_video=bindings[1][2] end
     end
     mp.enable_key_bindings=function() end
     require 'input'
@@ -279,10 +340,36 @@ test(
       keys.mouse_move()
       screen.draw()
     end
+    mouse.hover=false
     move(230)
-    assert(not screen.visible, 'El centro del vídeo debe quedar despejado')
+    assert(not screen.visible, 'El ratón fuera de la ventana no debe revelar los controles')
+    mouse.hover=true
+    move(230)
+    assert(screen.visible, 'Mover el ratón por el centro debe revelar los controles')
+    assert(mp.get_property('cursor-autohide')=='no')
+    keys[B.cfg.keys.hide]()
+    assert(not screen.visible and mp.get_property('cursor-autohide')=='always')
+    move(230)
+    assert(screen.visible and mp.get_property('cursor-autohide')=='no')
+    local actions=require 'actions'
+    local pause, paused=actions.pause, false
+    actions.pause=function() paused=true end
+    click_video()
+    actions.pause=pause
+    assert(paused, 'Un clic en el centro debe seguir pausando el vídeo')
+    S.last=B.now()-B.cfg.hide-1
+    screen.draw()
+    assert(not screen.visible, 'Los controles deben ocultarse con el ratón quieto')
+    assert(mp.get_property('cursor-autohide')=='always')
     move(440)
     assert(screen.visible, 'Acercarse al borde debe revelar los controles')
+    S.last=B.now()-B.cfg.hide-1
+    screen.draw()
+    assert(screen.visible and mp.get_property('cursor-autohide')=='no')
+    keys[B.cfg.keys.hide]()
+    screen.draw()
+    assert(not screen.visible and mp.get_property('cursor-autohide')=='always')
+    move(440)
     mp.get_property_native=native
     B.cfg.keys.full='v'
     S.focus='bar:full'

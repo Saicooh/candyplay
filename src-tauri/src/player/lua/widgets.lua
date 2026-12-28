@@ -11,6 +11,7 @@ local W = {hits={}, mx=0, my=0, mouse_in=false}
 function W.hit(id, x, y, a, b, fn, name, slide)
     W.hits[#W.hits+1] = {id=id, x=x, y=y, w=a, h=b, fn=fn, name=name, slide=slide}
     local hover = W.mouse_in and W.mx >= x and W.mx <= x+a and W.my >= y and W.my <= y+b
+    if hover then W.hovered = true end
     return hover, S.focus == id
 end
 function W.ring(x, y, a, b, r) D.rounded(x-3, y-3, a+6, b+6, r+3, T.C.fg, 255, T.C.fg, 2) end
