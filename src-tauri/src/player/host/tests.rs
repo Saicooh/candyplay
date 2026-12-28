@@ -7,9 +7,12 @@ use std::{
 };
 use windows_sys::Win32::{
     Foundation::RECT,
-    UI::WindowsAndMessaging::{
-        GetClientRect, GetParent, GetWindowLongW, PostMessageW, GWL_STYLE, WM_KEYDOWN, WM_KEYUP,
-        WS_CHILD, WS_VISIBLE,
+    UI::{
+        Input::KeyboardAndMouse::{IsWindowEnabled, VK_ESCAPE, VK_RETURN},
+        WindowsAndMessaging::{
+            GetClientRect, GetParent, GetWindowLongW, PostMessageW, GWL_STYLE, WHEEL_DELTA,
+            WM_KEYDOWN, WM_KEYUP, WM_MOUSEWHEEL, WS_CHILD, WS_VISIBLE,
+        },
     },
 };
 
@@ -91,6 +94,21 @@ fn check(w: &WebviewWindow) {
     );
     assert!(!child_visible(library));
     assert!(child_visible(child));
+    // PostMessageW llega incluso a una ventana deshabilitada. Windows no le
+    // entregaría los clics ni permitiría darle el foco para recibir teclas.
+    player.update(&session).unwrap();
+    assert_ne!(unsafe { IsWindowEnabled(child as _) }, 0, "mpv sin entrada");
+    unsafe {
+        PostMessageW(child as _, WM_MOUSEWHEEL, (WHEEL_DELTA as usize) << 16, 0);
+    }
+    wait_for(
+        || {
+            session
+                .read::<Report>("status.json")
+                .is_some_and(|r| r.volume == 5.)
+        },
+        "subir el volumen con la rueda del ratón",
+    );
     for (width, height) in [(960, 540), (880, 600)] {
         w.set_size(PhysicalSize::new(width, height)).unwrap();
         wait_for(
@@ -119,7 +137,6 @@ fn check(w: &WebviewWindow) {
         assert_eq!(w.inner_size().unwrap() == original, !floating);
     }
     // Solo a la superficie oculta de este test, sin enviar teclas al escritorio.
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{VK_ESCAPE, VK_RETURN};
     let key = |vk: u16| unsafe {
         PostMessageW(child as _, WM_KEYDOWN, vk as usize, 1);
         PostMessageW(child as _, WM_KEYUP, vk as usize, 0xc0000001);

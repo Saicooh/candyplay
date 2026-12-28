@@ -149,6 +149,13 @@ function panels.more()
     add('speed', G.speed, TITLES.speed..'  ·  '..B.rate(S.speed), 'speed')
     add('full', G.full, t(S.fullscreen and 'actions.exitFullScreen' or 'actions.fullScreen'), window.fullscreen)
     add('float', G.float, t('actions.float'), window.float)
+    if cfg.discord and not cfg.private then
+        rows[#rows+1] = W.row('panel:discord', t('more.discord'), function()
+            S.hideDiscord = not S.hideDiscord
+            S.save()
+            S.say(t(S.hideDiscord and 'more.discordOff' or 'more.discordOn'), 3)
+        end, {h=42, icon=G.share, on=not S.hideDiscord, switch=true})
+    end
     rows[#rows+1] = W.divider
     add('lines', G.search, TITLES.lines, 'lines')
     add('marks', G.cut, TITLES.marks, 'marks')

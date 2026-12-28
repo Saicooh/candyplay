@@ -5,6 +5,7 @@ import { nextEpisode, sameEdition } from '../lib/series'
 import { shortcuts } from '../lib/shortcuts'
 import { tuning } from '../lib/tuning'
 import type { Media } from '../lib/types'
+import { artwork } from '../state/artwork.svelte'
 import { dialogs, menu } from '../state/dialogs.svelte'
 import { files } from '../state/files.svelte'
 import { library } from '../state/library.svelte'
@@ -24,20 +25,25 @@ type Outcome = {
   volume: number
   speed: number
   fps: boolean
+  hideDiscord: boolean
 }
-type Start = {
+type Privacy = {
+  /** Sin historial ni actividad en Discord. */
+  hidden?: boolean
+  /** Solo ocultar la actividad hasta volver a la biblioteca. */
+  hideDiscord?: boolean
+}
+type Start = Privacy & {
   /** Desde el principio, aunque quedara a medias. */
   restart?: boolean
   at?: number
-  /** Sin dejar rastro en el historial. */
-  hidden?: boolean
 }
 /** Punto en el que se cortó la última reproducción. */
-export const interrupted = $state({ at: 0 })
+export const interrupted = $state({ at: 0, privacy: {} as Privacy })
 /** Mantiene la biblioteca montada detrás del vídeo, incluso al encadenar episodios. */
 export const playback = $state({ active: false })
 /** Dónde se seguiría en una versión con otra duración, y cuánto más dura. */
-export const elsewhere = $state({ at: 0, apart: 0 })
+export const elsewhere = $state({ at: 0, apart: 0, privacy: {} as Privacy })
 
 const video = shortcuts.filter((s) => s.where === 'video')
 /** La temporada y la cola, para la lista lateral del reproductor. */
@@ -62,10 +68,12 @@ function lists(m: Media) {
   }
 }
 /** Lo que el reproductor necesita saber para un episodio. */
-function options(m: Media, { restart, at, hidden }: Start, carried: Partial<Outcome>) {
+function options(m: Media, { restart, at, hidden, hideDiscord }: Start, carried: Partial<Outcome>) {
   const prefs = preferences.saved
   return {
     ...prefs,
+    discord: prefs.discord && !hidden && !m.unsure,
+    hideDiscord: !!hideDiscord,
     ...lists(m),
     tuning,
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -116,7 +124,9 @@ export async function play(media: Media, start: Start = {}) {
       if (preferences.saved.resume && !start.restart && start.at === undefined) {
         const point = await otherVersion(m)
         if (point && !point.sure) {
-          Object.assign(elsewhere, point)
+          Object.assign(elsewhere, point, {
+            privacy: { hidden: start.hidden, hideDiscord: start.hideDiscord },
+          })
           dialogs.show('otherVersion', { m })
           break
         }
@@ -126,15 +136,20 @@ export async function play(media: Media, start: Start = {}) {
         originalFullscreen = (await win?.isFullscreen()) ?? false
         playback.active = true
       }
-      const result: Outcome = await invoke('play', { id: m.id, options: options(m, start, carried) })
+      const opts = options(m, start, carried)
+      if (opts.discord && !opts.hideDiscord && opts.metadata) {
+        void artwork.refreshPoster(m).catch(() => {})
+      }
+      const result: Outcome = await invoke('play', { id: m.id, options: opts })
       await library.reload()
       // Durante el vídeo pudo añadirse un archivo de subtítulos.
       files.forget(m.id)
       queue.ids = result.queue
-      start = { hidden: start.hidden }
+      start = { hidden: start.hidden, hideDiscord: result.hideDiscord }
       carried = result
       if (result.stopped !== null) {
         interrupted.at = result.stopped
+        interrupted.privacy = start
         dialogs.show('interrupted', { m })
       }
       m = result.open === null ? undefined : library.find(result.open)

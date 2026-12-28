@@ -28,6 +28,13 @@ class Artwork {
   matching = $state('')
   of = (m: Media) => (m.id > 0 ? this.data.get(identity(m)) : undefined)
   detail = (m: Media) => m.sample?.detail ?? this.of(m)?.details[m.episode]
+  // Las fichas antiguas solo guardaban el nombre de la copia local. Actualiza la que se va a ver.
+  async refreshPoster(m: Media) {
+    await this.init
+    const anime = this.of(m)
+    if (!anime?.poster || anime.posterUrl !== undefined || this.matching === identity(m)) return
+    await this.resolve(m, this.pins.get(identity(m)), true)
+  }
   // La base de datos ya trasladó las fichas de la serie renombrada.
   rename(from: string, to: string) {
     const prefix = from.toLowerCase() + '\0'

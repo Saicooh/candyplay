@@ -7,8 +7,20 @@ local M = {wanted=B.session.smooth}
 local t = B.t
 
 function M.on() return mp.get_property_bool('interpolation', false) end
+-- En Original, mpv solo presenta el OSD al llegar otro fotograma del vídeo.
+-- Mientras se usan los controles, repetir el fotograma a la frecuencia de la
+-- pantalla deja actualizar la interfaz sin interpolar ni cambiar el audio.
+local controls = false
+local function sync(smooth)
+    mp.set_property('video-sync', smooth and 'display-resample' or controls and 'display-vdrop' or 'audio')
+end
+function M.controls(visible)
+    if controls == visible then return end
+    controls = visible
+    if not M.on() then sync(false) end
+end
 local function apply(on)
-    mp.set_property('video-sync', on and 'display-resample' or 'audio')
+    sync(on)
     mp.set_property_bool('interpolation', on)
     lossless.use(on)
 end

@@ -1,7 +1,6 @@
 -- Ratón, teclado y botones de los auriculares.
 local B = require 'base'
 local S = require 'state'
-local D = require 'draw'
 local W = require 'widgets'
 local A = require 'actions'
 local image = require 'image'
@@ -22,8 +21,7 @@ local function contains(b)
     return b and b.w > 0 and W.mx >= b.x and W.mx <= b.x+b.w and W.my >= b.y and W.my <= b.y+b.h
 end
 local function under_mouse()
-    local mouse = mp.get_property_native('mouse-pos', {})
-    W.mx, W.my = (mouse.x or 0)/D.scale, (mouse.y or 0)/D.scale
+    screen.pointer()
     for i = #W.hits, 1, -1 do
         local b = W.hits[i]
         if contains(b) then return b end
@@ -31,14 +29,17 @@ local function under_mouse()
 end
 local function slide_to(done)
     local s = S.drag.slide
-    S.drag.value = math.max(0, math.min(1, (W.mx-s.x)/s.w))
-    s.set(S.drag.value, done)
+    local value = math.max(0, math.min(1, (W.mx-s.x)/s.w))
+    if done or value ~= S.drag.value then
+        S.drag.value = value
+        s.set(value, done)
+    end
 end
 local function press()
     S.focus, S.keyboard = nil, nil
     local b = under_mouse()
     if b and b.slide then
-        S.drag = {id=b.id, slide=b.slide}
+        S.drag = {id=b.id, slide=b.slide, update=slide_to}
         slide_to(false)
     elseif b then
         b.fn()
@@ -54,21 +55,17 @@ local function press()
 end
 local function release()
     if not S.drag then return end
+    screen.pointer()
     slide_to(true)
     S.drag = nil
     S.wake()
     S.save()
 end
 mp.add_forced_key_binding('mouse_move', 'candy-move', function()
-    if S.drag then
-        under_mouse()
-        slide_to(false)
-    else
-        -- El centro del vídeo queda despejado: la barra aparece al acercarse a un borde.
-        if screen.near or S.focus then S.wake() end
-        -- Al volver al ratón, la barra vuelve a ocultarse y Espacio vuelve a pausar.
-        if not S.panel and not S.card then S.focus = nil end
-    end
+    -- Cada refresco lee la posición más reciente, incluso al arrastrar.
+    screen.moved = true
+    if S.focus then S.wake() end
+    if not S.panel and not S.card then S.focus = nil end
     S.dirty = true
 end)
 -- Las secciones que se activan después tienen prioridad en su zona

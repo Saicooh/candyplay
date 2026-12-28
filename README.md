@@ -10,6 +10,7 @@
 - Picks up each episode where you left it, even if you switch to another version of the file.
 - Finds the intros and credits that repeat between episodes and offers to skip them.
 - Searches for a line in the subtitles without showing dialogue from scenes you haven't reached.
+- Can show the episode you're watching on [Discord](#discord-rich-presence).
 - Upscales videos with ArtCNN, Anime4K, FSR, NIS or SGSR. [Compare 1080p to 4K upscaling](#upscaling).
 - Makes motion smoother with [Lossless Scaling](https://store.steampowered.com/app/993090/) if you have it installed. [Compare 24, 96 and 120 fps](#smooth-mode).
 
@@ -61,9 +62,23 @@ Change it in **Settings → Playback → Upscaling and smoothness** or, while wa
 
 The first time you use an upscaler, Candyplay needs a few seconds to prepare it. If the graphics card can't keep up, it goes back to normal upscaling.
 
+## Discord Rich Presence
+
+1. Open the Discord desktop app and allow activity sharing in its privacy settings.
+2. In Candyplay, turn on **Settings → Playback → Show what I watch on Discord**.
+3. Choose **Test connection** to check that Discord responds without posting anything. Save your changes and play an episode.
+
+Your profile shows the series title with `S2E5 · Episode title` underneath. When the episode title is missing or **Hide spoilers** conceals it, you'll see just `S2E5`. Movies show the year when available. Hover over the play or pause icon on the poster to see the video resolution. Pausing hides the progress bar and keeps both lines in place.
+
+When Candyplay finds a match on AniList or TMDB, it can show the public poster and a button linking to the listing. If there's no poster, you'll see the Candyplay logo.
+
+Sharing is off by default. During playback, uncheck **More options → Show on Discord** to hide your activity until you return to the library while still saving your progress.
+
+**Play without history** and unidentified videos stay off Discord. Candyplay clears the activity when the video ends or you close it. It never uploads screenshots, local covers or file paths.
+
 ## Privacy
 
-Your videos and your history stay on your computer. Candyplay sends the titles of your series to AniList and, if you set it up, to TMDB, to find covers and synopses. The update check only asks GitHub for the latest version.
+Your videos and your history stay on your computer. Candyplay sends the titles of your series to AniList and, if you set it up, to TMDB, to find covers and synopses. The update check only asks GitHub for the latest version. Candyplay only shares what you're watching if you enable [Discord Rich Presence](#discord-rich-presence).
 
 In **Settings → Library** you can turn off the automatic search or add your [TMDB read access token](https://developer.themoviedb.org/docs/authentication-application).
 

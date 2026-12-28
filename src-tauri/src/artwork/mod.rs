@@ -7,7 +7,7 @@ use crate::{
     texts::t,
     with_db, Library,
 };
-pub(crate) use http::id_for;
+pub(crate) use http::{id_for, image_url};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -33,12 +33,18 @@ pub struct Anime {
     synopsis: String,
     color: String,
     poster: String,
+    /// Discord puede mostrar la portada del catálogo sin subir la copia local.
+    #[serde(rename = "posterUrl")]
+    poster_url: String,
     banner: String,
     logo: String,
     details: BTreeMap<String, Value>,
     tmdb: bool,
 }
 fn download(dir: &Path, a: &mut Anime) -> bool {
+    if http::image_url(&a.poster) {
+        a.poster_url.clone_from(&a.poster);
+    }
     let mut complete = true;
     for s in [&mut a.poster, &mut a.banner, &mut a.logo] {
         if !s.is_empty() {
@@ -62,7 +68,7 @@ fn lookup(title: &str, season: u32) -> Result<Option<Anime>> {
     };
     Ok(Some(providers::selected(&hit.selection).unwrap_or(hit)))
 }
-fn safe_query(s: &str) -> Result<&str> {
+pub(crate) fn safe_query(s: &str) -> Result<&str> {
     let q = s.trim();
     if q.is_empty()
         || q.chars().count() > 180

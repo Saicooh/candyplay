@@ -7,6 +7,7 @@
   import { preferred } from '../lib/tracks'
   import { dialogs } from '../state/dialogs.svelte'
   import { preferences } from '../state/preferences.svelte'
+  import Discord from './Discord.svelte'
   import Toggle from './Toggle.svelte'
   import Tuning from './Tuning.svelte'
   let prefs = $derived(preferences.draft!)
@@ -36,6 +37,7 @@
       title={t('settings.playback.remember')}
       note={t('settings.playback.rememberNote')}
     />
+    <Discord />
     <details class="fold">
       <summary><Keyboard />{t('settings.playback.keyboard')}<ChevronDown /></summary>
       <label>

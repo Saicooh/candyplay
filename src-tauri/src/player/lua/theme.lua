@@ -6,7 +6,7 @@ local function utf(c)
     return string.char(0xE0 + math.floor(c/4096), 0x80 + math.floor(c/64)%64, 0x80 + c%64)
 end
 T.G = {back=utf(0xE72B), volume=utf(0xE767), mute=utf(0xE74F), next=utf(0xE893), play=utf(0xF5B0), pause=utf(0xE769), full=utf(0xE740),
-    minimize=utf(0xE921), maximize=utf(0xE922),
+    minimize=utf(0xE921), maximize=utf(0xE922), share=utf(0xE72D),
     window=utf(0xE73F), cc=utf(0xE7F0), more=utf(0xE712), close=utf(0xE711), check=utf(0xE73E), right=utf(0xE76C), left=utf(0xE76B), sliders=utf(0xE9E9),
     down=utf(0xE70D), up=utf(0xE70E), add=utf(0xE710), minus=utf(0xE738), retry=utf(0xE72C), undo=utf(0xE7A7), info=utf(0xE946),
     speed=utf(0xEC4A), moon=utf(0xE708), camera=utf(0xE722), help=utf(0xE897), chart=utf(0xE9D9), unplug=utf(0xE8CD),

@@ -48,6 +48,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         screen,
         lossless,
         measure,
+        check_discord,
         play
     ]
 }
@@ -386,6 +387,14 @@ async fn measure(
     })
     .await
     .map_err(err)?
+}
+
+#[tauri::command]
+async fn check_discord() -> Result<()> {
+    #[cfg(windows)]
+    return player::check_discord().await;
+    #[cfg(not(windows))]
+    Err(t("player.needsWindows"))
 }
 
 #[tauri::command]

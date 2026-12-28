@@ -15,6 +15,7 @@ export type Anime = {
   synopsis: string
   color: string
   poster: string
+  posterUrl?: string
   banner: string
   logo: string
   tmdb: boolean

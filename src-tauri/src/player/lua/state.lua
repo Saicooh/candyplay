@@ -12,11 +12,13 @@ local S = {
     -- Propiedades de mpv que se consultan al dibujar
     pause=false, mute=false, volume=80, speed=1, fullscreen=cfg.fullscreen or false, floating=false,
     fps=cfg.fps == true, -- Contador de fotogramas en una esquina
+    hideDiscord=cfg.hideDiscord == true,
 }
 function S.wake() S.last = now(); S.hidden = false; S.dirty = true end
 function S.save()
     if not S.ready then return end
     B.write('status.json', {pos=S.position, dur=S.duration, ended=S.ended, open=S.open, queue=S.queue, choice=S.choice,
+        live=S.live, paused=S.pause or S.starved == true, hideDiscord=S.hideDiscord,
         changed=S.changed, remember=S.remember, forget=S.forget, sub=S.external, info=S.info, fullscreen=S.fullscreen,
         delay=S.new_delay, marks=S.new_marks, defects=S.defects, volume=S.volume, speed=S.speed, fps=S.fps})
 end
@@ -31,7 +33,7 @@ function S.moved(to)
     S.furthest = math.max(S.furthest, to)
 end
 
-for name, kind in pairs({pause='bool', mute='bool', volume='number', speed='number'}) do
+for name, kind in pairs({mute='bool', volume='number', speed='number'}) do
     mp.observe_property(name, kind, function(_, v)
         if v ~= nil then S[name] = v end
         S.dirty = true
@@ -42,6 +44,8 @@ mp.observe_property('time-pos', 'number', function(_, v)
 end)
 mp.observe_property('duration', 'number', function(_, v) if v and v > 0 then S.duration = v end end)
 mp.observe_property('pause', 'bool', function(_, on)
+    S.pause = on == true
+    S.dirty = true
     S.hidden = false
     S.save()
     if S.ready and not S.card then

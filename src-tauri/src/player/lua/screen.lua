@@ -13,6 +13,7 @@ local timeline = require 'timeline'
 local thumbs = require 'thumbs'
 local window = require 'window'
 local fps = require 'fps'
+local image = require 'image'
 local G, cfg, session, now = T.G, B.cfg, B.session, B.now
 local t = B.t
 local M = {}
@@ -38,18 +39,28 @@ local function lift_subtitles(visible)
         subtitle_pos = target
     end
 end
+local gradient
 local function shade()
     -- Franjas de píxeles enteros, para que no se noten las uniones
     local w, h = D.w, D.h
+    if D.opacity == 1 and gradient and gradient.w == w and gradient.h == h and gradient.scale == D.scale then
+        D.data[#D.data+1] = gradient.text
+        return
+    end
+    local start = #D.data+1
     local band = math.max(1, math.floor(3*D.scale+0.5))/D.scale
     local count = math.floor(125/band)
     for i = 0, count-1 do D.rect(0, band*i, w, band, '000000', 32+math.floor(223*(i/count)^1.45)) end
-    if T.skin.bar then return end
-    -- Degradado continuo bajo el diálogo y los controles de Medianoche.
-    local count_bottom = math.floor(math.min(224, h*0.36)/band)
-    for i = 1, count_bottom do
-        local t = i/count_bottom
-        D.rect(0, h-band*i, w, band, '05040B', 12+math.floor(243*t*t*(3-2*t)))
+    if not T.skin.bar then
+        -- Degradado continuo bajo el diálogo y los controles de Medianoche.
+        local count_bottom = math.floor(math.min(224, h*0.36)/band)
+        for i = 1, count_bottom do
+            local t = i/count_bottom
+            D.rect(0, h-band*i, w, band, '05040B', 12+math.floor(243*t*t*(3-2*t)))
+        end
+    end
+    if D.opacity == 1 then
+        gradient = {w=w, h=h, scale=D.scale, text=table.concat(D.data, '\n', start)}
     end
 end
 local function pill(text, y, icon)
@@ -79,6 +90,12 @@ local function floating(active)
     end)
 end
 
+function M.pointer()
+    local mouse = mp.get_property_native('mouse-pos', {})
+    W.mouse_in = mouse.hover == true
+    W.mx, W.my = (mouse.x or 0)/D.scale, (mouse.y or 0)/D.scale
+    M.near = W.mouse_in and (S.floating or W.my > D.h-130 or W.my < 76)
+end
 local function measure()
     local ow, oh = mp.get_osd_size()
     if not ow or ow < 1 or oh < 1 then return false end
@@ -86,14 +103,25 @@ local function measure()
     D.scale = math.max(math.min(ow/1280, oh/720), hidpi*(S.floating and 0.8 or 0.95))*cfg.size/100
     if not S.floating then D.scale = math.min(D.scale, ow/620, oh/360) end
     D.w, D.h = ow/D.scale, oh/D.scale
-    local mouse = mp.get_property_native('mouse-pos', {})
-    W.mouse_in = mouse.hover == true
-    W.mx, W.my = (mouse.x or 0)/D.scale, (mouse.y or 0)/D.scale
-    M.near = W.mouse_in and (S.floating or W.my > D.h-130 or W.my < 76)
+    M.pointer()
     return true
 end
+local last_draw, frame, animating = -math.huge, 1/60, false
+mp.observe_property('display-fps', 'number', function(_, hz)
+    frame = 1/math.min(240, hz and hz > 0 and hz or 60)
+    S.dirty = true
+end)
+mp.observe_property('osd-dimensions', 'native', function() S.dirty = true end)
 function M.draw()
-    if not S.ready or not measure() then return end
+    last_draw = now()
+    if not S.ready then return end
+    animating = false
+    if not measure() then S.dirty = false; return end
+    if M.moved then
+        M.moved = false
+        if S.drag then S.drag.update(false)
+        elseif M.near then S.wake() end
+    end
     S.dirty = false
     local card = S.card
     if card and card.till and now() >= card.till then card.till = nil; return episode.go_next() end
@@ -101,14 +129,18 @@ function M.draw()
     D.data, W.hits, W.panel = {}, {}, nil
     local w, h = D.w, D.h
     local modal = card and card.kind ~= 'fluid'
-    local active = S.panel or S.drag or S.focus or modal or (S.pause and not S.hidden) or now()-S.last < cfg.hide
+    local pinned = S.panel ~= nil or S.drag ~= nil or S.focus ~= nil or modal
+    local remaining = cfg.hide-(now()-S.last)
+    local active = pinned or (S.pause and not S.hidden) or remaining > 0
     local visible = not (card and card.kind == 'next') and not S.floating and active
     M.visible = visible
+    image.controls(active or card ~= nil)
     lift_subtitles(visible)
     local bar_opacity = 1
     if visible then
-        if not cfg.reducedMotion and not (S.panel or S.drag or S.focus or S.pause or modal) then
-            bar_opacity = math.max(0, math.min(1, (cfg.hide-(now()-S.last))/0.18))
+        if not cfg.reducedMotion and not (pinned or S.pause) then
+            animating = remaining <= 0.18 + 1/30
+            bar_opacity = math.min(1, remaining/0.18)
             D.opacity = bar_opacity
         end
         shade()
@@ -148,8 +180,10 @@ function M.draw()
     if S.panel then
         -- La barra sigue activa con un panel abierto, pero Tab recorre solo el panel
         for _, b in ipairs(W.hits) do b.under = true end
-        if not cfg.reducedMotion then
-            D.opacity = math.min(1, (now()-(S.opened_at or 0))/0.14)
+        if not cfg.reducedMotion and S.opened_at then
+            local elapsed = now()-S.opened_at
+            animating = elapsed < 0.16
+            D.opacity = math.min(1, elapsed/0.14)
         end
         panels.draw()
         D.opacity = 1
@@ -184,10 +218,26 @@ function M.draw()
         if text == '' then overlay:remove() else overlay:update() end
     end
 end
--- Con los controles ocultos basta con mirar de vez en cuando si hay que mostrar algo
-local tick = 0
-mp.add_periodic_timer(1/24, function()
-    tick = tick+1
-    if S.dirty or M.visible or S.card or S.toast or S.undo or S.floating or timeline.pending() or tick%6 == 0 then M.draw() end
+-- Agrupa los movimientos recibidos entre dos refrescos. Una entrada nueva
+-- adelanta el próximo dibujo aunque la barra esté oculta o el vídeo en pausa.
+local timer, deadline
+local function refresh()
+    timer = nil
+    M.draw()
+end
+mp.register_idle(function()
+    if not S.ready then return end
+    local at = now()
+    local delay = 0.25
+    if S.dirty or animating then
+        delay = frame
+    elseif (M.visible and not S.pause) or S.floating or S.card or S.toast or S.undo or timeline.pending() then
+        delay = 1/30
+    end
+    local due = last_draw+delay
+    if timer and deadline <= due then return end
+    if timer then timer:kill() end
+    deadline = due
+    timer = mp.add_timeout(math.max(0, due-at), refresh)
 end)
 return M

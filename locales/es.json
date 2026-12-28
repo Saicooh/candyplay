@@ -148,6 +148,12 @@
       "fullscreen": "Iniciar en pantalla completa",
       "remember": "Recordar ajustes por serie",
       "rememberNote": "Audio, subtítulos e imagen.",
+      "discord": "Mostrar lo que veo en Discord",
+      "discordNote": "Comparte la serie, el episodio y el progreso con Discord de escritorio. Se oculta al reproducir sin historial.",
+      "discordTest": "Probar conexión",
+      "discordTestNote": "Comprueba la conexión sin mostrar actividad en tu perfil.",
+      "discordChecking": "Conectando con Discord…",
+      "discordConnected": "Conexión con Discord comprobada.",
       "keyboard": "Teclado y accesibilidad",
       "seek": "Avanzar o retroceder",
       "mediaKeys": "Teclas anterior y siguiente",
@@ -892,6 +898,9 @@
     },
     "more": {
       "list": "Episodios y cola",
+      "discord": "Mostrar en Discord",
+      "discordOff": "Actividad oculta hasta volver a la biblioteca",
+      "discordOn": "Compartir en Discord activado",
       "fps": "Mostrar FPS",
       "fpsUnit": "fps"
     },
@@ -1266,6 +1275,10 @@
     "link": "Vincular episodio"
   },
   "native": {
+    "discord": {
+      "offline": "Abre Discord de escritorio y vuelve a intentarlo.",
+      "failed": "Discord no confirmó la conexión. Comprueba que hayas iniciado sesión y vuelve a intentarlo."
+    },
     "label": {
       "episode": "T{season} E{episode}",
       "special": "Especial {episode}"

@@ -1,0 +1,119 @@
+//! Formato de vídeo predeterminado de VLC-RPC. Discord añade el nombre de la aplicación.
+use super::{Episode, APPLICATION_ID};
+use crate::artwork;
+use regex::Regex;
+use serde_json::{json, Value};
+use std::sync::LazyLock;
+
+// Las claves «playing» y «paused» pertenecen a VLC-RPC. Sus URL públicas permiten
+// mostrar los mismos iconos con el ID de Candyplay.
+const PLAYING: &str =
+    "https://cdn.discordapp.com/app-assets/1345358480671772683/1346544573677174815.png";
+const PAUSED: &str =
+    "https://cdn.discordapp.com/app-assets/1345358480671772683/1346545358028673084.png";
+pub(super) static LOGO: LazyLock<String> = LazyLock::new(|| {
+    format!("https://cdn.discordapp.com/app-icons/{APPLICATION_ID}/c4af6a378b8443b624c72b8aa520f785.png")
+});
+
+// La temporada ya aparece en S2E5. Conserva las cifras que forman parte del título.
+static SEASON: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)\s+(?:(?:season|part|temporada)\s*(\d{1,2})|s(\d{1,2})|(\d{1,2})(?:st|nd|rd|th)\s+season)$").unwrap()
+});
+
+fn series_title(title: &str, season: i64) -> &str {
+    if let Some(suffix) = SEASON.captures(title) {
+        let number = suffix
+            .iter()
+            .skip(1)
+            .flatten()
+            .next()
+            .and_then(|s| s.as_str().parse().ok());
+        if number == Some(season) {
+            return &title[..suffix.get(0).unwrap().start()];
+        }
+    }
+    title
+}
+
+// VLC-RPC mide las líneas en unidades UTF-16. Evita partir caracteres al truncar.
+pub(super) fn line(text: &str) -> String {
+    let mut s = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let length = s.encode_utf16().count();
+    if length > 128 {
+        let mut units = 0;
+        let end = s
+            .char_indices()
+            .find(|(_, c)| {
+                units += c.len_utf16();
+                units > 125
+            })
+            .unwrap()
+            .0;
+        s.truncate(end);
+        s.push_str("...");
+    } else if length == 1 {
+        s.push('\u{200b}');
+    }
+    s
+}
+
+fn public_title(value: &Value) -> Option<&str> {
+    artwork::safe_query(value.as_str()?).ok()
+}
+
+pub(super) fn card(e: &Episode, show_title: bool, art: &Value) -> Value {
+    let title = public_title(&art["title"]).unwrap_or_else(|| e.title.trim());
+    let movie = art["format"] == "MOVIE" || art["selection"]["source"] == "movie";
+    let title = if movie {
+        title
+    } else {
+        series_title(title, e.season)
+    };
+    let poster = art["posterUrl"]
+        .as_str()
+        .filter(|s| artwork::image_url(s))
+        .unwrap_or(&LOGO);
+    let mut card = json!({
+        "type": 3, "instance": false, "status_display_type": 2,
+        "details": line(title), "assets": {"large_image": poster}
+    });
+    if movie {
+        if let Some(year) = art["year"].as_u64() {
+            card["state"] = json!(year.to_string());
+        }
+    } else {
+        let mut state = format!("S{}E{}", e.season, e.episode);
+        if show_title {
+            if let Some(name) = public_title(&art["details"][e.episode.to_string()]["title"])
+                .filter(|name| !title.to_lowercase().contains(&name.to_lowercase()))
+            {
+                state.push_str(&format!(" · {name}"));
+            }
+        }
+        card["state"] = json!(line(&state));
+    }
+    let selection = &art["selection"];
+    if let (Some(source), Some(id)) = (selection["source"].as_str(), selection["id"].as_u64()) {
+        let (name, url) = match source {
+            "anilist" => ("AniList", format!("https://anilist.co/anime/{id}")),
+            "tv" | "movie" => ("TMDB", format!("https://www.themoviedb.org/{source}/{id}")),
+            _ => return card,
+        };
+        card["buttons"] = json!([{"label": format!("View on {name}"), "url": url}]);
+    }
+    card
+}
+
+pub(super) fn indicator(card: &mut Value, paused: bool, resolution: Option<(u64, u64)>) {
+    let (image, label) = if paused {
+        (PAUSED, "Paused")
+    } else {
+        (PLAYING, "Playing")
+    };
+    let text = match resolution {
+        Some((w, h)) => format!("{label}, {w}x{h}"),
+        None => label.to_owned(),
+    };
+    card["assets"]["small_image"] = json!(image);
+    card["assets"]["small_text"] = json!(text);
+}

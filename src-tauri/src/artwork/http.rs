@@ -95,7 +95,7 @@ pub fn id_for(data: impl std::hash::Hash) -> String {
     data.hash(&mut hasher);
     format!("{:016x}", hasher.finish())
 }
-fn image_url(url: &str) -> bool {
+pub(crate) fn image_url(url: &str) -> bool {
     reqwest::Url::parse(url).is_ok_and(|u| {
         u.scheme() == "https"
             && u.port().is_none()

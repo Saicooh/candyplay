@@ -10,6 +10,7 @@
 - Retoma cada episodio donde lo dejaste, incluso si cambias de versión.
 - Detecta las introducciones y los créditos que se repiten entre episodios y te ofrece saltarlos.
 - Busca una frase en los subtítulos sin que te salgan diálogos de escenas futuras.
+- Si quieres, muestra el episodio que estás viendo en [Discord](#discord-rich-presence).
 - Amplía tus vídeos con ArtCNN, Anime4K, FSR, NIS o SGSR. [Compara los resultados de 1080p a 4K](#escalado).
 - Suaviza el movimiento con [Lossless Scaling](https://store.steampowered.com/app/993090/) si lo tienes instalado. [Compara 24, 96 y 120 fps](#modo-fluido).
 
@@ -61,9 +62,23 @@ Se cambia en **Ajustes → Reproducción → Escalado y fluidez** o, durante el 
 
 La primera vez que uses un escalador, Candyplay tardará unos segundos en prepararlo. Si la tarjeta gráfica no llega a tiempo, vuelve al escalado normal.
 
+## Discord Rich Presence
+
+1. Abre Discord de escritorio y permite compartir tu actividad en sus ajustes de privacidad.
+2. En Candyplay, activa **Ajustes → Reproducción → Mostrar lo que veo en Discord**.
+3. Pulsa **Probar conexión** para comprobar que Discord responde sin publicar nada. Guarda los cambios y reproduce un episodio.
+
+En tu perfil verás el título de la serie y debajo `S2E5 · Nombre del episodio`. Si falta el nombre o está oculto por **Ocultar spoilers**, verás solo `S2E5`. Las películas muestran el año cuando se conoce. La portada incluye un icono de reproducción o pausa. Pasa el cursor sobre él para ver la resolución del vídeo. Al pausar, desaparece la barra de progreso y se conservan las dos líneas.
+
+Cuando hay una ficha en AniList o TMDB, Candyplay puede mostrar su portada pública y un botón para abrirla. Si falta la portada, aparece el logo de Candyplay.
+
+La opción viene desactivada. Durante el vídeo puedes desmarcar **Más opciones → Mostrar en Discord** para ocultar la actividad hasta que vuelvas a la biblioteca y seguir guardando tu progreso.
+
+**Reproducir sin historial** y los vídeos por identificar quedan fuera de Discord. Candyplay retira la actividad al terminar o cerrar el vídeo. No sube capturas, portadas locales ni rutas de archivos.
+
 ## Privacidad
 
-Tus vídeos y tu historial se quedan en tu equipo. Lo que sí envía Candyplay son los títulos de las series, para buscar portadas y sinopsis en AniList y, si lo configuras, en TMDB. Al buscar actualizaciones solo consulta en GitHub cuál es la última versión.
+Tus vídeos y tu historial se quedan en tu equipo. Candyplay envía los títulos de las series a AniList y, si lo configuras, a TMDB para buscar portadas y sinopsis. Al buscar actualizaciones solo consulta en GitHub cuál es la última versión. Solo comparte la reproducción actual si activas [Discord Rich Presence](#discord-rich-presence).
 
 En **Ajustes → Biblioteca** puedes desactivar la búsqueda automática o añadir tu [token de lectura de TMDB](https://developer.themoviedb.org/docs/authentication-application).
 

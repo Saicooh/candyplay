@@ -10,6 +10,7 @@
       | 'autoNext'
       | 'skipIntro'
       | 'spoilers'
+      | 'discord'
       | 'fullscreen'
       | 'remember'
       | 'subtitleStyle'

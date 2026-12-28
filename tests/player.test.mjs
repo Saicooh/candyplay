@@ -9,6 +9,154 @@ import { defaults, skins } from '../src/lib/settings.ts'
 import { tuning } from '../src/lib/tuning.ts'
 import { run, skip } from './lua.mjs'
 const mpv = resolve('.tools/mpv/mpv.exe')
+test('Los controles siguen a la pantalla y dejan de repetir fotogramas al ocultarse', { skip }, () => {
+  run(`
+    local idle, move, updates = nil, nil, 0
+    mp.register_idle = function(fn) idle = fn end
+    mp.get_osd_size = function() return 1280, 720 end
+    mp.set_mouse_area = function() end
+    mp.create_osd_overlay = function()
+      return {update=function() updates=updates+1 end, remove=function() end}
+    end
+    mp.add_forced_key_binding = function(key, _, fn) if key=='mouse_move' then move=fn end end
+    local press, release
+    mp.set_key_bindings = function(bindings, name)
+      if name == 'candy-bar' then release, press = bindings[1][2], bindings[1][3] end
+    end
+    mp.enable_key_bindings = function() end
+    local screen = require 'screen'
+    local image = require 'image'
+    require 'input'
+    S.ready, S.duration, S.last = true, 1440, -math.huge
+    values['mouse-pos'] = {hover=true,x=100,y=360}
+    observed['display-fps']('display-fps', 240)
+    screen.draw()
+    idle()
+    assert(not screen.visible and timers[#timers].after == 0.25)
+    -- Un solo movimiento debe bastar. El segundo antes del refresco se agrupa con él.
+    values['mouse-pos'].y = 637
+    move()
+    idle()
+    local next_frame = timers[#timers]
+    assert(math.abs(next_frame.after-1/240) < 1e-6)
+    values['mouse-pos'].x = 420
+    move()
+    idle()
+    assert(timers[#timers] == next_frame)
+    clock = 1/240
+    expire(clock)
+    assert(updates == 1 and screen.visible and require('widgets').mx == 420)
+    assert(values['video-sync'] == 'display-vdrop' and not image.on())
+    S.pause = true
+    observed['display-fps']('display-fps', 60)
+    idle()
+    assert(math.abs(timers[#timers].after-1/60) < 1e-6)
+    clock = clock+1/60
+    expire(0.017)
+    -- El menú sigue animándose aunque el vídeo esté en pausa y el ratón quieto.
+    local panels = require 'panels'
+    panels.open('more')
+    screen.draw()
+    idle()
+    assert(math.abs(timers[#timers].after-1/60) < 1e-6)
+    panels.close()
+    screen.draw()
+    -- Al soltar antes del siguiente refresco cuenta la posición final.
+    local volume
+    for _, b in ipairs(require('widgets').hits) do
+      if b.id == 'bar:volume' then volume = b end
+    end
+    local mouse = values['mouse-pos']
+    mouse.x, mouse.y = volume.slide.x+volume.slide.w*0.5, volume.y+volume.h/2
+    press()
+    assert(S.drag and values.volume == 50)
+    mouse.x = volume.slide.x+volume.slide.w*0.8
+    move()
+    screen.draw()
+    assert(values.volume == 80)
+    mouse.x = volume.slide.x+volume.slide.w*0.2
+    release()
+    assert(not S.drag and values.volume == 20)
+    image.set(true)
+    S.pause, S.last = false, -math.huge
+    screen.draw()
+    assert(not screen.visible and image.on() and values['video-sync'] == 'display-resample')
+    S.wake()
+    screen.draw()
+    assert(values['video-sync'] == 'display-resample')
+    image.set(false)
+    assert(values['video-sync'] == 'display-vdrop')
+    S.last = -math.huge
+    screen.draw()
+    assert(values['video-sync'] == 'audio' and not image.on())
+  `, { lossless: false, opts: { thumbs: 'off' } })
+})
+test('Al recorrer la barra solo se prepara la miniatura donde se detiene el ratón', { skip }, () => {
+  run(`
+    local thumbs = require 'thumbs'
+    S.duration = 1440
+    for i=1,10 do thumbs.show(i*6, 200, 400) end
+    assert(#opened == 0)
+    expire(0.06)
+    assert(#opened == 1 and B.has(table.concat(opened[1].args,' '), {'--start=60.00'}))
+    opened[1].done()
+    thumbs.show(90, 200, 400)
+    thumbs.hide()
+    expire(0.06)
+    assert(#opened == 1)
+  `)
+})
+test('mpv informa de pausas, velocidad y cortes de reproducción', { skip }, () => {
+  const rows = run(`
+    S.ready, S.live = true, true
+    observed.speed('speed', 1.5)
+    observed.pause('pause', true)
+    local paused = B.read('status.json')
+    observed.pause('pause', false)
+    local playing = B.read('status.json')
+    S.starved = true
+    S.save()
+    local waiting = B.read('status.json')
+    S.starved = false
+    S.live = false
+    S.save()
+    B.write('result.json', {paused, playing, waiting, B.read('status.json')})
+  `)
+  assert.deepEqual(
+    rows.map(({ live, paused, speed }) => [live, paused, speed]),
+    [
+      [true, true, 1.5],
+      [true, false, 1.5],
+      [true, true, 1.5],
+      [false, false, 1.5],
+    ],
+  )
+})
+test('El menú de Discord permite ocultar la sesión y respeta el modo sin historial', { skip }, () => {
+  const script = `
+    local panels = require 'panels'
+    local W = require 'widgets'
+    S.ready = true
+    panels.open('more')
+    W.list = function(_, _, rows)
+      for _, row in ipairs(rows) do
+        if row.id == 'panel:discord' then
+          local before = S.hideDiscord
+          row.fn()
+          local after = B.read('status.json').hideDiscord
+          row.fn()
+          B.write('result.json', {before, after, B.read('status.json').hideDiscord})
+        end
+      end
+    end
+    panels.draw()
+  `
+  assert.equal(run(script), undefined)
+  assert.equal(run(script, { opts: { discord: true, private: true } }), undefined)
+  const session = (hideDiscord) => run(script, { opts: { discord: true, hideDiscord } })
+  assert.deepEqual(session(false), [false, true, false])
+  assert.deepEqual(session(true), [true, false, true])
+})
 test(
   'Controles, pistas y menús de cada skin en ventanas grandes y pequeñas',
   { skip: !existsSync(mpv) || process.platform !== 'win32' },
@@ -128,7 +276,6 @@ test(
     end
     local function move(y)
       mouse.y=y
-      screen.draw()
       keys.mouse_move()
       screen.draw()
     end

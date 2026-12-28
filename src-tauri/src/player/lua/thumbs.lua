@@ -8,7 +8,11 @@ local WIDTH = 168
 local mode = B.cfg.thumbs or 'local'
 local enabled = B.session.mpv ~= nil and (mode == 'always' or (mode == 'local' and not B.session.remote))
 local ready, failed, count = {}, 0, 0
-local running, wanted, shown
+local running, pending, shown
+
+local function cancel()
+    if pending then pending.timer:kill(); pending = nil end
+end
 
 local function size()
     local ratio = mp.get_property_number('video-params/aspect', 16/9)
@@ -38,7 +42,6 @@ local function make(job)
                 if failed >= 4 then enabled = false end
             end
             S.dirty = true
-            if enabled and wanted and wanted.key ~= job.key and ready[wanted.key] == nil then make(wanted) end
         end)
 end
 -- Alto que ocupa la miniatura, o nada si no está lista
@@ -49,9 +52,16 @@ function M.show(at, center, bottom)
     local step = math.max(2, S.duration/240)
     local slot = math.floor(at/step)
     local key = slot..'@'..w
-    wanted = {key=key, at=string.format('%.2f', slot*step), w=w, h=h}
-    if ready[key] == nil and not running then make(wanted) end
+    -- No iniciar otro mpv por cada tramo que el puntero cruza sin detenerse.
+    if pending and pending.key ~= key then cancel() end
     local file = ready[key]
+    if file == nil and not running and not pending then
+        local job = {key=key, at=string.format('%.2f', slot*step), w=w, h=h}
+        pending = {key=key, timer=mp.add_timeout(0.05, function()
+            pending = nil
+            make(job)
+        end)}
+    end
     if not file then return M.hide(true) end
     local x = math.floor(math.max(8*D.scale, math.min(center*D.scale-w/2, D.w*D.scale-w-8*D.scale)))
     local y = math.floor(bottom*D.scale-h)
@@ -63,7 +73,7 @@ function M.show(at, center, bottom)
     return WIDTH/ratio, x/D.scale, WIDTH
 end
 function M.hide(keep)
-    if not keep then wanted = nil end
+    if not keep then cancel() end
     if shown then
         shown = nil
         mp.commandv('overlay-remove', 1)

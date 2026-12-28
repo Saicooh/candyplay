@@ -8,7 +8,7 @@ import { clock, description, dayInSentence, dayName, hour } from '../src/lib/for
 import { decimal, speak } from '../src/lib/i18n.ts'
 import { pick, chosen, trackLabel } from '../src/lib/tracks.ts'
 import { keyName, keyCaps } from '../src/lib/shortcuts.ts'
-import { readSettings, defaults } from '../src/lib/settings.ts'
+import { readSettings, defaults, sections } from '../src/lib/settings.ts'
 import { advice, even, room, sameScreen } from '../src/lib/picture.ts'
 const base = example().items[0]
 const ep = (season, episode, extra = {}) => ({
@@ -165,6 +165,14 @@ test('Las teclas usan los nombres de mpv', () => {
   assert.equal(press('Shift', { shiftKey: true }), '')
   assert.deepEqual(keyCaps('Ctrl+O'), ['Ctrl', 'Mayús', 'O'])
   assert.deepEqual(keyCaps('Ctrl++'), ['Ctrl', '+'])
+})
+test('Compartir en Discord requiere activarlo en Reproducción', () => {
+  assert.equal(readSettings(null).discord, false)
+  assert.equal(readSettings('{"metadata":true}').discord, false)
+  assert.equal(readSettings('{"discord":true}').discord, true)
+  assert.equal(readSettings('{"discord":"false"}').discord, false)
+  assert.ok(!('discordId' in readSettings('{"discordId":"anterior"}')))
+  assert.ok(sections.playback.includes('discord'))
 })
 test('Los ajustes de la versión anterior se conservan', () => {
   const s = readSettings('{"skin":"auto","volume":35,"keys":{"next":"b"}}')

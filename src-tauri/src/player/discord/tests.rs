@@ -1,0 +1,256 @@
+use super::layout::{card, line, LOGO};
+use super::*;
+use crate::{catalog, player::store};
+use std::path::Path;
+
+fn episode(db: &Connection) -> Episode {
+    let id = catalog::upsert(db, Path::new("D:/Privado/[Grupo] 星空 S02E07.mkv"), None).unwrap();
+    store::load(db, id, false).unwrap()
+}
+
+fn options() -> Options {
+    serde_json::from_value(json!({
+        "resume": true, "fullscreen": false, "remember": true, "smooth": false,
+        "subtitleSize": 50, "subtitleColor": "#ffffff", "subtitleBorder": "#000000",
+        "subtitleBack": false, "subtitleStyle": true, "volume": 80, "speed": 1
+    }))
+    .unwrap()
+}
+
+fn report() -> Report {
+    serde_json::from_value(json!({
+        "live":true, "pos":60, "dur":1200, "speed":2, "ended":false,
+        "choice":{}, "changed":false, "remember":false, "forget":false,
+        "info":{"tracks":[]}, "fullscreen":false, "volume":80
+    }))
+    .unwrap()
+}
+
+#[tokio::test]
+#[ignore = "Requiere Discord de escritorio. No publica actividad."]
+async fn desktop_handshake() {
+    check_discord().await.unwrap()
+}
+
+#[test]
+fn only_public_identified_playback() {
+    let mut e = episode(&catalog::memory());
+    let mut opts = options();
+    assert!(Presence::new(&e, &opts).is_none());
+    opts.discord = true;
+    assert!(Presence::new(&e, &opts).is_some());
+    opts.private = true;
+    assert!(Presence::new(&e, &opts).is_none());
+    opts.private = false;
+    e.unsure = true;
+    assert!(Presence::new(&e, &opts).is_none());
+    e.unsure = false;
+    e.title = e.path.clone();
+    assert!(Presence::new(&e, &opts).is_none());
+}
+
+#[test]
+fn public_poster_and_episode_only() {
+    let db = catalog::memory();
+    let e = episode(&db);
+    let poster = "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/7.jpg";
+    let mut art = json!({
+        "selection":{"source":"anilist","id":123}, "posterUrl":poster, "poster":"local.jpg",
+        "details":{"7":{"title":"La despedida", "text":"Sinopsis"}}
+    });
+    let hidden = card(&e, false, &art);
+    assert_eq!(hidden["details"], "星空");
+    assert_eq!(hidden["state"], "S2E7");
+    assert_eq!(hidden["assets"]["large_image"], poster);
+    assert_eq!(hidden["buttons"][0]["label"], "View on AniList");
+    assert_eq!(hidden["buttons"][0]["url"], "https://anilist.co/anime/123");
+    for private in ["local.jpg", "Privado", "Grupo", "Sinopsis", "La despedida"] {
+        assert!(!hidden.to_string().contains(private));
+    }
+    assert_eq!(card(&e, true, &art)["state"], "S2E7 · La despedida");
+    art["posterUrl"] = json!("https://image.tmdb.org.ejemplo.com/t/p/a.jpg");
+    art["format"] = json!("MOVIE");
+    art["year"] = json!(2024);
+    art["selection"] = json!({"source":"movie","id":42});
+    let movie = card(&e, true, &art);
+    assert_eq!(movie["assets"]["large_image"], LOGO.as_str());
+    assert_eq!(movie["buttons"][0]["label"], "View on TMDB");
+    assert_eq!(
+        movie["buttons"][0]["url"],
+        "https://www.themoviedb.org/movie/42"
+    );
+    assert_eq!(movie["state"], "2024");
+    art["year"] = Value::Null;
+    assert!(card(&e, true, &art).get("state").is_none());
+    assert!(line("空").chars().count() >= 2);
+    assert_eq!(line(&"星空".repeat(80)).encode_utf16().count(), 128);
+    assert_eq!(line(&"星空".repeat(60)), "星空".repeat(60));
+    assert_eq!(line(&"🌙".repeat(65)), format!("{}...", "🌙".repeat(62)));
+}
+
+#[test]
+fn vlc_rpc_video_layout_keeps_the_same_lines_while_paused() {
+    let mut e = episode(&catalog::memory());
+    e.episode = 5;
+    let art = json!({
+        "title":"Breaking Bad 2nd Season", "year":2008,
+        "details":{"5":{"title":"The Long Night"}},
+        "posterUrl":"https://image.tmdb.org/t/p/w500/poster.jpg",
+        "selection":{"source":"tv","id":1396}
+    });
+    let mut r = report();
+    r.info = json!({"width":1920,"height":1080,"tracks":[{"title":"Privado"}]});
+    let playing = Timeline::new(&r, 100_000).activity(card(&e, true, &art));
+    r.paused = true;
+    let paused = Timeline::new(&r, 102_000).activity(card(&e, true, &art));
+    for activity in [&playing, &paused] {
+        assert_eq!(activity["type"], 3);
+        assert_eq!(activity["status_display_type"], 2);
+        assert_eq!(activity["instance"], false);
+        assert_eq!(activity["details"], "Breaking Bad");
+        assert_eq!(activity["state"], "S2E5 · The Long Night");
+        assert!(activity.get("name").is_none());
+        assert!(activity["assets"].get("large_text").is_none());
+        assert_eq!(activity["assets"]["large_image"], art["posterUrl"]);
+        assert_eq!(
+            activity["buttons"][0]["url"],
+            "https://www.themoviedb.org/tv/1396"
+        );
+        assert!(!activity.to_string().contains("Privado"));
+    }
+    assert_eq!(playing["assets"]["small_text"], "Playing, 1920x1080");
+    assert_eq!(paused["assets"]["small_text"], "Paused, 1920x1080");
+    assert!(playing["assets"]["small_image"]
+        .as_str()
+        .unwrap()
+        .ends_with("/1346544573677174815.png"));
+    assert!(paused["assets"]["small_image"]
+        .as_str()
+        .unwrap()
+        .ends_with("/1346545358028673084.png"));
+    assert!(playing["timestamps"]["end"].is_number());
+    assert!(paused.get("timestamps").is_none());
+    assert_eq!(paused["created_at"], 102_000);
+}
+
+#[test]
+fn avoids_repeating_the_season_or_episode_name() {
+    let e = episode(&catalog::memory());
+    let mut art = json!({"title":"La noche S02","details":{"7":{"title":"NOCHE"}}});
+    assert_eq!(card(&e, true, &art)["state"], "S2E7");
+    for (title, expected) in [
+        ("La noche S02", "La noche"),
+        ("La noche Season 2", "La noche"),
+        ("La noche Part 1", "La noche Part 1"),
+        ("La noche 2", "La noche 2"),
+        ("D:/Privado/Archivo.mkv", "星空"),
+    ] {
+        art["title"] = json!(title);
+        assert_eq!(card(&e, true, &art)["details"], expected);
+    }
+}
+
+#[test]
+fn resync_on_seek_pause_and_speed_change() {
+    let mut r = report();
+    let first = Timeline::new(&r, 100_000);
+    let card = json!({"state":"S2E7"});
+    assert_eq!(
+        first.activity(card.clone())["assets"]["small_text"],
+        "Playing"
+    );
+    assert_eq!(
+        first.activity(card.clone())["timestamps"],
+        json!({"start":70000,"end":670000})
+    );
+    r.pos += 3.;
+    assert!(first.matches(&Timeline::new(&r, 102_000)));
+    r.pos += 90.;
+    assert!(!first.matches(&Timeline::new(&r, 104_000)));
+    r.paused = true;
+    let pause = Timeline::new(&r, 106_000);
+    assert!(pause.activity(card.clone()).get("timestamps").is_none());
+    assert!(pause.matches(&Timeline::new(&r, 200_000)));
+    r.info = json!({"width":1280, "height":720});
+    assert!(!pause.matches(&Timeline::new(&r, 200_000)));
+    r.paused = false;
+    let resumed = Timeline::new(&r, 206_000);
+    assert!(!pause.matches(&resumed));
+    r.speed = 1.;
+    assert!(!resumed.matches(&Timeline::new(&r, 206_000)));
+    r.dur = 0.;
+    assert_eq!(
+        Timeline::new(&r, 206_000).activity(card)["timestamps"],
+        json!({"start":53000})
+    );
+}
+
+#[test]
+fn updates_only_for_the_current_season_when_art_arrives() {
+    let file = std::env::temp_dir().join(format!("{}.sqlite", uuid::Uuid::new_v4()));
+    let db = catalog::connect(&file).unwrap();
+    catalog::init(&db).unwrap();
+    let writer = catalog::connect(&file).unwrap();
+    let e = episode(&db);
+    let mut opts = options();
+    opts.discord = true;
+    let mut presence = Presence::new(&e, &opts).unwrap();
+    let (tx, mut rx) = watch::channel(Value::Null);
+    presence.sender = Some(tx);
+    let r = report();
+    presence.update(&db, &r);
+    assert_eq!(
+        rx.borrow_and_update()["assets"]["large_image"],
+        LOGO.as_str()
+    );
+    let poster = "https://image.tmdb.org/t/p/w500/test.jpg";
+    for season in [1, 2] {
+        writer
+            .execute(
+                "INSERT INTO artwork(title,season,data,pinned) VALUES(?,?,?,1)",
+                params![e.title, season, json!({"posterUrl":poster}).to_string()],
+            )
+            .unwrap();
+        presence.update(&db, &r);
+        assert_eq!(rx.has_changed().unwrap(), season == e.season);
+    }
+    assert_eq!(rx.borrow()["assets"]["large_image"], poster);
+    drop(writer);
+    drop(db);
+    std::fs::remove_file(file).unwrap();
+}
+
+#[test]
+fn sends_changes_and_clears_on_stop() {
+    let db = catalog::memory();
+    let e = episode(&db);
+    let mut opts = options();
+    opts.discord = true;
+    let mut r = report();
+    for (live, ended, hidden) in [
+        (true, true, false),
+        (false, false, false),
+        (true, false, true),
+    ] {
+        r.ended = false;
+        r.live = true;
+        r.hide_discord = false;
+        r.paused = false;
+        let mut presence = Presence::new(&e, &opts).unwrap();
+        let (tx, mut rx) = watch::channel(Value::Null);
+        presence.sender = Some(tx);
+        presence.update(&db, &r);
+        assert_eq!(rx.borrow_and_update()["type"], 3);
+        presence.update(&db, &r);
+        assert!(!rx.has_changed().unwrap());
+        r.paused = true;
+        presence.update(&db, &r);
+        assert!(rx.has_changed().unwrap());
+        assert!(rx.borrow_and_update().get("timestamps").is_none());
+        r.ended = ended;
+        r.live = live;
+        r.hide_discord = hidden;
+        presence.update(&db, &r);
+        assert!(rx.has_changed().is_err());
+    }
+}

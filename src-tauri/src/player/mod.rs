@@ -1,4 +1,6 @@
 //! Reproducción con mpv: qué se le pide y qué se guarda al terminar.
+#[cfg(windows)]
+mod discord;
 mod display;
 mod host;
 mod listen;
@@ -8,6 +10,8 @@ mod session;
 mod store;
 mod system;
 
+#[cfg(windows)]
+pub use discord::check_discord;
 pub use display::Screen;
 pub use listen::listen;
 pub use lossless::{Engine, Lossless};
@@ -56,6 +60,8 @@ pub struct Options {
     #[serde(default)]
     private: bool,
     #[serde(default)]
+    discord: bool,
+    #[serde(default)]
     announce: bool,
     /// Lo demás solo lo usan los controles del reproductor.
     #[serde(flatten)]
@@ -80,6 +86,12 @@ impl Target {
 struct Report {
     pos: f64,
     dur: f64,
+    #[serde(default)]
+    live: bool,
+    #[serde(default)]
+    paused: bool,
+    #[serde(default, rename = "hideDiscord")]
+    hide_discord: bool,
     ended: bool,
     /// Lo que se abre a continuación.
     open: Option<Target>,
@@ -111,6 +123,8 @@ pub struct Outcome {
     queue: Vec<i64>,
     /// Posición guardada si el reproductor se cerró de forma inesperada.
     stopped: Option<f64>,
+    #[serde(rename = "hideDiscord")]
+    hide_discord: bool,
     fullscreen: bool,
     volume: f64,
     speed: f64,
@@ -278,11 +292,19 @@ fn watch(
         cmd.arg(format!("--start={start:.3}"));
     }
     let mut player = host::Player::start(window, cmd, video, opts.fullscreen)?;
+    #[cfg(windows)]
+    let mut presence = discord::Presence::new(e, opts);
     let mut last = Instant::now();
     loop {
         let exit = player.child.try_wait().map_err(err)?;
         if report.is_none() || last.elapsed() > Duration::from_secs(2) || exit.is_some() {
             if let Some(r) = session.read::<Report>("status.json") {
+                #[cfg(windows)]
+                if let Some(presence) = &mut presence {
+                    if exit.is_none() {
+                        presence.update(db, &r);
+                    }
+                }
                 if !opts.private && (r.pos > 0. || r.ended) {
                     progress(db, id, r.pos.max(0.), r.dur, r.ended)?;
                 }
@@ -341,6 +363,7 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
             .and_then(|t| t.resolve(db)),
         queue: r.queue.iter().filter_map(|t| t.resolve(db)).collect(),
         stopped: (!success).then_some(r.pos),
+        hide_discord: r.hide_discord,
         fullscreen: r.fullscreen,
         volume: r.volume,
         speed: r.speed,

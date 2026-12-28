@@ -75,7 +75,7 @@ impl<'a> Player<'a> {
 
     pub fn update(&mut self, session: &Session) -> Result<()> {
         #[cfg(windows)]
-        focus_video(self.window, self.parent, self.child.id())?;
+        enable_video_input(self.window, self.parent, self.child.id())?;
         if let Some(view) = session.take::<View>("window.json") {
             let window = self.window;
             if view.floating {
@@ -210,10 +210,21 @@ fn video_child(parent: isize, pid: u32) -> Option<isize> {
 }
 
 #[cfg(windows)]
-fn focus_video(window: &WebviewWindow, parent: isize, pid: u32) -> Result<()> {
+fn enable_video_input(window: &WebviewWindow, parent: isize, pid: u32) -> Result<()> {
     use windows_sys::Win32::UI::{
-        Input::KeyboardAndMouse::SetFocus, WindowsAndMessaging::GetForegroundWindow,
+        Input::KeyboardAndMouse::{EnableWindow, IsWindowEnabled, SetFocus},
+        WindowsAndMessaging::GetForegroundWindow,
     };
+    let Some(child) = video_child(parent, pid) else {
+        return Ok(());
+    };
+    // Con --wid, mpv deshabilita su ventana al crearla. Los controles de Lua
+    // necesitan que Windows le entregue el ratón y permita darle el foco.
+    unsafe {
+        if IsWindowEnabled(child as _) == 0 {
+            EnableWindow(child as _, 1);
+        }
+    }
     let mut gui = GUITHREADINFO {
         cbSize: std::mem::size_of::<GUITHREADINFO>() as u32,
         ..Default::default()
@@ -223,13 +234,7 @@ fn focus_video(window: &WebviewWindow, parent: isize, pid: u32) -> Result<()> {
     if unsafe { GetGUIThreadInfo(0, &mut gui) } == 0 || gui.hwndActive as isize != parent {
         return Ok(());
     }
-    let mut owner = 0;
-    if !gui.hwndFocus.is_null() {
-        unsafe {
-            GetWindowThreadProcessId(gui.hwndFocus, &mut owner);
-        }
-    }
-    if owner != pid {
+    if gui.hwndFocus as isize != child {
         window
             .run_on_main_thread(move || {
                 if unsafe { GetForegroundWindow() } as isize == parent {
