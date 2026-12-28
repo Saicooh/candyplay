@@ -1,4 +1,4 @@
-# Al subir una etiqueta como v0.2.0 se compila esa versión y se publica con su instalador
+# Al subir una etiqueta como v0.3.0 se compila esa versión y se publica con su instalador
 name: Publicar
 on:
   push:
@@ -12,6 +12,17 @@ jobs:
       - uses: actions/checkout@v7
       - name: Comprobar que la etiqueta coincide con la versión
         run: if ("v$((Get-Content package.json | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'Cambia la versión en package.json antes de crear la etiqueta.' }
+      - name: Leer las notas de esta versión
+        id: changelog
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $sections = (Get-Content -Raw -Encoding utf8 CHANGELOG.md) -split '(?m)^## '
+          $entry = $sections | Where-Object { $_.StartsWith("$version ") } | Select-Object -First 1
+          if ($entry) {
+            $body = ($entry -split '\n', 2)[1].Trim()
+            $delimiter = [guid]::NewGuid().ToString()
+            "body<<$delimiter`n$body`n$delimiter" >> $env:GITHUB_OUTPUT
+          }
       - name: Comprobar que está la clave con la que se firman las actualizaciones
         env:
           KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -48,7 +59,8 @@ jobs:
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Candyplay __VERSION__
-          generateReleaseNotes: true
+          releaseBody: ${{ steps.changelog.outputs.body }}
+          generateReleaseNotes: ${{ !steps.changelog.outputs.body }}
           uploadUpdaterSignatures: false
           # Crea también la firma con la que Candyplay comprueba las actualizaciones
           args: --config .github/updater.json
