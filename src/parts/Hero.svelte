@@ -65,7 +65,7 @@
       {/if}
     </div>
     <h3>
-      {#if m.season}{seasonName(m.season)} <b>·</b>{/if}
+      {#if m.season}<span>{seasonName(m.season)}</span>{/if}
       {compact && last && last >= m.episode
         ? t('hero.episodeOf', { episode: episodeName(m), total: last })
         : episodeName(m)}
@@ -75,9 +75,10 @@
         {#if m.duration && !m.watched && m.position}
           <div class="bar"><i style:width={progress(m) + '%'}></i></div>
           {clock(m.position)}<span> /　{clock(m.duration)}</span>
-        {:else}{t('counts.episodes', { n: s.items.length })}　·　{m.watched
-            ? t('hero.watched', { n: s.items.length })
-            : t('hero.unwatched')}{/if}
+        {:else}
+          {t('counts.episodes', { n: s.items.length })}
+          <span>{m.watched ? t('hero.watched', { n: s.items.length }) : t('hero.unwatched')}</span>
+        {/if}
       </div>
     {/if}
     <div class="actions">

@@ -43,11 +43,22 @@
   let showFrame = $derived(item && !router.hidden(item) && (item.watched || item.position > 0))
   let current = $derived(item?.duration ? clock(item.position) : '08:14')
   let duration = $derived(item?.duration ? clock(item.duration) : '23:40')
+  let scale = $derived(wide ? 0.72 : prefs.size / 100)
+  let next = $derived(prefs.controls[0] === 'next')
+  let room = $derived(640 / scale - (skin === 'midnight' ? 130 : 146) - (next ? 65 : 0))
+  let width = $derived(
+    52 +
+      prefs.controls
+        .slice(next ? 1 : 0)
+        .reduce((n, c) => n + (c === 'smooth' ? 80 : c === 'speed' ? 54 : 42), 0),
+  )
+  let label = $derived(width + 172 <= room)
+  let tight = $derived(width + (label ? 172 : 44) + 78 > room)
 </script>
 
 <div
   class={['pv', skin, { wide }]}
-  style:--scale={wide ? 0.72 : prefs.size / 100}
+  style:--scale={scale}
   style:--tint={prefs.accent}
   style:background-image={`url(${picture || demoArt.preview})`}
   aria-hidden="true"
@@ -73,13 +84,19 @@
     <div class="pv-bar">
       <div class="pv-line"><i style:width={item?.duration ? progress(item) + '%' : '34.8%'}></i></div>
       <div class="pv-row">
-        <div><Volume2 />{current} <span>/ {duration}</span></div>
-        <div class="pv-mid">
-          <RotateCcw /><b><Pause fill="currentColor" stroke="none" /></b><RotateCw />
-          {#if prefs.controls[0] === 'next'}<SkipForward />{/if}
+        <div>
+          <Volume2 /><i class="volume" style:--volume={prefs.volume + '%'}></i>{current}
+          <span>/ {duration}</span>
         </div>
-        <div class={{ tight: prefs.controls.length > 5 }}>
+        <div class="pv-mid">
+          <i><RotateCcw />{prefs.seek}</i>
+          <b><Pause fill="currentColor" stroke="none" /></b>
+          <i><RotateCw />{prefs.seek}</i>
+          {#if next}<strong><SkipForward /></strong>{/if}
+        </div>
+        <div class={{ tight }}>
           <Captions />
+          {#if label}<small>{t('player.bar.tracks')}</small>{/if}
           {#each prefs.controls as c, i}
             {#if c === 'next' && i}<SkipForward />
             {:else if c === 'full'}<Maximize />
@@ -133,8 +150,8 @@
     aspect-ratio: 3.2;
   }
   .pv :global(svg) {
-    width: calc(2.9cqw * var(--scale));
-    height: calc(2.9cqw * var(--scale));
+    width: calc(1.95cqw * var(--scale));
+    height: calc(1.95cqw * var(--scale));
     stroke-width: 1.8;
   }
   .pv-top {
@@ -182,15 +199,15 @@
     position: absolute;
     inset: auto 0 0;
     padding: 6cqw 3cqw calc(1.6cqw * var(--scale));
-    background: linear-gradient(transparent, #000d 48%);
+    background: linear-gradient(transparent, #0b0b11ed 75%);
     color: var(--bar-fg);
-    font-size: calc(1.75cqw * var(--scale));
+    font-size: calc(1.08cqw * var(--scale));
     font-weight: 600;
   }
   .pv-line {
     height: 0.4cqw;
     border-radius: 1cqw;
-    background: color-mix(in srgb, var(--bar-fg) 55%, transparent);
+    background: color-mix(in srgb, var(--bar-fg) 36%, transparent);
     margin-bottom: calc(1.5cqw * var(--scale));
   }
   .pv-line i {
@@ -224,6 +241,27 @@
   }
   .pv-row > div:last-child {
     justify-content: flex-end;
+    white-space: nowrap;
+  }
+  .pv-row small {
+    font-size: 1em;
+    margin-left: -0.65em;
+  }
+  .volume {
+    width: calc(6.2cqw * var(--scale));
+    height: 0.25cqw;
+    border-radius: 1cqw;
+    background: linear-gradient(to right, currentColor var(--volume), #aaa8 var(--volume));
+  }
+  .volume::after {
+    content: '';
+    display: block;
+    background: currentColor;
+    width: 0.75cqw;
+    height: 0.75cqw;
+    border-radius: 50%;
+    margin-left: var(--volume);
+    transform: translate(-50%, -33%);
   }
   .pv-row span {
     opacity: 0.7;
@@ -231,15 +269,35 @@
     margin-left: calc(-0.8cqw * var(--scale));
   }
   .pv-mid {
-    gap: calc(2.4cqw * var(--scale)) !important;
-    padding: 0 1cqw;
+    position: relative;
+    gap: calc(2cqw * var(--scale)) !important;
+  }
+  .pv-mid i {
+    display: grid;
+    place-items: center;
+    font-size: 0.75em;
+    font-style: normal;
+    width: calc(2.6cqw * var(--scale));
+  }
+  .pv-mid i :global(svg) {
+    position: absolute;
+    width: calc(2.6cqw * var(--scale));
+    height: calc(2.6cqw * var(--scale));
+    stroke-width: 1.55;
+  }
+  .pv-mid strong {
+    position: absolute;
+    display: flex;
+    left: calc(50% + 8.9cqw * var(--scale));
   }
   .pv-mid b {
     display: grid;
     place-items: center;
-    width: calc(4.4cqw * var(--scale));
-    height: calc(4.4cqw * var(--scale));
-    color: var(--dark);
+    width: calc(3.45cqw * var(--scale));
+    height: calc(3.45cqw * var(--scale));
+    border-radius: 50%;
+    background: #f9f8fb;
+    color: #111116;
   }
   em {
     font-style: normal;
@@ -259,6 +317,10 @@
 
   .tight em:not(.on) {
     display: none;
+  }
+  .tight em:first-of-type.on {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    color: inherit;
   }
   .tight em + em {
     margin-left: 0;
@@ -314,9 +376,7 @@
     background: #ffe03a;
     color: #17121a;
   }
-  .sakura b :global(svg),
-  .candy b :global(svg),
-  .manga b :global(svg) {
+  .pv-mid b :global(svg) {
     width: 60%;
     height: 60%;
   }

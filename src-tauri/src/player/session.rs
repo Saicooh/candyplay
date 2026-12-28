@@ -24,6 +24,7 @@ const SCRIPT: &[(&str, &str)] = &[
     ("marks.lua", include_str!("lua/marks.lua")),
     ("measure.lua", include_str!("lua/measure.lua")),
     ("fps.lua", include_str!("lua/fps.lua")),
+    ("icons.lua", include_str!("lua/icons.lua")),
     ("models.lua", include_str!("lua/models.lua")),
     ("panel_lines.lua", include_str!("lua/panel_lines.lua")),
     ("panel_list.lua", include_str!("lua/panel_list.lua")),

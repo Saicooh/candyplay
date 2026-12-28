@@ -29,7 +29,7 @@ function M.draw(x0, x1, line)
     local width = x1-x0
     local pos = S.drag and S.drag.id == 'bar:time' and S.drag.value and S.drag.value*S.duration or S.position
     local ratio = S.duration > 0 and math.min(1, pos/S.duration) or 0
-    D.rounded(x0, line-2, width, 4, 2, C.rail, C.bar and 40 or 70)
+    D.rounded(x0, line-2, width, 4, 2, C.rail, C.bar and 40 or 120)
     if S.duration > 0 then
         for _, r in ipairs(ranges) do
             local a, b = math.max(0, r.start/S.duration), math.min(1, r['end']/S.duration)

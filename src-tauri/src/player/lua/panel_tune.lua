@@ -38,7 +38,7 @@ local function draw(P, engine, apply)
     local rows, values = {}, tune.values(engine)
     for _, option in ipairs(tune.list(engine)) do rows[#rows+1] = row(engine, option, values[option.id], apply) end
     if tune.changed(engine) then
-        rows[#rows+1] = W.divider
+        rows[#rows+1] = W.gap
         rows[#rows+1] = W.row('panel:tune-reset', t('scale.saved'), function()
             tune.reset(engine)
             apply()

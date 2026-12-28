@@ -44,7 +44,7 @@ https://github.com/user-attachments/assets/f86d2777-1b68-4663-94ae-0b2b24102a77
 
 ### Escalado
 
-Abre **Más opciones → Escalado** mientras ves un episodio. Al ampliar un vídeo de 720p, **Definido** recupera las líneas finas y **Nítido** las marca más. Ambos usan [ArtCNN](https://github.com/Artoriuz/ArtCNN).
+Abre **Más opciones → Imagen y rendimiento → Escalado** mientras ves un episodio. Al ampliar un vídeo de 720p, **Definido** recupera las líneas finas y **Nítido** las marca más. Ambos usan [ArtCNN](https://github.com/Artoriuz/ArtCNN).
 
 ![El detalle del ojo de Gojo alterna entre el escalado normal, FSR 1 y ArtCNN.](.github/assets/upscaling.webp)
 

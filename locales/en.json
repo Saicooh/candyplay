@@ -259,7 +259,7 @@
       "explore": "Keep exploring"
     },
     "tracks": {
-      "title": "Tracks for this series",
+      "title": "Audio and subtitles",
       "reading": "Reading the file's tracks…",
       "unread": "Couldn't read this episode's tracks. They'll be chosen based on your preferences when you play it.",
       "audio": "Audio",
@@ -634,7 +634,7 @@
     "louder": "Volume up",
     "quieter": "Volume down",
     "mute": "Mute",
-    "tracks": "Open tracks",
+    "tracks": "Choose audio and subtitles",
     "next": "Next episode",
     "list": "Episode list and queue",
     "intro": "Skip intro or credits, or undo the skip",
@@ -689,7 +689,7 @@
   "unsaved": {
     "tokenRemoved": "Saving will remove the TMDB token from Windows.",
     "tokenAdded": "There's a new TMDB token that hasn't been saved.",
-    "skin": "New player style · {skin}",
+    "skin": "Now using the {skin} player style",
     "keptSkin": "If you discard the changes, you'll keep {skin}.",
     "some": "Some changes in Settings haven't been saved yet."
   },
@@ -788,7 +788,7 @@
       "sharp": "Sharp"
     },
     "titles": {
-      "tracks": "Tracks",
+      "picture": "Picture and performance",
       "more": "More options",
       "speed": "Speed",
       "smooth": "Smoothness",
@@ -835,7 +835,7 @@
     },
     "time": {
       "of": "{position} of {duration}",
-      "left": "{time}  ·  {n} min left",
+      "left": "{time}, {n} min left",
       "paused": "Paused, {time}",
       "playing": "Playing",
       "waiting": "Buffering…",
@@ -852,16 +852,17 @@
       "selected": "{rate}, selected"
     },
     "shot": {
-      "saved": "Frame saved to Pictures · Candyplay",
+      "saved": "Frame saved to Pictures/Candyplay",
       "failed": "Couldn't save the frame"
     },
     "defect": {
       "mark": "Mark a picture glitch",
-      "marked": "Glitch marked at {time}  ·  See it in Details"
+      "marked": "Glitch marked at {time}. See it in Details."
     },
     "start": {
       "playing": "Playing {title}, {label}",
-      "noSubtitles": "No full subtitles in {language}  ·  {key} to choose others",
+      "noSubtitles": "No full {language} subtitles detected. Press {key} to choose.",
+      "chooseSubtitles": "Check the language in Audio and subtitles.",
       "yourLanguage": "your language"
     },
     "tracks": {
@@ -932,22 +933,22 @@
     },
     "lossless": {
       "broken": "Lossless Scaling doesn't work with this video",
-      "stopped": "{reason}  ·  Using mpv interpolation"
+      "stopped": "{reason}. Using mpv interpolation."
     },
     "scale": {
-      "set": "Upscaling  ·  {name}",
-      "setUseless": "Upscaling  ·  {name}  ·  This video is barely upscaled",
-      "ready": "Upscaling  ·  {name} is ready",
+      "set": "Upscaling with {name}",
+      "setUseless": "Upscaling with {name}. This video needs little scaling.",
+      "ready": "{name} is ready for upscaling",
       "preparing": "Preparing {name} for the first time…",
       "failed": "Couldn't prepare {name}",
-      "rejected": "{reason}  ·  Using Normal",
+      "rejected": "{reason}. Using Normal.",
       "notes": {
         "normal": "Lines left untouched",
         "crisp": "Rebuilds fine lines",
         "sharp": "Stronger lines and less noise",
-        "fsr": "AMD · Fast, with adjustable sharpness",
-        "nis": "NVIDIA · Fast, with adjustable sharpness",
-        "sgsr": "Qualcomm · The fastest",
+        "fsr": "AMD upscaling with adjustable sharpness",
+        "nis": "NVIDIA upscaling with adjustable sharpness",
+        "sgsr": "The fastest option, from Qualcomm",
         "anime4k": "Neural networks trained on anime"
       },
       "useless": "This video is barely upscaled, so it won't change.",
@@ -970,7 +971,7 @@
       "ending": {
         "name": "Credits",
         "skip": "Skip credits",
-        "skipped": "Credits skipped  ·  There's still a final part",
+        "skipped": "Credits skipped. There's more to watch.",
         "startsHere": "The credits start here",
         "endsHere": "The credits end here"
       },
@@ -1111,7 +1112,7 @@
     "retry": "Retry",
     "locate": "Locate",
     "identify": "Identify",
-    "tracks": "Change tracks",
+    "tracks": "Audio and subtitles",
     "reveal": "Reveal details"
   },
   "episode": {
@@ -1146,8 +1147,10 @@
   },
   "welcome": {
     "title": "Your library\nstarts here",
+    "description": "Open a video on your computer or add a folder to organize your shows by season.",
     "drop": "Or drop your videos here",
-    "example": "View example library"
+    "example": "View example library",
+    "exampleNote": "For browsing only. No videos included."
   },
   "hero": {
     "episodeOf": "{episode} of {total}",

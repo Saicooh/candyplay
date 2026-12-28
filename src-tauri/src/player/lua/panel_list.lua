@@ -18,7 +18,7 @@ local function queue(rows)
             episode.open({id=item.id, path=item.path})
         end, {h=50, note=item.title ~= '' and item.title or t('list.file'), buttons=buttons, within='panel:q'..i..':'})
     end
-    rows[#rows+1] = W.divider
+    rows[#rows+1] = W.gap
 end
 local function build(close)
     local rows, current = {}, nil
@@ -45,7 +45,10 @@ return function(M)
         local first = S.scroll == 0
         local current
         S.rows, current = build(M.close)
-        if first and current and #S.queue == 0 then S.scroll = math.max(0, current-3) end
+        if first and current and #S.queue == 0 then
+            local above = math.min(2, math.max(0, math.floor(W.list_height()/50)-2))
+            S.scroll = math.max(0, current-1-above)
+        end
     end
     M.list(380, S.rows)
 end

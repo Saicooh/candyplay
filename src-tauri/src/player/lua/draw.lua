@@ -34,7 +34,26 @@ function D.label(x, y, text, size, color, align, font)
     put(string.format('{\\an%d\\pos(%.1f,%.1f)\\fn%s\\fs%d\\bord0\\shad0\\1c&H%s&\\q2}%s', align or 5, x, y,
         font or T.BOLD, size or 18, bgr(color or T.C.fg), B.clean(text)))
 end
-function D.glyph(x, y, code, size, color, align) D.label(x, y, code, size or 21, color, align, T.ICONS) end
+-- Measure with libass using the same font as the tooltip.
+local ruler
+function D.text_width(text, size)
+    if not ruler then
+        ruler = mp.create_osd_overlay('ass-events')
+        ruler.hidden, ruler.compute_bounds = true, true
+        ruler.res_x, ruler.res_y = 1280, 720
+    end
+    ruler.data = string.format('{\\an7\\pos(0,0)\\fn%s\\fs%d\\bord0\\shad0\\q2}%s', T.BOLD, size, B.clean(text))
+    local box = ruler:update()
+    if box and box.x1 > box.x0 then return math.ceil(box.x1-box.x0) end
+    return math.ceil(B.length(text)*size*0.46)
+end
+-- Icon size includes the original SVG padding.
+function D.glyph(x, y, code, size, color, align)
+    size = size or 21
+    local scale = size*100/24
+    put(string.format('{\\an7\\pos(%.2f,%.2f)\\fscx%.2f\\fscy%.2f\\bord0\\shad0\\1c&H%s&\\p4}%s{\\p0}',
+        align == 4 and x or x-size/2, y-size/2, scale, scale, bgr(color or T.C.fg), code))
+end
 function D.pair(x, y, first, size, second, small, color, dim)
     put(string.format('{\\an4\\pos(%.1f,%.1f)\\fn%s\\fs%d\\bord0\\shad0\\1c&H%s&\\q2}%s{\\fn%s\\fs%d\\1c&H%s&}%s', x, y, T.BOLD, size,
         bgr(color), B.clean(first), T.TEXT, small, bgr(dim), B.clean(second)))

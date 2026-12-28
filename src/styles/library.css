@@ -34,17 +34,11 @@
   margin-right: -0.52rem;
   color: var(--muted);
 }
-.layouts:before {
-  margin-right: 0.45rem;
-}
 .layouts button {
   color: inherit;
 }
 .layouts .current {
   color: var(--fg);
-}
-.heading:not(.home) .layouts:before {
-  display: none;
 }
 .heading .add {
   margin-left: 0.75rem;
@@ -296,10 +290,6 @@
     font-weight: 600;
     background: transparent;
     box-shadow: none;
-  }
-  .layouts:before,
-  .heading:not(.home) .layouts:before {
-    display: block;
   }
   .heading:has(.layouts) {
     flex-wrap: wrap;

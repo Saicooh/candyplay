@@ -9,6 +9,75 @@ import { defaults, skins } from '../src/lib/settings.ts'
 import { tuning } from '../src/lib/tuning.ts'
 import { run, skip } from './lua.mjs'
 const mpv = resolve('.tools/mpv/mpv.exe')
+test('En una ventana pequeña se puede leer, cambiar de pista y arrastrar la lista', { skip }, () => {
+  run(`
+    local press, release
+    mp.register_idle = function() end
+    mp.get_osd_size = function() return 680, 460 end
+    mp.set_mouse_area = function() end
+    mp.create_osd_overlay = function() return {update=function() end, remove=function() end} end
+    mp.add_forced_key_binding = function() end
+    mp.set_key_bindings = function(bindings, name)
+      if name=='candy-panel' then release, press = bindings[1][2], bindings[1][3] end
+    end
+    mp.enable_key_bindings = function() end
+    local screen, panels = require 'screen', require 'panels'
+    local W, D = require 'widgets', require 'draw'
+    require 'input'
+    local mouse = {hover=true,x=0,y=0}
+    values['mouse-pos'], values.sid = mouse, '1'
+    values['track-list'] = {
+      {id=1,type='audio',lang='jpn',selected=true}, {id=2,type='audio',lang='spa'},
+      {id=1,type='sub',lang='spa',selected=true}, {id=2,type='sub',lang='eng'}
+    }
+    local function shown(id)
+      for _,b in ipairs(W.hits) do if b.id==id and b.w>0 then return b end end
+    end
+    S.ready, S.duration = true, 1200
+    screen.draw()
+    local lifted = values['sub-pos']
+    panels.open('tracks')
+    screen.draw()
+    assert(shown('panel:s1') and shown('panel:remember'))
+    assert(values['sub-pos']>lifted and values['sub-pos']<100)
+    assert(W.panel.y+W.panel.h < D.h-180)
+    shown('panel:a2').fn()
+    assert(values.aid=='2')
+    local scroll = shown('panel:scroll')
+    mouse.x, mouse.y = (scroll.x+5)*D.scale, (scroll.y+4)*D.scale
+    press()
+    assert(S.drag and S.drag.id=='panel:scroll')
+    mouse.y = (scroll.y+scroll.h)*D.scale
+    release()
+    screen.draw()
+    assert(S.scroll>0 and shown('panel:sync:more') and not S.drag)
+    panels.close()
+    screen.draw()
+    assert(values['sub-pos']==lifted)
+    S.last = -math.huge
+    screen.draw()
+    assert(values['sub-pos']==100)
+  `, { opts: { thumbs: 'off', reducedMotion: true } })
+})
+test('Un subtítulo activo sin idioma no provoca un aviso falso', { skip }, () => {
+  run(`
+    local loaded
+    mp.register_idle = function() end
+    mp.set_mouse_area = function() end
+    mp.register_event = function(name, fn) if name=='file-loaded' then loaded=fn end end
+    require 'player'
+    local sub = {type='sub',id=1,selected=true,external=true,title='01.ass'}
+    values['track-list'] = {sub}
+    loaded()
+    assert(not S.toast)
+    S.ready, sub.lang = false, 'eng'
+    loaded()
+    assert(S.toast and S.toast.text:find('español') and S.toast.text:find('Pulsa S'))
+    S.ready, B.cfg.keys.tracks = false, ''
+    loaded()
+    assert(S.toast.text == B.t('start.chooseSubtitles'))
+  `, { opts: { subs: 'spa', thumbs: 'off' } })
+})
 test('Los controles siguen a la pantalla y dejan de repetir fotogramas al ocultarse', { skip }, () => {
   run(`
     local idle, move, updates = nil, nil, 0
@@ -262,7 +331,7 @@ test(
         assert(ids['bar:pause'] and ids['bar:tracks'] and ids['bar:time'])
         assert(ids['bar:more'] and ids['bar:full'], 'Falta un acceso en la barra')
         assert(ids['bar:quit'] and ids['window:minimize'] and ids['window:maximize'] and ids['window:close'])
-        for _,panel in ipairs({'tracks','more','list','speed'}) do
+        for _,panel in ipairs({'tracks','more','picture','list','speed'}) do
           panels.open(panel)
           screen.draw()
           assert(#W.hits>0)
@@ -369,12 +438,27 @@ test(
     B.cfg.keys.full='v'
     S.focus='bar:full'
     screen.draw()
-    assert(overlay.data:find('Pantalla completa   ·   V',1,true))
+    assert(overlay.data:find('}Pantalla completa',1,true) and overlay.data:find('}V',1,true))
+    assert(not overlay.data:find('Pantalla completa   ·',1,true))
     S.focus='bar:more'
     keys.ENTER()
     assert(S.panel=='more' and not S.focus)
     keys.KP_ENTER()
-    assert(S.focus and S.panel=='more' and not S.fullscreen)
+    assert(S.focus=='panel:tracks' and S.panel=='more' and not S.fullscreen)
+    keys.ENTER()
+    assert(S.panel=='tracks' and S.parent)
+    keys.ESC()
+    assert(S.focus=='panel:tracks' and S.panel=='more')
+    S.focus='panel:picture'
+    keys.ENTER()
+    assert(S.panel=='picture' and S.parent)
+    S.focus='panel:scale'
+    keys.ENTER()
+    assert(S.panel=='scale')
+    keys.ESC()
+    assert(S.panel=='picture' and S.focus=='panel:scale')
+    keys.ESC()
+    assert(S.panel=='more' and S.focus=='panel:picture')
     for i=1,24 do
       if S.focus=='panel:help' then break end
       keys.DOWN()
@@ -471,8 +555,8 @@ test(
       panels.open('doubt')
       screen.draw()
       assert((overlay.data:find('Hay 2 pistas en español',1,true)~=nil)==(D.h>420))
-      assert(overlay.data:find('Español  ·  Pista 1',1,true) and overlay.data:find('En prueba  ·  ass',1,true))
-      assert(overlay.data:find('Probar pista  ·  subrip',1,true))
+      assert(overlay.data:find('Español  Pista 1',1,true) and overlay.data:find('En prueba  ass',1,true))
+      assert(overlay.data:find('Probar pista  subrip',1,true))
       for _,b in ipairs(W.hits) do assert(b.w==0 or b.y+b.h<=D.h+1, b.id..' fuera del vídeo') end
       panels.close()
     end
@@ -603,7 +687,7 @@ test('Los números, las teclas, los plurales y las pistas siguen el idioma elegi
     '1 vídeo añadido a la cola',
     '2 vídeos añadidos a la cola',
     'Japonés',
-    'Español · Solo carteles y canciones',
+    'Español (Solo carteles y canciones)',
     'nada',
   ])
   assert.deepEqual(run(script, { language: 'en' }), [
@@ -615,7 +699,7 @@ test('Los números, las teclas, los plurales y las pistas siguen el idioma elegi
     '1 video added to the queue',
     '2 videos added to the queue',
     'Japanese',
-    'Spanish · Signs & songs',
+    'Spanish (Signs & songs)',
     'nada',
   ])
 })

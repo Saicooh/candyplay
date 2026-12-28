@@ -259,7 +259,7 @@
       "explore": "Seguir explorando"
     },
     "tracks": {
-      "title": "Pistas de la serie",
+      "title": "Audio y subtítulos",
       "reading": "Leyendo las pistas del archivo…",
       "unread": "No se pudieron leer las pistas de este episodio. Se elegirán según tus preferencias al reproducirlo.",
       "audio": "Audio",
@@ -634,7 +634,7 @@
     "louder": "Subir el volumen",
     "quieter": "Bajar el volumen",
     "mute": "Silenciar",
-    "tracks": "Abrir pistas",
+    "tracks": "Elegir audio y subtítulos",
     "next": "Siguiente episodio",
     "list": "Lista de episodios y cola",
     "intro": "Saltar introducción o créditos, o deshacerlo",
@@ -689,7 +689,7 @@
   "unsaved": {
     "tokenRemoved": "Al guardar se eliminará el token de TMDB de Windows.",
     "tokenAdded": "Hay un nuevo token de TMDB pendiente de guardar.",
-    "skin": "Nuevo estilo del reproductor · {skin}",
+    "skin": "Ahora usas el estilo {skin}",
     "keptSkin": "Si descartas los cambios, conservarás {skin}.",
     "some": "Hay cambios en Ajustes que todavía no se han guardado."
   },
@@ -788,7 +788,7 @@
       "sharp": "Nítido"
     },
     "titles": {
-      "tracks": "Pistas",
+      "picture": "Imagen y rendimiento",
       "more": "Más opciones",
       "speed": "Velocidad",
       "smooth": "Fluidez",
@@ -835,7 +835,7 @@
     },
     "time": {
       "of": "{position} de {duration}",
-      "left": "{time}  ·  Quedan {n} min",
+      "left": "{time}. Quedan {n} min",
       "paused": "En pausa, {time}",
       "playing": "Reproduciendo",
       "waiting": "Esperando datos…",
@@ -852,16 +852,17 @@
       "selected": "{rate}, seleccionada"
     },
     "shot": {
-      "saved": "Fotograma guardado en Imágenes · Candyplay",
+      "saved": "Fotograma guardado en Imágenes/Candyplay",
       "failed": "No se pudo guardar el fotograma"
     },
     "defect": {
       "mark": "Marcar un defecto de imagen",
-      "marked": "Defecto marcado en {time}  ·  Ver en Detalles"
+      "marked": "Defecto marcado en {time}. Puedes verlo en Detalles."
     },
     "start": {
       "playing": "Reproduciendo {title}, {label}",
-      "noSubtitles": "No hay subtítulos completos en {language}  ·  {key} para elegir otros",
+      "noSubtitles": "No se detectaron subtítulos completos en {language}. Pulsa {key} para elegir.",
+      "chooseSubtitles": "Revisa el idioma en Audio y subtítulos.",
       "yourLanguage": "tu idioma"
     },
     "tracks": {
@@ -932,22 +933,22 @@
     },
     "lossless": {
       "broken": "Lossless Scaling no funciona con este vídeo",
-      "stopped": "{reason}  ·  Sigue la interpolación de mpv"
+      "stopped": "{reason}. Se mantiene la interpolación de mpv."
     },
     "scale": {
-      "set": "Escalado  ·  {name}",
-      "setUseless": "Escalado  ·  {name}  ·  Este vídeo casi no se amplía",
-      "ready": "Escalado  ·  {name} listo",
+      "set": "Escalado con {name}",
+      "setUseless": "Escalado con {name}. Este vídeo casi no se amplía.",
+      "ready": "{name} listo para escalar el vídeo",
       "preparing": "Preparando {name} por primera vez…",
       "failed": "No se pudo preparar {name}",
-      "rejected": "{reason}  ·  Sigue Normal",
+      "rejected": "{reason}. Se mantiene el modo Normal.",
       "notes": {
         "normal": "Sin retocar las líneas",
         "crisp": "Reconstruye las líneas finas",
         "sharp": "Líneas más marcadas y menos ruido",
-        "fsr": "AMD · Rápido y con nitidez ajustable",
-        "nis": "NVIDIA · Rápido y con nitidez ajustable",
-        "sgsr": "Qualcomm · El más rápido",
+        "fsr": "Escalado de AMD con nitidez ajustable",
+        "nis": "Escalado de NVIDIA con nitidez ajustable",
+        "sgsr": "El más rápido, de Qualcomm",
         "anime4k": "Redes entrenadas con anime"
       },
       "useless": "Este vídeo casi no se amplía, así que no cambiará.",
@@ -970,7 +971,7 @@
       "ending": {
         "name": "Créditos",
         "skip": "Saltar créditos",
-        "skipped": "Créditos saltados  ·  Queda una parte final",
+        "skipped": "Créditos saltados. Aún queda vídeo.",
         "startsHere": "Los créditos empiezan aquí",
         "endsHere": "Los créditos terminan aquí"
       },
@@ -1111,7 +1112,7 @@
     "retry": "Reintentar",
     "locate": "Localizar",
     "identify": "Identificar",
-    "tracks": "Cambiar pistas",
+    "tracks": "Audio y subtítulos",
     "reveal": "Revelar detalles"
   },
   "episode": {
@@ -1146,8 +1147,10 @@
   },
   "welcome": {
     "title": "Tu biblioteca\nempieza aquí",
+    "description": "Abre un vídeo de tu equipo o añade una carpeta para organizar tus series por temporada.",
     "drop": "O arrastra tus vídeos aquí",
-    "example": "Ver biblioteca de ejemplo"
+    "example": "Ver biblioteca de ejemplo",
+    "exampleNote": "Solo para explorar. No incluye vídeos."
   },
   "hero": {
     "episodeOf": "{episode} de {total}",

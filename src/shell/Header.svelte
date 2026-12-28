@@ -46,7 +46,7 @@
       {t('header.example')}
       <X size={15} />
     </button>{/if}
-  <div class="search">
+  <div class="search" hidden={welcome}>
     <Search size={19} /><input
       aria-label={t('header.search')}
       placeholder={t('header.search')}

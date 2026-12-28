@@ -39,6 +39,9 @@ header {
   padding: 0 1rem 0 0.84rem;
   color: var(--secondary);
 }
+.search[hidden] {
+  display: none;
+}
 .search:focus-within {
   outline: 1.5px solid var(--accent);
 }
@@ -91,15 +94,6 @@ header {
 }
 header:not(:has(.open)) .window {
   margin-left: auto;
-}
-.window:before,
-.layouts:before,
-.season > span:before {
-  content: '';
-  width: 1px;
-  height: 1.35rem;
-  background: var(--line);
-  margin-right: 0.9rem;
 }
 .window button {
   height: 75%;
@@ -243,8 +237,8 @@ main:has(> .settings-foot) ~ .toast {
     font-size: 0.8rem;
     gap: 0.3rem;
   }
-  .window:before {
-    margin-right: 0.2rem;
+  .shell:has(.welcome) {
+    --top: 4rem;
   }
   header {
     flex-wrap: wrap;
@@ -335,9 +329,6 @@ main:has(> .settings-foot) ~ .toast {
     width: auto;
     height: 2.55rem;
     margin: 0 0.35rem;
-  }
-  .window:before {
-    margin-right: 0;
   }
   .open,
   .queue {

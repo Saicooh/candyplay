@@ -52,13 +52,13 @@ function T.label(t)
         base = B.t('languages.spaLatin')
     end
     if t.type == 'sub' and T.signs(t) then
-        return (base == '' and '' or base..' · ')..B.t('tracks.signs')
+        return base == '' and B.t('tracks.signs') or base..' ('..B.t('tracks.signs')..')'
     end
     if title:lower():find('latin') then title = '' end
     if t.type == 'sub' and has(title:lower(), {'full', 'complet', 'dialog', 'diálogo'}) then return (B.t('tracks.full', {language=base}):gsub('^ ', '')) end
     if base == '' then return title ~= '' and title or B.t('tracks.number', {n=t.id}) end
     if title == '' or title:lower() == base:lower() then return base end
-    return base..' · '..title
+    return base..' ('..title..')'
 end
 function T.ambiguous()
     local current = T.selected('sub')

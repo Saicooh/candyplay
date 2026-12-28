@@ -44,7 +44,7 @@ https://github.com/user-attachments/assets/f86d2777-1b68-4663-94ae-0b2b24102a77
 
 ### Upscaling
 
-Open **More options → Upscaling** while watching an episode. When upscaling a 720p video, try **Crisp** to bring out fine lines or **Sharp** for bolder outlines. Both use [ArtCNN](https://github.com/Artoriuz/ArtCNN).
+Open **More options → Picture and performance → Upscaling** while watching an episode. When upscaling a 720p video, try **Crisp** to bring out fine lines or **Sharp** for bolder outlines. Both use [ArtCNN](https://github.com/Artoriuz/ArtCNN).
 
 ![The close-up of Gojo’s eye cycles through normal upscaling, FSR 1 and ArtCNN.](.github/assets/upscaling.webp)
 

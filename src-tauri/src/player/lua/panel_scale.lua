@@ -24,7 +24,7 @@ end
 return function(P)
     local w, h, a, b = scaler.sizes()
     local rows = {W.fact(t('scale.video'), w..' × '..h), W.fact(t('scale.screen'), math.floor(a)..' × '..math.floor(b)),
-        {h=34, draw=function(x, y) D.label(x+24, y+14, B.cut(status(), 56), 14, T.C.dim, 4, T.TEXT) end}, W.divider}
+        {h=34, draw=function(x, y) D.label(x+24, y+14, B.cut(status(), 56), 14, T.C.dim, 4, T.TEXT) end}, W.gap}
     for _, mode in ipairs(scaler.ORDER) do
         rows[#rows+1] = W.row('panel:scale-'..mode, scaler.NAMES[mode], function() scaler.set(mode) end,
             {h=50, on=scaler.wanted == mode, note=NOTES[mode]})

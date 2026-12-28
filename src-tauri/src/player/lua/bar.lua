@@ -19,34 +19,26 @@ local function jump(id, x, y, dir)
     local hover, focused = W.hit(id, x-24, y-22, 48, 44, function() A.seek(dir*cfg.seek) end,
         t(dir > 0 and 'actions.forward' or 'actions.back', {n=cfg.seek}))
     local color = hover and C.accent or C.fg
-    local path = 'm 16 0 l 16 10 9 5 16 0 m 15 4 b 33 4 33 31 15 31 b 0 31 -3 13 7 7 l 8 9 b 0 14 2 29 15 29 b 30 29 30 6 15 6 l 15 4'
-    if dir > 0 then path = path:gsub('([%-0-9]+) ([0-9]+)', function(a, b) return (30-tonumber(a))..' '..b end) end
-    D.shape(x-15, y-18, path, color)
+    D.glyph(x, y, dir > 0 and G.retry or G.rewind, 33, color)
     D.label(x, y, cfg.seek, 13, color)
-    if focused then W.ring(x-24, y-22, 48, 44, 7) end
+    if focused then W.ring(x-24, y-22, 48, 44, 8) end
 end
 local function pause_button(mid, y)
     local C = T.C
     local stopped = S.card and S.card.kind == 'stopped'
     local still = S.pause or stopped
     local hover, focused = W.hit('bar:pause', mid-26, y-22, 52, 44, stopped and episode.retry or A.pause, t(still and 'actions.play' or 'actions.pause'))
-    local color = hover and C.fg or C.pause
-    if hover and not C.shape then D.rounded(mid-21, y-21, 42, 42, 21, C.accent, 195) end
-    if C.shape then
-        D.rounded(mid-19, y-19, 38, 38, C.shape == 'circle' and 19 or 8, C.pause, hover and 40 or 0)
-        color = C.pause_fg
-    end
-    if still then D.glyph(mid+1, y+1, G.play, C.shape and 19 or 26, color)
-    else
-        local a, b = C.shape and 4 or 6, C.shape and 16 or 26
-        D.rounded(mid-a-3, y-b/2, a, b, 1.5, color)
-        D.rounded(mid+3, y-b/2, a, b, 1.5, color)
-    end
-    if focused then W.ring(mid-24, y-22, 48, 44, 8) end
+    local r = C.bar and 19 or 22
+    local radius = C.shape == 'square' and 8 or r
+    local fill = C.pause
+    if hover then fill = C.bar and T.mix(fill, C.fg, 0.16) or C.accent end
+    D.rounded(mid-r, y-r, r*2, r*2, radius, fill)
+    D.glyph(mid+(still and 1 or 0), y, still and G.play or G.pause, r+3, C.pause_fg)
+    if focused then W.ring(mid-r, y-r, r*2, r*2, radius) end
 end
 local function volume(x0, y, slider)
     local C = T.C
-    W.icon('bar:mute', x0+10, y, (S.mute or S.volume == 0) and G.mute or G.volume, A.mute, t(S.mute and 'actions.unmute' or 'actions.mute'), 21)
+    W.icon('bar:mute', x0+10, y, (S.mute or S.volume == 0) and G.mute or G.volume, A.mute, t(S.mute and 'actions.unmute' or 'actions.mute'), 24)
     local x = x0+42
     if not slider then return x end
     local v = S.drag and S.drag.id == 'bar:volume' and S.drag.value or S.volume/100
@@ -66,9 +58,9 @@ function optional.smooth(x, y, segmented)
         return extra
     end
     if not segmented then
-        W.button('bar:fluid', x-84, y-17, 80, 34, t(on and 'modes.smooth' or 'modes.original'), function() image.set(not on) end,
-            style(on, {name=t(on and 'bar.toOriginal' or 'bar.toSmooth')}))
-        return 84
+        W.button('bar:fluid', x-80, y-17, 76, 34, t(on and 'modes.smooth' or 'modes.original'), function() image.set(not on) end,
+            {name=t(on and 'bar.toOriginal' or 'bar.toSmooth'), size=16, fill=on and C.accent or C.soft, color=on and C.on or C.fg})
+        return 80
     end
     W.button('bar:original', x-158, y-17, 74, 34, t('modes.original'), function() if on then image.set(false) end end, style(not on, {}))
     W.button('bar:fluid', x-82, y-17, 78, 34, t('modes.smooth'), function() if not on then image.set(true) end end, style(on, {icon=on and G.moon or nil, width=70}))
@@ -82,18 +74,18 @@ function optional.speed(x, y)
 end
 local function simple(id, code, fn, name, size)
     return function(x, y)
-        W.icon('bar:'..id, x-22, y, type(code) == 'function' and code() or code, fn, type(name) == 'function' and name() or name, size or 20)
+        W.icon('bar:'..id, x-22, y, type(code) == 'function' and code() or code, fn, type(name) == 'function' and name() or name, size or 23)
         return 42
     end
 end
 optional.full = simple('full', function() return S.fullscreen and G.window or G.full end, window.fullscreen,
     function() return t(S.fullscreen and 'actions.exitFullScreen' or 'actions.fullScreen') end)
 optional.shot = simple('shot', G.camera, A.capture, t('actions.shot'))
-optional.next = simple('next', G.next, episode.next, t('actions.next'), 21)
+optional.next = simple('next', G.next, episode.next, t('actions.next'), 24)
 optional.list = simple('list', G.list, function() require('panels').open('list') end, t('bar.list'))
 optional.float = simple('float', G.float, window.float, t('actions.float'))
 
-local hovering, since
+local hovering, since, hint
 local shortcuts = {tracks='tracks', original='smooth', fluid='smooth', intro='intro', undo='intro'}
 function M.hint(enabled, skip)
     local target
@@ -112,14 +104,24 @@ function M.hint(enabled, skip)
     if S.focus ~= target.id and B.now()-since < 0.4 then return end
     local id = target.id:match('^bar:(.+)')
     local key = cfg.keys[shortcuts[id] or id]
-    local text = target.name
-    if key and key ~= '' then text = text..'   ·   '..B.keyname(key) end
-    local width = B.length(text)*8+26
+    if not hint or hint.text ~= target.name or hint.key ~= key then
+        local cap = key and key ~= '' and B.keyname(key)
+        hint = {key=key, text=target.name, wide=D.text_width(target.name, 16), cap=cap,
+            cap_width=cap and math.max(22, D.text_width(cap, 14)+10) or 0}
+    end
+    local C = T.C
+    local width = hint.wide+24+(hint.cap and hint.cap_width+6 or 0)
     local x = math.max(12, math.min(D.w-width-12, target.x+(target.w-width)/2))
-    local y = target.y < 80 and 70 or D.h-(T.skin.bar and 142 or 128)
-    if skip and target.y >= 80 and x+width > D.w-218 then y = D.h-196 end
-    D.rounded(x, y, width, 30, 7, '19191F', 8, '424249')
-    D.label(x+width/2, y+15, text, 15, 'FFFFFF')
+    local y = target.y < 80 and 66 or D.h-(C.bar and 144 or 132)
+    if skip and target.y >= 80 and x+width > D.w-218 then y = D.h-198 end
+    D.rounded(x, y+2, width, 34, 9, '000000', 210)
+    D.rounded(x, y, width, 34, 9, C.panel)
+    D.label(x+12+hint.wide/2, y+17, hint.text, 16, C.fg)
+    if hint.cap then
+        local left = x+width-7-hint.cap_width
+        D.rounded(left, y+6, hint.cap_width, 22, 5, C.soft)
+        D.label(left+hint.cap_width/2, y+17, hint.cap, 14, C.dim)
+    end
 end
 
 function M.draw()
@@ -140,7 +142,6 @@ function M.draw()
     local pos, pointing = timeline.draw(x0, x1, line)
     if not pointing then thumbs.hide() end
 
-    -- Budget for compact controls before dropping optional buttons.
     local mid = w/2
     local upcoming, with_next, with_full, rest = episode.upcoming(), false, false, {}
     for i, key in ipairs(cfg.controls) do
@@ -148,26 +149,23 @@ function M.draw()
         if key == 'next' and i == 1 then with_next = upcoming ~= nil
         elseif optional[key] and (key ~= 'next' or upcoming) then rest[#rest+1] = key end
     end
-    local function needed(segmented)
-        local sum = 52+98+(#rest > 0 and 14 or 0)
-        for _, key in ipairs(rest) do sum = sum+(key == 'smooth' and not segmented and 84 or WIDTH[key]) end
+    local right = x1+10
+    local room = right-mid-100
+    local tracks_width = 172
+    local function needed(segmented, label)
+        local sum = 52+(label and tracks_width or 44)
+        for _, key in ipairs(rest) do sum = sum+(key == 'smooth' and not segmented and 80 or WIDTH[key]) end
         return sum
     end
-    local right = x1+10
-    local free = right-mid-100
-    local next_width = with_next and 65 or 0
-    free = free-next_width
-    local segmented = needed(true) <= free
-    local compact = not segmented and needed(false) > free
-    if compact then
-        if free < 52+44+(with_full and 42 or 0) then
-            with_next, free = false, free+next_width
-        end
-        for i = #rest, 1, -1 do
-            if needed(false)-68 <= free then break end
-            if rest[i] ~= 'full' then table.remove(rest, i) end
-        end
+    -- Budget for compact controls before dropping optional buttons.
+    if with_next and room-65 < 52+44+(with_full and 42 or 0) then with_next = false end
+    if with_next then room = room-65 end
+    for i = #rest, 1, -1 do
+        if needed(false, false) <= room then break end
+        if rest[i] ~= 'full' then table.remove(rest, i) end
     end
+    local label = needed(false, true) <= room
+    local segmented = needed(true, label) <= room
 
     local tx = volume(x0, y, mid-100-x0 > 305)
     if mid-tx > 235 then
@@ -175,24 +173,22 @@ function M.draw()
     else
         D.label(tx, y, B.clock(pos), 17, C.fg, 4)
     end
-    jump('bar:back', mid-66, y, -1)
+    jump('bar:back', mid-64, y, -1)
     pause_button(mid, y)
-    jump('bar:forward', mid+66, y, 1)
-    if with_next then W.icon('bar:next', mid+133, y, G.next, episode.next, t('actions.next'), 21) end
+    jump('bar:forward', mid+64, y, 1)
+    if with_next then W.icon('bar:next', mid+126, y, G.next, episode.next, t('actions.next'), 24) end
 
     local x = right
     local function toggle(id, a, text, panel, on, style)
-        style.fill = on and T.mix(style.base or C.panel, C.accent, 0.3) or nil
+        style.fill = on and T.mix(C.bar or C.panel, C.accent, 0.16) or nil
         style.color = on and C.accent or C.fg
         W.button(id, x-a, y-(style.high or 18), a-2, (style.high or 18)*2, text, function() require('panels').open(panel) end, style)
     end
-    toggle('bar:more', 46, '', 'more', S.panel == 'more', {icon=G.more, size=17, high=19, name=t('titles.more')})
+    toggle('bar:more', 46, '', 'more', S.panel == 'more', {icon=G.more, size=20, high=19, name=t('titles.more')})
     x = x-52
     for i = #rest, 1, -1 do x = x-optional[rest[i]](x, y, segmented) end
-    if #rest > 0 and not compact then D.rect(x-7, y-11, 1, 22, C.dim, 130); x = x-14 end
-    local narrow = x-98 < mid+(with_next and 165 or 100)
-    toggle('bar:tracks', narrow and 44 or 98, narrow and '' or t('titles.tracks'), 'tracks', S.panel == 'tracks' or S.panel == 'doubt',
-        {icon=G.cc, width=76, base=C.bar or C.panel, name=t('bar.tracks')})
+    toggle('bar:tracks', label and tracks_width or 44, label and t('bar.tracks') or '', 'tracks',
+        S.panel == 'tracks' or S.panel == 'doubt', {icon=G.cc, size=label and 17 or 21, width=144, name=t('bar.tracks')})
 
     -- The timeline comes first in tab order, followed by the buttons from left to right.
     table.sort(W.hits, function(a, b)

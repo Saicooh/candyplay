@@ -40,7 +40,7 @@ return function(M)
     local rows = {}
     for i, kind in ipairs(marks.KINDS) do
         if not kind.chapters then
-            if i > 1 then rows[#rows+1] = W.divider end
+            if i > 1 then rows[#rows+1] = W.gap end
             section(rows, kind)
         end
     end

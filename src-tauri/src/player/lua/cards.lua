@@ -14,7 +14,7 @@ function cards.next()
     if not up then S.card = nil; return end
     local gap = card.gap
     local a, b = 332, gap and 172 or 190
-    local x, y = D.w-a-28, D.h-b-34
+    local x, y = D.w-a-28, D.w < 1120 and 26 or D.h-b-34
     local left = card.till and math.max(0, card.till-B.now())
     W.box(x, y, a, b)
     local title = gap and up.gap or left and t(up.queued and 'next.queuedIn' or 'next.titleIn', {n=math.ceil(left)})

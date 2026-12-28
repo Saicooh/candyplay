@@ -49,7 +49,7 @@ function M.set(on, quiet)
     S.changed = true
     apply(on)
     if on then M.verify() end
-    if not quiet then S.say(on and t('modes.smooth')..' · '..M.engine() or t('modes.original')) end
+    if not quiet then S.say(on and t('modes.smooth')..' ('..M.engine()..')' or t('modes.original')) end
     S.save()
 end
 function M.profile()

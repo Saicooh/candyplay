@@ -26,7 +26,8 @@ local function under_mouse()
 end
 local function slide_to(done)
     local s = S.drag.slide
-    local value = math.max(0, math.min(1, (W.mx-s.x)/s.w))
+    local fraction = s.y and (W.my-s.y)/s.h or (W.mx-s.x)/s.w
+    local value = math.max(0, math.min(1, fraction))
     if done or value ~= S.drag.value then
         S.drag.value = value
         s.set(value, done)
@@ -80,7 +81,7 @@ local function move_focus(step)
     S.wake()
     screen.draw()
     local list = {}
-    for _, b in ipairs(W.hits) do if not b.under then list[#list+1] = b end end
+    for _, b in ipairs(W.hits) do if not b.under and b.id ~= 'panel:scroll' then list[#list+1] = b end end
     if #list == 0 then return end
     if S.panel then
         for i, b in ipairs(list) do b.order = b.order or (b.id == 'panel:close' and 1e6 or 1e5)+i end

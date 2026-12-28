@@ -18,7 +18,7 @@ export const defaults = {
   accent: '#ff79a6',
   size: 100,
   hide: 3,
-  controls: ['next', 'smooth', 'full'],
+  controls: ['next', 'list', 'smooth', 'full'],
   seek: 10,
   resume: true,
   fullscreen: false,

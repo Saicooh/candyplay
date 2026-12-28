@@ -31,7 +31,13 @@ local function area(name, on, x, y, a, b)
 end
 local subtitle_pos = 100
 local function lift_subtitles(visible)
-    local lift = visible and (T.skin.bar and 122 or 118) or 0
+    local lift = visible and (T.skin.bar and 146 or 136) or 0
+    -- Reserve space for subtitles between the panel and timeline in narrow windows.
+    W.caption_space = 0
+    if visible and S.panel and D.w < 1120 and tonumber(mp.get_property('sid')) then
+        lift = T.skin.bar and 104 or 90
+        W.caption_space = math.ceil(D.h*0.18)
+    end
     local target = math.floor(100-lift/D.h*100)
     if target ~= subtitle_pos then
         mp.set_property_number('sub-pos', target)
@@ -42,7 +48,8 @@ local gradient
 local function shade()
     -- Align gradient bands to whole pixels to avoid seams.
     local w, h = D.w, D.h
-    if D.opacity == 1 and gradient and gradient.w == w and gradient.h == h and gradient.scale == D.scale then
+    local short = W.caption_space > 0
+    if D.opacity == 1 and gradient and gradient.w == w and gradient.h == h and gradient.scale == D.scale and gradient.short == short then
         D.data[#D.data+1] = gradient.text
         return
     end
@@ -51,21 +58,23 @@ local function shade()
     local count = math.floor(125/band)
     for i = 0, count-1 do D.rect(0, band*i, w, band, '000000', 32+math.floor(223*(i/count)^1.45)) end
     if not T.skin.bar then
-        local count_bottom = math.floor(math.min(224, h*0.36)/band)
+        local count_bottom = math.floor(math.min(short and 138 or 194, h*0.44)/band)
         for i = 1, count_bottom do
-            local t = i/count_bottom
-            D.rect(0, h-band*i, w, band, '05040B', 12+math.floor(243*t*t*(3-2*t)))
+            local t = math.max(0, (i/count_bottom-0.22)/0.78)
+            D.rect(0, h-band*i, w, band, '0B0B11', 12+math.floor(243*t*t*(3-2*t)))
         end
     end
     if D.opacity == 1 then
-        gradient = {w=w, h=h, scale=D.scale, text=table.concat(D.data, '\n', start)}
+        gradient = {w=w, h=h, scale=D.scale, short=short, text=table.concat(D.data, '\n', start)}
     end
 end
+local notice, notice_width
 local function pill(text, y, icon)
-    local a = B.length(text)*8.4+44+(icon and 26 or 0)
+    if text ~= notice then notice, notice_width = text, D.text_width(text, 17) end
+    local a = notice_width+28+(icon and 26 or 0)
     local mid = S.panel and math.max(a/2+12, (D.w-400)/2) or D.w/2
     -- Move long notices below the title when a panel limits the available width.
-    if S.panel and y < 60 and mid-a/2 < 320 then y = y+46 end
+    if y < 60 and mid-a/2 < 240 then y = y+46 end
     D.rounded(mid-a/2, y, a, 38, 9, T.over.panel, 12)
     if icon then D.glyph(mid-a/2+18, y+20, icon, 17, 'FFFFFF', 4) end
     D.label(mid+(icon and 13 or 0), y+18, text, 17, 'FFFFFF')
@@ -98,7 +107,9 @@ local function measure()
     local hidpi = mp.get_property_number('display-hidpi-scale', 1)
     D.scale = math.max(math.min(ow/1280, oh/720), hidpi*(S.floating and 0.8 or 0.95))*cfg.size/100
     if not S.floating then D.scale = math.min(D.scale, ow/620, oh/360) end
-    D.w, D.h = ow/D.scale, oh/D.scale
+    -- libass takes an integer resolution. Match it before mapping the pointer and the gradient.
+    D.h = math.ceil(oh/D.scale)
+    D.scale, D.w = oh/D.h, ow*D.h/oh
     M.pointer()
     return true
 end
@@ -152,7 +163,7 @@ function M.draw()
             W.icon('bar:quit', 42, 40, G.back, S.quit, t('actions.quit'), 20)
             local reserve = S.panel and 630 or (S.fullscreen and 255 or 360)
             if cfg.private then reserve = reserve+120 end
-            D.pair(72, 39, B.fit(session.title, math.max(8, math.floor((w-reserve)/11)))..'   ', 21, session.label..(cfg.private and '   ·   '..t('window.noHistory') or ''), 17, 'FFFFFF', 'C4C4CE')
+            D.pair(72, 39, B.fit(session.title, math.max(8, math.floor((w-reserve)/11)))..'   ', 22, session.label..(cfg.private and '    '..t('window.noHistory') or ''), 17, 'FFFFFF', 'C4C4CE')
             if not S.fullscreen and not S.panel and not card then
                 W.icon('window:minimize', w-132, 40, G.minimize, window.minimize, t('window.minimize'), 14)
                 W.icon('window:maximize', w-86, 40, G.maximize, window.maximize, t('window.maximize'), 14)

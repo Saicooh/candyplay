@@ -24,7 +24,7 @@ function M.close()
     S.focus, S.follow, S.parent, S.keyboard = nil, nil, nil, nil
     S.dirty = true
 end
-local TITLES = {tracks=t('titles.tracks'), doubt=t('tracks.subtitles'), more=t('titles.more'), speed=t('titles.speed'), smooth=t('titles.smooth'),
+local TITLES = {picture=t('titles.picture'), tracks=t('bar.tracks'), doubt=t('tracks.subtitles'), more=t('titles.more'), speed=t('titles.speed'), smooth=t('titles.smooth'),
     diagnosis=t('titles.diagnosis'), help=t('titles.help'), list=t('titles.list'), marks=t('titles.marks'), lines=t('titles.lines'),
     scale=t('titles.scale'), tune=t('titles.tune'), lsfg='Lossless Scaling'}
 function M.open(name)
@@ -59,7 +59,7 @@ M.list = list
 
 local function sync_rows(rows)
     if mp.get_property('sid') == 'no' then return end
-    rows[#rows+1] = W.divider
+    rows[#rows+1] = W.gap
     rows[#rows+1] = W.stepper('panel:sync', t('sync.name'), B.seconds(S.delay), function(d) A.delay(S.delay+d*0.1) end)
     local group = B.session.group
     if S.new_delay and not S.new_delay.shared and group ~= '' then
@@ -76,18 +76,18 @@ function panels.tracks()
         rows[#rows+1] = W.row('panel:a'..track.id, tracks.label(track), function() A.pick(track) end, {on=track.selected})
     end
     if #rows == 1 then rows[2] = W.fact(t('tracks.noAudio'), '') end
-    rows[#rows+1] = W.divider
+    rows[#rows+1] = W.gap
     rows[#rows+1] = W.section(t('tracks.subtitles'), G.cc)
     local doubts = {}
     for i, track in ipairs(tracks.ambiguous()) do doubts[track.id] = i end
     for _, track in ipairs(tracks.list('sub')) do
         local text = tracks.label(track)
-        if doubts[track.id] and (track.title or '') == '' then text = text..' · '..t('tracks.number', {n=doubts[track.id]}) end
+        if doubts[track.id] and (track.title or '') == '' then text = text..'  '..t('tracks.number', {n=doubts[track.id]}) end
         rows[#rows+1] = W.row('panel:s'..track.id, text, function() A.pick(track) end, {on=track.selected})
     end
     rows[#rows+1] = W.row('panel:off', t('tracks.off'), A.subs_off, {on=mp.get_property('sid') == 'no'})
     if next(doubts) then
-        rows[#rows+1] = W.row('panel:doubt', t('tracks.try'), submenu('doubt'), {icon=G.help, arrow=true})
+        rows[#rows+1] = W.row('panel:doubt', t('tracks.try'), submenu('doubt'), {icon=G.question, arrow=true})
     end
     rows[#rows+1] = W.row('panel:add', t('tracks.add'), A.add_subtitle, {icon=G.add})
     sync_rows(rows)
@@ -103,10 +103,10 @@ function panels.doubt()
     for i, track in ipairs(found) do
         if track.selected then current = i end
         local detail = track.external and B.filename(track['external-filename'] or track.title or '')
-            or (track.codec or '')..' · '..t('doubt.number', {n=track.id})
-        rows[i] = W.row('panel:try'..i, (tracks.NAMES[language] or t('tracks.subtitles'))..'  ·  '..t('tracks.number', {n=i}), function()
+            or (track.codec or '')..'  '..t('doubt.number', {n=track.id})
+        rows[i] = W.row('panel:try'..i, (tracks.NAMES[language] or t('tracks.subtitles'))..'  '..t('tracks.number', {n=i}), function()
             mp.set_property('sid', tostring(track.id))
-        end, {note=t(track.selected and 'doubt.trying' or 'doubt.try')..'  ·  '..detail, h=50, icon=track.selected and G.cc or G.play, on=track.selected})
+        end, {note=t(track.selected and 'doubt.trying' or 'doubt.try')..'  '..detail, h=50, icon=track.selected and G.cc or G.play, on=track.selected})
     end
     local top = D.h > 420 and {h=48, draw=function(x, y)
         D.label(x+24, y+14, t('doubt.text', {n=#found, language=tracks.IN_SENTENCE[language] or t('doubt.sameLanguage')}), 16, T.C.dim, 4, T.TEXT)
@@ -133,37 +133,49 @@ function panels.speed()
         W.hits[#W.hits].order = i
     end
 end
-function panels.more()
-    local rows = {}
-    local function add(id, icon, text, fn)
+local function menu(rows, height)
+    return function(id, icon, text, fn, value)
         local nested = type(fn) == 'string'
         local action = nested and submenu(fn) or function() M.close(); fn() end
-        rows[#rows+1] = W.row('panel:'..id, text, action, {h=42, icon=icon, arrow=nested})
+        rows[#rows+1] = W.row('panel:'..id, text, action, {h=height, icon=icon, arrow=nested, value=value})
     end
-    if episode.upcoming() then add('next', G.next, t('actions.next'), episode.next) end
+end
+function panels.more()
+    local rows = {}
+    local height = D.h < 690 and 36 or 40
+    local add = menu(rows, height)
+    add('tracks', G.cc, TITLES.tracks, 'tracks')
     if #S.queue > 0 or #(cfg.episodes or {}) > 1 then add('list', G.list, t('more.list'), 'list') end
-    add('speed', G.speed, TITLES.speed..'  ·  '..B.rate(S.speed), 'speed')
-    add('full', G.full, t(S.fullscreen and 'actions.exitFullScreen' or 'actions.fullScreen'), window.fullscreen)
+    if episode.upcoming() then add('next', G.next, t('actions.next'), episode.next) end
+    add('speed', G.speed, TITLES.speed, 'speed', B.rate(S.speed))
+    rows[#rows+1] = W.gap
+    add('lines', G.search, TITLES.lines, 'lines')
+    add('marks', G.cut, TITLES.marks, 'marks')
+    add('shot', G.camera, t('actions.shot'), A.capture)
+    rows[#rows+1] = W.gap
+    add('full', S.fullscreen and G.window or G.full, t(S.fullscreen and 'actions.exitFullScreen' or 'actions.fullScreen'), window.fullscreen)
     add('float', G.float, t('actions.float'), window.float)
+    add('picture', G.sliders, TITLES.picture, 'picture')
     if cfg.discord and not cfg.private then
         rows[#rows+1] = W.row('panel:discord', t('more.discord'), function()
             S.hideDiscord = not S.hideDiscord
             S.save()
             S.say(t(S.hideDiscord and 'more.discordOff' or 'more.discordOn'), 3)
-        end, {h=42, icon=G.share, on=not S.hideDiscord, switch=true})
+        end, {h=height, icon=G.share, on=not S.hideDiscord, switch=true})
     end
-    rows[#rows+1] = W.divider
-    add('lines', G.search, TITLES.lines, 'lines')
-    add('marks', G.cut, TITLES.marks, 'marks')
-    add('shot', G.camera, t('actions.shot'), A.capture)
-    rows[#rows+1] = W.divider
-    add('image', G.moon, TITLES.smooth..'  ·  '..t(image.on() and 'modes.smooth' or 'modes.original'), 'smooth')
-    add('scale', G.scale, TITLES.scale..'  ·  '..scaler.NAMES[scaler.wanted], 'scale')
+    add('help', G.help, TITLES.help, 'help')
+    list(320, rows)
+end
+function panels.picture()
+    local rows = {}
+    local add = menu(rows, 42)
+    add('image', G.moon, TITLES.smooth, 'smooth', t(image.on() and 'modes.smooth' or 'modes.original'))
+    add('scale', G.scale, TITLES.scale, 'scale', scaler.NAMES[scaler.wanted])
+    rows[#rows+1] = W.gap
     rows[#rows+1] = W.row('panel:fps', t('more.fps'), fps.toggle, {h=42, icon=G.screen, on=S.fps, switch=true})
     add('defect', G.flag, t('defect.mark'), A.defect)
     add('diag', G.chart, TITLES.diagnosis, 'diagnosis')
-    add('help', G.help, TITLES.help, 'help')
-    list(326, rows)
+    list(338, rows)
 end
 function panels.smooth()
     local compare = S.compare
@@ -176,7 +188,7 @@ function panels.smooth()
     W.box(x, y, a, 262+options+models)
     W.header(x, y, a, TITLES.smooth, M.close)
     D.label(x+24, y+76, t('smooth.compare'), 18, C.fg, 4)
-    D.label(x+24, y+101, B.clock(compare.a)..' – '..B.clock(compare.b)..'   ·   '..t('smooth.length', {n=math.floor(compare.b-compare.a+0.5)}), 16, C.dim, 4, T.TEXT)
+    D.label(x+24, y+101, B.clock(compare.a)..' – '..B.clock(compare.b)..'  ('..t('smooth.length', {n=math.floor(compare.b-compare.a+0.5)})..')', 16, C.dim, 4, T.TEXT)
     W.button('panel:original', x+24, y+122, 142, 38, t('modes.original'), function() image.replay(false) end, {fill=not on and C.accent or C.soft, color=not on and C.on or C.fg})
     W.button('panel:fluid', x+174, y+122, 142, 38, t('modes.smooth'), function() image.replay(true) end,
         {fill=on and C.accent or C.soft, color=on and C.on or C.fg, icon=G.moon, width=76})
@@ -209,29 +221,29 @@ function panels.diagnosis()
     local on, sync = image.on(), mp.get_property_bool('display-sync-active', false)
     local hwdec = mp.get_property('hwdec-current') or 'no'
     local rows = {
-        W.fact(t('diagnosis.source'), string.format('%d × %d · %s', mp.get_property_number('width', 0), mp.get_property_number('height', 0), video.codec or none)),
+        W.fact(t('diagnosis.source'), string.format('%d × %d  %s', mp.get_property_number('width', 0), mp.get_property_number('height', 0), video.codec or none)),
         W.fact(t('diagnosis.videoRate'), rate('container-fps', 'units.fps')),
         W.fact(t('diagnosis.displayRate'), rate('display-fps', 'units.hertz')),
-        W.fact(t('diagnosis.decoding'), hwdec ~= 'no' and 'GPU · '..hwdec or 'CPU'),
-        W.divider,
+        W.fact(t('diagnosis.decoding'), hwdec ~= 'no' and 'GPU ('..hwdec..')' or 'CPU'),
+        W.gap,
         W.fact(t('diagnosis.wanted'), t(image.wanted and 'modes.smooth' or 'modes.original')),
-        W.fact(t('diagnosis.active'), on and t('modes.smooth')..' · '..(not sync and t('diagnosis.waiting') or lossless.on() and lossless.name() or 'mpv')
+        W.fact(t('diagnosis.active'), on and t('modes.smooth')..' ('..(not sync and t('diagnosis.waiting') or lossless.on() and lossless.name() or 'mpv')..')'
             or t('modes.original')),
         W.fact(t('diagnosis.sync'), t(sync and 'diagnosis.syncOn' or 'diagnosis.syncOff')),
-        W.fact(TITLES.scale, scaler.NAMES[scaler.wanted]..(scaler.active() ~= scaler.wanted and ' · '..t('diagnosis.noEffect') or '')),
+        W.fact(TITLES.scale, scaler.NAMES[scaler.wanted]..(scaler.active() ~= scaler.wanted and ' ('..t('diagnosis.noEffect')..')' or '')),
         W.fact(t('diagnosis.cost'), t('units.milliseconds', {n=B.decimal('%.1f', scaler.cost())})..(lossless.on() and ' + Lossless Scaling' or '')),
-        W.divider,
+        W.gap,
         W.fact(t('diagnosis.dropped'), count('frame-drop-count')),
         W.fact(t('diagnosis.undecoded'), count('decoder-frame-drop-count')),
         W.fact(t('diagnosis.mistimed'), count('mistimed-frame-count')),
         W.fact(t('diagnosis.distinct'), lossless.on() and lossless.rate and string.format('%.0f', lossless.rate) or t('diagnosis.unmeasured')),
     }
     if B.session.remote then
-        rows[#rows+1] = W.divider
+        rows[#rows+1] = W.gap
         rows[#rows+1] = W.fact(t('diagnosis.ahead'), t('units.seconds', {n=math.floor(mp.get_property_number('demuxer-cache-duration', 0))}))
     end
     for i, row in ipairs(rows) do
-        if row ~= W.divider then row.id = 'panel:metric'..i end
+        if row ~= W.gap then row.id = 'panel:metric'..i end
     end
     list(410, rows)
 end
@@ -239,7 +251,7 @@ function panels.help()
     if not S.rows then
         S.rows = {}
         for i, item in ipairs(cfg.help or {}) do S.rows[i] = W.fact(item[2], B.keyname(cfg.keys[item[1]]), 'panel:h'..i) end
-        S.rows[#S.rows+1] = W.divider
+        S.rows[#S.rows+1] = W.gap
         for i, item in ipairs({{t('help.walk'), B.keyname('TAB')}, {TITLES.more, t('help.rightClick')}, {t('help.back'), B.keyname('ESC')}}) do
             S.rows[#S.rows+1] = W.fact(item[1], item[2], 'panel:hh'..i)
         end
