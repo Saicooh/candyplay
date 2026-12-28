@@ -9,6 +9,155 @@ import { defaults, skins } from '../src/lib/settings.ts'
 import { tuning } from '../src/lib/tuning.ts'
 import { run, skip } from './lua.mjs'
 const mpv = resolve('.tools/mpv/mpv.exe')
+test('Saltar introducción y créditos se desvanece a los seis segundos con la barra oculta o visible', { skip }, () => {
+  run(`
+    local idle, panel_width, jump, shortcut
+    mp.register_idle = function(fn) idle = fn end
+    mp.get_osd_size = function() return 1280, 720 end
+    mp.set_mouse_area = function(x, _, right, _, name)
+      if name == 'candy-panel' then panel_width = right-x end
+    end
+    mp.create_osd_overlay = function() return {update=function() end, remove=function() end} end
+    mp.add_forced_key_binding = function(_, name, fn) if name=='candy-intro' then shortcut=fn end end
+    mp.set_key_bindings = function() end
+    mp.enable_key_bindings = function() end
+    local screen, W, D = require 'screen', require 'widgets', require 'draw'
+    require 'input'
+    local button, opacity = W.button
+    W.button = function(id, ...)
+      if id == 'bar:intro' then opacity = D.opacity end
+      return button(id, ...)
+    end
+    local function shown(id)
+      for _, b in ipairs(W.hits) do if b.id == id then return b end end
+    end
+    local function draw(at)
+      clock, opacity = at, nil
+      screen.draw()
+      assert(D.opacity == 1)
+      return shown('bar:intro')
+    end
+    S.ready, S.duration, S.last = true, 1400, -math.huge
+    local chapters = {{title='OP',time=10},{title='Part A',time=100},
+      {title='ED',time=1200},{title='After',time=1290},{title='Preview',time=1380}}
+    observed['chapter-list']('chapter-list', chapters)
+    S.position = 25
+    assert(draw(0) and not screen.visible and opacity == 1 and panel_width > 0)
+    S.position = 35
+    assert(draw(5.5) and opacity == 1)
+    idle()
+    assert(math.abs(timers[#timers].after-0.1) < 1e-6)
+    assert(draw(5.8) and math.abs(opacity-0.5)<1e-6 and not screen.visible)
+    assert(not draw(6) and panel_width==0)
+    S.wake()
+    observed['chapter-list']('chapter-list', chapters)
+    assert(not draw(7) and screen.visible)
+    local command = mp.commandv
+    mp.commandv = function(cmd, ...) if cmd=='seek' then jump=... else command(cmd, ...) end end
+    shortcut()
+    mp.commandv = command
+    assert(jump==100 and shown('bar:undo'))
+    S.position = 100
+    draw(14)
+    assert(shown('bar:undo'))
+    draw(15.1)
+    assert(not shown('bar:undo'))
+    S.position = 1201
+    assert(draw(16) and not screen.visible)
+    S.wake()
+    assert(draw(17) and screen.visible)
+    S.last = -math.huge
+    assert(draw(20) and not screen.visible)
+    S.wake()
+    assert(draw(21.8) and screen.visible and math.abs(opacity-0.5)<1e-6)
+    assert(not draw(22) and screen.visible)
+    S.position = 1190
+    assert(not draw(23))
+    S.position, B.cfg.reducedMotion = 1202, true
+    assert(draw(24) and draw(29.9) and opacity == 1)
+    assert(not draw(30))
+    S.position = 1381
+    assert(draw(31) and draw(38))
+  `, { opts: { thumbs: 'off', hide: 3, reducedMotion: false } })
+})
+test('Escalado anima la rueda y el teclado sin mover el título ni el pie', { skip }, () => {
+  run(`
+    local keys, press, release, picked = {}
+    local w, h = 1280, 720
+    mp.get_osd_size = function() return w, h end
+    mp.register_idle = function() end
+    mp.set_mouse_area = function() end
+    mp.create_osd_overlay = function() return {update=function() end, remove=function() end} end
+    mp.add_forced_key_binding = function(k, _, fn) keys[k] = fn end
+    mp.set_key_bindings = function(bindings, name)
+      if name=='candy-panel' then release, press = bindings[1][2], bindings[1][3] end
+    end
+    mp.enable_key_bindings = function() end
+    local screen, panels = require 'screen', require 'panels'
+    local W, D, scaler = require 'widgets', require 'draw', require 'scaler'
+    require 'input'
+    local function hit(id)
+      for _, b in ipairs(W.hits) do if b.id=='panel:'..id then return b end end
+    end
+    local function position(at)
+      clock = at
+      screen.draw()
+      return hit('scale-off').y
+    end
+    S.ready, S.pause, S.duration = true, true, 1200
+    scaler.wanted = 'anime4k'
+    scaler.set = function(mode) picked=mode end
+    panels.open('scale')
+    local start = position(1)
+    local footer, close = hit('remember').y, hit('close').y
+    assert(hit('tune').w==0)
+    keys.WHEEL_DOWN()
+    assert(S.dirty and hit('scale-off').y==start)
+    local mid = position(1.04)
+    assert(mid<start and mid>start-30 and S.dirty)
+    assert(hit('remember').y==footer and hit('close').y==close)
+    assert(hit('tune').h>0 and hit('tune').h<40)
+    assert(hit('tune').y+hit('tune').h<footer and not D.clip)
+    values['mouse-pos'] = {hover=true,x=hit('scale-off').x+30,y=mid+4}
+    press()
+    assert(picked=='off')
+    keys.WHEEL_UP()
+    assert(math.abs(hit('scale-off').y-mid)<0.01)
+    assert(position(1.08)>mid and position(1.26)==start and not S.dirty)
+    S.focus = 'panel:scale-anime4k'
+    keys.DOWN()
+    assert(S.focus=='panel:tune' and S.scroll==1 and S.dirty)
+    assert(position(1.31)<start and position(1.5)==start-30 and not S.dirty)
+    assert(hit('remember').y==footer and hit('tune').h==40)
+    keys.WHEEL_UP()
+    position(1.54)
+    panels.close()
+    panels.open('scale')
+    assert(position(2)==start and not S.dirty)
+    local slider = hit('scroll')
+    local mouse = values['mouse-pos']
+    mouse.x, mouse.y = slider.x+4, slider.y+10
+    press()
+    mouse.y = mouse.y+slider.slide.h/2
+    keys.mouse_move()
+    assert(math.abs(position(2.02)-(start-15))<0.01)
+    assert(S.drag and not S.dirty)
+    mouse.y = slider.y+slider.h
+    release()
+    assert(position(2.25)==start-30 and not S.drag)
+    keys.WHEEL_UP()
+    assert(position(2.5)==start)
+    w,h = 960,540
+    local top = position(3)
+    keys.WHEEL_DOWN()
+    local first = position(3.03)
+    keys.WHEEL_DOWN()
+    assert(S.scroll==2 and position(3.06)<first and position(3.23)==top-60)
+    B.cfg.reducedMotion=true
+    keys.WHEEL_UP()
+    assert(hit('scale-off').y==top-30 and not S.dirty)
+  `, { opts: { thumbs: 'off', reducedMotion: false } })
+})
 test('En una ventana pequeña se puede leer, cambiar de pista y arrastrar la lista', { skip }, () => {
   run(`
     local press, release

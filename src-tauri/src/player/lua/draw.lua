@@ -8,6 +8,7 @@ local function alpha_hex(alpha)
     return string.format('%02X', 255-math.floor((255-(alpha or 0))*D.opacity+0.5))
 end
 local function put(s)
+    if D.clip then s = D.clip..s end
     if D.opacity < 1 then
         s = s:gsub('\\1a&H(%x%x)&', function(a) return '\\1a&H'..alpha_hex(tonumber(a, 16))..'&' end)
         s = '{\\alpha&H'..alpha_hex(0)..'&}'..s

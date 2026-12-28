@@ -114,6 +114,24 @@ local function measure()
     return true
 end
 local last_draw, frame, animating = -math.huge, 1/60, false
+local SKIP_SECONDS, SKIP_FADE = 6, 0.4
+local skip_range, skip_until
+local function skip_prompt(blocked)
+    local target = marks.target()
+    -- Identify the segment by its start, even when mpv refreshes the chapter list.
+    if not target or not skip_range or target.kind ~= skip_range.kind or target.from ~= skip_range.from then
+        skip_range, skip_until = target, nil
+    end
+    if blocked then return end
+    if S.undo then return S.undo, 1 end
+    if not target then return end
+    if target.kind.id == 'preview' then return target, 1 end
+
+    -- Start on first display. Waking the controls never restarts this clock.
+    skip_until = skip_until or last_draw+SKIP_SECONDS
+    local left = skip_until-last_draw
+    if left > 0 then return target, cfg.reducedMotion and 1 or math.min(1, left/SKIP_FADE) end
+end
 local cursor_visible
 mp.observe_property('display-fps', 'number', function(_, hz)
     frame = 1/math.min(240, hz and hz > 0 and hz or 60)
@@ -177,8 +195,9 @@ function M.draw()
     if S.fps and not modal then
         fps.draw(12, visible and 72 or S.floating and active and 56 or 12)
     end
-    local skip = not card and not S.panel and not S.floating and (S.undo or marks.target())
+    local skip, opacity = skip_prompt(card or S.panel or S.floating)
     if skip then
+        D.opacity = opacity
         local y = visible and h-(T.skin.bar and 156 or 140) or h-64
         T.with(T.over, function()
             if S.undo then
@@ -248,6 +267,11 @@ mp.register_idle(function()
         delay = frame
     elseif (M.visible and not S.pause) or S.floating or S.card or S.toast or S.undo or timeline.pending() then
         delay = 1/30
+    end
+    -- Wake for the fade even when the toolbar is hidden and draws are infrequent.
+    if skip_until and skip_until > last_draw then
+        local fade_at = skip_until-(cfg.reducedMotion and 0 or SKIP_FADE)
+        delay = math.min(delay, math.max(frame, fade_at-last_draw))
     end
     local due = last_draw+delay
     if timer and deadline <= due then return end

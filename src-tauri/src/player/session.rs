@@ -98,6 +98,19 @@ impl Session {
     pub fn command(&self, settings: &Value) -> Result<Command> {
         self.command_for(&executable()?, settings)
     }
+    /// Windows mpv can otherwise show its idle window after decoding the last sample.
+    pub fn background(&self, settings: &Value) -> Result<Command> {
+        let mut cmd = self.command(settings)?;
+        cmd.args([
+            "--no-idle",
+            "--keep-open=no",
+            "--force-window=no",
+            "--vo=null",
+            "--no-media-controls",
+            "--no-input-media-keys",
+        ]);
+        Ok(cmd)
+    }
     /// Episode lists can exceed the size limit for an environment variable.
     pub fn command_for(&self, mpv: &Path, settings: &Value) -> Result<Command> {
         self.write("session.json", settings)?;

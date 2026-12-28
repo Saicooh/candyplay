@@ -138,8 +138,8 @@ pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
         return Err(absent(db, id)?);
     }
     let session = Session::new(base)?;
-    let mut cmd = session.command(&json!({"probe": true}))?;
-    cmd.args(["--vo=null", "--ao=null", "--pause", "--hwdec=no"]);
+    let mut cmd = session.background(&json!({"probe": true}))?;
+    cmd.args(["--ao=null", "--pause", "--hwdec=no"]);
     if let Some(sub) = sub {
         cmd.arg(format!("--sub-files-append={sub}"));
     }

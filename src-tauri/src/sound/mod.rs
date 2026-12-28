@@ -13,6 +13,11 @@ use std::{
 use tauri::{Emitter, State, WebviewWindow};
 
 #[tauri::command]
+pub async fn saved_marks(state: State<'_, Library>, ids: Vec<i64>) -> Result<Vec<marks::Found>> {
+    with_db(&state, move |db| marks::saved(db, &ids)).await
+}
+
+#[tauri::command]
 pub async fn find_marks(
     window: WebviewWindow,
     state: State<'_, Library>,

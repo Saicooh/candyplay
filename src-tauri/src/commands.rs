@@ -46,6 +46,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         export,
         read_backup,
         restore,
+        sound::saved_marks,
         sound::find_marks,
         sound::stop_listening,
         sound::same_moment,

@@ -26,7 +26,7 @@ local function under_mouse()
 end
 local function slide_to(done)
     local s = S.drag.slide
-    local fraction = s.y and (W.my-s.y)/s.h or (W.mx-s.x)/s.w
+    local fraction = s.y and (W.my-s.y-S.drag.grab)/s.h or (W.mx-s.x)/s.w
     local value = math.max(0, math.min(1, fraction))
     if done or value ~= S.drag.value then
         S.drag.value = value
@@ -38,6 +38,11 @@ local function press()
     local b = under_mouse()
     if b and b.slide then
         S.drag = {id=b.id, slide=b.slide, update=slide_to}
+        if b.slide.y then
+            -- Use the position at press time, even if the last mouse move has not drawn yet.
+            local offset = W.my-b.slide.thumb_y
+            S.drag.grab = offset >= 0 and offset <= b.slide.thumb and offset or b.slide.thumb/2
+        end
         slide_to(false)
     elseif b then
         b.fn()

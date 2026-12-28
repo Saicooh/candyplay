@@ -7,8 +7,14 @@ local t = B.t
 local W = {hits={}, mx=0, my=0, mouse_in=false}
 
 function W.hit(id, x, y, a, b, fn, name, slide)
+    if W.clip_top then
+        local bottom = math.min(y+b, W.clip_bottom)
+        y = math.max(y, W.clip_top)
+        b = math.max(0, bottom-y)
+        if b == 0 then a = 0 end
+    end
     W.hits[#W.hits+1] = {id=id, x=x, y=y, w=a, h=b, fn=fn, name=name, slide=slide}
-    local hover = W.mouse_in and W.mx >= x and W.mx <= x+a and W.my >= y and W.my <= y+b
+    local hover = a > 0 and W.mouse_in and W.mx >= x and W.mx <= x+a and W.my >= y and W.my <= y+b
     if hover then W.hovered = true end
     return hover, S.focus == id
 end
@@ -69,62 +75,82 @@ function W.list_height(foot, top)
     local minimum = S.panel == 'doubt' and 100 or 80
     return room-math.min(W.caption_space or 0, math.max(0, room-minimum))
 end
--- The optional top section stays fixed below the title as rows scroll.
+-- Keep keyboard navigation in rows, but interpolate the visible bounds in pixels.
+local SCROLL_TIME = 0.18
+local function scroll_bounds(first, last, height, total)
+    local v = S.scroll_view
+    if v and S.drag and S.drag.id == 'panel:scroll' then return v.first, v.last end
+    if B.cfg.reducedMotion or not v or v.panel ~= S.panel or v.height ~= height or v.total ~= total then
+        S.scroll_view = {panel=S.panel, height=height, total=total, first=first, last=last}
+        return first, last
+    end
+    local now = B.now()
+    local start, finish = v.first, v.last
+    if v.at then
+        local remaining = math.max(0, 1-(now-v.at)/SCROLL_TIME)^3
+        start = start+(v.from-start)*remaining
+        finish = finish+(v.to-finish)*remaining
+        if remaining == 0 then v.at = nil end
+    end
+    if first ~= v.first or last ~= v.last then
+        -- A new wheel tick continues from the current position without queuing animations.
+        v.at, v.from, v.to = now, start, finish
+        v.first, v.last = first, last
+    end
+    if v.at then S.dirty = true end
+    return start, finish
+end
+
+-- The title, optional search field and footer stay fixed while the rows move.
 function W.list(a, title, rows, close, foot, top)
     local C, w = T.C, D.w
-    local total = 0
-    for _, r in ipairs(rows) do total = total+r.h end
     local high = 62+(top and top.h or 0)
     local limit = W.list_height(foot, top)
+    -- Size the viewport once for the tallest group of complete rows that fits.
+    local edges = {[0]=0}
+    local visible, tail = 0, 0
+    for i, r in ipairs(rows) do
+        edges[i] = edges[i-1]+r.h
+        while tail < i-1 and edges[i]-edges[tail] > limit do tail = tail+1 end
+        visible = math.max(visible, edges[i]-edges[tail])
+    end
+    local total = edges[#rows]
     local x, y = w-a-28, 26
     if not B.cfg.reducedMotion and S.opened_at then
         x = x + 14*math.max(0, 1-(B.now()-S.opened_at)/0.16)^2
     end
-    local visible, count, skip, tail = 0, 0, 0, #rows
+    local first, last = 0, total
     if total > limit then
-        for i, r in ipairs(rows) do
-            if S.focus and (r.id == S.focus or (r.within and S.focus:find(r.within, 1, true) == 1)) and S.follow ~= S.focus then
-                if i <= S.scroll then S.scroll = i-1 end
-                local sum = 0
-                for j = S.scroll+1, i do sum = sum+rows[j].h end
-                while sum > limit and S.scroll < i-1 do S.scroll = S.scroll+1; sum = sum-rows[S.scroll].h end
+        S.scroll = math.max(0, math.min(S.scroll, tail))
+        if S.focus and S.follow ~= S.focus then
+            for i, r in ipairs(rows) do
+                if r.id == S.focus or (r.within and S.focus:find(r.within, 1, true) == 1) then
+                    S.scroll = math.min(S.scroll, i-1)
+                    while S.scroll < i-1 and edges[i]-edges[S.scroll] > limit do S.scroll = S.scroll+1 end
+                    break
+                end
             end
         end
         S.follow = S.focus
-        local sum = 0
-        while tail > 0 and sum+rows[tail].h <= limit do sum = sum+rows[tail].h; tail = tail-1 end
-        S.scroll = math.max(0, math.min(S.scroll, tail))
-        skip = S.scroll
-    else S.scroll = 0 end
-    for i = skip+1, #rows do
-        if visible+rows[i].h > limit then break end
-        visible = visible+rows[i].h
-        count = count+1
-    end
+        local bottom = S.scroll
+        while bottom < #rows and edges[bottom+1]-edges[S.scroll] <= limit do bottom = bottom+1 end
+        first, last = scroll_bounds(edges[S.scroll], edges[bottom], visible, total)
+    else S.scroll, S.scroll_view = 0, nil end
     W.box(x, y, a, high+visible+(foot and 50 or 12))
     W.header(x, y, a, title, close)
     if top then top.draw(x, y+56, a) end
     local cy = y+high-4
-    for i = skip+1, skip+count do
-        local r, from = rows[i], #W.hits
-        r.draw(x, cy, a, r)
-        for j = from+1, #W.hits do W.hits[j].order = i+(j-from)/10 end
-        cy = cy+r.h
+    if S.scroll_view and (S.scroll_view.at or (S.drag and S.drag.id == 'panel:scroll')) then
+        W.clip_top, W.clip_bottom = cy, cy+last-first
+        D.clip = string.format('{\\clip(0,%d,%d,%d)}', cy, math.ceil(w), math.floor(W.clip_bottom+0.5))
     end
-    if total > limit and tail > 0 then
-        local track = visible-8
-        local thumb = math.max(16, track*count/#rows)
-        local travel = track-thumb
-        local top = y+high+travel*skip/tail
-        local offset = W.my >= top and W.my <= top+thumb and W.my-top or thumb/2
-        local hover = W.hit('panel:scroll', x+a-15, y+high, 15, track, nil, nil,
-            {y=y+high+offset, h=travel, set=function(v) S.scroll = math.floor(v*tail+0.5) end})
-        local active = hover or (S.drag and S.drag.id == 'panel:scroll')
-        D.rounded(x+a-10, top, active and 5 or 3, thumb, 3, C.dim, active and 0 or 90)
-    end
-    -- Zero-sized targets keep offscreen rows in the keyboard navigation order.
     for i, r in ipairs(rows) do
-        if i <= skip or i > skip+count then
+        if edges[i] > first and edges[i-1] < last then
+            local from = #W.hits
+            r.draw(x, cy+edges[i-1]-first, a, r)
+            for j = from+1, #W.hits do W.hits[j].order = i+(j-from)/10 end
+        else
+            -- Zero-sized targets keep offscreen rows in the keyboard navigation order.
             if r.id then
                 W.hits[#W.hits+1] = {id=r.id, x=-1, y=0, w=0, h=0, fn=r.fn, name=r.name, order=i+0.1}
             elseif r.controls then
@@ -134,7 +160,25 @@ function W.list(a, title, rows, close, foot, top)
             end
         end
     end
-    if foot then foot(x, cy+27, a) end
+    D.clip, W.clip_top, W.clip_bottom = nil, nil, nil
+    if total > limit then
+        local track, distance = visible-8, edges[tail]
+        local thumb = math.max(16, track*(total-distance)/total)
+        local travel = track-thumb
+        local thumb_y = y+high+travel*first/distance
+        local hover = W.hit('panel:scroll', x+a-15, y+high, 15, track, nil, nil,
+            {y=y+high, h=travel, thumb_y=thumb_y, thumb=thumb, set=function(v)
+                local pos, row = v*distance, 0
+                while row < tail and pos > (edges[row]+edges[row+1])/2 do row = row+1 end
+                S.scroll = row
+                -- Track the pointer directly, including a release between frames.
+                local v = S.scroll_view
+                if v then v.first, v.last, v.at = pos, math.min(total, pos+visible), nil end
+            end})
+        local active = hover or (S.drag and S.drag.id == 'panel:scroll')
+        D.rounded(x+a-10, thumb_y, active and 5 or 3, thumb, 3, C.dim, active and 0 or 90)
+    end
+    if foot then foot(x, cy+visible+27, a) end
 end
 local function ground(x, y, a, b, on, hover, focused)
     if on then D.rounded(x, y, a, b, 8, T.C.accent, hover and 202 or 224)

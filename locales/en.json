@@ -408,6 +408,14 @@
       },
       "onlyTwo": "Detection is less accurate with two episodes.",
       "needTwo": "You need at least two episodes from the same season.",
+      "skipped": {
+        "one": "One unavailable episode is skipped.",
+        "other": "{n} unavailable episodes are skipped."
+      },
+      "notEnoughAudio": "Couldn't read audio from at least two episodes. Check the files and try again.",
+      "loading": "Loading saved results…",
+      "pending": "Not analyzed",
+      "complete": "Analyze remaining",
       "starting": "Listening to the episodes…",
       "listening": {
         "one": "Listening to {done} of {n} file…",

@@ -411,6 +411,14 @@
       },
       "onlyTwo": "Con dos episodios la detección es menos precisa.",
       "needTwo": "Necesitas dos episodios de la misma temporada.",
+      "skipped": {
+        "one": "Se omite un episodio que no está disponible.",
+        "other": "Se omiten {n} episodios que no están disponibles."
+      },
+      "notEnoughAudio": "No se pudo leer el audio de al menos dos episodios. Comprueba los archivos y vuelve a buscar.",
+      "loading": "Cargando resultados guardados…",
+      "pending": "Sin analizar",
+      "complete": "Analizar pendientes",
       "starting": "Escuchando los episodios…",
       "listening": {
         "one": "Escuchando {done} de {n} archivo…",

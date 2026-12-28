@@ -1,6 +1,6 @@
 use super::print::{prints, shared, LEAD, PACE, RATE, SILENCE};
 use crate::{
-    catalog::{err, Result},
+    catalog::{err, rows, Result},
     player::{self, remote},
 };
 use rusqlite::{params, Connection};
@@ -31,14 +31,43 @@ struct Episode {
     number: i64,
     path: PathBuf,
     duration: f64,
-    known: Option<Value>,
+    known: Option<Found>,
 }
-#[derive(Serialize)]
+#[derive(Clone, Copy, Serialize)]
 pub struct Found {
     id: i64,
     intro: Option<Span>,
     ending: Option<Span>,
     failed: bool,
+}
+
+impl Found {
+    fn stored(id: i64, text: Option<String>) -> Option<Self> {
+        let data: Value = serde_json::from_str(&text?).ok()?;
+        let marks = data.as_object()?;
+        let span = |key: &str| {
+            let range = marks.get(key)?;
+            Some((range["from"].as_f64()?, range["to"].as_f64()?))
+        };
+        // Both ranges may be null after a successful search with no matches.
+        Some(Self {
+            id,
+            intro: span("intro"),
+            ending: span("ending"),
+            failed: false,
+        })
+    }
+}
+
+/// Reading previous results must also work when the video drive is disconnected.
+pub fn saved(db: &Connection, ids: &[i64]) -> Result<Vec<Found>> {
+    let saved = rows(
+        db,
+        "SELECT id,found FROM media WHERE found IS NOT NULL AND id IN (SELECT value FROM json_each(?1))",
+        [serde_json::to_string(ids).map_err(err)?],
+        |row| Ok(Found::stored(row.get(0)?, row.get(1)?)),
+    )?;
+    Ok(saved.into_iter().flatten().collect())
 }
 
 /// A silence gap keeps matches from crossing between the opening and closing samples.
@@ -48,6 +77,14 @@ struct Sound {
     tail_at: f64,
 }
 impl Sound {
+    fn read(base: &std::path::Path, e: &Episode, stop: &AtomicBool) -> Result<Self> {
+        let half = e.duration / 2.;
+        let tail_at = half.max(e.duration - TAIL);
+        let head = player::listen(base, &e.path, 0., half.min(HEAD), RATE, stop)?;
+        let tail = player::listen(base, &e.path, tail_at, e.duration, RATE, stop)?;
+        Ok(Self::new(&head, &tail, tail_at))
+    }
+
     fn new(head: &[i16], tail: &[i16], tail_at: f64) -> Self {
         let mut list = prints(head);
         list.extend([SILENCE; 8 * PACE as usize]);
@@ -159,16 +196,14 @@ fn load(db: &Connection, base: &std::path::Path, id: i64) -> Result<Episode> {
                     number: r.get(1)?,
                     path: r.get::<_, String>(2)?.into(),
                     duration: r.get(3)?,
-                    known: r
-                        .get::<_, Option<String>>(4)?
-                        .and_then(|t| serde_json::from_str(&t).ok()),
+                    known: Found::stored(id, r.get(4)?),
                 })
             },
         )
         .map_err(err)
     };
     let e = read()?;
-    if e.duration > 0. {
+    if e.duration > 0. || !e.path.is_file() {
         return Ok(e);
     }
 
@@ -197,6 +232,7 @@ pub fn search(
         .filter(|&i| {
             (i.saturating_sub(NEAR)..(i + NEAR + 1).min(list.len())).any(|j| fresh[j])
                 && list[i].duration > 2. * SHORT
+                && list[i].path.is_file()
         })
         .collect();
     let slow = needed.iter().any(|&i| remote(&list[i].path));
@@ -212,15 +248,8 @@ pub fn search(
                     if stop.load(Ordering::Relaxed) {
                         return;
                     }
-                    let e = &list[i];
-                    let half = e.duration / 2.;
-                    let tail_at = half.max(e.duration - TAIL);
-                    let hear = |from, to| player::listen(base, &e.path, from, to, RATE, stop);
-                    if let (Ok(head), Ok(tail)) =
-                        (hear(0., half.min(HEAD)), hear(tail_at, e.duration))
-                    {
-                        *sounds[i].lock().unwrap() = Some(Sound::new(&head, &tail, tail_at));
-                    }
+                    let sound = Sound::read(base, &list[i], stop).ok();
+                    *sounds[i].lock().unwrap() = sound;
                     progress(done.fetch_add(1, Ordering::Relaxed) + 1, needed.len());
                 }
             });
@@ -235,24 +264,24 @@ pub fn search(
         .collect();
     let numbers: Vec<_> = list.iter().map(|e| e.number).collect();
     let found = compare(&sounds, &numbers);
+    if stop.load(Ordering::Relaxed) {
+        return Ok(vec![]);
+    }
+    // A missing comparison partner must not cache an inconclusive search as a match-free one.
+    let mut heard = sounds
+        .iter()
+        .zip(&numbers)
+        .filter_map(|(sound, number)| sound.as_ref().map(|_| number));
+    let can_compare = heard.next().is_some_and(|first| heard.any(|n| n != first));
     let tx = db.transaction().map_err(err)?;
     let mut out = vec![];
     for (i, (e, (intro, ending))) in list.iter().zip(found).enumerate() {
-        if !fresh[i] {
-            let span = |name: &str| {
-                let s = &e.known.as_ref()?[name];
-                Some((s["from"].as_f64()?, s["to"].as_f64()?))
-            };
-            out.push(Found {
-                id: e.id,
-                intro: span("intro"),
-                ending: span("ending"),
-                failed: false,
-            });
+        if let Some(previous) = e.known.filter(|_| !again) {
+            out.push(previous);
             continue;
         }
         let failed = sounds[i].is_none();
-        if !failed {
+        if !failed && can_compare {
             let range = |s: Option<Span>| s.map(|(from, to)| json!({"from": from, "to": to}));
             let text = json!({"intro": range(intro), "ending": range(ending)}).to_string();
             tx.execute("UPDATE media SET found=?1 WHERE id=?2", params![text, e.id])
@@ -273,6 +302,66 @@ pub fn search(
 mod tests {
     use super::super::print::tests::{pcm, tune};
     use super::*;
+
+    #[test]
+    fn saved_marks_include_empty_matches_without_opening_files() {
+        let db = Connection::open_in_memory().unwrap();
+        crate::catalog::init(&db).unwrap();
+        db.execute_batch(
+            r#"INSERT INTO media (id, path, title, season, episode, missing, found) VALUES
+               (1,'missing.mkv','A',1,1,1,'{"intro":{"from":8.25,"to":94.5},"ending":null}'),
+               (2,'none.mkv','A',1,2,0,'{"intro":null,"ending":null}'),
+               (3,'new.mkv','A',1,3,0,NULL),
+               (4,'bad.mkv','A',1,4,0,'broken'),
+               (5,'other.mkv','A',2,1,0,'{"ending":{"from":1200,"to":1290}}');"#,
+        )
+        .unwrap();
+        let mut marks = saved(&db, &[1, 2, 3, 4]).unwrap();
+        marks.sort_by_key(|m| m.id);
+        assert_eq!(marks.len(), 2);
+        assert_eq!(marks[0].intro, Some((8.25, 94.5)));
+        assert!(marks[0].ending.is_none());
+        assert_eq!(marks[1].id, 2);
+        assert!(marks[1].intro.is_none() && marks[1].ending.is_none() && !marks[1].failed);
+        assert_eq!(saved(&db, &[5]).unwrap()[0].ending, Some((1200., 1290.)));
+        assert!(saved(&db, &[]).unwrap().is_empty());
+    }
+
+    #[test]
+    #[ignore = "Requiere rutas de episodios locales en CANDYPLAY_TEST_SEASON"]
+    fn local_season() {
+        let paths: Vec<PathBuf> =
+            serde_json::from_str(&std::env::var("CANDYPLAY_TEST_SEASON").unwrap()).unwrap();
+        let mut db = Connection::open_in_memory().unwrap();
+        crate::catalog::init(&db).unwrap();
+        let base = std::env::temp_dir();
+        let missing = base.join(format!("{}.mkv", uuid::Uuid::new_v4()));
+        let mut ids = vec![];
+        for path in paths.iter().chain([&missing]) {
+            let id = ids.len() as i64 + 1;
+            db.execute(
+                "INSERT INTO media(id,path,title,season,episode) VALUES(?1,?2,'Test',1,?1)",
+                params![id, path.to_str().unwrap()],
+            )
+            .unwrap();
+            ids.push(id);
+        }
+        let stop = AtomicBool::new(false);
+        let found = search(&mut db, &base, &ids, false, &stop, &|done, total| {
+            eprintln!("audio {done}/{total}");
+            assert_eq!(total, paths.len());
+        })
+        .unwrap();
+        assert_eq!(found.len(), ids.len());
+        assert!(found.last().unwrap().failed);
+        assert!(found[..paths.len()].iter().all(|f| !f.failed));
+        eprintln!(
+            "intros {} endings {}",
+            found.iter().filter(|f| f.intro.is_some()).count(),
+            found.iter().filter(|f| f.ending.is_some()).count()
+        );
+    }
+
     fn episode(n: u64, before: f64, intro: Option<u64>, ending: Option<u64>) -> Sound {
         let song = |s: Option<u64>| s.map(|s| tune(s, 40.)).unwrap_or_default();
         let head = pcm(

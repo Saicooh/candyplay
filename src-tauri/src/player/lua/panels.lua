@@ -20,6 +20,7 @@ local t = B.t
 
 function M.close()
     if S.panel == 'smooth' then image.stop_compare() elseif S.panel == 'lines' then lines.stop() end
+    S.scroll_view = nil
     S.panel, S.scroll, S.rows, S.sure = nil, 0, nil, nil
     S.focus, S.follow, S.parent, S.keyboard = nil, nil, nil, nil
     S.dirty = true

@@ -10,20 +10,27 @@ import { inspect } from './episodes'
 export const filesOf = (episodes: Media[]) =>
   episodes.flatMap((m) => m.variants ?? [m]).filter((m) => !library.unavailable(m))
 
+export async function savedMarks(episodes: Media[]) {
+  const ids = episodes.map((e) => e.id)
+  const saved = await invoke<Marked[]>('saved_marks', { ids })
+  return saved.length ? new Map(saved.map((entry) => [entry.id, entry])) : undefined
+}
+
 export async function findMarks(
   episodes: Media[],
   again: boolean,
   progress: (done: number, total: number) => void,
 ) {
   const ids = filesOf(episodes).map((m) => m.id)
-  const heard = await listen<[number, number]>('listening', (e) => progress(...e.payload))
+  let unlisten: (() => void) | undefined
   try {
+    unlisten = await listen<[number, number]>('listening', (e) => progress(...e.payload))
     const found = await invoke<Marked[]>('find_marks', { ids, again })
     return found.length ? new Map(found.map((f) => [f.id, f])) : undefined
   } catch (e) {
     notices.fail(e)
   } finally {
-    heard()
+    unlisten?.()
   }
 }
 export const stopListening = () => invoke('stop_listening')
