@@ -2,16 +2,16 @@
 <p align="center">Organize and play your anime collection on Windows.</p>
 <p align="center"><a href="https://github.com/Saicooh/candyplay/releases/latest"><b>Download for Windows</b></a> · <a href="README.es.md">Español</a></p>
 
-![A moving line compares a 480p video as it is with the same video in Candyplay, sharper and smoother](.github/assets/comparison.webp)
+![The camera moves in on Saiki as he turns his head. His hair and the rims of his glasses look sharper with Anime4K on the right.](.github/assets/comparison.webp)
 
-<p align="center"><sub>On the left, a 480p video at 25 fps. On the right, the same video in Candyplay with Sharp upscaling and Smooth mode.<br>Scene from <a href="https://morevnaproject.org/anime/episode-3">Morevna, Episode 3</a> by Morevna Project, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</sub></p>
+<p align="center"><sub>Watch the rims of Saiki’s glasses. Normal upscaling is on the left and Anime4K (A + A, UL) is on the right.<br>Both sides show the same crop from episode 1, upscaled from 720p to 4K.</sub></p>
 
 - Groups your videos by series and season without moving or renaming them.
 - Picks up each episode where you left it, even if you switch to another version of the file.
 - Finds the intros and credits that repeat between episodes and offers to skip them.
 - Searches for a line in the subtitles without showing dialogue from scenes you haven't reached.
-- Upscales old videos with ArtCNN, Anime4K, FSR, NIS or SGSR.
-- Makes motion smoother with [Lossless Scaling](https://store.steampowered.com/app/993090/) if you have it installed.
+- Upscales videos with ArtCNN, Anime4K, FSR, NIS or SGSR. [Compare 1080p to 4K upscaling](#upscaling).
+- Makes motion smoother with [Lossless Scaling](https://store.steampowered.com/app/993090/) if you have it installed. [Compare 24, 96 and 120 fps](#smooth-mode).
 
 ![Example library in Candyplay, with the current episode and the series in progress](.github/assets/candyplay.en.webp)
 
@@ -29,6 +29,18 @@ When there is a new version, an **Update** button appears in the sidebar. Candyp
 
 Smooth mode adds frames between the ones in the video. Turn it on in **Settings → Playback → Picture mode**, or press `I` while watching.
 
+### Normal speed · 24 vs. 120 fps
+
+https://github.com/user-attachments/assets/f86d2777-1b68-4663-94ae-0b2b24102a77
+
+<p align="center"><sub>Follow the lines on the building during the fight. Both sides play at 1×, with the original at 24 fps on the left and LSFG 4 at 120 fps on the right.<br>To see all 120 fps, use a display set to 120 Hz or higher.</sub></p>
+
+### Half speed · 24 vs. 96 fps
+
+![The camera moves toward Gojo as he walks through the courtyard. The paving stones move in steps on the left and more smoothly on the right.](.github/assets/motion.webp)
+
+<p align="center"><sub>Follow the lines between the paving stones as the camera moves in. The original runs at 24 fps on the left. LSFG 4 brings it to 96 fps on the right.<br>The WebP plays both sides at half speed (12 and 48 fps) so you can see the extra frames.</sub></p>
+
 If you have Lossless Scaling on Steam, Candyplay finds it by itself and uses it to generate one image for each refresh of your display. You don't need to open it or set it up. Without it, with HDR videos or if the graphics card can't keep up, Candyplay uses mpv's interpolation.
 
 Candyplay reads the Lossless Scaling files where they are installed and doesn't copy them. In **Settings → Playback → Upscaling and smoothness** you can choose between LSFG 4, LSFG 3.1 and LSFG 3.1 light, or stop using it. Press `R` while watching to compare them on the same scene.
@@ -37,11 +49,13 @@ Candyplay reads the Lossless Scaling files where they are installed and doesn't 
 
 ## Upscaling
 
-When the video is smaller than your screen, you can choose how it is enlarged:
+![A box marks Gojo’s eye. The close-up on the right cycles through Normal upscaling, FSR 1 and ArtCNN.](.github/assets/upscaling.webp)
 
-- Crisp and Sharp use [ArtCNN](https://github.com/Artoriuz/ArtCNN), which rebuilds the lines of the drawings.
-- FSR, NIS and SGSR are the upscalers from AMD, NVIDIA and Qualcomm. They work on graphics cards from any brand.
-- [Anime4K](https://github.com/bloc97/Anime4K) repairs lines, also in videos that aren't enlarged.
+<p align="center"><sub>Watch Gojo’s eyelashes as the close-up on the right cycles through Normal, FSR 1 and ArtCNN (Sharp).<br>All three use the same frame from the Jujutsu Kaisen opening, upscaled from 1080p to 4K.</sub></p>
+
+- Crisp and Sharp use [ArtCNN](https://github.com/Artoriuz/ArtCNN) when both width and height increase by more than 30%, for example from 1080p to 1440p or 4K.
+- FSR, NIS and SGSR use upscaling algorithms from AMD, NVIDIA and Qualcomm. They work on graphics cards from any brand.
+- [Anime4K](https://github.com/bloc97/Anime4K) can refine lines even when you play a 1080p video on a 1080p screen. Mode C only works when upscaling.
 
 Change it in **Settings → Playback → Upscaling and smoothness** or, while watching, in **More options → Upscaling**. The options of each one are there too, such as the sharpness of FSR or the mode of Anime4K.
 
@@ -94,6 +108,11 @@ To publish a version, change the number in `package.json` and push a tag with th
 ## License
 
 Candyplay is free software under the [GPL-3.0](LICENSE). The licenses of mpv, FFmpeg and the other components are installed with the app, in `mpv\licencias` and `licencias.txt`.
+
+The comparisons contain no audio. Candyplay’s GPL license does not cover the footage from these series.
+
+- [The Disastrous Life of Saiki K.](https://www.saikikusuo.com/season1/), season 1, episode 1. © 麻生周一／集英社・PK学園
+- [“Ao no Sumika,” the first opening of Jujutsu Kaisen Season 2](https://jujutsukaisen.jp/news/20230707_02.php), published by TOHO animation. © Gege Akutami / Shueisha, JUJUTSU KAISEN Project.
 
 <img src="public/tmdb.svg" width="90" alt="TMDB">
 

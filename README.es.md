@@ -2,16 +2,16 @@
 <p align="center">Organiza y reproduce tu colección de anime en Windows.</p>
 <p align="center"><a href="https://github.com/Saicooh/candyplay/releases/latest"><b>Descargar para Windows</b></a> · <a href="README.md">English</a></p>
 
-![Una línea que se mueve compara un vídeo de 480p tal cual con el mismo vídeo en Candyplay, más nítido y fluido](.github/assets/comparison.webp)
+![La cámara se acerca a Saiki mientras gira la cabeza. El pelo y la montura de las gafas se ven más definidos con Anime4K, a la derecha.](.github/assets/comparison.webp)
 
-<p align="center"><sub>A la izquierda, un vídeo de 480p a 25 fps. A la derecha, el mismo vídeo en Candyplay con el escalado Nítido y el modo Fluido.<br>Escena de <a href="https://morevnaproject.org/anime/episode-3">Morevna, episodio 3</a>, de Morevna Project, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.es">CC BY-SA 4.0</a>.</sub></p>
+<p align="center"><sub>Fíjate en la montura de las gafas de Saiki. A la izquierda, escalado Normal. A la derecha, Anime4K (A + A, UL).<br>Ambos lados muestran el mismo recorte del episodio 1, escalado de 720p a 4K.</sub></p>
 
 - Agrupa tus vídeos por serie y temporada sin moverlos ni renombrarlos.
 - Retoma cada episodio donde lo dejaste, incluso si cambias de versión.
 - Detecta las introducciones y los créditos que se repiten entre episodios y te ofrece saltarlos.
 - Busca una frase en los subtítulos sin que te salgan diálogos de escenas futuras.
-- Amplía los vídeos antiguos con ArtCNN, Anime4K, FSR, NIS o SGSR.
-- Suaviza el movimiento con [Lossless Scaling](https://store.steampowered.com/app/993090/) si lo tienes instalado.
+- Amplía tus vídeos con ArtCNN, Anime4K, FSR, NIS o SGSR. [Compara los resultados de 1080p a 4K](#escalado).
+- Suaviza el movimiento con [Lossless Scaling](https://store.steampowered.com/app/993090/) si lo tienes instalado. [Compara 24, 96 y 120 fps](#modo-fluido).
 
 ![Biblioteca de ejemplo de Candyplay con el episodio actual y las series en curso](.github/assets/candyplay.png)
 
@@ -29,6 +29,18 @@ Cuando haya una versión nueva aparecerá el botón **Actualizar** en la barra l
 
 El modo Fluido crea imágenes intermedias entre los fotogramas del vídeo. Se activa en **Ajustes → Reproducción → Modo de imagen** o con la tecla `I` durante el vídeo.
 
+### Velocidad normal · 24 vs. 120 fps
+
+https://github.com/user-attachments/assets/f86d2777-1b68-4663-94ae-0b2b24102a77
+
+<p align="center"><sub>Sigue las líneas de la fachada durante la pelea. Ambos lados van a 1×, con el original a 24 fps a la izquierda y LSFG 4 a 120 fps a la derecha.<br>Para ver los 120 fps, usa una pantalla configurada a 120 Hz o más.</sub></p>
+
+### Media velocidad · 24 vs. 96 fps
+
+![La cámara se acerca a Gojo mientras camina por el patio. Las líneas del suelo avanzan a saltos a la izquierda y con más fluidez a la derecha.](.github/assets/motion.webp)
+
+<p align="center"><sub>Sigue las líneas del suelo mientras la cámara se acerca. A la izquierda, el original a 24 fps. A la derecha, 96 fps con LSFG 4.<br>El WebP reproduce ambos lados a media velocidad (12 y 48 fps) para que se aprecien los fotogramas intermedios.</sub></p>
+
 Si tienes Lossless Scaling en Steam, Candyplay lo encuentra solo y genera con él una imagen para cada refresco de la pantalla. No hace falta abrirlo ni configurarlo. Sin él, con vídeos HDR o si la tarjeta gráfica no llega, se usa la interpolación de mpv.
 
 Candyplay lee los archivos de Lossless Scaling donde están instalados y no los copia. En **Ajustes → Reproducción → Escalado y fluidez** puedes elegir entre LSFG 4, LSFG 3.1 y LSFG 3.1 ligero, o dejar de usarlo. Para compararlos con la misma escena, pulsa `R` durante el vídeo.
@@ -37,11 +49,13 @@ Con **Mostrar FPS**, en esa misma sección, verás en una esquina los fotogramas
 
 ## Escalado
 
-Cuando el vídeo es más pequeño que la pantalla, puedes elegir cómo se amplía:
+![Un recuadro señala el ojo de Gojo. A la derecha, el mismo detalle alterna entre el escalado Normal, FSR 1 y ArtCNN.](.github/assets/upscaling.webp)
 
-- Definido y Nítido usan [ArtCNN](https://github.com/Artoriuz/ArtCNN), que reconstruye las líneas de los dibujos.
-- FSR, NIS y SGSR son los escaladores de AMD, NVIDIA y Qualcomm. No hace falta una tarjeta gráfica de su marca.
-- [Anime4K](https://github.com/bloc97/Anime4K) repara las líneas, también en vídeos que no se amplían.
+<p align="center"><sub>Fíjate en las pestañas de Gojo. El detalle de la derecha alterna entre Normal, FSR 1 y ArtCNN (Nítido).<br>Los tres usan el mismo fotograma del opening de Jujutsu Kaisen, escalado de 1080p a 4K.</sub></p>
+
+- Definido y Nítido usan [ArtCNN](https://github.com/Artoriuz/ArtCNN) al ampliar el ancho y el alto más de un 30 %, por ejemplo de 1080p a 1440p o 4K.
+- FSR, NIS y SGSR amplían la imagen con algoritmos de AMD, NVIDIA y Qualcomm. No hace falta una tarjeta gráfica de su marca.
+- [Anime4K](https://github.com/bloc97/Anime4K) puede retocar los trazos incluso si reproduces un vídeo de 1080p en una pantalla de 1080p. El modo C solo actúa al ampliar.
 
 Se cambia en **Ajustes → Reproducción → Escalado y fluidez** o, durante el vídeo, en **Más opciones → Escalado**. Ahí están también las opciones de cada uno, como la nitidez de FSR o el modo de Anime4K.
 
@@ -94,6 +108,11 @@ Para publicar una versión, cambia el número en `package.json` y sube una etiqu
 ## Licencia
 
 Candyplay es software libre con licencia [GPL-3.0](LICENSE). Las licencias de mpv, FFmpeg y los demás componentes se instalan con la aplicación, en `mpv\licencias` y `licencias.txt`.
+
+Las comparaciones no incluyen audio. La licencia GPL de Candyplay no cubre las imágenes de estas series.
+
+- [Saiki Kusuo no Ψ-nan](https://www.saikikusuo.com/season1/), temporada 1, episodio 1. © 麻生周一／集英社・PK学園
+- [«Ao no Sumika», primer opening de la segunda temporada de Jujutsu Kaisen](https://jujutsukaisen.jp/news/20230707_02.php), publicado por TOHO animation. © Gege Akutami / Shueisha, JUJUTSU KAISEN Project.
 
 <img src="public/tmdb.svg" width="90" alt="TMDB">
 
