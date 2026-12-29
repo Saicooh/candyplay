@@ -13,6 +13,7 @@
   import { discovery } from './discovery/state.svelte'
   import IdentifyPage from './pages/IdentifyPage.svelte'
   import LibraryPage from './pages/LibraryPage.svelte'
+  import ListsPage from './pages/ListsPage.svelte'
   import ResultsPage from './pages/ResultsPage.svelte'
   import SeriesPage from './pages/SeriesPage.svelte'
   import WelcomePage from './pages/WelcomePage.svelte'
@@ -104,6 +105,8 @@
     {:else if router.page === 'home'}
       <QuickUpdate />
       {#if library.db.items.length}<HomePage />{:else}<WelcomePage />{/if}
+    {:else if router.page === 'lists'}
+      <ListsPage />
     {:else if router.page === 'explore'}
       <ExplorePage />
     {:else if router.page === 'calendar'}

@@ -1,17 +1,23 @@
 <script lang="ts">
-  import { Star, Undo2, X } from '@lucide/svelte'
+  import { GalleryHorizontalEnd, Star, Undo2, X } from '@lucide/svelte'
   import { locale, t } from '../lib/i18n'
   import { tag } from '../lib/format'
   import { lists } from '../state/tracking.svelte'
   import { dialogs } from '../state/dialogs.svelte'
   import { playback } from '../commands/playback.svelte'
 
+  import FinishOffer from './FinishOffer.svelte'
+  import { library } from '../state/library.svelte'
+  import { seasonCard } from '../discovery/local'
+  import { seasonIds } from '../lib/activity'
+  import { artwork } from '../state/artwork.svelte'
+
   // The player covers the library. Begin the timeout only after the viewer returns.
   let updates = $derived(
     lists
       .flatMap((list) => {
         const item = list.recent.find((r) => r.key === list.notify)
-        return item ? [{ list, item }] : []
+        return item && !library.isHidden(item.title) ? [{ list, item }] : []
       })
       .sort((a, b) => b.item.key - a.item.key),
   )
@@ -24,24 +30,65 @@
         item.after.progress === latest.after.progress,
     ),
   )
-  let rate = $derived(group.some(({ item }) => item.after.status === 'finished' && !item.after.score))
-  let visible = $derived(latest && !playback.active && !lists.some((list) => list.busy))
+  let rate = $derived(
+    group.some(({ item }) => item.after.status === 'finished' && !item.after.details.score),
+  )
+  let media = $derived(
+    latest &&
+      library.visible
+        .find((s) => s.title === latest.title)
+        ?.items.find((m) => m.season === latest.season),
+  )
+  let finished = $derived(
+    latest && playback.finished?.title === latest.title && playback.finished?.season === latest.season,
+  )
+  let card = $derived(
+    media &&
+      (finished ||
+        group.some(
+          ({ item, list }) =>
+            item.after.status === 'finished' &&
+            seasonIds(artwork.of(media))[list.provider] === item.after.mediaId,
+        ))
+      ? seasonCard(media)
+      : undefined,
+  )
+  let canUndo = $derived(group.some(({ item }) => item.after.revision))
+  let visible = $derived(
+    latest && !library.sample && !playback.active && !lists.some((list) => list.busy),
+  )
   let hovering = $state(false)
   let focused = $state(false)
 
   function dismiss() {
-    for (const { list } of group) list.notify = 0
+    if (finished) playback.finished = undefined
+    for (const { list, item } of group) {
+      list.notify = 0
+      list.completed = list.completed.filter((c) => c.id !== item.after.mediaId)
+    }
     hovering = focused = false
   }
   function open(undo: boolean) {
-    const ids = Object.fromEntries(group.map(({ list, item }) => [list.provider, item.after.mediaId]))
+    const ids = Object.fromEntries(
+      group
+        .filter(({ item }) =>
+          undo ? item.after.revision : item.after.status === 'finished' && !item.after.details.score,
+        )
+        .map(({ list, item }) => [list.provider, item.after.mediaId]),
+    )
     void dialogs.show('activity', { review: { title: latest.title, season: latest.season, ids, undo } })
     dismiss()
   }
 
   $effect(() => {
     if (!visible || hovering || focused) return
-    const timer = setTimeout(dismiss, rate ? 25000 : 12000)
+    const key = latest.key
+    const timer = setTimeout(
+      () => {
+        if (latest?.key === key) dismiss()
+      },
+      rate ? 25000 : 12000,
+    )
     return () => clearTimeout(timer)
   })
 </script>
@@ -65,23 +112,37 @@
       >
     </div>
     {#if rate}
-      <button class="btn primary" onclick={() => open(false)}
-        ><Star size={16} />{t('tracking.rate')}</button
+      <button class="btn primary" onclick={() => open(false)}><Star size={16} />{t('lists.rate')}</button
       >
     {/if}
-    <button class="undo" onclick={() => open(true)}><Undo2 size={16} />{t('tracking.undo')}</button>
+    {#if card}
+      <button
+        class="btn"
+        onclick={() => {
+          if (card) void dialogs.show('anime', { anime: card })
+          dismiss()
+        }}><GalleryHorizontalEnd size={16} />{t('lists.nextUp')}</button
+      >
+    {/if}
+    {#if canUndo}
+      <button class="undo" onclick={() => open(true)}><Undo2 size={16} />{t('tracking.undo')}</button>
+    {/if}
     <button class="icon" aria-label={t('app.dismiss')} onclick={dismiss}><X size={19} /></button>
   </div>
+{:else}
+  <FinishOffer />
 {/if}
 
 <style>
   .toast.sync {
     width: max-content;
-    max-width: min(90vw, 46rem);
+    max-width: min(94vw, 56rem);
+    flex-wrap: wrap;
     padding: 0.9rem 1rem 0.9rem 1.25rem;
     gap: 0.85rem;
   }
   .sync div {
+    flex: 1 1 12rem;
     min-width: 0;
   }
   strong {

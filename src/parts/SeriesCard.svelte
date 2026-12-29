@@ -12,7 +12,12 @@
 </script>
 
 <div class="tile">
-  <button class="card" data-series={s.title} onclick={() => router.open(s)}>
+  <button
+    class="card"
+    data-series={s.title}
+    onclick={() => router.open(s)}
+    oncontextmenu={(e) => menu.open(e, { series: s })}
+  >
     <div class="poster">
       <Artwork item={m} />
       {#if !plain}

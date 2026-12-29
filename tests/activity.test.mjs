@@ -10,14 +10,16 @@ test('Solo se envían el progreso y la nota si cambian, incluido el cero', () =>
     status: 'watching',
     progress: 4,
     total: 12,
-    score: 8.5,
-    scale: 'POINT_10_DECIMAL',
+    details: { score: 8.5, format: 'POINT_10_DECIMAL', start: '', finish: '', notes: 'keep', repeat: 1 },
     revision: 'first',
   }
   const status = 'paused'
-  assert.deepEqual(editActivity(before, status, 4, 8.5), { before, status })
-  assert.deepEqual(editActivity(before, status, 0, 8.5), { before, status, progress: 0 })
-  assert.deepEqual(editActivity(before, status, 4, 0), { before, status, score: 0 })
+  assert.deepEqual(editActivity(before, status, 4, 8.5), { before, status, fields: {} })
+  assert.deepEqual(editActivity(before, status, 0, 8.5), { before, status, fields: { progress: 0 } })
+  assert.deepEqual(editActivity(before, status, 4, 0), { before, status, fields: { score: 0 } })
+  const details = { ...before.details, notes: '', repeat: 0 }
+  assert.deepEqual(editActivity(before, status, 4, 8.5, details).fields, { notes: '', repeat: 0 })
+  assert.equal(sameEntry(before, { ...before, details }), false)
   assert.equal(sameEntry(before, { ...before }), true)
   for (const [key, value] of Object.entries(before))
     assert.equal(sameEntry(before, { ...before, [key]: String(value) + '1' }), false)

@@ -25,6 +25,10 @@ npm.cmd test
 cargo test --release --manifest-path src-tauri/Cargo.toml
 ```
 
+## Change the database
+
+Raise `SCHEMA` in `src-tauri/src/catalog/store.rs` only if an earlier version could damage or misread the library, because it will stop opening it. Adding a table or an optional column doesn't require it.
+
 ## Translate
 
 Translate a copy of [`locales/en.json`](../../locales/en.json) and save it under the language code, such as `locales/fr.json`. Run `npm.cmd test` to check for missing translations.

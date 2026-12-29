@@ -10,9 +10,17 @@ By default, Candyplay updates your lists when you reach 80% of a new episode, ev
 
 Your library marks the episode as watched when it ends. If you close it earlier, you can resume where you left off.
 
-### Change status, progress and score
+### Choose what to watch
 
-Open an anime in **Explore** or **Calendar**, or select a season in **Library**. Choose **My lists** to check the status and episode count on each connected account.
+**My lists** opens on **Watching**. Search for a series, select an account or switch between list and grid views. If both accounts have the same series, you can compare their progress. The main play button resumes from your local history. If either account points to a different episode and you have the file, you can play it from that account's row.
+
+In **Explore** and **Calendar**, **On my lists** matches either account. Filters apply to the current results page or day. In the calendar, **On my PC** checks that you can play that exact episode of that season.
+
+Open **Surprise me** from **Library** or **My lists**. Choose planned series, series you're watching or both, then spin the wheel. Each round includes up to eight series with playable files. Planned series need the first episode. You can spin again or play the result.
+
+### Edit an anime
+
+Right-click a cover in **My lists**, **Explore** or **Calendar**. In **Library**, open the series menu and choose **My lists**. Select **+1** to add an episode or enter the total you've watched. Rate the anime using each account's scoring scale. Open **More options** to edit dates, rewatch count and notes.
 
 Choose **Plan to watch**, **Watching**, **Paused**, **Dropped**, **Completed** or **Rewatching**. Select **Save** in the row for the account you want to update. If you see **Not on list**, saving a status adds the anime to that account. Saving **Completed** also marks every episode as watched on that account if the service knows the episode count. Manual changes leave your local history and **Plan to watch** list untouched.
 
@@ -20,7 +28,7 @@ If a season shows **No matching entry**, choose **Series info and artwork** and 
 
 Use **Episodes watched** to raise or lower the count. If you reduce it on a completed series with a known episode count, the status changes to **Watching**. You can choose another status before saving.
 
-**Your score** uses each account's rating scale. To clear it, select **No score** or erase the number. If the final episode completes an unrated series on your list, select **Rate** in the notification when you return to Candyplay.
+**Your score** uses each account's rating scale. To clear it, select **No score** or erase the number.
 
 Saving requires an internet connection. If the entry changes while you edit, select **Retry** to reload it before editing again.
 
@@ -30,11 +38,17 @@ Select **Undo** in the notification or in **My lists**. You can also review the 
 
 While Candyplay is open, it remembers the last automatic update for up to 20 anime per account. Undo becomes unavailable if you change the entry, disconnect the account or close Candyplay.
 
+### When you finish a series
+
+If syncing completes an unrated series, you can select **Rate** or dismiss the prompt when you return from the player. **What to watch next** opens the anime page with sequels and recommendations from AniList. You can save a series you don't have yet to **Plan to watch**.
+
+Under **My lists → Statistics**, local playback time counts from this update and excludes pauses, buffering and private playback. Each account shows a separate estimate based on known episode lengths and watch counts.
+
 ### What gets synced automatically
 
 If you skip episode 6 and watch episode 7, your list will show 7 episodes watched. If you've already reached episode 8, your progress will stay at 8.
 
-Candyplay doesn't import your list or upload your existing watch history. Rewatching an episode or marking it as watched manually won't change your list.
+Candyplay fetches your lists when you open them or filter by them and keeps them in memory. Your existing watch history stays on your PC. Rewatching an episode or marking it as watched manually in your library won't change your lists.
 
 If you watch offline, Candyplay tries again when you're back online. Each account has its own pending updates.
 

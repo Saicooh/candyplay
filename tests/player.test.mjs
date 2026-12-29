@@ -9,6 +9,33 @@ import { defaults, skins } from '../src/lib/settings.ts'
 import { tuning } from '../src/lib/tuning.ts'
 import { run, skip } from './lua.mjs'
 const mpv = resolve('.tools/mpv/mpv.exe')
+
+test('El tiempo de reproducción excluye pausas, saltos y esperas de red', { skip }, () => {
+  run(`
+    require 'timeline'
+    local elapsed
+    B.write = function(_, data) elapsed = data.elapsed end
+    S.ready, S.live = true, true
+    S.save()
+    clock = 2
+    observed.pause(nil, true)
+    assert(elapsed == 2)
+    clock = 10
+    observed.pause(nil, false)
+    clock = 11
+    observed.seeking(nil, true)
+    S.moved(800)
+    clock = 15
+    observed.seeking(nil, false)
+    clock = 16
+    observed['paused-for-cache'](nil, true)
+    clock = 22
+    observed['paused-for-cache'](nil, false)
+    clock = 23
+    S.save()
+    assert(elapsed == 5)
+  `)
+})
 test('Guardar un fotograma espera la confirmación de mpv sin bloquear los controles', { skip }, () => {
   run(`
     local actions = require 'actions'

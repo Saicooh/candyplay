@@ -17,7 +17,15 @@ fn offline_updates_keep_the_threshold_used_during_playback() {
     let mut sent = Vec::new();
     Mal.drain(&db, 1, |code, episode| {
         sent.push(episode);
-        Ok(activity::Activity::new(code, 12, activity::Scale::Ten).advance(episode))
+        Ok(activity::Activity {
+            media_id: code,
+            status: None,
+            progress: 0,
+            total: Some(12),
+            details: Default::default(),
+            revision: None,
+        }
+        .advance(episode))
     })
     .unwrap();
     assert_eq!(sent, [5]);

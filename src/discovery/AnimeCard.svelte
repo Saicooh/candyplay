@@ -5,6 +5,9 @@
   import { formatLabel, hueOf } from '../lib/artwork'
   import { fadeImage } from '../parts/fadeImage'
   import { dialogs } from '../state/dialogs.svelte'
+  import { library } from '../state/library.svelte'
+  import { native } from '../state/native'
+  import { episodeAt } from '../lib/lists'
   import { countdown, nameOf, premiere, savedKey, scoreOf, type Card, type Airing } from './anime'
   import { discovery } from './state.svelte'
   let {
@@ -15,12 +18,19 @@
   }: { anime: Card; airing?: Airing; rank?: number; upcoming?: boolean } = $props()
   let title = $derived(nameOf(anime))
   let local = $derived(discovery.local.get(anime.id))
+  let exact = $derived(airing && episodeAt(local, airing.episode))
+  let ready = $derived(exact && !library.unavailable(exact))
   let saved = $derived(discovery.planned.has(savedKey(anime)))
   let failed = $state('')
   let src = $derived(anime.coverImage.extraLarge)
 </script>
 
-<button class={['card', { airing: !!airing }]} onclick={() => dialogs.show('anime', { anime })} {title}>
+<button
+  class={['card', { airing: !!airing }]}
+  onclick={() => dialogs.show('anime', { anime, airing: airing?.episode })}
+  oncontextmenu={() => native && dialogs.show('activity', { anime })}
+  {title}
+>
   <div class="poster">
     {#if src && src !== failed}
       <img
@@ -39,11 +49,14 @@
       >
     {/if}
     {#if rank}<span class="badge">#{rank}</span>{/if}
-    {#if local || saved}<span
+    {#if (airing ? ready : local) || saved}<span
         class="badge mark"
-        aria-label={local ? t('places.library') : t('filters.pending')}
+        aria-label={(airing ? ready : local) ? t('places.library') : t('filters.pending')}
       >
-        {#if local}<Library size={16} />{:else}<Bookmark size={16} fill="currentColor" />{/if}
+        {#if airing ? ready : local}<Library size={16} />{:else}<Bookmark
+            size={16}
+            fill="currentColor"
+          />{/if}
       </span>{/if}
   </div>
   <div class="info reveal">
@@ -56,6 +69,17 @@
       <p class={{ future: airing.airingAt * 1000 > discovery.now }}>
         {countdown(airing.airingAt, discovery.now)}
       </p>
+      {#if local || (airing.airingAt * 1000 <= discovery.now && library.visible.length)}
+        <p class={{ ready }}>
+          {t(
+            ready
+              ? 'lists.available'
+              : exact && library.offline(exact)
+                ? 'episode.offline'
+                : 'lists.noFile',
+          )}
+        </p>
+      {/if}
     {/if}
     {#if upcoming}
       <p class="premiere">{premiere(anime, discovery.now)}</p>
@@ -91,6 +115,9 @@
   time {
     color: var(--secondary);
     font-variant-numeric: tabular-nums;
+  }
+  .ready {
+    color: var(--info);
   }
   .future {
     color: var(--accent);

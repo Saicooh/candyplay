@@ -150,11 +150,15 @@ pub fn scan(
             [name],
         )
         .map_err(err)?;
-        warnings.push(t_with("scan.offline", "name", name));
+        let warning = t_with("scan.offline", "name", name);
+        crate::report::note(&warning);
+        warnings.push(warning);
         return Ok(());
     };
     if unreadable {
-        warnings.push(t_with("scan.partial", "name", name));
+        let warning = t_with("scan.partial", "name", name);
+        crate::report::note(&warning);
+        warnings.push(warning);
     }
     if files.is_empty() {
         warnings.push(t_with("scan.empty", "name", name));

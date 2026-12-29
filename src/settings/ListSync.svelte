@@ -11,7 +11,7 @@
 
   let { list }: { list: ListSync } = $props()
   let confirming = $state(false)
-  let latest = $derived(list.recent[0])
+  let latest = $derived(list.recent.find((r) => r.after.revision))
   let connecting = $derived(list.busy === 'connect')
   let jobs = $derived(
     list.pending.map((job) => ({

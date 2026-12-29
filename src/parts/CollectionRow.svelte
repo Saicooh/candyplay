@@ -22,6 +22,7 @@
   <button
     class="poster"
     data-series={s.title}
+    oncontextmenu={(e) => menu.open(e, { series: s })}
     onclick={() => router.open(s)}
     aria-label={t('library.episodesOf', { title: s.title })}
   >

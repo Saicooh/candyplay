@@ -7,6 +7,7 @@
     History,
     House,
     Library,
+    ListChecks,
     Settings,
   } from '@lucide/svelte'
   import { t } from '../lib/i18n'
@@ -15,6 +16,7 @@
   const places = [
     { name: 'home', icon: House },
     { name: 'library', icon: Library },
+    { name: 'lists', icon: ListChecks },
     { name: 'explore', icon: Compass },
     { name: 'calendar', icon: CalendarDays },
     { name: 'folders', icon: Folder },

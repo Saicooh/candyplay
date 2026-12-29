@@ -1,7 +1,4 @@
-use crate::{
-    catalog::{err, Result},
-    texts::t,
-};
+use crate::{catalog::Result, texts::t};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -18,7 +15,7 @@ pub enum Feed {
 // Only fixed public queries can go through the shared client.
 #[tauri::command]
 pub async fn discover(feed: Feed, variables: Value) -> Result<Value> {
-    tauri::async_runtime::spawn_blocking(move || {
+    crate::run(move || {
         let operation = match feed {
             Feed::Home => include_str!("../../../src/discovery/home.graphql"),
             Feed::Day => include_str!("../../../src/discovery/day.graphql"),
@@ -42,7 +39,6 @@ pub async fn discover(feed: Feed, variables: Value) -> Result<Value> {
         Ok(response["data"].take())
     })
     .await
-    .map_err(err)?
 }
 
 #[tauri::command]

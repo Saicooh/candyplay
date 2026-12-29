@@ -14,6 +14,16 @@ To use your own images, save `poster.jpg`, `banner.jpg` or `logo.png` in the fol
 
 **History** lists what you've watched. You can back up or restore your progress there.
 
+### Automatic backups
+
+Candyplay backs up your library once a day while it is open, and the first time you open it with a new version. It keeps the backups from the last few days and some from earlier weeks in `%LOCALAPPDATA%\cl.jesscandy.candyplay\backups`. They don't include covers you chose yourself.
+
+To recover your progress, select **Restore a backup** in **History** and choose one. You'll see how many episodes change before you confirm. If the library file is damaged or missing, Candyplay shows the backups when it opens.
+
+The backups are on the same disk as your library. To keep one somewhere else, select **Save a backup** in **History**.
+
+If a new version changes the library in a way that earlier ones can't use, they will ask you to update. Versions up to 0.7.0 don't check this.
+
 ### Folders
 
 Add folders from your PC or your network in **Folders**. If a folder goes offline, your progress is still saved. If you moved it, select **Change location**. For a single file, open the episode menu and choose **Locate file**.
@@ -96,6 +106,10 @@ You can change them in **Settings → Shortcuts**. The keys for comparing pictur
 ## Customization
 
 In **Settings → Appearance** you can choose a light or dark theme, an accent color and a player style: Midnight, Sakura, Candy Pop or Manga. **Customize controls** lets you add, hide and reorder the player's buttons.
+
+## Report a problem
+
+In **Settings → About → Error report** you can view and save a text file with recent errors, your Windows version, graphics card, library size and the settings you changed. Candyplay removes titles, paths and account details, and does not send the report anywhere. Check it, then attach it to a [GitHub issue](https://github.com/Saicooh/candyplay/issues/new).
 
 ## Verify the installer
 

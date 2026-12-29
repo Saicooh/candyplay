@@ -12,7 +12,7 @@ tauri = { version = "2", default-features = false, features = ["wry", "compressi
 brotli = "9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.41", features = ["bundled", "fallible_uint"] }
+rusqlite = { version = "0.41", features = ["backup", "bundled", "fallible_uint"] }
 raw-window-handle = "0.6"
 rfd = { version = "0.15", default-features = false }
 regex = "1"

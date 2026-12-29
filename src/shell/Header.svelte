@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FolderOpen, ListVideo, Menu, Minus, Search, Square, X } from '@lucide/svelte'
+  import { FolderOpen, ListVideo, Menu, Search, X } from '@lucide/svelte'
   import { tick } from 'svelte'
   import { chooseFile, toggleExample } from '../commands/open'
   import { t } from '../lib/i18n'
@@ -11,16 +11,21 @@
   import { preferences } from '../state/preferences.svelte'
   import { queue } from '../state/queue.svelte'
   import { router } from '../state/router.svelte'
+  import WindowButtons from './WindowButtons.svelte'
   let welcome = $derived(router.page === 'home' && !library.db.items.length)
   let exploring = $derived(router.page === 'explore')
-  let placeholder = $derived(t(exploring ? 'discovery.search' : 'header.search'))
+  let personal = $derived(router.page === 'lists' && !router.stats)
+  let placeholder = $derived(
+    t(personal ? 'lists.search' : exploring ? 'discovery.search' : 'header.search'),
+  )
   function submit() {
     const q = discovery.input.trim()
     discovery.choose(q ? 'search' : 'trending', q)
     router.body.scrollTop = 0
   }
   function clear() {
-    if (exploring) discovery.choose('trending')
+    if (personal) router.listQuery = ''
+    else if (exploring) discovery.choose('trending')
     else router.clearSearch()
     router.searchbox.focus()
   }
@@ -31,6 +36,11 @@
   }
   function searchKeys(e: KeyboardEvent) {
     if (e.isComposing) return
+    if (personal && e.key === 'Escape' && router.listQuery) {
+      e.preventDefault()
+      clear()
+      return
+    }
     if (exploring && e.key === 'Enter') {
       e.preventDefault()
       submit()
@@ -76,11 +86,12 @@
       {placeholder}
       maxlength={exploring ? 180 : undefined}
       bind:this={router.searchbox}
-      value={exploring ? discovery.input : router.query}
+      value={personal ? router.listQuery : exploring ? discovery.input : router.query}
       onfocus={() => (router.drawer = false)}
       oninput={(event) => {
         const value = event.currentTarget.value
-        if (!exploring) router.search(value)
+        if (personal) router.listQuery = value
+        else if (!exploring) router.search(value)
         else {
           discovery.input = value
           if (!value && discovery.mode === 'search') discovery.choose('trending')
@@ -88,7 +99,7 @@
       }}
       onkeydown={searchKeys}
     />
-    {#if exploring ? discovery.input : router.query}<button
+    {#if personal ? router.listQuery : exploring ? discovery.input : router.query}<button
         aria-label={t('header.clearSearch')}
         onclick={clear}
       >
@@ -114,18 +125,7 @@
     >
       <FolderOpen /><span>{t('actions.openFile')}</span>
     </button>{/if}
-  {#if win}<div class="window">
-      <button aria-label={t('header.minimize')} onclick={() => win?.minimize()}><Minus /></button><button
-        aria-label={t('header.maximize')}
-        onclick={() => win?.toggleMaximize()}
-      >
-        <Square size={14} />
-      </button><button
-        aria-label={t('common.close')}
-        onclick={() =>
-          preferences.dirty ? router.ask(() => win?.close(), { close: true }) : win?.close()}
-      >
-        <X />
-      </button>
-    </div>{/if}
+  <WindowButtons
+    onclose={() => (preferences.dirty ? router.ask(() => win?.close(), { close: true }) : win?.close())}
+  />
 </header>

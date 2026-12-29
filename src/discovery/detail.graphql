@@ -3,6 +3,12 @@ query Detail($id: Int, $idMal: Int) {
     ...Card
     genres bannerImage description(asHtml: false)
     trailer { site id }
+    relations {
+      edges { relationType node { type ...Card } }
+    }
+    recommendations(sort: RATING_DESC, perPage: 10) {
+      nodes { mediaRecommendation { type ...Card } }
+    }
     characters(sort: [ROLE, RELEVANCE], perPage: 6) {
       nodes { name { full } image { medium } }
     }

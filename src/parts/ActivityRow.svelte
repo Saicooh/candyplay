@@ -1,15 +1,15 @@
 <script lang="ts">
   import { tick, untrack } from 'svelte'
-  import { Check, RefreshCw, Star, Undo2 } from '@lucide/svelte'
+  import { Check, ChevronDown, RefreshCw, Star, Undo2 } from '@lucide/svelte'
   import {
     editActivity,
     sameEntry,
-    scales,
     states,
     type Activity,
     type Lookup,
     type WatchState,
   } from '../lib/activity'
+  import { maximum } from '../lib/lists'
   import { t } from '../lib/i18n'
   import type { ListSync } from '../state/tracking.svelte'
 
@@ -28,28 +28,44 @@
   let selected = $state<WatchState | null>(null)
   let progress = $state<number>()
   let score = $state<number>()
+  let start = $state('')
+  let finish = $state('')
+  let repeat = $state(0)
+  let notes = $state('')
+  let expanded = $state(false)
   let busy = $state(false)
   let saved = $state(false)
   let confirming = $state(untrack(() => review === 'undo'))
   let error = $state('')
-  let changed = $derived(
-    current &&
-      selected &&
-      (current.status !== selected || progress !== current.progress || (score ?? 0) !== current.score),
+  let draft = $derived(
+    current && selected && progress !== undefined
+      ? editActivity(current, selected, progress, score ?? 0, { start, finish, notes, repeat })
+      : undefined,
   )
+  let changed = $derived(
+    !!current &&
+      (progress === undefined ||
+        (!!draft && (draft.status !== draft.before.status || Object.keys(draft.fields).length > 0))),
+  )
+  const completeDate = (value: string) => /^\d{4}-(?!00)\d{2}-(?!00)\d{2}$/.test(value)
+  let invalid = $derived(completeDate(start) && completeDate(finish) && start > finish)
   let locked = $derived(busy || !!list.busy)
   let receipt = $derived(list.recent.find((r) => r.after.mediaId === id))
-  let canUndo = $derived(receipt && current && sameEntry(receipt.after, current))
+  let canUndo = $derived(receipt && current?.revision && sameEntry(receipt.after, current))
   let before = $derived(receipt?.before)
-  let scale = $derived(scales[current?.scale ?? 'POINT_10'])
+  let format = $derived(current?.details.format ?? 'POINT_10')
+  let scale = $derived({ max: maximum(format), step: format === 'POINT_10_DECIMAL' ? 0.1 : 1 })
   let options = $derived(Array.from({ length: scale.max }, (_, i) => scale.max - i))
   let stale = true
+  const countId = $props.id()
   let entry: HTMLDivElement
 
   function reset() {
     selected = current?.status ?? null
     progress = current?.progress
-    score = current?.score || undefined
+    if (!current) return
+    score = current.details.score || undefined
+    ;({ start, finish, notes, repeat } = current.details)
     saved = false
   }
 
@@ -62,8 +78,9 @@
 
   function setProgress(value: number | undefined) {
     progress = value
-    if (selected === 'finished' && value !== undefined && current?.total && value < current.total)
-      selected = 'watching'
+    if (value === undefined || !Number.isInteger(value) || value < 0) return
+    if (value && value === current?.total) selected = 'finished'
+    else if (selected === 'finished' || (value && selected !== 'rewatching')) selected = 'watching'
   }
 
   async function request(action: 'read' | 'save' | 'undo' = 'read') {
@@ -77,8 +94,8 @@
         if (!receipt || !canUndo) return
         current = await list.undo(receipt.key)
       } else if (action === 'save') {
-        if (!current || !selected || progress === undefined || !changed) return
-        current = await list.activity(id, editActivity(current, selected, progress, score ?? 0))
+        if (!draft || !changed || invalid) return
+        current = await list.activity(id, draft)
       } else {
         current = await list.activity(id)
       }
@@ -188,38 +205,45 @@
               >{/each}
           </select>
         </label>
-        <label>
-          {t('dialogs.activity.watched')}
+        <div class="counter">
+          <label for={countId}>{t('dialogs.activity.watched')}</label>
           <span class="number">
             <input
+              id={countId}
               required
               type="number"
               min="0"
               max={current.total ?? 2147483647}
               step="1"
-              disabled={locked || !selected}
+              disabled={locked}
               bind:value={() => progress, setProgress}
             />
             {#if current.total}<span>/ {current.total}</span>{/if}
+            <button
+              type="button"
+              class="increment"
+              disabled={locked ||
+                selected === 'finished' ||
+                progress === undefined ||
+                !Number.isInteger(progress) ||
+                progress < 0 ||
+                progress >= (current.total ?? 2147483647)}
+              aria-label={t('lists.advance', { service: list.name })}
+              onclick={() => setProgress((progress ?? 0) + 1)}>+1</button
+            >
           </span>
-        </label>
+        </div>
         <label class="rating">
           <span
             ><Star size={14} fill={score ? 'currentColor' : 'none'} />{t('dialogs.activity.score')}</span
           >
           {#if scale.max <= 10 && scale.step === 1}
             <select disabled={locked || !selected} bind:value={score}>
-              <option value={undefined}>{t('dialogs.activity.unrated')}</option>
+              <option value={undefined}>{t('lists.unset')}</option>
               {#each options as value}
                 <option {value}
-                  >{current.scale === 'POINT_3'
-                    ? t(
-                        value === 3
-                          ? 'dialogs.activity.liked'
-                          : value === 2
-                            ? 'dialogs.activity.neutral'
-                            : 'dialogs.activity.disliked',
-                      )
+                  >{format === 'POINT_3'
+                    ? t(value === 3 ? 'lists.good' : value === 2 ? 'lists.ok' : 'lists.bad')
                     : `${value} / ${scale.max}`}</option
                 >
               {/each}
@@ -231,7 +255,7 @@
                 min="0"
                 max={scale.max}
                 step={scale.step}
-                placeholder={t('dialogs.activity.unrated')}
+                placeholder={t('lists.unset')}
                 disabled={locked || !selected}
                 bind:value={score}
               />
@@ -240,12 +264,54 @@
           {/if}
         </label>
       </div>
+      {#if selected}
+        <button
+          class="more"
+          type="button"
+          aria-expanded={expanded}
+          onclick={() => (expanded = !expanded)}>{t('lists.more')}<ChevronDown size={15} /></button
+        >
+      {/if}
+      {#if selected && expanded}
+        <fieldset class="entry-details" disabled={locked}>
+          <label
+            >{t('lists.start')}<input
+              type="date"
+              required={completeDate(current.details.start)}
+              bind:value={start}
+              max={completeDate(finish) ? finish : '9999-12-31'}
+            /></label
+          >
+          <label
+            >{t('lists.finish')}<input
+              type="date"
+              required={completeDate(current.details.finish)}
+              bind:value={finish}
+              min={completeDate(start) ? start : undefined}
+              max="9999-12-31"
+            /></label
+          >
+          <label
+            >{t('lists.repeat')}<input
+              type="number"
+              required
+              min="0"
+              max="9999"
+              bind:value={repeat}
+            /></label
+          >
+          <label class="notes"
+            >{t('lists.notes')}<textarea rows="2" maxlength="10000" bind:value={notes}></textarea></label
+          >
+          {#if invalid}<span role="alert">{t('lists.dateError')}</span>{/if}
+        </fieldset>
+      {/if}
       {#if changed}
         <div class="actions">
           <button type="button" class="btn plain" disabled={locked} onclick={reset}
             >{t('common.cancel')}</button
           >
-          <button class="btn primary" type="submit" disabled={locked}>
+          <button class="btn primary" type="submit" disabled={locked || invalid || !draft}>
             {t(busy ? 'settings.footer.saving' : 'common.save')}
           </button>
         </div>
@@ -335,12 +401,19 @@
     grid-template-columns: 1.2fr 1fr 1fr;
     font-variant-numeric: tabular-nums;
   }
+  .counter,
   label {
     display: grid;
     gap: 0.4rem;
     justify-content: stretch;
     min-width: 0;
+    min-height: 0;
     margin: 0;
+  }
+  .fields > label,
+  .counter {
+    grid-template-rows: 1.3rem 2.5rem;
+    align-items: center;
   }
   .number,
   select {
@@ -361,6 +434,7 @@
     outline-offset: 3px;
   }
   .number input {
+    min-width: 0;
     width: 100%;
     height: 100%;
     padding: 0;
@@ -400,11 +474,75 @@
     line-height: 1.5;
     color: var(--secondary);
   }
+  .increment {
+    padding: 0.25rem 0;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .more {
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    gap: 0.32rem;
+    color: var(--secondary);
+    font-size: 0.92rem;
+  }
+  .more:hover {
+    color: var(--accent);
+  }
+  .more[aria-expanded='true'] :global(svg) {
+    transform: rotate(180deg);
+  }
+  .more,
+  .entry-details {
+    grid-column: 1 / -1;
+  }
+  .entry-details {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .entry-details input {
+    width: 100%;
+    text-align: left;
+    height: 2.5rem;
+    padding-inline: 0.65rem;
+    cursor: text;
+  }
+  .entry-details label {
+    flex: 1 1 10rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    min-width: 0;
+  }
+  .entry-details label:nth-child(3) {
+    flex-basis: 7rem;
+  }
+  .entry-details .notes {
+    flex-basis: 100%;
+  }
+  textarea {
+    width: 100%;
+    resize: vertical;
+    min-height: 4rem;
+    padding: 0.65rem;
+    font: inherit;
+    background: var(--control);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+  }
+  [role='alert'] {
+    color: var(--alert);
+  }
   @container (max-width: 31rem) {
     .fields {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .fields label:first-child {
+    .fields > label:first-child {
       grid-column: 1/-1;
     }
   }

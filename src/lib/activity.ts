@@ -3,27 +3,23 @@ import type { Anime } from './artwork.ts'
 
 export const states = ['pending', 'watching', 'paused', 'dropped', 'finished', 'rewatching'] as const
 export type WatchState = (typeof states)[number]
-export const scales = {
-  POINT_10: { max: 10, step: 1 },
-  POINT_10_DECIMAL: { max: 10, step: 0.1 },
-  POINT_100: { max: 100, step: 1 },
-  POINT_5: { max: 5, step: 1 },
-  POINT_3: { max: 3, step: 1 },
+export type Details = {
+  score: number
+  format: string
+  start: string
+  finish: string
+  repeat: number
+  notes: string
 }
+export type Fields = Partial<Omit<Details, 'format'> & { progress: number }>
+export type Change = { before: Activity; status: WatchState; fields: Fields }
 export type Activity = {
+  revision?: string
+  details: Details
   mediaId: number
   status: WatchState | null
   progress: number
   total: number | null
-  score: number
-  scale: keyof typeof scales
-  revision: string | null
-}
-export type Change = {
-  before: Activity
-  status: WatchState
-  progress?: number
-  score?: number
 }
 export type Receipt = { key: number; title: string; season: number; before: Activity; after: Activity }
 export type Review = {
@@ -39,18 +35,35 @@ export function sameEntry(a: Activity, b: Activity) {
     a.status === b.status &&
     a.progress === b.progress &&
     a.total === b.total &&
-    a.score === b.score &&
-    a.scale === b.scale &&
-    a.revision === b.revision
+    a.revision === b.revision &&
+    a.details.score === b.details.score &&
+    a.details.format === b.details.format &&
+    a.details.start === b.details.start &&
+    a.details.finish === b.details.finish &&
+    a.details.notes === b.details.notes &&
+    a.details.repeat === b.details.repeat
   )
 }
 
-export function editActivity(before: Activity, status: WatchState, progress: number, score: number) {
-  const change: Change = { before, status }
-  if (progress !== before.progress) change.progress = progress
-  if (score !== before.score) change.score = score
-  return change
+export function editActivity(
+  before: Activity,
+  status: WatchState,
+  progress: number,
+  score: number,
+  extra?: Pick<Details, 'start' | 'finish' | 'notes' | 'repeat'>,
+): Change {
+  const fields: Fields = {}
+  if (progress !== before.progress) fields.progress = progress
+  if (score !== before.details.score) fields.score = score
+  if (extra) {
+    if (extra.start && extra.start !== before.details.start) fields.start = extra.start
+    if (extra.finish && extra.finish !== before.details.finish) fields.finish = extra.finish
+    if (extra.notes !== before.details.notes) fields.notes = extra.notes
+    if (extra.repeat !== before.details.repeat) fields.repeat = extra.repeat
+  }
+  return { before, status, fields }
 }
+
 export type ListIds = { mal?: number | null; anilist?: number | null }
 export type Lookup = { busy: boolean; error: string; retry: () => void }
 

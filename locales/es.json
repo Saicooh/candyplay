@@ -6,7 +6,57 @@
     "save": "Guardar",
     "addFolder": "Añadir carpeta"
   },
+  "lists": {
+    "series": "Series",
+    "search": "Buscar en mis listas",
+    "connect": "Conecta una cuenta para ver tus listas",
+    "refresh": "Actualizar listas",
+    "account": "Cuenta",
+    "both": "Ambas cuentas",
+    "latest": "Último cambio",
+    "inLibrary": "En mi biblioteca",
+    "count": {
+      "one": "Una serie",
+      "other": "{n} series"
+    },
+    "watched": "Episodios vistos",
+    "score": "Mi nota",
+    "advance": "Sumar un episodio en {service}",
+    "edit": "Editar {title} en mis listas",
+    "more": "Más opciones",
+    "start": "Fecha de inicio",
+    "finish": "Fecha de fin",
+    "repeat": "Repeticiones",
+    "notes": "Comentarios",
+    "dateError": "La fecha de fin debe ser igual o posterior a la de inicio.",
+    "unset": "Sin nota",
+    "bad": "No me gustó",
+    "ok": "Regular",
+    "good": "Me gustó",
+    "next": "Ver el episodio {n} según {service}",
+    "localNext": "Continuar desde el historial de este equipo",
+    "filter": "Filtrar por lista o disponibilidad",
+    "available": "En mi PC",
+    "noFile": "Sin archivo local",
+    "mine": "En mis listas",
+    "outside": "Fuera de mis listas",
+    "noPage": "No hay coincidencias en esta página",
+    "stats": "Estadísticas",
+    "time": "{hours} h {minutes} min",
+    "actual": "Tiempo de reproducción",
+    "measured": "Cuenta el tiempo de reproducción desde esta actualización. Las pausas y la reproducción sin historial quedan fuera.",
+    "estimate": "Duración estimada de los episodios vistos, {time}",
+    "average": "Nota media",
+    "sequels": "Secuelas",
+    "related": "Anime relacionado",
+    "recommended": "También te puede gustar",
+    "discover": "Secuelas y recomendaciones",
+    "rate": "Puntuar",
+    "nextUp": "Qué ver después",
+    "skip": "Omitir"
+  },
   "places": {
+    "lists": "Mis listas",
     "explore": "Explorar",
     "calendar": "Calendario",
     "home": "Inicio",
@@ -317,13 +367,23 @@
       "author": "Creado por Saicooh",
       "tech": "Reproducción con mpv. Interfaz creada con Tauri y Svelte.",
       "release": "Notas de la versión",
-      "help": "Ayuda y recursos"
+      "help": "Ayuda y recursos",
+      "report": "Informe de errores"
     }
   },
   "dialogs": {
+    "roulette": {
+      "title": "Sorpréndeme",
+      "all": "Pendientes y en curso",
+      "round": "En la ruleta",
+      "again": "Volver a girar",
+      "spin": "Girar la ruleta",
+      "spinning": "Girando…",
+      "none": "No hay episodios disponibles en esta selección. Elige otra lista o conecta la carpeta de tus vídeos."
+    },
     "activity": {
       "title": "Mis listas",
-      "connect": "Conecta MyAnimeList o AniList para guardar tu progreso y tu nota.",
+      "connect": "Conecta MyAnimeList o AniList para guardar tu progreso y puntuar este anime.",
       "note": "Cada cambio se guarda solo en la cuenta elegida. Tu historial local se conserva.",
       "loading": "Consultando tu lista…",
       "label": "Estado en {service}",
@@ -340,11 +400,7 @@
       },
       "status": "Estado",
       "watched": "Episodios vistos",
-      "score": "Tu nota",
-      "unrated": "Sin nota",
-      "liked": "Me gustó",
-      "neutral": "Regular",
-      "disliked": "No me gustó"
+      "score": "Tu nota"
     },
     "anime": {
       "title": "Ficha del anime"
@@ -490,8 +546,8 @@
     "restore": {
       "title": "Restaurar historial",
       "text": {
-        "one": "Copia del {day} con {n} episodio.",
-        "other": "Copia del {day} con {n} episodios."
+        "one": "Copia con {n} episodio. Fecha: {day}.",
+        "other": "Copia con {n} episodios. Fecha: {day}."
       },
       "fresh": {
         "one": "{count} recuperará su progreso",
@@ -599,6 +655,17 @@
     },
     "guide": {
       "title": "Primeros pasos"
+    },
+    "copies": {
+      "title": "Restaurar una copia",
+      "text": "Candyplay guarda estas copias de forma automática. Antes de restaurar una, verás qué cambia.",
+      "file": "Elegir un archivo"
+    },
+    "report": {
+      "title": "Informe de errores",
+      "text": "Guarda este informe y adjúntalo a una incidencia de GitHub. Candyplay quita los títulos, las rutas y los datos de tus cuentas, y no lo envía a ningún sitio. Revísalo antes de compartirlo.",
+      "issue": "Abrir una incidencia",
+      "save": "Guardar informe"
     }
   },
   "format": {
@@ -846,7 +913,8 @@
     "restored": "Historial restaurado.",
     "openingFile": "Abriendo archivo…",
     "opening": "Abriendo {title}…",
-    "sameMoment": "Buscando el mismo momento…"
+    "sameMoment": "Buscando el mismo momento…",
+    "reportSaved": "Informe guardado."
   },
   "example": {
     "disk": "D:\\Vídeos\\Anime",
@@ -1435,7 +1503,6 @@
     "threshold": "Porcentaje del vídeo",
     "undo": "Deshacer",
     "undoEpisode": "Deshacer último envío",
-    "rate": "Puntuar",
     "sent": "{episode} guardado en {service}",
     "restore": "Los episodios vistos pasarán de {from} a {to} y el estado volverá a «{status}».",
     "removeNew": "Candyplay añadió este anime a {service}. Si deshaces el envío, se quitará de esa lista.",
@@ -1443,7 +1510,8 @@
   },
   "native": {
     "tracking": {
-      "changed": "Esta ficha cambió. Vuelve a consultar la lista antes de guardar.",
+      "invalidEdit": "Revisa el progreso, la nota y las fechas.",
+      "changed": "La entrada cambió. Vuelve a consultar la lista antes de guardar.",
       "accountChanged": "La cuenta cambió. Revisa la conexión en Ajustes → Integraciones.",
       "missing": "No se encontró este anime en el servicio.",
       "browser": "No se pudo abrir el navegador.",
@@ -1483,14 +1551,17 @@
       "cover": "Elegir portada",
       "addSubtitles": "Añadir subtítulos",
       "saveBackup": "Guardar una copia del historial",
-      "restore": "Restaurar el historial"
+      "restore": "Restaurar el historial",
+      "saveReport": "Guardar el informe de errores"
     },
     "files": {
       "videos": "Vídeos",
       "images": "Imágenes",
       "subtitles": "Subtítulos",
       "backup": "Copia de Candyplay",
-      "backupName": "Historial de Candyplay.json"
+      "backupName": "Historial de Candyplay.json",
+      "text": "Texto",
+      "reportName": "Informe de Candyplay.txt"
     },
     "folder": {
       "fullPath": "Escribe la ruta completa de la carpeta.",
@@ -1568,6 +1639,16 @@
       "noScreen": "No se encontró la pantalla.",
       "unknownScreen": "Windows no indica en qué pantalla está Candyplay.",
       "needsWindows": "La reproducción integrada necesita Windows."
+    },
+    "library": {
+      "newer": "Una versión más nueva de Candyplay cambió esta biblioteca. Cierra esta ventana y actualiza.",
+      "closed": "La biblioteca está cerrada hasta que se resuelva el problema.",
+      "inUse": "Otro programa está usando la biblioteca. Cierra las demás ventanas de Candyplay y vuelve a intentarlo.",
+      "copyGone": "Esa copia ya no está.",
+      "copyDamaged": "Esa copia está dañada. Prueba con otra."
+    },
+    "report": {
+      "saveFailed": "No se pudo guardar el informe."
     }
   },
   "updates": {
@@ -1613,5 +1694,68 @@
       "title": "Guarda lo que quieres ver",
       "text": "En Explorar, abre una ficha de AniList y pulsa «Añadir a pendientes». Así guardas el título en este equipo. Para reproducirlo necesitas el archivo de vídeo."
     }
+  },
+  "copies": {
+    "episodes": {
+      "one": "{n} episodio",
+      "other": "{n} episodios"
+    },
+    "watched": {
+      "one": "{n} visto",
+      "other": "{n} vistos"
+    },
+    "update": "Primera copia con la versión {version}",
+    "restore": "Restaurar",
+    "restoreFrom": "Restaurar la copia: {date}"
+  },
+  "recovery": {
+    "damaged": {
+      "title": "Tu biblioteca está dañada",
+      "text": "Candyplay no puede leer el archivo donde guarda tu progreso. Tus vídeos no se han tocado. El archivo dañado se guardará aparte."
+    },
+    "missing": {
+      "title": "No se encuentra tu biblioteca",
+      "text": "El archivo donde Candyplay guarda tu progreso ya no está. Tus vídeos no se han tocado."
+    },
+    "newer": {
+      "title": "Actualiza Candyplay",
+      "text": "Esta biblioteca se usó con una versión más nueva y la {version} podría dañarla. Actualiza Candyplay para abrirla."
+    },
+    "failed": {
+      "title": "No se pudo abrir tu biblioteca",
+      "text": "Puede que otro programa esté usando el archivo o que no quede espacio en el disco. Tu progreso sigue guardado."
+    },
+    "copies": "Copias automáticas",
+    "noCopies": "No hay copias automáticas. Si guardaste una desde Historial, empieza con una biblioteca vacía y restáurala allí.",
+    "empty": "Empezar con una biblioteca vacía",
+    "retry": "Volver a intentarlo",
+    "update": "Descargar la última versión",
+    "report": "Guardar informe de errores"
+  },
+  "report": {
+    "computer": "Equipo",
+    "cards": "Tarjeta gráfica",
+    "screen": "Pantalla",
+    "noPlayer": "Falta el reproductor mpv",
+    "language": "Idioma",
+    "library": "Biblioteca",
+    "closed": "No se puede leer",
+    "series": "Series",
+    "episodes": "Episodios",
+    "unsure": "Por identificar",
+    "missing": "No encontrados",
+    "folders": "Carpetas",
+    "remote": "Carpetas en red",
+    "offline": "Carpetas sin conexión",
+    "size": "Tamaño",
+    "copies": "Copias automáticas",
+    "lists": "Cuentas conectadas",
+    "settings": "Ajustes cambiados",
+    "errors": "Errores recientes",
+    "times": {
+      "one": "{n} vez",
+      "other": "{n} veces"
+    },
+    "none": "No hay"
   }
 }

@@ -12,6 +12,8 @@
   } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { cardIds } from '../lib/activity'
+  import Related from '../discovery/Related.svelte'
+  import { episodeAt } from '../lib/lists'
   import { native } from '../state/native'
   import ListActivity from '../parts/ListActivity.svelte'
   import { formatLabel, genre } from '../lib/artwork'
@@ -27,16 +29,18 @@
   import FeedStatus from '../discovery/FeedStatus.svelte'
   import { fadeImage } from '../parts/fadeImage'
   const original = dialogs.anime!
-  const lookup = original.mal ? { idMal: original.idMal } : { id: original.id }
+  const byMal = typeof original.id === 'string'
+  const lookup = byMal ? { idMal: original.idMal } : { id: original.id }
   const feed = new Resource((signal) => load('detail', lookup, signal))
   // MAL supplies the score and synopsis. AniList adds the banner, cast and trailer when available.
   let detail = $derived(
-    !original.mal || feed.data?.Media?.idMal === original.idMal ? feed.data?.Media : undefined,
+    !byMal || feed.data?.Media?.idMal === original.idMal ? feed.data?.Media : undefined,
   )
   let a = $derived(original.mal ? original : (detail ?? original))
   let genres = $derived(original.mal?.genres ?? detail?.genres ?? [])
   let next = $derived(detail?.nextAiringEpisode ?? a.nextAiringEpisode)
   let local = $derived(discovery.local.get(original.id) ?? (detail && discovery.local.get(detail.id)))
+  let exact = $derived(dialogs.airing ? episodeAt(local, dialogs.airing) : undefined)
   function episodes() {
     if (!local) return
     dialogs.close()
@@ -96,7 +100,7 @@
 <div class="text">
   <div class="facts">
     {#if a.averageScore}<b><Star size={16} fill="currentColor" /> {scoreOf(a)}</b>{/if}
-    <span>{original.mal ? 'MyAnimeList' : 'AniList'}</span>
+    <span>{typeof a.id === 'string' ? 'MyAnimeList' : 'AniList'}</span>
     {#if a.format}<span>{formatLabel(a.format)}</span>{/if}
     {#if a.episodes}<span>{t('artwork.episodes', { n: a.episodes })}</span>{/if}
     {#if a.status === 'NOT_YET_RELEASED'}<span>{premiere(a, discovery.now)}</span>
@@ -109,8 +113,20 @@
     {:else if a.status === 'RELEASING'}<b>{t('discovery.airing')}</b>{/if}
   </div>
   <h2>{nameOf(original)}</h2>
+  {#if dialogs.airing && local && (!exact || library.unavailable(exact))}
+    <p class="availability">
+      {t('format.episode', { n: dialogs.airing })} / {t(
+        exact && library.offline(exact) ? 'episode.offline' : 'lists.noFile',
+      )}
+    </p>
+  {/if}
   <div class="actions">
     {#if local}
+      {#if exact && !library.unavailable(exact) && exact.id !== local.episode.id}
+        <button class="btn primary" onclick={() => exact && playOrLocate(exact)}
+          ><Play size={18} fill="currentColor" />{t('actions.play')} {tag(exact)}</button
+        >
+      {/if}
       {#if !library.unavailable(local.episode)}
         <button class="btn primary" onclick={() => local && playOrLocate(local.episode)}
           ><Play fill="currentColor" size={18} />{t(
@@ -148,6 +164,7 @@
       <ListActivity ids={cardIds(original, detail)} lookup={feed} />
     </div>
   {/if}
+  {#if detail && local?.finished}<Related {detail} />{/if}
   {#if !local}
     <div class="missing">
       <p>{t('discovery.notLocal')}</p>
@@ -162,6 +179,7 @@
     <div class="reveal">
       {#if genres.length}<p class="genres">{genres.map(genre).join(', ')}</p>{/if}
       {#if summary}<p class="summary">{summary}</p>{/if}
+      {#if detail && !local?.finished}<Related {detail} />{/if}
       {#if detail?.characters?.nodes.length}
         <h3>{t('discovery.characters')}</h3>
         <div class="cast">
@@ -273,6 +291,7 @@
     color: var(--accent);
     background: var(--active);
   }
+  .availability,
   .lists {
     margin-bottom: 1.4rem;
   }

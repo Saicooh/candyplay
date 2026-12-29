@@ -1,6 +1,10 @@
 <script lang="ts">
   import { ChevronLeft, ChevronRight } from '@lucide/svelte'
   import { locale, t } from '../lib/i18n'
+  import ListStatus from '../parts/ListStatus.svelte'
+  import ListFilter from '../parts/ListFilter.svelte'
+  import { matches, type Filter } from '../discovery/filter'
+  import { lists } from '../state/tracking.svelte'
   import { genre } from '../lib/artwork'
   import { router } from '../state/router.svelte'
   import AnimeCard from '../discovery/AnimeCard.svelte'
@@ -10,6 +14,9 @@
   import { dateKey, dayAt, seasons } from '../discovery/anime'
   import { categories } from '../discovery/mal'
   import { discovery as d, Resource } from '../discovery/state.svelte'
+
+  let filter = $state<Filter>('all')
+  let privateFilter = $derived(filter === 'mine' || filter === 'outside')
 
   const tabs = ['trending', 'ranking', 'current', 'upcoming', 'saved'] as const
   const genres = [
@@ -66,7 +73,9 @@
       signal,
     )
   })
-  let cards = $derived((d.mode === 'saved' ? d.saved : feed.data?.Page.media)?.filter(d.visible))
+  let cards = $derived(
+    (d.mode === 'saved' ? d.saved : feed.data?.Page.media)?.filter((a) => matches(a, filter)),
+  )
   function go(page: number) {
     d.page = page
     router.body.scrollTop = 0
@@ -109,6 +118,7 @@
   {:else}
     <p>{t('discovery.savedNote')}</p>
   {/if}
+  <ListFilter bind:value={filter} onchange={() => go(1)} />
   {#if d.mode === 'ranking'}
     <div class="sources" role="group" aria-label={t('discovery.rankingSource')}>
       <button aria-pressed={!mal} onclick={() => source('anilist')}>
@@ -123,6 +133,7 @@
   {/if}
 </div>
 
+{#if privateFilter}<ListStatus />{/if}
 <FeedStatus resource={feed} service={mal ? 'MyAnimeList' : 'AniList'} />
 {#if feed.busy}
   <div class="shelf" aria-busy="true"><CardPlaceholders count={12} /></div>
@@ -138,9 +149,17 @@
       />
     {/each}
   </div>
-{:else if cards}
+{:else if cards && !(privateFilter && lists.some((l) => l.loading || l.error))}
   <div class="empty reveal">
-    <h2>{t(d.mode === 'saved' ? 'discovery.noSaved' : 'discovery.noResults')}</h2>
+    <h2>
+      {t(
+        filter !== 'all' && d.mode !== 'saved'
+          ? 'lists.noPage'
+          : d.mode === 'saved' && !d.saved.length
+            ? 'discovery.noSaved'
+            : 'discovery.noResults',
+      )}
+    </h2>
   </div>
 {/if}
 {#if d.mode !== 'saved' && (d.page > 1 || feed.data?.Page.pageInfo.hasNextPage)}

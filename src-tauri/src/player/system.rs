@@ -29,6 +29,53 @@ mod win {
     }
 }
 
+#[cfg(windows)]
+pub mod registry {
+    use std::{ffi::c_void, ptr::null_mut};
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY, RRF_RT_REG_SZ};
+
+    pub fn text(root: HKEY, key: &str, value: &str) -> Option<String> {
+        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let (key, value) = (wide(key), wide(value));
+        let read = |data: *mut c_void, size: &mut u32| {
+            // Both names are NUL-terminated. RegGetValueW takes the buffer size in bytes.
+            let code = unsafe {
+                RegGetValueW(
+                    root,
+                    key.as_ptr(),
+                    value.as_ptr(),
+                    RRF_RT_REG_SZ,
+                    null_mut(),
+                    data,
+                    size,
+                )
+            };
+            (code == 0).then_some(())
+        };
+        let mut size = 0;
+        read(null_mut(), &mut size)?;
+        let mut text = vec![0u16; size as usize / 2 + 1];
+        size = text.len() as u32 * 2;
+        read(text.as_mut_ptr().cast(), &mut size)?;
+        let end = text.iter().position(|c| *c == 0)?;
+        (end > 0).then(|| String::from_utf16_lossy(&text[..end]))
+    }
+}
+
+/// Reads a value that Windows keeps for the whole computer.
+pub fn machine(key: &str, value: &str) -> Option<String> {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE;
+        registry::text(HKEY_LOCAL_MACHINE, key, value)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (key, value);
+        None
+    }
+}
+
 /// Any prefix other than a local drive counts as remote, including `\\?\UNC` and devices.
 pub fn remote(path: &Path) -> bool {
     let Some(Component::Prefix(prefix)) = path.components().next() else {

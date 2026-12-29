@@ -1,5 +1,15 @@
 <script lang="ts">
-  import { AudioLines, Hash, Image, ImageOff, Pause, Pencil, Play, ScanSearch } from '@lucide/svelte'
+  import {
+    AudioLines,
+    Hash,
+    Image,
+    ImageOff,
+    Pause,
+    Pencil,
+    Play,
+    ScanSearch,
+    ListChecks,
+  } from '@lucide/svelte'
   import { change, setCover } from '../commands/episodes'
   import { t } from '../lib/i18n'
   import type { Series } from '../lib/types'
@@ -14,6 +24,11 @@
 
 <Popup title={s.title}>
   {#if m.id > 0}
+    {#if m.season}
+      <button role="menuitem" onclick={() => dialogs.show('activity', { m })}
+        ><ListChecks />{t('dialogs.activity.title')}</button
+      >
+    {/if}
     <button role="menuitem" onclick={() => dialogs.show('match', { m })}>
       <ScanSearch />{t('dialogs.match.title')}
     </button>

@@ -29,6 +29,7 @@ Candyplay groups the videos on your PC by series and season without moving or re
 - Browse anime by season, genre or ranking, read the synopsis and open the trailer. You don't need an account.
 - See what airs each day in your time zone, and save anime for later in **Plan to watch**.
 - Connect MyAnimeList or AniList and choose when your lists update. Open **My lists** to change an anime's status, correct your episode count, rate it or undo the last automatic update. You can also show what you're watching on Discord.
+- Open **Surprise me** and spin the wheel to choose a series you can play from your library right now.
 
 ### Make it yours
 
@@ -69,7 +70,7 @@ If something doesn't work or you have an idea, [open an issue](https://github.co
 
 Your videos and file paths stay on your computer. To find covers and synopses, Candyplay reads the title from the file or folder name and sends it to AniList and, if you set it up, to TMDB. This includes videos that aren't anime. You can turn this off under **Settings → Library → Find series info automatically**.
 
-If you connect MyAnimeList or AniList, Candyplay sends that service the anime ID, the number of episodes you've watched and the series status. It only sends a score when you change it. Credentials are stored in Windows Credential Manager. Discord sharing is off by default.
+If you connect MyAnimeList or AniList, Candyplay sends that service the anime ID, the number of episodes you've watched and the series status. **My lists** reads your account data. Saving an edit also sends any score, dates, rewatch count or notes you changed. Credentials are stored in Windows Credential Manager. Discord sharing is off by default.
 
 Episodes you watch with **Play without history** stay off Discord and the Windows media controls, and don't count toward your MyAnimeList or AniList progress.
 

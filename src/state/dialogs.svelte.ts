@@ -1,12 +1,13 @@
 import { tick } from 'svelte'
-import type { Card } from '../discovery/anime'
 import type { Review } from '../lib/activity'
-import type { Comparison, Folder, Media, Series } from '../lib/types'
+import type { Card } from '../discovery/anime'
+import type { AutoCopy, Comparison, Folder, Media, Series } from '../lib/types'
 import { library } from './library.svelte'
 export type DialogName =
   | 'guide'
   | 'anime'
   | 'activity'
+  | 'roulette'
   | 'forgetFolder'
   | 'saveSettings'
   | 'addFolder'
@@ -23,13 +24,16 @@ export type DialogName =
   | 'rename'
   | 'seasonTotal'
   | 'queue'
+  | 'copies'
   | 'restore'
+  | 'report'
   | 'marks'
   | 'otherVersion'
   | 'measure'
   | 'update'
 const focus: Partial<Record<DialogName, string>> = {
   anime: '.cover .icon',
+  copies: '.list .btn',
   activity: '.dialog-title .icon',
   edit: 'form input',
   match: 'form input',
@@ -44,6 +48,8 @@ class Dialogs {
   folder = $state.raw<Folder>()
   anime = $state.raw<Card>()
   review = $state.raw<Review>()
+  airing = $state<number>()
+  copies = $state.raw<AutoCopy[]>()
   copy = $state.raw<Comparison>()
   /** A new key resets the form even when reopening the same dialog. */
   turn = $state(0)
@@ -51,7 +57,15 @@ class Dialogs {
   media = $derived(this.#media && (library.find(this.#media.id) ?? this.#media))
   async show(
     name: DialogName,
-    about: { m?: Media; folder?: Folder; copy?: Comparison; anime?: Card; review?: Review } = {},
+    about: {
+      m?: Media
+      folder?: Folder
+      copies?: AutoCopy[]
+      copy?: Comparison
+      anime?: Card
+      review?: Review
+      airing?: number
+    } = {},
   ) {
     menu.close()
     this.name = name
@@ -60,6 +74,8 @@ class Dialogs {
     this.folder = about.folder
     this.anime = about.anime
     this.review = about.review
+    this.airing = about.airing
+    this.copies = about.copies
     this.copy = about.copy
     if (!this.element.open) this.element.showModal()
     await tick()
@@ -85,13 +101,16 @@ class Menu {
     const box = this.#from.getBoundingClientRect()
     this.media = about.m
     this.series = about.series
+    const point = e.type === 'contextmenu' && (e.clientX || e.clientY)
+    const top = point ? e.clientY : box.bottom + 6
     this.right = Math.max(8, innerWidth - box.right)
-    this.top = box.bottom + 6
+    this.top = top
     await tick()
     const popup = document.querySelector<HTMLElement>('.popup')
     if (!popup) return
+    if (point) this.right = Math.max(8, innerWidth - e.clientX - popup.offsetWidth)
     this.right = Math.min(this.right, innerWidth - popup.offsetWidth - 8)
-    this.top = Math.max(8, Math.min(box.bottom + 6, innerHeight - this.height - 12))
+    this.top = Math.max(8, Math.min(top, innerHeight - this.height - 12))
     popup.querySelector<HTMLElement>('button:enabled')?.focus({ preventScroll: true })
   }
   close = () => {

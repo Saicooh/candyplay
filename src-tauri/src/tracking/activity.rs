@@ -16,110 +16,177 @@ pub(super) enum WatchState {
     Rewatching,
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq, Default)]
-pub(super) enum Scale {
-    #[default]
-    #[serde(rename = "POINT_10")]
-    Ten,
-    #[serde(rename = "POINT_10_DECIMAL")]
-    Decimal,
-    #[serde(rename = "POINT_100")]
-    Hundred,
-    #[serde(rename = "POINT_5")]
-    Five,
-    #[serde(rename = "POINT_3")]
-    Three,
-}
-
-impl Scale {
-    pub fn accepts(self, score: f64) -> bool {
-        let max = match self {
-            Self::Three => 3.,
-            Self::Five => 5.,
-            Self::Hundred => 100.,
-            _ => 10.,
-        };
-        let steps = if self == Self::Decimal { 10. } else { 1. };
-        (0.0..=max).contains(&score) && (score * steps).fract() == 0.
-    }
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+#[serde(default)]
+pub(super) struct Details {
+    pub score: f64,
+    pub format: String,
+    pub start: String,
+    pub finish: String,
+    pub notes: String,
+    pub repeat: u32,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Activity {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(super) revision: Option<String>,
     pub(super) media_id: u64,
     pub(super) status: Option<WatchState>,
     pub(super) progress: u32,
     pub(super) total: Option<u32>,
-    pub(super) score: f64,
-    pub(super) scale: Scale,
-    pub(super) revision: Option<String>,
+    #[serde(default)]
+    pub(super) details: Details,
 }
 
 #[derive(Deserialize)]
 pub struct Change {
     pub(super) before: Activity,
     pub(super) status: WatchState,
-    pub(super) progress: Option<u32>,
-    pub(super) score: Option<f64>,
+    #[serde(default)]
+    pub(super) fields: Fields,
 }
 
-// Only the native history can request removal of an entry created during this session.
+#[derive(Default, Deserialize)]
+pub(super) struct Fields {
+    pub progress: Option<u32>,
+    pub score: Option<f64>,
+    pub start: Option<String>,
+    pub finish: Option<String>,
+    pub notes: Option<String>,
+    pub repeat: Option<u32>,
+}
+
+impl Fields {
+    pub fn matches(&self, saved: &Activity) -> bool {
+        let details = &saved.details;
+        self.progress.is_none_or(|p| p == saved.progress)
+            && self.score.is_none_or(|s| s == details.score)
+            && self.repeat.is_none_or(|n| n == details.repeat)
+            && self.start.as_ref().is_none_or(|s| s == &details.start)
+            && self.finish.as_ref().is_none_or(|s| s == &details.finish)
+            && self.notes.as_ref().is_none_or(|s| s == &details.notes)
+    }
+
+    pub fn empty(&self) -> bool {
+        self.progress.is_none()
+            && self.score.is_none()
+            && self.start.is_none()
+            && self.finish.is_none()
+            && self.notes.is_none()
+            && self.repeat.is_none()
+    }
+}
+
+pub(super) fn date(value: &str) -> Option<[u32; 3]> {
+    if value.len() != 10 || !value.is_ascii() || &value[4..5] != "-" || &value[7..8] != "-" {
+        return None;
+    }
+    let year: u32 = value[..4].parse().ok()?;
+    let month: u32 = value[5..7].parse().ok()?;
+    let day: u32 = value[8..].parse().ok()?;
+    let limit = match month {
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return None,
+    };
+    (year > 0 && (1..=limit).contains(&day)).then_some([year, month, day])
+}
+
 pub(super) enum Request {
     Read,
     Edit(Change),
-    Undo(undo::Update),
+    Undo(Box<undo::Update>),
+}
+
+pub(super) enum Action {
+    Read,
+    Save(Change),
+    Remove(Activity),
 }
 
 impl Activity {
-    pub(super) fn new(media_id: u64, total: u32, scale: Scale) -> Self {
-        Self {
-            media_id,
-            status: None,
-            progress: 0,
-            total: (total > 0).then_some(total),
-            score: 0.,
-            scale,
-            revision: None,
-        }
-    }
-
-    pub(super) fn requested(&self, request: Request) -> Result<Option<Activity>> {
+    pub(super) fn resolve(&self, request: Request) -> Result<Action> {
         let change = match request {
-            Request::Read => return Ok(None),
+            Request::Read => return Ok(Action::Read),
+            Request::Edit(change) => change,
             Request::Undo(update) => {
-                if update.after != *self
-                    || (update.before.status.is_none() && self.revision.is_none())
-                {
+                if update.after != *self || self.revision.is_none() {
                     return Err(t("tracking.changed"));
                 }
-                return Ok(Some(update.before));
+                let Some(status) = update.before.status else {
+                    return Ok(Action::Remove(update.before));
+                };
+                Change {
+                    before: update.after,
+                    status,
+                    fields: Fields {
+                        progress: Some(update.before.progress),
+                        ..Default::default()
+                    },
+                }
             }
-            Request::Edit(change) => change,
+        };
+        Ok(self
+            .requested(Some(change))?
+            .map_or(Action::Read, Action::Save))
+    }
+
+    // A player sync or an edit on the service can happen while the form is open.
+    pub(super) fn requested(&self, change: Option<Change>) -> Result<Option<Change>> {
+        let Some(mut change) = change else {
+            return Ok(None);
         };
         if change.before != *self {
             return Err(t("tracking.changed"));
         }
-        let mut target = self.clone();
-        target.status = Some(change.status);
-        if let Some(progress) = change.progress {
-            if progress > self.total.unwrap_or(i32::MAX as u32) {
-                return Err(t("tracking.invalidEdit"));
-            }
-            target.progress = progress;
-        }
-        if let Some(score) = change.score {
-            if !self.scale.accepts(score) {
-                return Err(t("tracking.invalidEdit"));
-            }
-            target.score = score;
+        let fields = &mut change.fields;
+        let status_changed = self.status != Some(change.status);
+        if !status_changed && fields.empty() {
+            return Ok(None);
         }
         if change.status == WatchState::Finished
-            && (self.status != target.status || change.progress.is_some())
+            && (status_changed || fields.progress.is_some())
+            && self.total.is_some()
         {
-            target.progress = self.total.unwrap_or(target.progress);
+            fields.progress = self.total;
         }
-        Ok((target != *self).then_some(target))
+        let (max, step) = match self.details.format.as_str() {
+            "POINT_100" => (100., 1.),
+            "POINT_10_DECIMAL" => (10., 10.),
+            "POINT_5" => (5., 1.),
+            "POINT_3" => (3., 1.),
+            _ => (10., 1.),
+        };
+        let invalid = fields
+            .progress
+            .is_some_and(|p| p > self.total.unwrap_or(i32::MAX as u32))
+            || fields
+                .score
+                .is_some_and(|v| !(0.0..=max).contains(&v) || (v * step).fract() != 0.)
+            || fields.repeat.is_some_and(|n| n > 9999)
+            || fields
+                .notes
+                .as_ref()
+                .is_some_and(|s| s.chars().count() > 10000)
+            || [&fields.start, &fields.finish]
+                .into_iter()
+                .flatten()
+                .any(|s| date(s).is_none());
+        let start = fields.start.as_ref().unwrap_or(&self.details.start);
+        let end = fields.finish.as_ref().unwrap_or(&self.details.finish);
+        if invalid
+            || ((fields.start.is_some() || fields.finish.is_some())
+                && date(start).is_some()
+                && date(end).is_some()
+                && start > end)
+        {
+            return Err(t("tracking.invalidEdit"));
+        }
+        Ok(Some(change))
     }
 
     // A seek, replay or an older offline job must never roll a list back.
@@ -143,10 +210,10 @@ impl Activity {
         } else {
             WatchState::Watching
         });
-        Outcome::Set(undo::Update {
+        Outcome::Set(Box::new(undo::Update {
             before: self.clone(),
             after,
-        })
+        }))
     }
 }
 
@@ -167,7 +234,7 @@ async fn execute(
     if media_id == 0 || media_id > i32::MAX as u64 {
         return Err(t("tracking.missing"));
     }
-    tauri::async_runtime::spawn_blocking(move || {
+    crate::run(move || {
         let finish = |activity: Activity| {
             undo::reconcile(provider, account_id, &activity);
             Ok(activity)
@@ -187,7 +254,6 @@ async fn execute(
         }
     })
     .await
-    .map_err(err)?
 }
 
 #[tauri::command]
@@ -213,7 +279,7 @@ pub async fn tracking_undo(provider: Provider, account_id: u64, key: u64) -> Res
         provider,
         account_id,
         update.after.media_id,
-        Request::Undo(update),
+        Request::Undo(Box::new(update)),
     )
     .await
 }
@@ -225,41 +291,45 @@ mod tests {
 
     #[test]
     fn validates_changes_against_the_selected_anime_before_writing() {
-        let current = Activity {
-            status: Some(WatchState::Paused),
-            progress: 3,
-            ..Activity::new(42, 12, Scale::Ten)
+        let before = json!({"mediaId":42, "status":"paused", "progress":3, "total":12, "details":Details::default()});
+        let current: Activity = serde_json::from_value(before.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&current).unwrap(), before);
+        let edit = |value: &serde_json::Value, state: &str| {
+            serde_json::from_value::<Change>(json!({"before":value, "status":state})).unwrap()
         };
-        let before = serde_json::to_value(&current).unwrap();
-        let edit = |before: &serde_json::Value, progress: u32, score: f64| {
-            Request::Edit(
-                serde_json::from_value(
-                    json!({"before":before,"status":"paused","progress":progress,"score":score}),
-                )
-                .unwrap(),
-            )
-        };
-        assert!(current.requested(Request::Read).unwrap().is_none());
-        assert!(current.requested(edit(&before, 3, 0.)).unwrap().is_none());
-        let changed = current.requested(edit(&before, 0, 8.)).unwrap().unwrap();
-        assert_eq!((changed.progress, changed.score), (0, 8.));
-        for (n, score) in [(13, 0.), (3, 8.5), (3, 11.), (2, -1.)] {
-            assert!(current.requested(edit(&before, n, score)).is_err());
-        }
-        for (key, new) in [
-            ("mediaId", 43),
-            ("total", 24),
-            ("progress", 4),
-            ("score", 6),
+        assert!(current.requested(None).unwrap().is_none());
+        assert!(current
+            .requested(Some(edit(&before, "paused")))
+            .unwrap()
+            .is_none());
+        assert_eq!(
+            current
+                .requested(Some(edit(&before, "dropped")))
+                .unwrap()
+                .unwrap()
+                .status,
+            WatchState::Dropped
+        );
+        for (fields, ok) in [
+            (json!({"progress":4}), true),
+            (json!({"progress":13}), false),
+            (json!({"score":9.5}), false),
+            (json!({"start":"2024-02-29"}), true),
+            (json!({"start":"2025-02-29"}), false),
+            (json!({"start":"2026-10-12","finish":"2026-09-01"}), false),
         ] {
+            let change =
+                serde_json::from_value(json!({"before":before,"status":"paused","fields":fields}))
+                    .unwrap();
+            assert_eq!(current.requested(Some(change)).is_ok(), ok);
+        }
+        for (key, new) in [("mediaId", 43), ("total", 24), ("progress", 4)] {
             let mut stale = before.clone();
             stale[key] = json!(new);
-            assert!(current.requested(edit(&stale, 4, 8.)).is_err());
+            assert!(current.requested(Some(edit(&stale, "finished"))).is_err());
         }
-        assert!(Scale::Decimal.accepts(8.7));
-        assert!(!Scale::Decimal.accepts(8.75));
-        assert!(!Scale::Three.accepts(4.));
-        assert!(Scale::Hundred.accepts(98.));
-        assert!(!Scale::Five.accepts(6.));
+        assert!(
+            serde_json::from_value::<Change>(json!({"before":before,"status":"invalid"})).is_err()
+        );
     }
 }

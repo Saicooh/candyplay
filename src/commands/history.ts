@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { t } from '../lib/i18n'
-import type { Comparison } from '../lib/types'
+import type { AutoCopy, Comparison } from '../lib/types'
 import { dialogs } from '../state/dialogs.svelte'
 import { library } from '../state/library.svelte'
 import { notices } from '../state/notices.svelte'
@@ -18,8 +18,14 @@ export async function saveCopy() {
 
 export async function readCopy() {
   if (needsApp()) return
+  const copies = await invoke<AutoCopy[]>('copies').catch(() => [])
+  if (copies.length) dialogs.show('copies', { copies })
+  else await compareCopy()
+}
+/** Without a name, asks for a file saved by the user. */
+export async function compareCopy(name?: string) {
   try {
-    const copy = await invoke<Comparison | null>('read_backup')
+    const copy = await invoke<Comparison | null>('read_backup', { copy: name })
     if (copy) dialogs.show('restore', { copy })
   } catch (e) {
     notices.fail(e)

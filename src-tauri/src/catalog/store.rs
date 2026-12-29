@@ -5,13 +5,36 @@ use serde::Serialize;
 use serde_json::Value;
 use std::{collections::HashMap, path::Path};
 
-pub fn connect(file: &Path) -> Result<Connection> {
+/// Raise this only when an older Candyplay could damage or misread the library.
+/// Versions up to 0.7.0 do not check it.
+const SCHEMA: i64 = 1;
+
+fn schema(db: &Connection) -> Result<i64> {
+    db.query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(err)
+}
+pub fn newer(db: &Connection) -> Result<bool> {
+    Ok(schema(db)? > SCHEMA)
+}
+/// Opens the file without checking which version wrote it.
+pub fn open(file: &Path) -> Result<Connection> {
     let db = Connection::open(file).map_err(err)?;
     db.busy_timeout(std::time::Duration::from_secs(10))
         .map_err(err)?;
     Ok(db)
 }
+pub fn connect(file: &Path) -> Result<Connection> {
+    let db = open(file)?;
+    // Another window can update the library while this one stays open.
+    if newer(&db)? {
+        return Err(t("library.newer"));
+    }
+    Ok(db)
+}
 pub fn init(db: &Connection) -> Result<()> {
+    if newer(db)? {
+        return Err(t("library.newer"));
+    }
     db.execute_batch("
     PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS folders(id INTEGER PRIMARY KEY, path TEXT UNIQUE COLLATE NOCASE, online INTEGER NOT NULL DEFAULT 1);
@@ -42,6 +65,7 @@ pub fn init(db: &Connection) -> Result<()> {
     ").map_err(err)?;
     for (table, column, kind) in [
         ("media", "reviewed", "INTEGER NOT NULL DEFAULT 0"),
+        ("media", "seconds", "REAL NOT NULL DEFAULT 0"),
         ("media", "unsure", "INTEGER NOT NULL DEFAULT 0"),
         ("media", "choice", "TEXT"),
         ("media", "sub", "TEXT"),
@@ -67,7 +91,12 @@ pub fn init(db: &Connection) -> Result<()> {
                 .map_err(err)?;
         }
     }
-    repair(db)
+    repair(db)?;
+    if schema(db)? < SCHEMA {
+        db.pragma_update(None, "user_version", SCHEMA)
+            .map_err(err)?;
+    }
+    Ok(())
 }
 /// Earlier versions restored backups without checking types, and one bad row blocks the library.
 fn repair(db: &Connection) -> Result<()> {
@@ -108,6 +137,7 @@ pub struct Media {
     pub played: i64,
     pub missing: bool,
     pub reviewed: i64,
+    seconds: f64,
     pub unsure: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     choice: Option<Value>,
@@ -144,7 +174,7 @@ pub fn snapshot(db: &Connection) -> Result<Snapshot> {
     Ok(Snapshot {
         items: rows(
             db,
-            "SELECT id,path,folder,title,season,episode,position,duration,watched,played,missing,reviewed,unsure,choice,sub
+            "SELECT id,path,folder,title,season,episode,position,duration,watched,played,missing,reviewed,unsure,choice,sub,seconds
              FROM media ORDER BY id",
             [],
             |r| {
@@ -164,6 +194,7 @@ pub fn snapshot(db: &Connection) -> Result<Snapshot> {
                     unsure: r.get(12)?,
                     choice: json(r.get(13)?),
                     sub: r.get(14)?,
+                    seconds: r.get(15)?,
                 })
             },
         )?,

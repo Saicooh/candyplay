@@ -1,6 +1,10 @@
 <script lang="ts">
   import { ChevronDown, ChevronLeft, ChevronRight } from '@lucide/svelte'
   import { locale, t } from '../lib/i18n'
+  import ListStatus from '../parts/ListStatus.svelte'
+  import ListFilter from '../parts/ListFilter.svelte'
+  import { matches, type Filter } from '../discovery/filter'
+  import { lists } from '../state/tracking.svelte'
   import AnimeCard from '../discovery/AnimeCard.svelte'
   import CardPlaceholders from '../discovery/CardPlaceholders.svelte'
   import FeedStatus from '../discovery/FeedStatus.svelte'
@@ -9,6 +13,9 @@
   import { clampDay, monday } from '../discovery/calendar'
   import MonthView from '../discovery/MonthView.svelte'
   import { discovery, Resource } from '../discovery/state.svelte'
+
+  let filter = $state<Filter>('all')
+  let privateFilter = $derived(filter === 'mine' || filter === 'outside')
 
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' })
   const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
@@ -32,7 +39,7 @@
     }
     return shows
   })
-  let shows = $derived(feed.data?.filter((s) => discovery.visible(s.media)))
+  let shows = $derived(feed.data?.filter((s) => matches(s.media, filter, s.episode)))
 </script>
 
 <div class="heading">
@@ -49,6 +56,7 @@
       onclick={() => (discovery.monthly = true)}>{t('discovery.month')}</button
     >
   </div>
+  <ListFilter bind:value={filter} />
   {#if !discovery.monthly}
     <div class="actions">
       <button class="btn" onclick={() => select(discovery.today)}>{t('format.today')}</button>
@@ -95,6 +103,7 @@
     {#if discovery.monthly}<h2 aria-live="polite">{full.format(selected)}</h2>{/if}
     <p class="metadata"><b>AniList</b> <span>{t('discovery.localTime')} ({zone})</span></p>
     <FeedStatus resource={feed} />
+    {#if privateFilter}<ListStatus />{/if}
     {#if feed.busy || shows?.length}
       <div class="schedule" aria-busy={feed.busy}>
         {#if feed.busy}
@@ -103,8 +112,10 @@
           {#each shows as airing}<AnimeCard anime={airing.media} {airing} />{/each}
         {/if}
       </div>
-    {:else if shows}
-      <div class="empty reveal"><h2>{t('discovery.noShows')}</h2></div>
+    {:else if shows && !(privateFilter && lists.some((l) => l.loading || l.error))}
+      <div class="empty reveal">
+        <h2>{t(filter === 'all' ? 'discovery.noShows' : 'discovery.noResults')}</h2>
+      </div>
     {/if}
   </div>
 </div>
