@@ -26,6 +26,8 @@ export type Anime = {
 export const identity = (m: Pick<Media, 'title' | 'season'>) => m.title.toLowerCase() + '\0' + m.season
 export const hueOf = (title: string) =>
   Array.from(title).reduce((h, c) => (h * 31 + c.codePointAt(0)!) % 360, 217)
+export const tintOf = (title: string, color?: string) =>
+  color?.match(/^#[a-f0-9]{6}$/i) ? color : 'hsl(' + hueOf(title) + ' 52% 56%)'
 export function safeTotal(manual: number, remote: number | undefined | null, episodes: Media[]) {
   if (manual) return manual
   return remote && episodes.every((m) => m.episode <= remote) ? remote : 0

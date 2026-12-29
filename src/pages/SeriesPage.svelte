@@ -2,13 +2,14 @@
   import { tick } from 'svelte'
   import { ArrowLeft, EyeOff } from '@lucide/svelte'
   import { artwork } from '../state/artwork.svelte'
-  import { safeTotal } from '../lib/artwork'
+  import { safeTotal, tintOf } from '../lib/artwork'
   import { inspect } from '../commands/episodes'
   import { episodeName, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
   import type { Series } from '../lib/types'
-  import EpisodeRow from '../parts/EpisodeRow.svelte'
+  import Episode from '../parts/Episode.svelte'
   import Hero from '../parts/Hero.svelte'
+  import Layouts from '../parts/Layouts.svelte'
   import { dialogs, menu } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { preferences } from '../state/preferences.svelte'
@@ -74,6 +75,7 @@
       }}
     />
   </label>
+  <Layouts listing={router.slim} choose={router.layEpisodes} />
 </div>
 {#if beyond}
   <p class="suggestion">
@@ -83,6 +85,10 @@
     </button>
   </p>
 {/if}
-<div class="episodes" onscroll={menu.close}>
-  {#each episodes as m (m.id)}<EpisodeRow {m} now={m.id === featured.id} />{/each}
+<div
+  class={['episodes', { slim: router.slim }]}
+  style:--art-color={tintOf(featured.title, artwork.of(featured)?.color)}
+  onscroll={menu.close}
+>
+  {#each episodes as m (m.id)}<Episode {m} now={m.id === featured.id} slim={router.slim} />{/each}
 </div>

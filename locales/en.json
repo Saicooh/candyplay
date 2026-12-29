@@ -1261,7 +1261,6 @@
   },
   "hero": {
     "episodeOf": "{episode} of {total}",
-    "noSubtitles": "No subtitles",
     "watched": {
       "one": "Watched",
       "other": "Watched"

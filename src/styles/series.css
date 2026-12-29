@@ -15,12 +15,11 @@
 .row:hover {
   background: color-mix(in srgb, var(--fg) 3%, transparent);
 }
-.status.running,
-.now .number {
+.status.running {
   color: var(--accent);
 }
 .season {
-  height: 6.38rem;
+  height: 5rem;
   gap: 1.48rem;
 }
 .season select {
@@ -55,33 +54,10 @@
 .season input {
   margin-left: 1.2rem;
 }
-.episode {
-  position: relative;
-  padding: 0.72rem 1rem;
-}
-
-.episode,
 .history {
   content-visibility: auto;
   /* Estimate the content height without margins so jumps to offscreen rows land correctly. */
-  contain-intrinsic-size: auto 4rem;
-}
-.history {
-  contain-intrinsic-height: auto 7rem;
-}
-.episode.now {
-  background: color-mix(in srgb, var(--fg) 5%, var(--bg));
-  border-radius: 0.6rem;
-  border-color: transparent;
-}
-.now:before {
-  content: '';
-  position: absolute;
-  left: 0;
-  background: var(--pink);
-  width: 0.22rem;
-  height: 65%;
-  border-radius: 4px;
+  contain-intrinsic-size: auto 7rem;
 }
 .number {
   color: var(--muted);
@@ -153,18 +129,16 @@
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
-}
-.using {
   display: grid;
-  gap: 0.5rem;
-  font-size: 0.98rem;
-  font-weight: 600;
-  white-space: nowrap;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  align-content: start;
+  gap: 0.6rem 0.3rem;
+  /* Line up the images with the heading. */
+  margin-inline: -0.5rem;
 }
-.using span {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
+.episodes.slim {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
 .extra .status {
   width: auto;
@@ -217,19 +191,7 @@
     gap: 1rem;
   }
 }
-@media (max-width: 1040px) {
-  .using {
-    display: none;
-  }
-  .episode .extra:has(.offline) {
-    display: block;
-    width: auto;
-  }
-}
 @media (max-width: 900px) {
-  .episode .thumb {
-    display: none;
-  }
   .row {
     gap: 0.65rem;
   }

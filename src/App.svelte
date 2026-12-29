@@ -33,6 +33,7 @@
   import { router } from './state/router.svelte'
   $effect(() => preferences.persist())
   $effect(() => localStorage.setItem('layout', router.listing ? 'list' : 'grid'))
+  $effect(() => localStorage.setItem('episodeLayout', router.slim ? 'list' : 'grid'))
   // Keep the queue across the reload triggered by a language change.
   $effect(() => sessionStorage.setItem('queue', JSON.stringify(queue.ids)))
   onMount(start)

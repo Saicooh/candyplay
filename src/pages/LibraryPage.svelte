@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { File, FolderOpen, FolderPlus, LayoutGrid, Library, List, X } from '@lucide/svelte'
+  import { File, FolderOpen, FolderPlus, Library, X } from '@lucide/svelte'
   import { addFolder } from '../commands/folders.svelte'
   import { arrows } from '../commands/keys'
   import { basename } from '../lib/format'
@@ -7,6 +7,7 @@
   import { sortByName } from '../lib/titles'
   import SeriesCard from '../parts/SeriesCard.svelte'
   import CollectionRow from '../parts/CollectionRow.svelte'
+  import Layouts from '../parts/Layouts.svelte'
   import SeriesTable from '../parts/SeriesTable.svelte'
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
@@ -46,26 +47,7 @@
       <option value="recent">{t('library.recent')}</option>
       <option value="name">{t('library.name')}</option>
     </select>
-    <div class="layouts">
-      <button
-        class={['icon', { current: !router.listing }]}
-        onclick={() => (router.listing = false)}
-        title={t('library.grid')}
-        aria-pressed={!router.listing}
-        aria-label={t('library.grid')}
-      >
-        <LayoutGrid fill={!router.listing ? 'currentColor' : 'none'} />
-      </button>
-      <button
-        class={['icon', { current: router.listing }]}
-        onclick={() => (router.listing = true)}
-        title={t('library.list')}
-        aria-pressed={router.listing}
-        aria-label={t('library.list')}
-      >
-        <List />
-      </button>
-    </div>
+    <Layouts listing={router.listing} choose={(listing) => (router.listing = listing)} />
     <button
       class="icon add"
       aria-label={t('common.addFolder')}

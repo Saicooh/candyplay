@@ -1,25 +1,20 @@
 <script lang="ts">
   import {
-    Captions,
     Ellipsis,
     FolderSearch,
     GalleryVerticalEnd,
     Play,
     RefreshCw,
     SkipForward,
-    Volume2,
   } from '@lucide/svelte'
-  import { changeTracks } from '../commands/episodes'
   import { playOrLocate } from '../commands/playback.svelte'
   import { suggestion } from '../discovery/anime'
   import { clock, episodeName, progress, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
   import { artwork } from '../state/artwork.svelte'
-  import { hueOf, safeTotal } from '../lib/artwork'
-  import { pick, trackLabel } from '../lib/tracks'
+  import { safeTotal, tintOf } from '../lib/artwork'
   import type { Series, Media } from '../lib/types'
   import { menu } from '../state/dialogs.svelte'
-  import { files } from '../state/files.svelte'
   import { library } from '../state/library.svelte'
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
@@ -27,14 +22,7 @@
   let { s, compact = false, featured }: { s: Series; compact?: boolean; featured?: Media } = $props()
   let m = $derived(featured ?? s.current)
   let next = $derived(!compact && suggestion(s, library.unavailable))
-  let choice = $derived(library.choiceOf(m))
-  let tracks = $derived(files.of(m)?.tracks ?? [])
-  let audio = $derived(pick(tracks, 'audio', choice.audio, preferences.saved.audio))
-  let sub = $derived(pick(tracks, 'sub', choice.sub, preferences.saved.subs))
   let meta = $derived(artwork.of(m))
-  let tint = $derived(
-    meta?.color?.match(/^#[a-f0-9]{6}$/i) ? meta.color : 'hsl(' + hueOf(m.title) + ' 52% 56%)',
-  )
   let last = $derived(
     safeTotal(
       library.totalOf(s.title, m.season),
@@ -47,7 +35,7 @@
   )
 </script>
 
-<section class={['hero banner', { compact }]} style:--art-color={tint}>
+<section class={['hero banner', { compact }]} style:--art-color={tintOf(m.title, meta?.color)}>
   <Artwork item={m} hero light={preferences.light} />
   <div class="copy">
     <div class="head">
@@ -56,16 +44,6 @@
         <h1 class={{ long: m.title.length > 28 }} title={m.title}>{m.title}</h1>
         {#if nativeTitle && !compact}<span>{nativeTitle}</span>{/if}
       </div>
-      {#if compact && tracks.length}
-        <div class="using">
-          {#if audio}<span title={trackLabel(audio)}
-              ><Volume2 size={17} />{trackLabel(audio).split(' · ')[0]}</span
-            >{/if}
-          <span title={sub ? trackLabel(sub) : ''}
-            ><Captions size={17} />{sub ? trackLabel(sub).split(' · ')[0] : t('hero.noSubtitles')}</span
-          >
-        </div>
-      {/if}
     </div>
     <h3>
       {#if m.season}<span>{seasonName(m.season)}</span>{/if}
@@ -106,9 +84,6 @@
       {/if}
       {#if !compact}<button data-series={s.title} class="btn" onclick={() => router.open(s)}>
           <GalleryVerticalEnd />{t('hero.episodes')}
-        </button>
-      {:else if !library.unavailable(m)}<button class="btn" onclick={() => changeTracks(m)}>
-          <Captions />{t('actions.tracks')}
         </button>{/if}
       {#if compact}<button
           class="btn square"

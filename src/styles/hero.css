@@ -92,22 +92,11 @@
 .head:has(.show-logo) .wordmark {
   display: none;
 }
-.hero.compact .head:has(.long) .using {
-  display: none;
-}
 .hero.compact h1 {
   font-size: 2.12rem;
 }
 .hero.compact .wordmark h1.long {
   font-size: 1.62rem;
-}
-.hero .using {
-  min-width: 0;
-}
-.hero .using span {
-  overflow: hidden;
-  max-width: 14rem;
-  text-overflow: ellipsis;
 }
 .welcome.banner {
   min-height: max(100%, 33rem);

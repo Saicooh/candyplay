@@ -22,6 +22,8 @@ class Router {
   sort = $state<'recent' | 'name'>('recent')
   within = $state(0)
   listing = $state(localStorage.getItem('layout') === 'list')
+  /** Whether the series page lists its episodes in rows instead of cards. */
+  slim = $state(localStorage.getItem('episodeLayout') === 'list')
   settingsTab = $state<Section>('appearance')
   days = $state(7)
   rows = $state(PAGE)
@@ -148,8 +150,33 @@ class Router {
         row.scrollIntoView({ block: 'nearest' })
         return
       }
-      row.parentElement.scrollTop = Math.max(0, row.offsetTop - row.offsetHeight)
+      this.#align(row.parentElement, row)
     }
+  }
+  #align(list: HTMLElement, row: HTMLElement) {
+    // Rows leave space to show the previous episode as well.
+    const align = () => (list.scrollTop = row.offsetTop - (this.slim ? row.offsetHeight : 0))
+    align()
+    // Episodes that come into view replace their estimated height with the real one.
+    requestAnimationFrame(() => requestAnimationFrame(align))
+  }
+  /** Changes the layout and keeps the same episodes in view. */
+  layEpisodes = async (slim: boolean) => {
+    if (slim === this.slim) return
+    const list = this.body.querySelector<HTMLElement>('.episodes')!
+    const own = getComputedStyle(list).overflowY !== 'visible'
+    const { top, bottom } = (own ? list : this.body).getBoundingClientRect()
+    const shown = ([...list.children] as HTMLElement[]).filter((e) => {
+      const box = e.getBoundingClientRect()
+      const middle = (box.top + box.bottom) / 2
+      return middle > top && middle < bottom
+    })
+    const row = shown.find((e) => e.matches('.now')) ?? shown[0]
+    this.slim = slim
+    await tick()
+    if (!row) return
+    if (own) this.#align(list, row)
+    else row.scrollIntoView({ block: 'nearest' })
   }
   async back() {
     const from = this.selected
@@ -167,7 +194,7 @@ class Router {
     await tick()
     const button = this.body.querySelector<HTMLElement>(`[data-media="${m.id}"]`)
     button?.focus({ preventScroll: true })
-    button?.closest('.row,.table-row')?.scrollIntoView({ block: 'nearest' })
+    button?.closest('.row,.table-row,.episode')?.scrollIntoView({ block: 'nearest' })
   }
   resized() {
     this.compact = narrow.matches
