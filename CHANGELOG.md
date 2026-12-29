@@ -1,5 +1,29 @@
 # Candyplay
 
+## 0.5.0 — 2026-12-28
+
+### English
+
+Download `Candyplay_0.5.0_x64-setup.exe` for 64-bit Windows 10 or 11.
+
+- **Home.** Pick up where you left off in the banner and find your other series under **Continue watching**. If you have 30 seconds or less left and the next episode is on your PC, you can jump straight to it.
+- **Explore.** Search AniList by title, browse by season or genre, and see what’s trending. Open an anime to read the synopsis, watch a trailer or find matching episodes in your library. **Plan to watch** saves your picks on this device only.
+- **Calendar.** Check what airs today on Home or browse the week in your local time. AniList provides the schedules without requiring an account.
+- **Hidden series.** Hide a series without deleting its files or losing your progress. Bring it back under **Library → Hidden**.
+- **Smoother loading.** Posters, episode thumbnails and anime details keep their place while loading and fade in when ready. These transitions respect your reduced motion setting.
+
+### Español
+
+Descarga `Candyplay_0.5.0_x64-setup.exe` para Windows 10 u 11 de 64 bits.
+
+- **Inicio.** Retoma el último episodio desde el banner y encuentra tus otras series en **Seguir viendo**. Si quedan 30 segundos o menos y tienes el siguiente episodio en tu equipo, puedes saltar directamente a él.
+- **Explorar.** Busca por título en AniList, filtra por temporada o género y descubre las tendencias. Abre una ficha para leer la sinopsis, ver el tráiler o encontrar los episodios de tu biblioteca. La lista de **Pendientes** se guarda solo en este equipo.
+- **Calendario.** Consulta qué se emite hoy en Inicio o revisa la semana en tu hora local. Puedes ver los horarios de AniList sin iniciar sesión.
+- **Series ocultas.** Oculta una serie sin borrar sus archivos ni perder el progreso. Puedes recuperarla en **Biblioteca → Ocultas**.
+- **Carga más suave.** Las portadas, las miniaturas y las fichas conservan su espacio mientras cargan y aparecen gradualmente cuando están listas. Las transiciones respetan tu preferencia de reducir el movimiento.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v0.4.0...v0.5.0)
+
 ## 0.4.0 — 2026-12-28
 
 ### English
