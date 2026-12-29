@@ -8,12 +8,38 @@ Candyplay agrupa los vídeos de tu PC por serie y temporada sin moverlos ni reno
 
 ## Qué puedes hacer
 
-- Retomar cualquier serie donde la dejaste o pulsar `Ctrl+K` para buscar en tu biblioteca por título, archivo o carpeta.
-- Consultar los rankings de AniList y MyAnimeList y ver en tu zona horaria cuándo se emiten los episodios nuevos. No necesitas una cuenta.
-- Saltar la introducción y los créditos cuando Candyplay los detecte.
-- Buscar una frase en los subtítulos o repetir la última. **Ocultar spoilers** esconde los títulos y las imágenes de los episodios que aún no has empezado.
-- Suavizar el movimiento con mpv o [Lossless Scaling](https://store.steampowered.com/app/993090/) y dar más nitidez a los vídeos de baja resolución con [ArtCNN](https://github.com/Artoriuz/ArtCNN), [Anime4K](https://github.com/bloc97/Anime4K) o FSR 1.
-- Actualizar tu progreso en MyAnimeList y AniList al terminar un episodio y mostrar en Discord lo que estás viendo. Ambas cosas son opcionales.
+### Biblioteca
+
+- Tus vídeos se agrupan por serie y temporada. Las distintas versiones de un episodio comparten el mismo progreso.
+- Retoma cualquier serie donde la dejaste o pulsa `Ctrl+K` para buscar por título, archivo o carpeta.
+- Añade carpetas de tu PC o de tu red. Si una se desconecta, Candyplay conserva tu progreso.
+- Si una serie no se identifica bien, puedes cambiar su ficha, corregir la numeración o unirla con otra. Tus archivos no cambian.
+- Guarda una copia de tu historial y restáurala cuando la necesites.
+
+### Reproductor
+
+- Salta la introducción y los créditos. Candyplay usa los capítulos del vídeo o, si se lo pides, compara el audio de varios episodios para encontrarlos. También puedes marcarlos tú.
+- Busca en los subtítulos hasta la escena en la que vas o repite la última frase.
+- Conserva el audio y los subtítulos que elijas para cada serie. También puedes cargar archivos de subtítulos y ajustar su sincronía.
+- Pon episodios en cola, usa la ventana flotante, cambia la velocidad entre 0,5× y 2× y guarda fotogramas como imágenes.
+- **Ocultar spoilers** esconde los títulos y las imágenes de los episodios que aún no has empezado, y **Reproducir sin historial** no guarda tu progreso ni comparte el episodio.
+
+### Descubrir y llevar la cuenta
+
+- Explora anime por temporada, género o ranking, lee la sinopsis y abre el tráiler. No necesitas una cuenta.
+- Consulta qué se emite cada día en tu zona horaria y guarda anime para después en **Pendientes**.
+- Conecta MyAnimeList o AniList para actualizar tu progreso al terminar un episodio y muestra en Discord lo que estás viendo. Ambas cosas son opcionales.
+
+### A tu gusto
+
+- Elige el tema claro u oscuro, un color de acento y uno de los cuatro estilos del reproductor.
+- Decide qué botones aparecen en el reproductor, cambia los atajos y ajusta el aspecto de los subtítulos.
+
+### Imagen
+
+- Suaviza el movimiento con mpv o [Lossless Scaling](https://store.steampowered.com/app/993090/).
+- Da más nitidez a los vídeos de baja resolución con [ArtCNN](https://github.com/Artoriuz/ArtCNN), [Anime4K](https://github.com/bloc97/Anime4K), FSR 1, NVIDIA Image Scaling o SGSR.
+- Si no sabes qué aguanta tu PC, Candyplay puede probarlo en unos 30 segundos y recomendarte los ajustes.
 
 ![El pelo y la montura de las gafas de Saiki se ven más definidos con Anime4K, a la derecha.](.github/assets/comparison.webp)
 
@@ -31,7 +57,7 @@ Para echar un vistazo antes de añadir tus vídeos, elige **Ver biblioteca de ej
 
 ## Documentación
 
-- [Usar Candyplay](docs/es/guide.md): biblioteca, calendario, reproductor y atajos
+- [Usar Candyplay](docs/es/guide.md): biblioteca, calendario, reproductor, atajos y personalización
 - [Modo Fluido y escalado](docs/es/picture.md)
 - [MyAnimeList, AniList y Discord](docs/es/integrations.md)
 - [Compilar, probar y traducir](docs/es/development.md)

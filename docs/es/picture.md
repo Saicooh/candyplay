@@ -2,6 +2,10 @@
 
 [Volver al README](../../README.es.md) · [English](../en/picture.md)
 
+## Encontrar los ajustes adecuados
+
+Pulsa **Probar** junto a **Recomendar ajustes de imagen** en **Ajustes → Imagen y rendimiento**. En unos 30 segundos, Candyplay comprueba qué aguanta tu tarjeta gráfica y te recomienda un modo de imagen y un escalador. Tú decides si los usas.
+
 ## Modo Fluido
 
 En **Ajustes → Imagen y rendimiento** puedes elegir el modo de imagen y activar el contador de FPS. En el reproductor, el contador indica si estás usando Original, mpv o Lossless Scaling.
@@ -20,7 +24,7 @@ https://github.com/user-attachments/assets/f86d2777-1b68-4663-94ae-0b2b24102a77
 
 ## Escalado
 
-Abre **Más opciones → Imagen y rendimiento → Escalado** mientras ves un episodio. Al ampliar un vídeo de 720p, **Definido** recupera las líneas finas y **Nítido** las marca más. Ambos usan [ArtCNN](https://github.com/Artoriuz/ArtCNN).
+Abre **Más opciones → Imagen y rendimiento → Escalado** mientras ves un episodio. Al ampliar un vídeo de 720p, **Definido** recupera las líneas finas y **Nítido** las marca más. Ambos usan [ArtCNN](https://github.com/Artoriuz/ArtCNN). FSR 1, NVIDIA Image Scaling y SGSR son más ligeros y no dependen de la marca de tu tarjeta gráfica.
 
 ![El detalle del ojo de Gojo alterna entre el escalado normal, FSR 1 y ArtCNN.](../../.github/assets/upscaling.webp)
 

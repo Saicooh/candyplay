@@ -14,6 +14,23 @@ Para usar tus propias imágenes, guarda `poster.jpg`, `banner.jpg` o `logo.png` 
 
 En **Historial** puedes consultar lo que viste y guardar o restaurar una copia de tu progreso.
 
+### Carpetas
+
+Añade carpetas de tu PC o de tu red en **Carpetas**. Si una se desconecta, tu progreso sigue guardado. Si la moviste, pulsa **Cambiar ubicación**. Para un solo archivo, abre el menú del episodio y elige **Localizar archivo**.
+
+### Corregir una serie
+
+Estas opciones están en el menú de la serie:
+
+- **Ficha e imágenes** cambia la ficha de AniList o TMDB.
+- **Cambiar nombre** también une dos series si le pones a una el nombre de la otra. Conservas el progreso de ambas.
+- **Episodios de la temporada** fija el total cuando no es correcto.
+- **Elegir portada** usa una imagen tuya.
+
+Para corregir la numeración, abre el menú del episodio y elige **Editar serie y número**. También puedes aplicar el cambio a los episodios siguientes. Los vídeos que Candyplay no supo colocar están en **Carpetas**, en el apartado **Por identificar**.
+
+Nada de esto cambia tus archivos. **Ocultar de la biblioteca** esconde una serie sin perder su progreso y puedes recuperarla en **Biblioteca → Ocultas**.
+
 ### Fichas
 
 Candyplay obtiene las portadas y las sinopsis de AniList. Si también quieres usar TMDB, añade tu [token de lectura](https://developer.themoviedb.org/docs/authentication-application) en **Ajustes → Biblioteca**.
@@ -22,7 +39,7 @@ Si desactivas **Buscar fichas automáticamente** en esa misma sección, Inicio t
 
 ## Explorar y Calendario
 
-**Explorar** busca por título en AniList y permite ver el anime por temporada, género o ranking. Abre una ficha para ver tus episodios o pulsa **Añadir carpeta** si Candyplay no ha encontrado ninguno. **Pendientes** guarda el anime en una lista local, independiente de las cuentas conectadas.
+**Explorar** busca por título en AniList y permite ver el anime por temporada, género o ranking, además de las tendencias y los próximos estrenos. Abre una ficha para ver tus episodios o pulsa **Añadir carpeta** si Candyplay no ha encontrado ninguno. **Pendientes** guarda el anime en una lista local, independiente de las cuentas conectadas.
 
 En **Ranking** puedes cambiar entre AniList y MyAnimeList sin iniciar sesión. Cada fuente tiene sus propios puestos y notas. AniList permite filtrar por género y MyAnimeList por formato (series de TV, películas, OVA o especiales).
 
@@ -36,6 +53,28 @@ Pulsa `S` para elegir el audio y los subtítulos. Con **Recordar para esta serie
 
 Para cambiar la velocidad, abre **Más opciones → Velocidad** y arrastra el deslizador entre 0,5× y 2×. Los botones **−** y **+** y la rueda del ratón avanzan en pasos de 0,05×. Para ajustar de 0,01× en 0,01×, pulsa `Tab` al abrir el panel y usa las flechas. Puedes guardar la velocidad inicial en **Ajustes → Reproducción**.
 
+### Subtítulos
+
+En el mismo panel puedes cargar un archivo de subtítulos con **Añadir archivo externo** y adelantarlos o retrasarlos con **Sincronía**. Si hay más archivos del mismo grupo en la serie, Candyplay te ofrece usar ese ajuste en todos.
+
+Para cambiar el tamaño, el color y el borde, ve a **Ajustes → Subtítulos**. **Respetar el estilo original** deja como están los subtítulos que traen su propio diseño.
+
+### Introducción y créditos
+
+Si el vídeo tiene capítulos para la introducción o los créditos, el botón para saltarlos aparece solo. Si no los tiene, abre el menú de la serie y elige **Introducción y créditos**. Candyplay compara el audio de los episodios de la temporada para encontrar las canciones que se repiten. Necesita al menos dos episodios y acierta más si hay más.
+
+También puedes marcar tú el inicio y el final si pulsas `K` en el reproductor. Tus marcas tienen prioridad sobre los capítulos y el audio.
+
+### Siguiente episodio y cola
+
+Al terminar un episodio, Candyplay te muestra el siguiente o te avisa de cuál falta. Activa **Reproducir el siguiente episodio** en **Ajustes → Reproducción** para que empiece tras una cuenta atrás de 8 segundos.
+
+Para elegir tu propio orden, usa **Añadir a la cola** en el menú del episodio o arrastra vídeos al reproductor. La cola se vacía al cerrar Candyplay.
+
+### Reproducir sin historial
+
+Elige **Reproducir sin historial** en el menú del episodio para verlo sin guardar tu progreso. No aparecerá en Discord, en los controles multimedia de Windows ni en las listas que tengas conectadas. Candyplay sí guarda las marcas de salto y la sincronía de subtítulos que cambies.
+
 ### Atajos
 
 | Tecla    | Acción                                                                 |
@@ -46,12 +85,17 @@ Para cambiar la velocidad, abre **Más opciones → Velocidad** y arrastra el de
 | `N`      | Pasar al siguiente episodio                                            |
 | `L`      | Abrir la lista de episodios y la cola de reproducción                  |
 | `A`      | Repetir la última frase subtitulada                                    |
+| `K`      | Marcar la introducción y los créditos                                  |
 | `P`      | Buscar una frase en los subtítulos sin ver diálogos de escenas futuras |
-| `C`      | Guardar el fotograma actual                                            |
+| `C`      | Guardar el fotograma actual en `Imágenes/Candyplay`                    |
 | `W`      | Cambiar a una ventana flotante                                         |
 | `F1`     | Ver todos los atajos del reproductor                                   |
 
 Puedes cambiarlos en **Ajustes → Atajos**. Las teclas para comparar los modos de imagen están en [Modo Fluido y escalado](picture.md).
+
+## Personalización
+
+En **Ajustes → Apariencia** puedes elegir el tema claro u oscuro, un color de acento y un estilo para el reproductor: Medianoche, Sakura, Candy Pop o Manga. Con **Personalizar controles** añades, ocultas y ordenas los botones del reproductor.
 
 ## Verificar el instalador
 

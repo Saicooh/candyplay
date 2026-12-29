@@ -2,6 +2,10 @@
 
 [Back to the README](../../README.md) · [Español](../es/picture.md)
 
+## Find the right settings
+
+Select **Test** next to **Recommend picture settings** in **Settings → Picture and performance**. Candyplay takes about 30 seconds to check what your graphics card can handle, then recommends a picture mode and upscaler. You decide whether to use them.
+
 ## Smooth mode
 
 Choose a mode and turn on the FPS counter under **Settings → Picture and performance**. In the player, the counter shows whether you're using Original, mpv or Lossless Scaling.
@@ -20,7 +24,7 @@ https://github.com/user-attachments/assets/f86d2777-1b68-4663-94ae-0b2b24102a77
 
 ## Upscaling
 
-Open **More options → Picture and performance → Upscaling** while watching an episode. When upscaling a 720p video, try **Crisp** to bring out fine lines or **Sharp** for bolder outlines. Both use [ArtCNN](https://github.com/Artoriuz/ArtCNN).
+Open **More options → Picture and performance → Upscaling** while watching an episode. When upscaling a 720p video, try **Crisp** to bring out fine lines or **Sharp** for bolder outlines. Both use [ArtCNN](https://github.com/Artoriuz/ArtCNN). FSR 1, NVIDIA Image Scaling and SGSR are lighter, and they aren't limited to one brand of graphics card.
 
 ![The close-up of Gojo’s eye cycles through normal upscaling, FSR 1 and ArtCNN.](../../.github/assets/upscaling.webp)
 

@@ -14,6 +14,23 @@ To use your own images, save `poster.jpg`, `banner.jpg` or `logo.png` in the fol
 
 **History** lists what you've watched. You can back up or restore your progress there.
 
+### Folders
+
+Add folders from your PC or your network in **Folders**. If a folder goes offline, your progress is still saved. If you moved it, select **Change location**. For a single file, open the episode menu and choose **Locate file**.
+
+### Fix a series
+
+These options are in the series menu:
+
+- **Series info and artwork** changes the match on AniList or TMDB.
+- **Rename series** also merges two series when you give one the name of the other. You keep the progress from both.
+- **Episodes in this season** sets the total when it's wrong.
+- **Choose cover** uses an image of your own.
+
+To fix the numbering, open the episode menu and choose **Edit series and number**. You can apply the change to the episodes after it too. Videos that Candyplay couldn't place are in **Folders**, under **Files to identify**.
+
+None of this changes your files. **Hide from library** hides a series without losing its progress, and you can bring it back under **Library → Hidden**.
+
 ### Series info
 
 Candyplay gets covers and synopses from AniList. To use TMDB as well, add your [read access token](https://developer.themoviedb.org/docs/authentication-application) under **Settings → Library**.
@@ -22,7 +39,7 @@ If you turn off **Find series info automatically** in the same section, Home sto
 
 ## Explore and Calendar
 
-**Explore** searches AniList by title and lets you browse by season, genre or rating. Open an anime to see your episodes, or select **Add folder** if Candyplay hasn't found any. **Plan to watch** saves it to a local list that is separate from your connected accounts.
+**Explore** searches AniList by title and lets you browse by season, genre or rating, or see what is trending and coming soon. Open an anime to see your episodes, or select **Add folder** if Candyplay hasn't found any. **Plan to watch** saves it to a local list that is separate from your connected accounts.
 
 Under **Top rated** you can switch between the AniList and MyAnimeList rankings without signing in. Each has its own ranks and scores. AniList can be filtered by genre and MyAnimeList by format (TV series, movies, OVAs or specials).
 
@@ -36,6 +53,28 @@ Press `S` to choose the audio and subtitles. **Remember for this series** keeps 
 
 To change the speed, open **More options → Speed** and drag the slider between 0.5× and 2×. The **−** and **+** buttons and the mouse wheel move it in steps of 0.05×. For steps of 0.01×, press `Tab` when the panel opens and use the arrow keys. You can save a starting speed in **Settings → Playback**.
 
+### Subtitles
+
+In the same panel you can load a subtitle file with **Add external file** and move the subtitles forward or back with **Sync**. If other files in the series come from the same release group, Candyplay offers to use that timing for all of them.
+
+To change the size, color and outline, go to **Settings → Subtitles**. **Keep the original style** leaves subtitles that have their own design as they are.
+
+### Intros and credits
+
+If the video has chapters for the intro or credits, the button to skip them appears on its own. If it doesn't, open the series menu and choose **Intro and credits**. Candyplay compares the audio of the season's episodes to find the songs that repeat. It needs at least two episodes, and works better with more.
+
+You can also mark the start and end yourself by pressing `K` in the player. Your marks take priority over the chapters and the audio.
+
+### Next episode and queue
+
+When an episode ends, Candyplay shows you the next one, or tells you which one is missing. Turn on **Play the next episode** in **Settings → Playback** to start it after an 8-second countdown.
+
+To choose your own order, use **Add to queue** in the episode menu or drop videos onto the player. The queue is cleared when you close Candyplay.
+
+### Play without history
+
+Choose **Play without history** in the episode menu to watch without saving your progress. The episode stays off Discord, the Windows media controls and your connected lists. Candyplay still saves the skip marks and subtitle timing you change.
+
 ### Shortcuts
 
 | Key      | Action                                                         |
@@ -46,12 +85,17 @@ To change the speed, open **More options → Speed** and drag the slider between
 | `N`      | Go to the next episode                                         |
 | `L`      | Open the episode list and playback queue                       |
 | `A`      | Replay the last subtitled line                                 |
+| `K`      | Mark the intro and credits                                     |
 | `P`      | Search the subtitles without seeing dialogue from later scenes |
-| `C`      | Save the current frame                                         |
+| `C`      | Save the current frame to `Pictures/Candyplay`                 |
 | `W`      | Switch to a floating window                                    |
 | `F1`     | See all the player shortcuts                                   |
 
 You can change them in **Settings → Shortcuts**. The keys for comparing picture modes are in [Smooth mode and upscaling](picture.md).
+
+## Customization
+
+In **Settings → Appearance** you can choose a light or dark theme, an accent color and a player style: Midnight, Sakura, Candy Pop or Manga. **Customize controls** lets you add, hide and reorder the player's buttons.
 
 ## Verify the installer
 

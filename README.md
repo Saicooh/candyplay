@@ -8,12 +8,38 @@ Candyplay groups the videos on your PC by series and season without moving or re
 
 ## Features
 
-- Pick up any series where you left off, or press `Ctrl+K` to search your library by title, file name or folder.
-- Browse AniList and MyAnimeList rankings, and see when new episodes air in your time zone. You don't need an account.
-- Skip intros and credits when Candyplay detects them.
-- Search the subtitles or replay the last line. **Hide spoilers** covers the titles and images of episodes you haven't started.
-- Smooth out motion with mpv or [Lossless Scaling](https://store.steampowered.com/app/993090/), and sharpen low-resolution videos with [ArtCNN](https://github.com/Artoriuz/ArtCNN), [Anime4K](https://github.com/bloc97/Anime4K) or FSR 1.
-- Update your MyAnimeList and AniList progress when you finish an episode, and show what you're watching on Discord. Both are optional.
+### Library
+
+- Your videos are grouped by series and season. Different versions of an episode share the same progress.
+- Pick up any series where you left off, or press `Ctrl+K` to search by title, file name or folder.
+- Add folders from your PC or your network. If one goes offline, Candyplay keeps your progress.
+- If a series is misidentified, you can change its match, fix the numbering or merge it with another. Your files stay as they are.
+- Back up your history and restore it when you need it.
+
+### Player
+
+- Skip intros and credits. Candyplay uses the video's chapters or, if you ask it to, compares the audio of several episodes to find them. You can also mark them yourself.
+- Search the subtitles up to the scene you've reached, or replay the last line.
+- Keep your audio and subtitle choices for each series. You can also load subtitle files and adjust their timing.
+- Queue episodes, watch in a floating window, change the speed from 0.5× to 2× and save frames as images.
+- **Hide spoilers** covers the titles and images of episodes you haven't started, and **Play without history** doesn't save your progress or share the episode.
+
+### Discover and track
+
+- Browse anime by season, genre or ranking, read the synopsis and open the trailer. You don't need an account.
+- See what airs each day in your time zone, and save anime for later in **Plan to watch**.
+- Connect MyAnimeList or AniList to update your progress when you finish an episode, and show what you're watching on Discord. Both are optional.
+
+### Make it yours
+
+- Choose a light or dark theme, an accent color and one of four player styles.
+- Pick the buttons you want in the player, change the shortcuts and style the subtitles.
+
+### Picture
+
+- Smooth out motion with mpv or [Lossless Scaling](https://store.steampowered.com/app/993090/).
+- Sharpen low-resolution videos with [ArtCNN](https://github.com/Artoriuz/ArtCNN), [Anime4K](https://github.com/bloc97/Anime4K), FSR 1, NVIDIA Image Scaling or SGSR.
+- Not sure what your PC can handle? Candyplay can test it in about 30 seconds and recommend settings.
 
 ![Saiki’s hair and the rims of his glasses look sharper with Anime4K on the right.](.github/assets/comparison.webp)
 
@@ -31,7 +57,7 @@ To look around before adding your videos, choose **View example library** on the
 
 ## Documentation
 
-- [Using Candyplay](docs/en/guide.md): library, calendar, player and shortcuts
+- [Using Candyplay](docs/en/guide.md): library, calendar, player, shortcuts and customization
 - [Smooth mode and upscaling](docs/en/picture.md)
 - [MyAnimeList, AniList and Discord](docs/en/integrations.md)
 - [Build, test and translate](docs/en/development.md)
