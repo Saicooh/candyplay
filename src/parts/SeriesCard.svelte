@@ -23,7 +23,9 @@
     </div>
     <div class="info">
       <h3 title={s.title}>{s.title}</h3>
-      <p>{description(s)}</p>
+      <p class="progress-note">
+        {#each description(s) as part}<span>{part}</span>{/each}
+      </p>
     </div>
   </button>
   {#if !plain}

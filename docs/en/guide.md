@@ -1,6 +1,6 @@
 # Using Candyplay
 
-[Back to the README](../../README.md) · [Español](../es/guide.md)
+[Back to the README](../../README.md) &emsp; [Español](../es/guide.md)
 
 When you first open Candyplay with an empty library, a tutorial shows you how to add a folder, resume an episode and save an anime for later. You can replay it under **Settings → About → View tutorial**.
 

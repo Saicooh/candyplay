@@ -59,7 +59,7 @@ function optional.smooth(x, y, segmented)
     end
     if not segmented then
         W.button('bar:fluid', x-80, y-17, 76, 34, t(on and 'modes.smooth' or 'modes.original'), function() image.set(not on) end,
-            {name=on and image.engine()..' · '..t('bar.toOriginal') or t('bar.toSmooth'), size=16, fill=on and C.accent or C.soft, color=on and C.on or C.fg})
+            {name=on and image.engine()..'. '..t('bar.toOriginal') or t('bar.toSmooth'), size=16, fill=on and C.accent or C.soft, color=on and C.on or C.fg})
         return 80
     end
     W.button('bar:original', x-158, y-17, 74, 34, t('modes.original'), function() if on then image.set(false) end end, style(not on, {}))

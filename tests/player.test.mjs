@@ -793,8 +793,7 @@ test(
     B.cfg.keys.full='v'
     S.focus='bar:full'
     screen.draw()
-    assert(overlay.data:find('}Pantalla completa',1,true) and overlay.data:find('}V',1,true))
-    assert(not overlay.data:find('Pantalla completa   ·',1,true))
+    assert(overlay.data:find('}Pantalla completa\\n',1,true) and overlay.data:find('}V',1,true))
     S.focus='bar:more'
     keys.ENTER()
     assert(S.panel=='more' and not S.focus)
@@ -981,7 +980,7 @@ test(
         writeFileSync(
           join(dir, 'session.json'),
           JSON.stringify({
-            title: 'Serie internacional · 星空と月',
+            title: 'Serie internacional (星空と月)',
             label: 'T2 E7',
             path: 'test.mp4',
             opts: {

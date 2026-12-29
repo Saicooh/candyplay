@@ -86,7 +86,7 @@
   </div>
 </div>
 <div class="actions filters">
-  {#if d.mode === 'search'}<h2>{t('places.results')} · {d.term}</h2>{/if}
+  {#if d.mode === 'search'}<h2>{t('places.results')}: {d.term}</h2>{/if}
   {#if d.mode === 'current'}
     <select aria-label={t('discovery.current')} bind:value={d.period.season} onchange={() => go(1)}>
       {#each seasons as season}<option value={season}>{t(`discovery.${season}`)}</option>{/each}

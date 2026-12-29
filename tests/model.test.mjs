@@ -4,12 +4,20 @@ import { locales } from './texts.mjs'
 import { artKey } from '../src/lib/example.ts'
 import { group, nextEpisode, find, sameEdition } from '../src/lib/series.ts'
 import { example } from '../src/lib/example.ts'
-import { clock, description, dayInSentence, dayName, hour } from '../src/lib/format.ts'
+import {
+  clock,
+  description,
+  dayInSentence,
+  dayName,
+  episodeTitle,
+  hour,
+  place,
+} from '../src/lib/format.ts'
 import { decimal, speak } from '../src/lib/i18n.ts'
-import { pick, chosen, trackLabel } from '../src/lib/tracks.ts'
+import { pick, chosen, trackLabel, trackNote } from '../src/lib/tracks.ts'
 import { keyName, keyCaps } from '../src/lib/shortcuts.ts'
 import { readSettings, serializeSettings, defaults, sections } from '../src/lib/settings.ts'
-import { advice, even, room, sameScreen } from '../src/lib/picture.ts'
+import { advice, describe, even, room, sameScreen } from '../src/lib/picture.ts'
 const base = example().items[0]
 const ep = (season, episode, extra = {}) => ({
   ...base,
@@ -28,7 +36,10 @@ test('La muestra reproduce el recorrido aprobado', () => {
   assert.equal(all.filter((s) => s.status === 'watching').length, 6)
   assert.equal(all[0].title, 'Frieren')
   assert.equal(clock(all[0].current.position), '08:14')
-  assert.equal(description(all[0]), 'T2 E7  ·  15 min restantes')
+  assert.deepEqual(description(all[0]), ['T2 E7', '15 min restantes'])
+  assert.equal(episodeTitle(all[0].current), 'Frieren / Temporada 2, episodio 7')
+  assert.equal(place(ep(0, 3)), 'Especial 3')
+  assert.deepEqual(description({ ...all[0], status: 'finished' }), ['Terminada'])
 })
 test('El siguiente capítulo respeta el orden de las temporadas y omite copias', () => {
   const a = ep(2, 1, { watched: true, played: 5 })
@@ -107,7 +118,7 @@ test('Una serie en pausa conserva el minuto y sale de En curso', () => {
   const items = [ep(1, 1, { watched: true, played: 3 }), ep(1, 2, { played: 5, position: 60 })]
   const [s] = group(items, [{ title: base.title.toUpperCase(), paused: true, cover: null }])
   assert.deepEqual([s.status, s.current.position], ['paused', 60])
-  assert.equal(description(s), 'T1 E2  ·  En pausa')
+  assert.deepEqual(description(s), ['T1 E2', 'En pausa'])
   const [quiet] = group(items.map((m) => ({ ...m, played: 0 })))
   assert.deepEqual([quiet.status, quiet.current.episode], ['watching', 2])
 })
@@ -138,6 +149,10 @@ test('El diálogo se reconoce aunque cambie el orden de las pistas', () => {
   assert.equal(pick(other, 'sub', chosen(signs), 'spa').id, 1)
   assert.equal(pick(other, 'sub', { off: true }, 'spa'), undefined)
   assert.equal(trackLabel(full), 'Español completo')
+  assert.equal(trackLabel(signs), 'Español (Solo carteles y canciones)')
+  assert.equal(trackLabel({ ...signs, lang: '' }), 'Solo carteles y canciones')
+  assert.equal(trackLabel(sub(3, 'Grupo')), 'Español (Grupo)')
+  assert.equal(trackNote({ type: 'audio', codec: 'aac', channels: 6 }), '5.1 AAC')
   assert.equal(trackLabel(sub(3, '', { lang: 'es-419' })), 'Español latino')
   assert.equal(trackLabel(sub(4, '', { lang: '' })), 'Pista 4')
   // The language is free text inside the video file.
@@ -219,7 +234,8 @@ test('Las fechas, las horas y los subtítulos siguen al idioma', async () => {
   assert.equal(dayName(day, now), 'December 3')
   assert.deepEqual([dayInSentence(monday, now), dayInSentence(yesterday, now)], ['Monday', 'yesterday'])
   assert.equal(decimal(1.25), '1.25')
-  assert.equal(description(group(example().items)[0]), 'S2 E7  ·  15 min left')
+  assert.deepEqual(description(group(example().items)[0]), ['S2 E7', '15 min left'])
+  assert.equal(place(ep(2, 7)), 'Season 2, Episode 7')
   assert.equal(await subs('en'), 'eng')
   speak('fr', locales)
   assert.equal(await subs('fr'), 'auto')
@@ -233,6 +249,8 @@ test('La recomendación de imagen depende de la pantalla y de la tarjeta gráfic
   const m = (hz, lines) => ({ cards: 'RTX', width: 1920, height: 1080, hz, costs: costs(lines) })
   for (const hz of [120, 143, 144, 239, 240]) assert.equal(even(hz), true, String(hz))
   for (const hz of [59, 60, 75, 165]) assert.equal(even(hz), false, String(hz))
+  assert.equal(describe(m(239, 5)), 'RTX (1920 × 1080, 240 Hz)')
+  assert.equal(describe(m(0, 5)), 'RTX (1920 × 1080)')
   assert.deepEqual(advice(m(239, 5)), { smooth: false, scale: 'lines' })
   assert.deepEqual(advice(m(239, 5), true), { smooth: true, scale: 'lines' })
   assert.deepEqual(advice(m(60, 25)), { smooth: true, scale: 'off' })

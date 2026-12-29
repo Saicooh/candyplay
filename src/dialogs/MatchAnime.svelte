@@ -57,19 +57,20 @@
 <div class="summary-art">
   <div class="poster"><Artwork item={m} /></div>
   <div>
-    <p>{m.title} · {seasonName(m.season)}</p>
+    <p>{m.title} / {seasonName(m.season)}</p>
     {#if info}
       <h2>{info.title}</h2>
-      <p>
-        {shortFacts(info)} · {info.selection.source !== 'anilist'
-          ? 'TMDB'
-          : info.tmdb
-            ? t('dialogs.match.bothSources')
-            : 'AniList'}
-        {#if trackers.anilist.user && info.selection.source === 'anilist'}
-          #{info.selection.id}{/if}
-        {#if trackers.mal.user && info.malId}
-          · MyAnimeList #{info.malId}{/if}
+      <p class="metadata">
+        {#each shortFacts(info) as fact}<span>{fact}</span>{/each}
+        <span>
+          {info.selection.source !== 'anilist'
+            ? 'TMDB'
+            : info.tmdb
+              ? t('dialogs.match.bothSources')
+              : 'AniList'}
+          {#if trackers.anilist.user && info.selection.source === 'anilist'}#{info.selection.id}{/if}
+        </span>
+        {#if trackers.mal.user && info.malId}<span>MyAnimeList #{info.malId}</span>{/if}
       </p>
       <div class="synopsis">{info.synopsis}</div>
     {:else}<h3>{t('dialogs.match.noInfo')}</h3>
@@ -99,11 +100,10 @@
     <button class="reveal" disabled={busy} onclick={() => use(a.selection)}>
       <div>
         <h3>{a.title}</h3>
-        <small
-          >{a.native !== a.title ? a.native : ''}
-          {shortFacts(a)}
-          {#if trackers.mal.user && a.malId}
-            · MyAnimeList #{a.malId}{/if}
+        <small class="metadata">
+          {#if a.native && a.native !== a.title}<span>{a.native}</span>{/if}
+          {#each shortFacts(a) as fact}<span>{fact}</span>{/each}
+          {#if trackers.mal.user && a.malId}<span>MyAnimeList #{a.malId}</span>{/if}
         </small>
       </div>
       <span
@@ -179,7 +179,7 @@
   .matches button:hover {
     background: var(--control);
   }
-  .matches span {
+  .matches button > span {
     margin-left: auto;
     color: var(--muted);
   }

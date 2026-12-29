@@ -1,6 +1,6 @@
 # MyAnimeList, AniList and Discord
 
-[Back to the README](../../README.md) · [Español](../es/integrations.md)
+[Back to the README](../../README.md) &emsp; [Español](../es/integrations.md)
 
 ## MyAnimeList and AniList
 
@@ -32,7 +32,7 @@ If AniList access expires, choose **Renew access** and authorize the same accoun
 
 Sharing is off by default. To turn it on, allow activity sharing in the Discord desktop app. In Candyplay, enable **Settings → Integrations → Show what I watch on Discord** and save your changes.
 
-Your profile shows `S2E5 · Episode title` under the series name. If you turn on **Hide spoilers** or the episode has no title, you'll see just `S2E5`. Videos without a match on AniList or TMDB appear as "Watching a video".
+Your profile shows `S2E5: Episode title` under the series name. If you turn on **Hide spoilers** or the episode has no title, you'll see just `S2E5`. Videos without a match on AniList or TMDB appear as "Watching a video".
 
 To hide your activity while sharing is on:
 

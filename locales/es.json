@@ -171,7 +171,10 @@
     "library": {
       "search": "Buscar fichas automáticamente",
       "searchNote": "Envía a AniList y TMDB el título que aparece en el nombre del archivo o de la carpeta, aunque no sea anime. También muestra emisiones y novedades en Inicio.",
-      "remaining": "Fichas pendientes · {n}",
+      "remaining": {
+        "one": "{n} ficha pendiente",
+        "other": "{n} fichas pendientes"
+      },
       "providers": "Proveedores",
       "anilistNote": "Portadas, sinopsis y géneros.",
       "standard": "Predeterminado",
@@ -401,7 +404,7 @@
         "one": "La temporada {season} tiene {n} episodio.",
         "other": "La temporada {season} tiene {n} episodios."
       },
-      "use": "Usar temporada {season} · episodio {episode}",
+      "use": "Usar el episodio {episode} de la temporada {season}",
       "following": "Aplicar también a los siguientes",
       "later": "los que lleguen después seguirán la misma numeración.",
       "moreAndLater": {
@@ -575,6 +578,7 @@
   },
   "format": {
     "tag": "T{season} E{episode}",
+    "place": "Temporada {season}, episodio {episode}",
     "season": "Temporada {n}",
     "specials": "Especiales",
     "episode": "Episodio {n}",

@@ -2,7 +2,7 @@
   import { invoke } from '@tauri-apps/api/core'
   import { CircleCheck, ExternalLink, Unlink, RefreshCw, ScanSearch } from '@lucide/svelte'
   import { t } from '../lib/i18n'
-  import { place } from '../lib/format'
+  import { episodeTitle } from '../lib/format'
   import { identity } from '../lib/artwork'
   import type { ListSync } from '../state/tracking.svelte'
   import { dialogs } from '../state/dialogs.svelte'
@@ -96,7 +96,7 @@
         disabled={!m || !!list.busy}
         onclick={() => m && dialogs.show('match', { m })}
       >
-        <ScanSearch size={16} />{job.title} · {place(job)}
+        <ScanSearch size={16} />{episodeTitle(job)}
       </button>
     {/each}
   {/if}

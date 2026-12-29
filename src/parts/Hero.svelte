@@ -9,7 +9,7 @@
   } from '@lucide/svelte'
   import { playOrLocate } from '../commands/playback.svelte'
   import { suggestion } from '../discovery/anime'
-  import { clock, episodeName, progress, seasonName } from '../lib/format'
+  import { clock, episodeName, progress, seasonName, tag } from '../lib/format'
   import { t } from '../lib/i18n'
   import { artwork } from '../state/artwork.svelte'
   import { safeTotal, tintOf } from '../lib/artwork'
@@ -22,6 +22,7 @@
   let { s, compact = false, featured }: { s: Series; compact?: boolean; featured?: Media } = $props()
   let m = $derived(featured ?? s.current)
   let next = $derived(!compact && suggestion(s, library.unavailable))
+  let nextLabel = $derived(next ? `${t('library.nextEpisode')} (${tag(next)})` : '')
   let meta = $derived(artwork.of(m))
   let last = $derived(
     safeTotal(
@@ -77,8 +78,8 @@
       {#if next}
         <button
           class="btn square"
-          title={t('library.nextEpisode') + ' · ' + episodeName(next)}
-          aria-label={t('library.nextEpisode') + ' · ' + episodeName(next)}
+          title={nextLabel}
+          aria-label={nextLabel}
           onclick={() => next && playOrLocate(next)}><SkipForward fill="currentColor" /></button
         >
       {/if}

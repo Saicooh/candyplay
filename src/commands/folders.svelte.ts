@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import { t } from '../lib/i18n'
+import { locale, t } from '../lib/i18n'
 import { dialogs } from '../state/dialogs.svelte'
 import { library } from '../state/library.svelte'
 import { notices } from '../state/notices.svelte'
@@ -42,7 +42,10 @@ export async function examine() {
     if (r.episodes + r.unsure === 0) adding.error = t('adding.empty')
     else {
       adding.found = r.episodes
-        ? `${t('counts.series', { n: r.series })} · ${t('counts.episodes', { n: r.episodes })}`
+        ? new Intl.ListFormat(locale).format([
+            t('counts.series', { n: r.series }),
+            t('counts.episodes', { n: r.episodes }),
+          ])
         : t('counts.videos', { n: r.unsure })
       if (r.unsure)
         adding.note = r.episodes ? t('adding.unsure', { n: r.unsure }) : t('adding.allUnsure')

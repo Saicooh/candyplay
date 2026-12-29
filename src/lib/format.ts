@@ -16,7 +16,8 @@ export const seasonName = (n: number) => (n ? t('format.season', { n }) : t('for
 export const episodeName = (m: Numbered) =>
   t(m.season ? 'format.episode' : 'format.special', { n: m.episode })
 export const place = (m: Numbered) =>
-  m.season ? seasonName(m.season) + ' · ' + episodeName(m) : episodeName(m)
+  m.season ? t('format.place', { season: m.season, episode: m.episode }) : episodeName(m)
+export const episodeTitle = (m: Numbered & { title: string }) => m.title + ' / ' + place(m)
 const separator = (path: string) => Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'))
 export const basename = (path: string) => path.slice(separator(path) + 1) || path
 export function dirname(path: string) {
@@ -74,13 +75,12 @@ export const remaining = (m: Media) =>
   t('format.remaining', { n: Math.max(1, Math.round((m.duration - m.position) / 60)) })
 export function description(s: Series) {
   const m = s.current
-  if (s.status === 'finished') return t('status.finished')
-  if (s.status === 'paused') return tag(m) + '  ·  ' + t('status.paused')
-  return (
-    tag(m) +
-    '  ·  ' +
-    (m.position > 0 && m.duration > m.position
+  if (s.status === 'finished') return [t('status.finished')]
+  if (s.status === 'paused') return [tag(m), t('status.paused')]
+  return [
+    tag(m),
+    m.position > 0 && m.duration > m.position
       ? remaining(m)
-      : t(s.played ? 'library.nextEpisode' : 'status.pending'))
-  )
+      : t(s.played ? 'library.nextEpisode' : 'status.pending'),
+  ]
 }

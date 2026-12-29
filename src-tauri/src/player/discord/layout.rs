@@ -85,7 +85,7 @@ pub(super) fn card(e: &Episode, show_title: bool, art: &Value) -> Value {
             if let Some(name) = public_title(&art["details"][e.episode.to_string()]["title"])
                 .filter(|name| !title.to_lowercase().contains(&name.to_lowercase()))
             {
-                state.push_str(&format!(" · {name}"));
+                state.push_str(&format!(": {name}"));
             }
         }
         card["state"] = json!(line(&state));

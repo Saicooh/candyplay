@@ -19,8 +19,9 @@
     <File />
     <div class="grow">
       <h3>{basename(candidate.path)}</h3>
-      <p>{dirname(candidate.path)}{candidate.duration ? ' · ' + clock(candidate.duration) : ''}</p>
+      <p>{dirname(candidate.path)}</p>
     </div>
+    {#if candidate.duration}<small>{clock(candidate.duration)}</small>{/if}
     <CheckCircle2 />
   </div>
   <button class="explore" onclick={() => relink(m)}>

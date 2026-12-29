@@ -23,7 +23,7 @@ local function apply(on)
 end
 function M.engine()
     if not M.on() then return t('modes.original') end
-    return lossless.on() and 'Lossless Scaling · '..lossless.name() or t('smooth.interpolation')
+    return lossless.on() and 'Lossless Scaling '..lossless.name() or t('smooth.interpolation')
 end
 local function reason()
     if not mp.get_property_number('display-fps') then
@@ -59,8 +59,10 @@ function M.profile()
     local hwdec = mp.get_property('hwdec-current') or 'no'
     local scale = scaler.active()
     local mode = lossless.on() and t('modes.smoothWith', {model=lossless.name()}) or t(M.on() and 'modes.smooth' or 'modes.original')
-    return table.concat({mode, mp.get_property_number('height', 0)..'p'..(scale ~= 'off' and ' '..scaler.NAMES[scale] or ''),
-        mp.get_property('video-format') or '', hwdec ~= 'no' and 'GPU '..hwdec or 'CPU'}, ' · ')
+    local video = mp.get_property_number('height', 0)..'p'..(scale ~= 'off' and ' '..scaler.NAMES[scale] or '')
+    local codec = mp.get_property('video-format', '')
+    if codec ~= '' then video = video..' '..codec end
+    return table.concat({mode, video, hwdec ~= 'no' and 'GPU '..hwdec or 'CPU'}, ', ')
 end
 
 lossless.use(M.wanted)

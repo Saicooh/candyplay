@@ -51,10 +51,11 @@
   {/if}
 </div>
 {#if db.folders.length || unsure.length}
-  <p class="summary">
-    {t('counts.folders', { n: db.folders.length })} · {t('counts.series', { n: total })}
+  <p class="summary metadata">
+    <span>{t('counts.folders', { n: db.folders.length })}</span>
+    <span>{t('counts.series', { n: total })}</span>
     {#if unsure.length}
-      · <button onclick={showPending}>{t('folders.unidentified', { n: unsure.length })}</button>
+      <button onclick={showPending}>{t('folders.unidentified', { n: unsure.length })}</button>
     {/if}
   </p>
 {/if}
@@ -70,10 +71,10 @@
         {#if f.path.startsWith('\\\\')}<Server />{:else}<Folder />{/if}<span>{basename(f.path)}</span>
       </h3>
       <p title={f.path}>{f.path}</p>
-      <p>
-        {t('counts.series', { n: list.length })} · {t('counts.episodes', { n: available })}{f.deep
-          ? ''
-          : ' · ' + t('folders.shallow')}
+      <p class="inline-facts">
+        <span>{t('counts.series', { n: list.length })}</span>
+        <span>{t('counts.episodes', { n: available })}</span>
+        {#if !f.deep}<span>{t('folders.shallow')}</span>{/if}
       </p>
     </div>
     <div class="state">

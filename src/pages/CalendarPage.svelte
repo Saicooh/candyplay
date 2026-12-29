@@ -93,7 +93,7 @@
   {/if}
   <div class="agenda">
     {#if discovery.monthly}<h2 aria-live="polite">{full.format(selected)}</h2>{/if}
-    <p>AniList · {t('discovery.localTime')} · {zone}</p>
+    <p class="metadata"><b>AniList</b> <span>{t('discovery.localTime')} ({zone})</span></p>
     <FeedStatus resource={feed} />
     {#if feed.busy || shows?.length}
       <div class="schedule" aria-busy={feed.busy}>

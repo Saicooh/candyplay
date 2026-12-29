@@ -99,7 +99,7 @@
       {:else}
         <button
           title={action}
-          aria-label={title + ' · ' + action}
+          aria-label={title + ', ' + action}
           onclick={() => {
             level = level === 'day' ? 'month' : 'year'
             focusCell()

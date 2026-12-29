@@ -1,6 +1,6 @@
 # Modo Fluido y escalado
 
-[Volver al README](../../README.es.md) · [English](../en/picture.md)
+[Volver al README](../../README.es.md) &emsp; [English](../en/picture.md)
 
 ## Encontrar los ajustes adecuados
 

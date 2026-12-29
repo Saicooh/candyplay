@@ -35,7 +35,7 @@
     <tbody>
       {#each copy.examples as e}
         <tr>
-          <td>{e.title} · {tag(e)}</td>
+          <td>{e.title}<br /><small>{tag(e)}</small></td>
           <td>{at(e.mine)}</td>
           <td>{at(e.copy)}</td>
         </tr>

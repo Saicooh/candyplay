@@ -38,7 +38,8 @@
     <div class="intro">
       {#if prefs.metadata}<img src={demoArt.logo} alt="" />{:else}<strong>{current.title}</strong>{/if}
       <p>
-        {seasonName(current.season)} · {t('hero.episodeOf', {
+        <span>{seasonName(current.season)}</span>
+        {t('hero.episodeOf', {
           episode: episodeName(current),
           total: 10,
         })}
@@ -109,6 +110,11 @@
     font-weight: 600;
     white-space: nowrap;
     color: var(--fg);
+  }
+  p span {
+    margin-inline-end: 0.65em;
+    font-weight: 400;
+    opacity: 0.8;
   }
   .btn {
     display: inline-flex;

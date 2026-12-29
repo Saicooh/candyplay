@@ -23,6 +23,7 @@
       : (episodes.find((m) => !m.watched && !library.unavailable(m)) ?? episodes[0] ?? series.current),
   )
   let watched = $derived(episodes.filter((m) => m.watched).length)
+  let available = $derived(episodes.filter((m) => !m.missing).length)
   let manual = $derived(library.totalOf(series.title, router.season))
   let total = $derived(
     safeTotal(manual, episodes.length ? artwork.of(episodes[0])?.episodes : null, episodes),
@@ -53,12 +54,8 @@
   </select>
   <span>
     {t('series.watched', { watched, total: total || episodes.length })}
-    {#if total && episodes.filter((m) => !m.missing).length < total}
-      <span class="availability"
-        >  ·  {t('series.available', {
-          n: episodes.filter((m) => !m.missing).length,
-        })}</span
-      >
+    {#if total && available < total}
+      <span class="availability">{t('series.available', { n: available })}</span>
     {/if}
   </span>
   <div class="bar">

@@ -97,7 +97,10 @@
     {#if a.status === 'NOT_YET_RELEASED'}<span>{premiere(a, discovery.now)}</span>
     {:else if a.startDate.year}<span>{a.startDate.year}</span>{/if}
     {#if next && next.airingAt * 1000 > discovery.now}
-      <b>{t('format.episode', { n: next.episode })} · {countdown(next.airingAt, discovery.now)}</b>
+      <b
+        >{t('format.episode', { n: next.episode })}
+        <span>{countdown(next.airingAt, discovery.now)}</span></b
+      >
     {:else if a.status === 'RELEASING'}<b>{t('discovery.airing')}</b>{/if}
   </div>
   <h2>{nameOf(original)}</h2>
@@ -111,7 +114,7 @@
               : local.episode.position
                 ? 'actions.resume'
                 : 'actions.play',
-          )} · {tag(local.episode)}</button
+          )} <small>{tag(local.episode)}</small></button
         >
       {/if}
       <button class="btn" onclick={episodes}><GalleryVerticalEnd />{t('hero.episodes')}</button>
@@ -142,7 +145,7 @@
   <FeedStatus resource={feed} />
   {#if detail || original.mal}
     <div class="reveal">
-      {#if genres.length}<p class="genres">{genres.map(genre).join(' · ')}</p>{/if}
+      {#if genres.length}<p class="genres">{genres.map(genre).join(', ')}</p>{/if}
       {#if summary}<p class="summary">{summary}</p>{/if}
       {#if detail?.characters?.nodes.length}
         <h3>{t('discovery.characters')}</h3>
@@ -238,6 +241,11 @@
   .facts b {
     color: var(--accent);
     font-weight: 600;
+  }
+  .facts b span,
+  .actions .primary small {
+    color: inherit;
+    font-weight: 400;
   }
   .actions {
     flex-wrap: wrap;

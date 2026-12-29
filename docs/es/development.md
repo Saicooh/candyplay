@@ -1,6 +1,6 @@
 # Compilar, probar y traducir Candyplay
 
-[Volver al README](../../README.es.md) · [English](../en/development.md)
+[Volver al README](../../README.es.md) &emsp; [English](../en/development.md)
 
 ## Compilar
 

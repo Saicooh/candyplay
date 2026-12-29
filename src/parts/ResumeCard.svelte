@@ -36,7 +36,9 @@
   </button>
   <button class="info" data-series={s.title} onclick={() => router.open(s)} title={t('hero.episodes')}>
     <h3 title={s.title}>{s.title}</h3>
-    <p>{description(s)}</p>
+    <p class="progress-note">
+      {#each description(s) as part}<span>{part}</span>{/each}
+    </p>
   </button>
   <button
     class="icon"

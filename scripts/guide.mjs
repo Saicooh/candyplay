@@ -56,14 +56,8 @@ const templates = {
       label(77, 293, title, 27) +
       box(350, 34, 494, 296, '#201e2b', 18, '#484054') +
       label(555, 103, title, 27) +
-      label(
-        556,
-        144,
-        l.format.tag.replace('{season}', '1').replace('{episode}', '2') + '   ·   24:00',
-        22,
-        '#d3ccd9',
-        false,
-      ) +
+      label(556, 144, l.format.tag.replace('{season}', '1').replace('{episode}', '2'), 22) +
+      label(636, 144, '24:00', 22, '#d3ccd9', false) +
       pos(
         374,
         186,
@@ -77,7 +71,7 @@ const templates = {
         ? label(
             382,
             287,
-            l.counts.videos.one.replace('{n}', '1') + '  ·  ' + l.places.library,
+            l.places.library + ' (' + l.counts.videos.one.replace('{n}', '1') + ')',
             23,
             '#89e5c6',
           )
@@ -118,14 +112,9 @@ const templates = {
       box(0, 0, w, h, 'url(#bg)', 0) +
       label(388, 90, l.places.explore + '   /   AniList', 23, '#e4b6dc', false) +
       label(386, 157, title, 43) +
-      label(
-        389,
-        199,
-        'TV   ·   ' + l.counts.episodes.other.replace('{n}', '26') + '   ·   2002',
-        23,
-        '#ded7e6',
-        false,
-      ) +
+      label(389, 199, 'TV', 23, '#ded7e6', false) +
+      label(445, 199, l.counts.episodes.other.replace('{n}', '26'), 23, '#ded7e6', false) +
+      label(605, 199, '2002', 23, '#ded7e6', false) +
       (saved
         ? box(388, 233, 320, 61, '#30303d', 11) +
           pos(415, 254, check) +

@@ -31,7 +31,9 @@
   <h2>{known?.title || episodeName(m)}</h2>
   {#if known?.text}<p>{known.text}</p>
   {/if}
-  <p>{facts.filter(Boolean).join(' · ')}</p>
+  <p class="metadata">
+    {#each facts.filter(Boolean) as fact}<span>{fact}</span>{/each}
+  </p>
   {#if m.id > 0}<p title={dirname(m.path)}>{basename(m.path)}</p>{/if}
   <Defects {m} />
   <hr />

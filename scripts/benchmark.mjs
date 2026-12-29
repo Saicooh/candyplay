@@ -50,7 +50,7 @@ function measure(label, run) {
 }
 
 console.log(
-  `${process.version} · ${items.length} archivos · ${all.length} series · ${folders.length} carpetas`,
+  `Node ${process.version} (${items.length} archivos, ${all.length} series, ${folders.length} carpetas)`,
 )
 measure('Agrupar episodios', () => group(items).length)
 measure('Agrupar todas las carpetas', () => {

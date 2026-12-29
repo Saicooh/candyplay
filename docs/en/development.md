@@ -1,6 +1,6 @@
 # Build, test and translate Candyplay
 
-[Back to the README](../../README.md) · [Español](../es/development.md)
+[Back to the README](../../README.md) &emsp; [Español](../es/development.md)
 
 ## Build
 

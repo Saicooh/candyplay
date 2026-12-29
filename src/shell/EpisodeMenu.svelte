@@ -17,7 +17,7 @@
   } from '@lucide/svelte'
   import { change, changeTracks, details, identify, locate, reveal } from '../commands/episodes'
   import { play } from '../commands/playback.svelte'
-  import { basename, place, seen } from '../lib/format'
+  import { basename, episodeTitle, seen } from '../lib/format'
   import { t } from '../lib/i18n'
   import type { Media } from '../lib/types'
   import { dialogs, menu } from '../state/dialogs.svelte'
@@ -36,7 +36,7 @@
   }
 </script>
 
-<Popup title={m.unsure ? basename(m.path) : m.title + ' · ' + place(m)}>
+<Popup title={m.unsure ? basename(m.path) : episodeTitle(m)}>
   {#if !lost}
     <button role="menuitem" onclick={() => play(m, { restart: true })}>
       <Play />{m.position && !m.watched ? t('menus.playFromStart') : t('actions.play')}

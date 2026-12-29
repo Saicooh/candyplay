@@ -12,7 +12,7 @@
   <div>
     <strong>candyplay<small>{version}</small></strong>
     <p>{t('settings.about.tech')}</p>
-    <p>{t('settings.about.author')} · GPL-3.0</p>
+    <p class="metadata">{t('settings.about.author')} <small>GPL-3.0</small></p>
   </div>
 </div>
 <div class="settings-layout even">

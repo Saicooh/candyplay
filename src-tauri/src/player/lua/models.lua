@@ -39,7 +39,7 @@ local ENGINES = {
 }
 -- Use the same SDR reference white for offscreen compilation and playback so the cache matches.
 local WHITE = '203'
-local key = (B.session.gpu or '')..' · '..mp.get_property('mpv-version', '')
+local key = (B.session.gpu or '')..'\n'..mp.get_property('mpv-version', '')
 local pending, used = {}, false
 
 function M.plan(mode, values)

@@ -71,7 +71,9 @@ export function premiere({ startDate: { year, month, day } }: Card, now: number)
     day: day ? 'numeric' : undefined,
   })
   const n = Math.round((date.getTime() - dayAt(now)) / 86400000)
-  return day && n >= 0 ? text + ' · ' + (n ? t('discovery.days', { n }) : t('format.today')) : text
+  if (!day || n < 0) return text
+  const when = n ? t('discovery.days', { n }) : t('format.today')
+  return `${text} (${when})`
 }
 export function nameOf(a: Card) {
   return a.title.romaji || a.title.english || a.title.native || 'AniList'

@@ -85,16 +85,17 @@ export function trackLabel(track: Track) {
     : Object.hasOwn(languages, l)
       ? languages[l]
       : l.toUpperCase()
-  if (track.type === 'sub' && signs(track)) return (base ? base + ' · ' : '') + t('tracks.signs')
+  if (track.type === 'sub' && signs(track))
+    return base ? `${base} (${t('tracks.signs')})` : t('tracks.signs')
   if (/latin/i.test(title)) title = ''
   if (track.type === 'sub' && /full|complet|dialog|diálogo/i.test(title))
     return t('settings.subtitles.full', { language: base }).trim()
   if (!base) return title || t('tracks.number', { n: track.id })
-  return !title || title.toLowerCase() === base.toLowerCase() ? base : base + ' · ' + title
+  return !title || title.toLowerCase() === base.toLowerCase() ? base : `${base} (${title})`
 }
 export function trackNote(track: Track) {
   const codec = track.codec.toUpperCase()
   if (track.type === 'sub') return track.external ? t('tracks.external') : codec
   const layout = { 1: t('tracks.mono'), 2: t('tracks.stereo'), 6: '5.1', 8: '7.1' }[track.channels]
-  return [layout, codec].filter(Boolean).join(' · ')
+  return [layout, codec].filter(Boolean).join(' ')
 }

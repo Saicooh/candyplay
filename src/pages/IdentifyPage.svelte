@@ -44,7 +44,7 @@
   })
   function note(s: Series) {
     const seasons = new Set(s.items.map((e) => e.season).filter(Boolean)).size
-    const total = t('counts.seasons', { n: seasons || 1 }) + ' · '
+    const total = t('counts.seasons', { n: seasons || 1 }) + '. '
     if (!s.items.some((e) => e.season === season)) {
       return total + (season ? t('identify.noSeason', { season }) : t('identify.noSpecials'))
     }

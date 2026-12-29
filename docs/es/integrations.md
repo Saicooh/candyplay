@@ -1,6 +1,6 @@
 # MyAnimeList, AniList y Discord
 
-[Volver al README](../../README.es.md) · [English](../en/integrations.md)
+[Volver al README](../../README.es.md) &emsp; [English](../en/integrations.md)
 
 ## MyAnimeList y AniList
 
@@ -32,7 +32,7 @@ Si caduca el permiso de AniList, pulsa **Renovar permiso** y autoriza de nuevo l
 
 Por defecto, Candyplay no comparte lo que ves. Si quieres mostrarlo en tu perfil, permite compartir tu actividad en Discord de escritorio. En Candyplay, activa **Ajustes → Integraciones → Mostrar lo que veo en Discord** y guarda los cambios.
 
-Debajo del nombre de la serie verás `S2E5 · Nombre del episodio`. Si activas **Ocultar spoilers** o falta el título, solo aparecerá `S2E5`. Los vídeos sin ficha en AniList o TMDB aparecen como "Watching a video".
+Debajo del nombre de la serie verás `S2E5: Nombre del episodio`. Si activas **Ocultar spoilers** o falta el título, solo aparecerá `S2E5`. Los vídeos sin ficha en AniList o TMDB aparecen como "Watching a video".
 
 Para ocultar tu actividad en algunos momentos:
 

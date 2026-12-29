@@ -4,7 +4,7 @@
   import { start } from './commands/open'
   import { playback } from './commands/playback.svelte'
   import Dialogs from './dialogs/Dialogs.svelte'
-  import { t } from './lib/i18n'
+  import { locale, t } from './lib/i18n'
   import FoldersPage from './pages/FoldersPage.svelte'
   import HistoryPage from './pages/HistoryPage.svelte'
   import HomePage from './pages/HomePage.svelte'
@@ -41,8 +41,10 @@
   $effect(() => {
     if (playback.active) return
     const pending = lists.filter((list) => list.issue && list.pending.length)
-    if (pending.length)
-      notices.show(t('tracking.review', { service: pending.map((list) => list.name).join(' · ') }))
+    if (pending.length) {
+      const service = new Intl.ListFormat(locale).format(pending.map((list) => list.name))
+      notices.show(t('tracking.review', { service }))
+    }
   })
   $effect(() => {
     const focus = router.active?.items.find((m) => m.season === router.season)

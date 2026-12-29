@@ -49,7 +49,10 @@
   <div class="info reveal">
     <h3>{title}</h3>
     {#if airing}
-      <p>{t('format.episode', { n: airing.episode })} · {hour(airing.airingAt * 1000)}</p>
+      <p class="inline-facts">
+        <span>{t('format.episode', { n: airing.episode })}</span>
+        <time>{hour(airing.airingAt * 1000)}</time>
+      </p>
       <p class={{ future: airing.airingAt * 1000 > discovery.now }}>
         {countdown(airing.airingAt, discovery.now)}
       </p>
@@ -57,17 +60,14 @@
     {#if upcoming}
       <p class="premiere">{premiere(anime, discovery.now)}</p>
     {:else}
-      <p class="score">
-        {#if anime.averageScore}<Star size={14} fill="currentColor" />{scoreOf(anime)}{/if}
-        {#if !airing || !anime.averageScore}
-          {#if anime.averageScore}
-            ·
-          {/if}
-          {formatLabel(anime.format)}
-          {#if !airing && anime.status === 'RELEASING'}<span>· {t('discovery.airing')}</span>
-          {:else if !airing && anime.startDate.year}
-            · {anime.startDate.year}{/if}
+      <p class="score inline-facts">
+        {#if anime.averageScore}
+          <span><Star size={14} fill="currentColor" />{scoreOf(anime)}</span>
         {/if}
+        {#if anime.format && (!airing || !anime.averageScore)}<span>{formatLabel(anime.format)}</span
+          >{/if}
+        {#if !airing && anime.status === 'RELEASING'}<span class="future">{t('discovery.airing')}</span>
+        {:else if !airing && anime.startDate.year}<span>{anime.startDate.year}</span>{/if}
       </p>
     {/if}
   </div>
@@ -88,8 +88,11 @@
     white-space: normal;
     text-wrap: balance;
   }
-  .future,
-  .score span {
+  time {
+    color: var(--secondary);
+    font-variant-numeric: tabular-nums;
+  }
+  .future {
     color: var(--accent);
   }
   .score :global(svg) {

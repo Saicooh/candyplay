@@ -1,6 +1,6 @@
 # Usar Candyplay
 
-[Volver al README](../../README.es.md) · [English](../en/guide.md)
+[Volver al README](../../README.es.md) &emsp; [English](../en/guide.md)
 
 La primera vez que abras Candyplay con la biblioteca vacía, un tutorial te mostrará cómo añadir una carpeta, continuar un episodio y guardar un anime para después. Puedes repetirlo en **Ajustes → Acerca de → Ver tutorial**.
 

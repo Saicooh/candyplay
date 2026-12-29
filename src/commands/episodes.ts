@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import { place } from '../lib/format'
+import { episodeTitle } from '../lib/format'
 import { t } from '../lib/i18n'
 import { key } from '../lib/titles'
 import type { Choice, Info, Media } from '../lib/types'
@@ -56,7 +56,7 @@ export async function correct(
   if (!(await change(m.id, { action: 'edit', title, season, episode, following }))) return
   router.identifying = undefined
   if (open) follow(title, season)
-  const now = `${title} · ${place({ season, episode })}`
+  const now = episodeTitle({ title, season, episode })
   notices.show(following ? t('notices.following', { episode: now }) : now)
 }
 export function identify(m: Media, as?: Media) {
@@ -80,7 +80,7 @@ export async function link(title: string, season: number, episode: number) {
   if (await change(m.id, { action: 'link', target: lost.id })) {
     files.forget(lost.id)
     router.identifying = undefined
-    notices.show(`${title} · ${place(lost)}`)
+    notices.show(episodeTitle({ title, season, episode }))
   }
 }
 

@@ -19,7 +19,7 @@
     if (anime?.format === 'MOVIE') return String(anime.year ?? '')
     const known = item.watched || item.position > 0 || !prefs.spoilers
     const name = known && artwork.detail(item)?.title
-    return `S${item.season}E${item.episode}` + (name ? ` · ${name}` : '')
+    return `S${item.season}E${item.episode}` + (name ? `: ${name}` : '')
   })
   let cards = $derived([
     { label: t('settings.playback.discordPlaying'), paused: false, shown: prefs.discord },

@@ -1,6 +1,6 @@
 # Smooth mode and upscaling
 
-[Back to the README](../../README.md) · [Español](../es/picture.md)
+[Back to the README](../../README.md) &emsp; [Español](../es/picture.md)
 
 ## Find the right settings
 

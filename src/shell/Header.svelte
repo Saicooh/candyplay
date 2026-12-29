@@ -62,7 +62,7 @@
     >
       <Menu />
     </button>{/if}
-  <button class="brand" aria-label={'Candyplay · ' + t('places.home')} onclick={() => router.go('home')}>
+  <button class="brand" aria-label={'Candyplay, ' + t('places.home')} onclick={() => router.go('home')}>
     <img src="/candy.svg" alt="" /><span>candyplay</span>
   </button>
   {#if library.sample}<button class="demo" onclick={toggleExample} title={t('header.leaveExample')}>

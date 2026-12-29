@@ -46,7 +46,7 @@ function M.draw(x, y)
     if not text then return end
     local method = lossless.on() and 'Lossless Scaling' or
         (mp.get_property_bool('interpolation', false) and 'mpv' or B.t('modes.original'))
-    local suffix = '  '..B.t('more.fpsUnit')..'  ·  '..method
+    local suffix = ' '..B.t('more.fpsUnit')..' ('..method..')'
     if last ~= text..suffix then
         last = text..suffix
         width = D.text_width(text, 17)+D.text_width(suffix, 14)+31

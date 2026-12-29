@@ -171,7 +171,7 @@
     "library": {
       "search": "Find series info automatically",
       "searchNote": "Sends the title in the file or folder name to AniList and TMDB, even if it isn't anime. Also shows airing schedules and new anime on Home.",
-      "remaining": "Series info pending · {n}",
+      "remaining": "Info pending for {n} series",
       "providers": "Providers",
       "anilistNote": "Covers, synopses and genres.",
       "standard": "Default",
@@ -401,7 +401,7 @@
         "one": "Season {season} has {n} episode.",
         "other": "Season {season} has {n} episodes."
       },
-      "use": "Use season {season} · episode {episode}",
+      "use": "Use season {season}, episode {episode}",
       "following": "Also apply to the episodes after this one",
       "later": "Any added later will use the same numbering.",
       "moreAndLater": "{n} more will change, and any added later will use the same numbering.",
@@ -572,6 +572,7 @@
   },
   "format": {
     "tag": "S{season} E{episode}",
+    "place": "Season {season}, Episode {episode}",
     "season": "Season {n}",
     "specials": "Specials",
     "episode": "Episode {n}",

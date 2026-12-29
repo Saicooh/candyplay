@@ -21,9 +21,7 @@
       library.unavailable(v) ? t('dialogs.versions.unavailable') : info?.height ? info.height + 'p' : '',
       v.duration ? clock(v.duration) : '',
       dirname(v.path).split(/[/\\]/).slice(-2).join(' / '),
-    ]
-      .filter(Boolean)
-      .join(' · ')
+    ].filter(Boolean)
   }
 </script>
 
@@ -34,7 +32,9 @@
       {#if library.unavailable(v)}<FileX />{:else}<FileVideo />{/if}
       <div class="grow">
         <h3>{basename(v.path)}</h3>
-        <p title={v.path}>{facts(v)}</p>
+        <p class="inline-facts" title={v.path}>
+          {#each facts(v) as fact}<span>{fact}</span>{/each}
+        </p>
       </div>
       <button
         class={['btn', { primary: v.id === m.id }]}

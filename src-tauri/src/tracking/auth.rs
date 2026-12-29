@@ -230,12 +230,11 @@ fn receive(mut stream: TcpStream, provider: Provider, state: &str) -> Option<Res
         Some(Err(error)) => error.clone(),
         None => t("tracking.invalid"),
     };
-    reply(
-        &mut stream,
-        result.is_some(),
-        &format!("Candyplay · {message}"),
-        None,
-    );
+    let body = match provider {
+        Mal => format!("Candyplay\n\n{message}"),
+        AniList => message,
+    };
+    reply(&mut stream, result.is_some(), &body, None);
     result
 }
 

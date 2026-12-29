@@ -16,7 +16,7 @@
     change(m.id, { action: 'total', season, total: total ?? 0 })
   }}
 >
-  <p>{m.title} · {seasonName(season)}</p>
+  <p>{m.title} / {seasonName(season)}</p>
   <label>
     {t('dialogs.seasonTotal.total')}<input
       type="number"

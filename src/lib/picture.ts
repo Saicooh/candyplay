@@ -35,8 +35,7 @@ export function even(hz: number) {
   return Math.abs(each - Math.round(each)) < 0.01
 }
 export const describe = (s: Screen) =>
-  `${s.cards || t('scales.unknownCard')} · ${s.width} × ${s.height}` +
-  (s.hz ? ` · ${nominal(s.hz)} Hz` : '')
+  `${s.cards || t('scales.unknownCard')} (${s.width} × ${s.height}${s.hz ? `, ${nominal(s.hz)} Hz` : ''})`
 export const sameScreen = (a: Screen, b: Screen) =>
   a.cards === b.cards && a.width === b.width && a.height === b.height && a.hz === b.hz
 

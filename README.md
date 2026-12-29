@@ -1,6 +1,6 @@
 <h1 align="center">Candyplay</h1>
 <p align="center">Organize and play your anime collection on Windows.</p>
-<p align="center"><a href="https://github.com/Saicooh/candyplay/releases/latest"><b>Download for Windows</b></a> · <a href="docs/en/guide.md">Guide</a> · <a href="README.es.md">Español</a></p>
+<p align="center"><a href="https://github.com/Saicooh/candyplay/releases/latest"><b>Download for Windows</b></a> &emsp; <a href="docs/en/guide.md">Guide</a> &emsp; <a href="README.es.md">Español</a></p>
 
 Candyplay groups the videos on your PC by series and season without moving or renaming them. It finds covers and synopses, remembers where you stopped and comes with its own player, built on [mpv](https://mpv.io/).
 

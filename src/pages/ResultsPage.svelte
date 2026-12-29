@@ -4,7 +4,7 @@
   import { addFolder } from '../commands/folders.svelte'
   import { arrows } from '../commands/keys'
   import { playOrLocate } from '../commands/playback.svelte'
-  import { basename, dirname, place, progress, reached } from '../lib/format'
+  import { basename, dirname, episodeTitle, place, progress, reached } from '../lib/format'
   import { t } from '../lib/i18n'
   import { nextEpisode, search, started } from '../lib/series'
   import { indexTitles } from '../lib/titles'
@@ -36,7 +36,7 @@
   let count = $derived(series.length + episodes.length + files.length)
   const hidden = (m: Media) => preferences.saved.spoilers && !started(m) && !m.unsure
   // Even an extension search can match filenames containing spoilers.
-  const fileName = (m: Media) => (hidden(m) ? m.title + ' · ' + place(m) : basename(m.path))
+  const fileName = (m: Media) => (hidden(m) ? episodeTitle(m) : basename(m.path))
 </script>
 
 {#if raw.series.length || raw.files.length}
@@ -65,11 +65,13 @@
             <div class="poster"><Artwork item={primary.current} /></div>
             <h3>{primary.title}</h3>
           </button>
-          <p>
-            {t('counts.seasons', {
-              n: new Set(primary.items.map((m) => m.season).filter(Boolean)).size || 1,
-            })} ·
-            {t(`status.${primary.status}`)}
+          <p class="metadata">
+            <span
+              >{t('counts.seasons', {
+                n: new Set(primary.items.map((m) => m.season).filter(Boolean)).size || 1,
+              })}</span
+            >
+            <span>{t(`status.${primary.status}`)}</span>
           </p>
           <div class="bar">
             <i
@@ -97,11 +99,16 @@
           <div class="row">
             <Still {m} hidden={hidden(m)} />
             <div class="grow">
-              <h3>{series.length > 1 ? m.title + ' · ' : ''}{place(m)}</h3>
-              <p>
-                {#if m.watched}{t('episode.watched')}{:else if m.position}{t('episode.watching')} · {reached(
-                    m,
-                  )}{:else}{t('episode.pending')}{hidden(m) ? ' · ' + t('results.hidden') : ''}{/if}
+              <h3>{series.length > 1 ? episodeTitle(m) : place(m)}</h3>
+              <p class="inline-facts">
+                {#if m.watched}
+                  {t('episode.watched')}
+                {:else if m.position}
+                  <span>{t('episode.watching')}</span><span>{reached(m)}</span>
+                {:else}
+                  <span>{t('episode.pending')}</span>
+                  {#if hidden(m)}<span>{t('results.hidden')}</span>{/if}
+                {/if}
               </p>
               {#if m.position && !m.watched}<div class="bar">
                   <i style:width={progress(m) + '%'}></i>

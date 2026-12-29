@@ -67,7 +67,7 @@ fn public_poster_and_episode_only() {
     for private in ["local.jpg", "Privado", "Grupo", "Sinopsis", "La despedida"] {
         assert!(!hidden.to_string().contains(private));
     }
-    assert_eq!(card(&e, true, &art)["state"], "S2E7 · La despedida");
+    assert_eq!(card(&e, true, &art)["state"], "S2E7: La despedida");
     art["posterUrl"] = json!("https://image.tmdb.org.ejemplo.com/t/p/a.jpg");
     art["format"] = json!("MOVIE");
     art["year"] = json!(2024);
@@ -108,7 +108,7 @@ fn vlc_rpc_video_layout_keeps_the_same_lines_while_paused() {
         assert_eq!(activity["status_display_type"], 2);
         assert_eq!(activity["instance"], false);
         assert_eq!(activity["details"], "Breaking Bad");
-        assert_eq!(activity["state"], "S2E5 · The Long Night");
+        assert_eq!(activity["state"], "S2E5: The Long Night");
         assert!(activity.get("name").is_none());
         assert!(activity["assets"].get("large_text").is_none());
         assert_eq!(activity["assets"]["large_image"], art["posterUrl"]);

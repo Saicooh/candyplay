@@ -40,9 +40,11 @@ export function formatLabel(format: string | null) {
   return format ?? ''
 }
 export function shortFacts(a: Anime) {
-  return [a.year, formatLabel(a.format), a.episodes ? t('artwork.episodes', { n: a.episodes }) : '']
-    .filter(Boolean)
-    .join('  ·  ')
+  return [
+    a.year,
+    formatLabel(a.format),
+    a.episodes ? t('artwork.episodes', { n: a.episodes }) : '',
+  ].filter(Boolean)
 }
 /** Older cache entries store genre names in Spanish. */
 const genres = {
