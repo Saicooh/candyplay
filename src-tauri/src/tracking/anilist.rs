@@ -94,6 +94,23 @@ fn read_media(user: u64, id: u64, result: Value) -> Result<Option<Media>> {
     Ok(Some(Media { total, next, entry }))
 }
 
+// AniList rejects a null entry ID, so leave it out when adding an anime.
+fn save(entry: Option<&Entry>, id: u64, status: &str, progress: Option<u32>) -> Value {
+    let mut variables = json!({"id": id, "status": status});
+    if let Some(entry) = entry {
+        variables["entry"] = json!(entry.id);
+    }
+    if let Some(progress) = progress {
+        variables["progress"] = json!(progress);
+    }
+    let query = if progress.is_some() {
+        SAVE
+    } else {
+        SAVE_STATUS
+    };
+    json!({"query": query, "variables": variables})
+}
+
 const STATES: [(WatchState, &str); 6] = [
     (WatchState::Pending, "PLANNING"),
     (WatchState::Watching, "CURRENT"),
@@ -143,16 +160,10 @@ fn edit(
         .ok_or_else(invalid)?;
     // Leave score, dates and repeat count to the service.
     // Finishing an anime sends its total so the entry does not keep a partial count.
-    let mut variables = json!({
-        "entry": media.entry.map(|e| e.id), "id": id, "status": value
-    });
-    let query = if target == WatchState::Finished && media.total > 0 {
-        variables["progress"] = json!(media.total);
-        SAVE
-    } else {
-        SAVE_STATUS
-    };
-    let saved = request(json!({"query": query, "variables": variables}))?;
+    let total = (target == WatchState::Finished)
+        .then_some(current.total)
+        .flatten();
+    let saved = request(save(media.entry.as_ref(), id, value, total))?;
     let list = &saved["data"]["SaveMediaListEntry"];
     if list["mediaId"] != id || list["status"] != *value {
         return Err(invalid());
@@ -204,9 +215,7 @@ fn update(
     } else {
         "CURRENT"
     };
-    let saved = request(json!({"query": SAVE, "variables": {
-        "entry": entry.map(|e| e.id), "id": id, "progress": episode, "status": status
-    }}))?;
+    let saved = request(save(entry.as_ref(), id, status, Some(episode)))?;
     let list = &saved["data"]["SaveMediaListEntry"];
     if list["mediaId"] != id || list["progress"] != episode || list["status"] != status {
         return Err(invalid());
@@ -262,7 +271,7 @@ mod tests {
                 calls,
                 [
                     json!({"query":MEDIA, "variables":{"id":17}}),
-                    json!({"query":SAVE_STATUS, "variables":{"entry":null, "id":17, "status":value}})
+                    json!({"query":SAVE_STATUS, "variables":{"id":17, "status":value}})
                 ]
             );
             assert!(!SAVE_STATUS.contains("progress:"));
@@ -361,6 +370,10 @@ mod tests {
                 "CURRENT",
             ),
         ] {
+            let mut variables = json!({"id":17, "progress":episode, "status":status});
+            if !entry.is_null() {
+                variables["entry"] = entry["id"].clone();
+            }
             let mut calls = Vec::new();
             let outcome = update(7,17,episode, |body| {
                 calls.push(body);
@@ -375,7 +388,7 @@ mod tests {
                 calls,
                 [
                     json!({"query":MEDIA, "variables":{"id":17}}),
-                    json!({"query":SAVE, "variables":{"id":17, "entry":entry["id"], "progress":episode, "status":status}}),
+                    json!({"query":SAVE, "variables":variables}),
                 ]
             );
         }
