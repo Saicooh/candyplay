@@ -42,7 +42,7 @@ Para guardar necesitas conexión. Si la ficha cambia mientras editas, pulsa **Re
 
 ### Deshacer un envío automático
 
-Pulsa **Deshacer** en el aviso de sincronización o en **Mis listas**. En **Ajustes → Integraciones** también puedes revisar el último envío de cada cuenta. Confirma en la cuenta que quieras corregir. Si la serie ya estaba en tu lista, se recuperan el estado y el progreso anteriores. Si Candyplay acaba de añadirla, verás **Quitar de la lista**. El historial local se conserva.
+Pulsa **Deshacer** en el aviso de sincronización o en **Mis listas**. En **Ajustes → Integraciones** también puedes revisar el último envío de cada cuenta. Confirma en la cuenta que quieras corregir. Si la serie ya estaba en tu lista, Candyplay recupera el estado y el progreso anteriores y quita las fechas que añadió en ese envío. Si Candyplay acaba de añadirla, verás **Quitar de la lista**. El historial local se conserva.
 
 Mientras Candyplay está abierto, recuerda el último envío automático de hasta 20 animes por cuenta. La opción deja de estar disponible si cambias la ficha, desconectas la cuenta o cierras la aplicación.
 
@@ -54,11 +54,13 @@ En **Mis listas → Estadísticas**, el tiempo local se mide desde esta actualiz
 
 ### Qué se sincroniza automáticamente
 
+Al alcanzar el porcentaje elegido en el episodio 1 de una serie sin progreso previo, Candyplay registra la fecha de inicio. Si la plataforma conoce el total de episodios, registra la fecha de término al llegar a ese porcentaje en el último. En un anime de un solo episodio guarda ambas fechas. Respeta las fechas que ya tengas en cada cuenta y omite las repeticiones.
+
 Si te saltas el episodio 6 y ves el 7, la lista mostrará 7 episodios vistos. Si ya ibas por el 8, conservarás ese avance.
 
 Candyplay consulta tus listas al abrirlas o filtrar por ellas y las mantiene en memoria. Tu historial anterior se queda en el equipo. Volver a ver un episodio o marcarlo manualmente como visto en la biblioteca no cambia tus listas.
 
-Si ves un episodio sin conexión, Candyplay vuelve a intentarlo cuando recuperas la conexión. Cada cuenta tiene sus propios envíos pendientes.
+Si ves un episodio sin conexión, Candyplay lo sincroniza cuando recuperas la conexión y conserva la fecha local en que lo viste. Cada cuenta tiene sus propios envíos pendientes.
 
 ### Si una temporada no se actualiza
 

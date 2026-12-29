@@ -1,8 +1,8 @@
 use super::{
-    activity::{Action, Activity, Details, Request, WatchState},
+    activity::{Action, Activity, Details, Fields, Request, WatchState},
     auth::{Grant, MAL_REDIRECT},
     collection::{Item, Page},
-    Account, Mal, Outcome,
+    Account, Mal, Outcome, Playback,
 };
 use crate::{
     catalog::Result,
@@ -106,6 +106,29 @@ impl Anime {
             form.push(("num_watched_episodes", self.num_episodes.to_string()));
         }
         form
+    }
+}
+
+fn add_fields(form: &mut Vec<(&'static str, String)>, fields: &Fields) {
+    if let Some(n) = fields.progress {
+        if !form.iter().any(|(key, _)| *key == "num_watched_episodes") {
+            form.push(("num_watched_episodes", n.to_string()));
+        }
+    }
+    if let Some(n) = fields.score {
+        form.push(("score", n.to_string()));
+    }
+    if let Some(n) = fields.repeat {
+        form.push(("num_times_rewatched", n.to_string()));
+    }
+    for (key, value) in [
+        ("start_date", &fields.start),
+        ("finish_date", &fields.finish),
+        ("comments", &fields.notes),
+    ] {
+        if let Some(s) = value {
+            form.push((key, s.clone()));
+        }
     }
 }
 
@@ -365,26 +388,7 @@ impl Api {
             anime.status_form(target)
         };
         let fields = change.fields;
-        if let Some(n) = fields.progress {
-            if !form.iter().any(|(key, _)| *key == "num_watched_episodes") {
-                form.push(("num_watched_episodes", n.to_string()));
-            }
-        }
-        if let Some(n) = fields.score {
-            form.push(("score", n.to_string()));
-        }
-        if let Some(n) = fields.repeat {
-            form.push(("num_times_rewatched", n.to_string()));
-        }
-        for (key, value) in [
-            ("start_date", &fields.start),
-            ("finish_date", &fields.finish),
-            ("comments", &fields.notes),
-        ] {
-            if let Some(s) = value {
-                form.push((key, s.clone()));
-            }
-        }
+        add_fields(&mut form, &fields);
         let url = format!("{}/anime/{id}/my_list_status", self.base);
         let updated: ListStatus =
             read(self.request(account, cache, self.client.patch(url).form(&form))?)?;
@@ -414,12 +418,12 @@ impl Api {
         account: &mut Account,
         cache: &mut Option<Tokens>,
         id: u64,
-        episode: u32,
+        playback: &Playback,
     ) -> Result<Outcome> {
         let Some(mut anime) = self.anime(account, cache, id)? else {
             return Ok(Outcome::Missing);
         };
-        let mut outcome = anime.activity()?.advance(episode);
+        let mut outcome = anime.activity()?.advance(playback);
         if let Outcome::Set(update) = &mut outcome {
             let status = if update.after.status == Some(WatchState::Finished) {
                 "completed"
@@ -427,20 +431,19 @@ impl Api {
                 "watching"
             };
             let url = format!("{}/anime/{id}/my_list_status", self.base);
-            let form = [
-                ("status", status),
-                ("num_watched_episodes", &episode.to_string()),
-            ];
+            let fields = Fields::playback(&update.before, &update.after);
+            let mut form = vec![("status", status.to_string())];
+            add_fields(&mut form, &fields);
             let patch = self.client.patch(url).form(&form);
             anime.my_list_status = Some(read(self.request(account, cache, patch)?)?);
             let mut saved = anime.activity()?;
-            if saved.revision.is_none() || saved.details != update.before.details {
+            if saved.revision.is_none() || saved.details != update.after.details {
                 saved = self
                     .anime(account, cache, id)?
                     .ok_or_else(|| t("tracking.missing"))?
                     .activity()?;
             }
-            if saved.status != update.after.status || saved.progress != episode {
+            if saved.status != update.after.status || !fields.matches(&saved) {
                 return Err(t("mal.response"));
             }
             update.after = saved;
@@ -451,7 +454,7 @@ impl Api {
 
 #[cfg(test)]
 mod tests {
-    use super::super::activity::Change;
+    use super::super::{activity::Change, tests::played};
     use super::*;
 
     #[test]
@@ -507,10 +510,64 @@ mod tests {
             anime.activity().unwrap().status,
             Some(WatchState::Rewatching)
         );
-        assert_eq!(anime.activity().unwrap().advance(6), Outcome::Unchanged);
+        assert_eq!(
+            anime.activity().unwrap().advance(&played(6)),
+            Outcome::Unchanged
+        );
         anime.my_list_status.as_mut().unwrap().is_rewatching = false;
         anime.my_list_status.as_mut().unwrap().status = "unknown".into();
         assert!(anime.activity().is_err());
+    }
+
+    #[test]
+    fn playback_only_sends_new_dates_and_undo_removes_just_those() {
+        let mut current = Anime {
+            id: 901,
+            num_episodes: 12,
+            my_list_status: Some(ListStatus {
+                status: "plan_to_watch".into(),
+                ..Default::default()
+            }),
+        }
+        .activity()
+        .unwrap();
+        let Outcome::Set(mut update) = current.advance(&played(1)) else {
+            panic!("expected a start");
+        };
+        let mut form = Vec::new();
+        add_fields(&mut form, &Fields::playback(&current, &update.after));
+        assert_eq!(
+            form,
+            [
+                ("num_watched_episodes", "1".into()),
+                ("start_date", "2026-04-06".into())
+            ]
+        );
+        update.after.revision = Some("v1".into());
+        let saved = update.after.clone();
+        let Action::Save(undo) = saved.resolve(Request::Undo(update)).unwrap() else {
+            panic!("expected to undo the start");
+        };
+        form.clear();
+        add_fields(&mut form, &undo.fields);
+        assert_eq!(
+            form,
+            [
+                ("num_watched_episodes", "0".into()),
+                ("start_date", String::new())
+            ]
+        );
+
+        current.status = Some(WatchState::Watching);
+        current.progress = 11;
+        current.details.start = "2026-03-20".into();
+        current.details.finish = "2026-04-01".into();
+        let Outcome::Set(update) = current.advance(&played(12)) else {
+            panic!("expected progress");
+        };
+        form.clear();
+        add_fields(&mut form, &Fields::playback(&current, &update.after));
+        assert_eq!(form, [("num_watched_episodes", "12".into())]);
     }
 
     #[test]
@@ -521,13 +578,19 @@ mod tests {
             my_list_status: None,
         };
         assert!(
-            matches!(anime.activity().unwrap().advance(901), Outcome::Set(u) if u.after.status==Some(WatchState::Watching))
+            matches!(anime.activity().unwrap().advance(&played(901)), Outcome::Set(u) if u.after.status==Some(WatchState::Watching))
         );
         anime.num_episodes = 12;
-        assert_eq!(anime.activity().unwrap().advance(13), Outcome::OutOfRange);
-        assert_eq!(anime.activity().unwrap().advance(0), Outcome::OutOfRange);
+        assert_eq!(
+            anime.activity().unwrap().advance(&played(13)),
+            Outcome::OutOfRange
+        );
+        assert_eq!(
+            anime.activity().unwrap().advance(&played(0)),
+            Outcome::OutOfRange
+        );
         assert!(
-            matches!(anime.activity().unwrap().advance(12), Outcome::Set(u) if u.after.status==Some(WatchState::Finished))
+            matches!(anime.activity().unwrap().advance(&played(12)), Outcome::Set(u) if u.after.status==Some(WatchState::Finished))
         );
         for (status, n, rewatch) in [
             ("watching", 5, false),
@@ -541,7 +604,10 @@ mod tests {
                 is_rewatching: rewatch,
                 ..Default::default()
             });
-            assert_eq!(anime.activity().unwrap().advance(5), Outcome::Unchanged);
+            assert_eq!(
+                anime.activity().unwrap().advance(&played(5)),
+                Outcome::Unchanged
+            );
         }
     }
 
@@ -576,7 +642,7 @@ mod tests {
                 ),
                 (
                     200,
-                    r#"{"status":"completed","num_episodes_watched":12,"updated_at":"v2"}"#,
+                    r#"{"status":"completed","num_episodes_watched":12,"updated_at":"v2","finish_date":"2026-04-06"}"#,
                 ),
                 (
                     200,
@@ -613,6 +679,16 @@ mod tests {
                     200,
                     r#"{"status":"watching","num_episodes_watched":6,"score":8,"comments":"keep"}"#,
                 ),
+                (200, r#"{"id":902,"num_episodes":1}"#),
+                (
+                    200,
+                    r#"{"status":"completed","num_episodes_watched":1,"updated_at":"v1"}"#,
+                ),
+                (
+                    200,
+                    r#"{"id":902,"num_episodes":1,"my_list_status":{"status":"completed","num_episodes_watched":1,
+                        "updated_at":"v1","start_date":"2026-04-06","finish_date":"2026-04-06"}}"#,
+                ),
             ] {
                 let (mut stream, _) = listener.accept().unwrap();
                 let mut reader = BufReader::new(&stream);
@@ -643,12 +719,13 @@ mod tests {
         assert_eq!(account.id, 42);
         let mut cache = Some(tokens);
         assert!(
-            matches!(api.advance(&mut account,&mut cache,901,12).unwrap(), Outcome::Set(u) if u.before.progress==11 && u.after.status==Some(WatchState::Finished) && u.after.revision.as_deref()==Some("v2"))
+            matches!(api.advance(&mut account,&mut cache,901,&played(12)).unwrap(), Outcome::Set(u) if u.before.progress==11 && u.after.status==Some(WatchState::Finished) && u.after.revision.as_deref()==Some("v2"))
         );
         assert_eq!(Mal.load().unwrap().unwrap().token, "r2");
         Mal.forget().unwrap();
         assert_eq!(
-            api.advance(&mut account, &mut cache, 901, 5).unwrap(),
+            api.advance(&mut account, &mut cache, 901, &played(5))
+                .unwrap(),
             Outcome::Unchanged
         );
         let before = api
@@ -700,7 +777,20 @@ mod tests {
             .activity(&mut account, &mut cache, 901, Request::Edit(change))
             .unwrap();
         assert_eq!(saved.details.notes, "keep");
+        let Outcome::Set(movie) = api
+            .advance(&mut account, &mut cache, 902, &played(1))
+            .unwrap()
+        else {
+            panic!("expected a single-episode completion");
+        };
+        assert_eq!(movie.after.details.start, "2026-04-06");
+        assert_eq!(movie.after.details.finish, "2026-04-06");
         let requests = server.join().unwrap();
+        assert_eq!(
+            requests[16].1,
+            "status=completed&num_watched_episodes=1&start_date=2026-04-06&finish_date=2026-04-06"
+        );
+        assert!(requests[17].0.starts_with("GET /anime/902?"));
         assert!(requests[12]
             .0
             .starts_with("GET /users/@me/animelist?limit=100&offset=100"));
@@ -726,7 +816,10 @@ mod tests {
             .0
             .starts_with("PATCH /anime/901/my_list_status "));
         assert!(requests[5].0.contains("Bearer new"));
-        assert_eq!(requests[5].1, "status=completed&num_watched_episodes=12");
+        assert_eq!(
+            requests[5].1,
+            "status=completed&num_watched_episodes=12&finish_date=2026-04-06"
+        );
         assert!(requests
             .iter()
             .all(|(_, body)| !body.contains("client_secret")));

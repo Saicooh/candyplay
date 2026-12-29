@@ -77,7 +77,13 @@ pub fn init(db: &Connection) -> Result<()> {
         ("media", "delay", "REAL"),
         ("folders", "deep", "INTEGER NOT NULL DEFAULT 1"),
         ("mal_pending", "threshold", "INTEGER NOT NULL DEFAULT 80"),
-        ("anilist_pending", "threshold", "INTEGER NOT NULL DEFAULT 80"),
+        (
+            "anilist_pending",
+            "threshold",
+            "INTEGER NOT NULL DEFAULT 80",
+        ),
+        ("mal_pending", "watched_on", "TEXT"),
+        ("anilist_pending", "watched_on", "TEXT"),
     ] {
         let known: bool = db
             .query_row(

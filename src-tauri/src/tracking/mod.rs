@@ -64,7 +64,19 @@ pub fn connected() -> Vec<&'static str> {
 struct Pending {
     title: String,
     season: u32,
+    #[serde(flatten)]
+    playback: Playback,
+}
+
+#[derive(Serialize)]
+struct Playback {
     episode: u32,
+    // Local dates of episode 1 (if queued) and the highest queued episode.
+    // Entries queued before date tracking have neither.
+    #[serde(skip)]
+    first_on: Option<String>,
+    #[serde(skip)]
+    watched_on: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -147,18 +159,29 @@ impl Provider {
     }
 
     fn pending(self, db: &Connection, account: u64) -> Result<Vec<Pending>> {
+        let table = self.table();
+        // One update per season, but episode 1 and the highest episode can be days apart.
         rows(
             db,
             &format!(
-                "SELECT title,season,MAX(episode) FROM {} WHERE account=? GROUP BY title,season",
-                self.table()
+                "WITH latest AS (
+                    SELECT account,title,season,MAX(episode) AS episode,
+                           MAX(watched_on) FILTER (WHERE episode=1) AS first_on
+                    FROM {table} WHERE account=? GROUP BY account,title,season
+                )
+                SELECT title,season,episode,first_on,watched_on
+                FROM latest JOIN {table} USING(account,title,season,episode)"
             ),
             [account],
             |r| {
                 Ok(Pending {
                     title: r.get(0)?,
                     season: r.get(1)?,
-                    episode: r.get(2)?,
+                    playback: Playback {
+                        episode: r.get(2)?,
+                        first_on: r.get(3)?,
+                        watched_on: r.get(4)?,
+                    },
                 })
             },
         )
@@ -188,12 +211,13 @@ impl Provider {
         })
     }
 
-    // Keep the original threshold on each queued episode, including during offline retries.
+    // Keep the original threshold and local viewing date across offline retries.
     fn enqueue(self, db: &Connection, account: u64, id: i64, percent: u8) -> Result<bool> {
         db.execute(
             &format!(
-                "INSERT OR IGNORE INTO {}(account,title,season,episode,threshold)
-             SELECT ?1,m.title,m.season,m.episode,?3 FROM media m
+                "INSERT OR IGNORE INTO {}(account,title,season,episode,threshold,watched_on)
+             SELECT ?1,m.title,m.season,m.episode,?3,
+                    date(NULLIF(m.played,0)/1000,'unixepoch','localtime') FROM media m
              WHERE m.id=?2 AND (m.watched OR (m.duration>0 AND m.position*100>=m.duration*?3))
                AND NOT m.unsure AND m.season>0 AND m.episode>0
                AND NOT EXISTS (SELECT 1 FROM artwork a WHERE a.title=m.title AND a.season=m.season
@@ -218,7 +242,7 @@ impl Provider {
         db: &Connection,
         account: u64,
         changes: &mut Changes,
-        mut advance: impl FnMut(u64, u32) -> Result<Outcome>,
+        mut advance: impl FnMut(u64, &Playback) -> Result<Outcome>,
     ) -> Result<Option<String>> {
         // Recheck queued items because progress or artwork preferences may have changed.
         let table = self.table();
@@ -238,7 +262,7 @@ impl Provider {
         for Pending {
             title,
             season,
-            episode,
+            playback,
         } in self.pending(db, account)?
         {
             let matched = match self {
@@ -258,7 +282,7 @@ impl Provider {
                     continue;
                 }
             };
-            match advance(id, episode)? {
+            match advance(id, &playback)? {
                 Outcome::Missing => {
                     issue.get_or_insert_with(|| {
                         t_with("tracking.unmatched", "service", self.name())
@@ -289,7 +313,7 @@ impl Provider {
                 &format!(
                     "DELETE FROM {table} WHERE account=? AND title=? AND season=? AND episode<=?"
                 ),
-                params![account, title, season, episode],
+                params![account, title, season, playback.episode],
             )
             .map_err(err)?;
         }
@@ -333,8 +357,8 @@ impl Provider {
                 };
                 let api = mal::Api::new()?;
                 account_id = account.id;
-                self.send_pending(db, account_id, &mut changes, |id, n| {
-                    api.advance(&mut account, &mut cache, id, n)
+                self.send_pending(db, account_id, &mut changes, |id, playback| {
+                    api.advance(&mut account, &mut cache, id, playback)
                 })
             }
             AniList => {
@@ -343,8 +367,8 @@ impl Provider {
                     return self.status(db, None);
                 };
                 account_id = account.id;
-                self.send_pending(db, account_id, &mut changes, |id, n| {
-                    anilist::advance(&account, id, n)
+                self.send_pending(db, account_id, &mut changes, |id, playback| {
+                    anilist::advance(&account, id, playback)
                 })
             }
         };
@@ -416,7 +440,7 @@ impl Provider {
         self,
         db: &Connection,
         account: u64,
-        advance: impl FnMut(u64, u32) -> Result<Outcome>,
+        advance: impl FnMut(u64, &Playback) -> Result<Outcome>,
     ) -> Result<Option<String>> {
         self.send_pending(db, account, &mut Changes::default(), advance)
     }

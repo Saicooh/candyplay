@@ -1,8 +1,8 @@
 use super::{
-    activity::{date, Action, Activity, Details, Request, WatchState},
+    activity::{date, Action, Activity, Details, Fields, Request, WatchState},
     auth::Grant,
     collection::{Item, Page},
-    Account, Outcome,
+    Account, Outcome, Playback,
 };
 use crate::{
     artwork::{authenticated_graphql, interactive_graphql},
@@ -138,21 +138,51 @@ fn revision(list: &Value) -> Option<String> {
     Some(format!("{entry}:{updated}"))
 }
 
-// AniList rejects a null entry ID, so leave it out when adding an anime.
-fn save(entry: Option<&Entry>, id: u64, status: &str, progress: Option<u32>) -> Value {
-    let mut variables = json!({"id": id, "status": status});
+// Omit unchanged fields. A null can clear user data, and AniList rejects a null entry ID.
+fn save(entry: Option<&Entry>, id: u64, status: Option<&str>, fields: &Fields) -> Result<Value> {
+    let mut variables = json!({"id": id});
     if let Some(entry) = entry {
         variables["entry"] = json!(entry.id);
     }
-    if let Some(progress) = progress {
+    if let Some(status) = status {
+        variables["status"] = json!(status);
+    }
+    if let Some(progress) = fields.progress {
         variables["progress"] = json!(progress);
     }
-    let query = if progress.is_some() {
+    if let Some(n) = fields.score {
+        variables["score"] = json!(n);
+    }
+    if let Some(n) = fields.repeat {
+        variables["repeat"] = json!(n);
+    }
+    if let Some(s) = &fields.notes {
+        variables["notes"] = json!(s);
+    }
+    for (key, v) in [("start", &fields.start), ("finish", &fields.finish)] {
+        if let Some(s) = v {
+            let [year, month, day] = if s.is_empty() {
+                [0; 3] // Undo a newly added date.
+            } else {
+                date(s).ok_or_else(invalid)?
+            };
+            variables[key] = json!({"year":year,"month":month,"day":day});
+        }
+    }
+    let query = if status.is_none()
+        || fields.score.is_some()
+        || fields.notes.is_some()
+        || fields.repeat.is_some()
+        || fields.start.is_some()
+        || fields.finish.is_some()
+    {
+        EDIT
+    } else if fields.progress.is_some() {
         SAVE
     } else {
         SAVE_STATUS
     };
-    json!({"query": query, "variables": variables})
+    Ok(json!({"query": query, "variables": variables}))
 }
 
 const STATES: [(WatchState, &str); 6] = [
@@ -297,36 +327,8 @@ fn edit(
         .find(|(state, _)| *state == target)
         .ok_or_else(invalid)?;
     let fields = change.fields;
-    let mut body = save(media.entry.as_ref(), id, value, fields.progress);
-    // Keep omitted fields absent. Sending null can clear data maintained in another client.
-    let extended = fields.score.is_some()
-        || fields.notes.is_some()
-        || fields.repeat.is_some()
-        || fields.start.is_some()
-        || fields.finish.is_some()
-        || status == Some(target);
-    if extended {
-        body["query"] = json!(EDIT);
-        let vars = &mut body["variables"];
-        if status == Some(target) {
-            vars.as_object_mut().ok_or_else(invalid)?.remove("status");
-        }
-        if let Some(n) = fields.score {
-            vars["score"] = json!(n);
-        }
-        if let Some(n) = fields.repeat {
-            vars["repeat"] = json!(n);
-        }
-        if let Some(s) = &fields.notes {
-            vars["notes"] = json!(s);
-        }
-        for (key, v) in [("start", &fields.start), ("finish", &fields.finish)] {
-            if let Some(s) = v {
-                let [year, month, day] = date(s).ok_or_else(invalid)?;
-                vars[key] = json!({"year":year,"month":month,"day":day});
-            }
-        }
-    }
+    let new_status = (status != Some(target)).then_some(*value);
+    let body = save(media.entry.as_ref(), id, new_status, &fields)?;
     let saved = request(body)?;
     let list = &saved["data"]["SaveMediaListEntry"];
     if list["mediaId"] != id || list["status"] != *value {
@@ -346,8 +348,8 @@ fn edit(
     Ok(result)
 }
 
-pub fn advance(account: &Account, id: u64, episode: u32) -> Result<Outcome> {
-    update(account.id, id, episode, |body| {
+pub fn advance(account: &Account, id: u64, playback: &Playback) -> Result<Outcome> {
+    update(account.id, id, playback, |body| {
         authenticated_graphql(&account.token, body)
     })
 }
@@ -355,7 +357,7 @@ pub fn advance(account: &Account, id: u64, episode: u32) -> Result<Outcome> {
 fn update(
     user: u64,
     id: u64,
-    episode: u32,
+    playback: &Playback,
     mut request: impl FnMut(Value) -> Result<Value>,
 ) -> Result<Outcome> {
     let result = request(json!({"query": READ, "variables": {"id": id}}))?;
@@ -368,30 +370,35 @@ fn update(
         return Ok(Outcome::Missing);
     };
     // Without a known total, never mark an unaired episode as watched.
-    if next.is_some_and(|n| u64::from(episode) >= n) {
+    if next.is_some_and(|n| u64::from(playback.episode) >= n) {
         return Ok(Outcome::OutOfRange);
     }
-    let mut outcome = current.advance(episode);
+    let mut outcome = current.advance(playback);
     if let Outcome::Set(update) = &mut outcome {
         let status = if update.after.status == Some(WatchState::Finished) {
             "COMPLETED"
         } else {
             "CURRENT"
         };
-        let saved = request(save(entry.as_ref(), id, status, Some(episode)))?;
+        let fields = Fields::playback(&current, &update.after);
+        let saved = request(save(entry.as_ref(), id, Some(status), &fields)?)?;
         let list = &saved["data"]["SaveMediaListEntry"];
-        if list["mediaId"] != id || list["progress"] != episode || list["status"] != status {
+        if list["mediaId"] != id || list["progress"] != playback.episode || list["status"] != status
+        {
             return Err(invalid());
         }
         update.after.revision = revision(list);
         update.after.details = details(list, current.details.format);
+        if !fields.matches(&update.after) {
+            return Err(invalid());
+        }
     }
     Ok(outcome)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::activity::Change;
+    use super::super::{activity::Change, tests::played};
     use super::*;
 
     #[test]
@@ -635,32 +642,54 @@ mod tests {
 
     #[test]
     fn creates_and_advances_by_absolute_episode_number() {
-        for (episodes, entry, episode, status) in [
-            (Value::Null, Value::Null, 8, "CURRENT"),
+        for (episodes, entry, episode, status, start, finish) in [
+            (Value::Null, Value::Null, 8, "CURRENT", false, false),
+            (Value::Null, Value::Null, 1, "CURRENT", true, false),
+            (json!(1), Value::Null, 1, "COMPLETED", true, true),
+            (
+                json!(12),
+                json!({"id":99, "status":"PLANNING", "progress":0}),
+                1,
+                "CURRENT",
+                true,
+                false,
+            ),
             (
                 json!(12),
                 json!({"id":99, "status":"CURRENT", "progress":10}),
                 12,
                 "COMPLETED",
+                false,
+                true,
             ),
             (
                 json!(12),
                 json!({"id":99, "status":"PLANNING", "progress":0}),
                 4,
                 "CURRENT",
+                false,
+                false,
             ),
         ] {
             let mut variables = json!({"id":17, "progress":episode, "status":status});
             if !entry.is_null() {
                 variables["entry"] = entry["id"].clone();
             }
+            let day = json!({"year":2026, "month":4, "day":6});
+            if start {
+                variables["start"] = day.clone();
+            }
+            if finish {
+                variables["finish"] = day.clone();
+            }
             let mut calls = Vec::new();
-            let outcome = update(7,17,episode, |body| {
+            let outcome = update(7,17,&played(episode), |body| {
                 calls.push(body);
                 Ok(if calls.len() == 1 {
                     response(episodes.clone(), entry.clone())
                 } else {
-                    json!({"data":{"SaveMediaListEntry": {"id":99,"updatedAt":7,"mediaId":17, "progress":episode, "status":status}}})
+                    json!({"data":{"SaveMediaListEntry": {"id":99,"updatedAt":7,"mediaId":17, "progress":episode,
+                        "status":status, "startedAt":variables["start"], "completedAt":variables["finish"]}}})
                 })
             }).unwrap();
             assert!(
@@ -670,10 +699,52 @@ mod tests {
                 calls,
                 [
                     json!({"query":READ, "variables":{"id":17}}),
-                    json!({"query":SAVE, "variables":variables}),
+                    json!({"query":if start || finish { EDIT } else { SAVE }, "variables":variables}),
                 ]
             );
         }
+    }
+
+    #[test]
+    fn completion_and_undo_leave_a_partial_start_date_alone() {
+        let start = json!({"year":2025,"month":null,"day":null});
+        let finish = json!({"year":2026,"month":4,"day":6});
+        let before = json!({"id":99,"mediaId":17,"updatedAt":1,"progress":0,
+            "status":"PLANNING","startedAt":start});
+        let after = json!({"id":99,"mediaId":17,"updatedAt":2,"progress":1,
+            "status":"COMPLETED","startedAt":start,"completedAt":finish});
+        let outcome = update(7, 17, &played(1), |body| {
+            if body["query"] == READ {
+                return Ok(response(json!(1), before.clone()));
+            }
+            assert_eq!(
+                body["variables"],
+                json!({
+                    "entry":99,"id":17,"progress":1,"status":"COMPLETED","finish":finish
+                })
+            );
+            Ok(json!({"data":{"SaveMediaListEntry":after}}))
+        })
+        .unwrap();
+        let Outcome::Set(update) = outcome else {
+            panic!("expected a completion");
+        };
+        let restored = edit(7, 17, Request::Undo(update), |body| {
+            if body["query"] == READ {
+                return Ok(response(json!(1), after.clone()));
+            }
+            assert_eq!(
+                body["variables"],
+                json!({
+                    "entry":99,"id":17,"progress":0,"status":"PLANNING",
+                    "finish":{"year":0,"month":0,"day":0}
+                })
+            );
+            Ok(json!({"data":{"SaveMediaListEntry":before}}))
+        })
+        .unwrap();
+        assert_eq!(restored.details.start, "2025-00-00");
+        assert!(restored.details.finish.is_empty());
     }
 
     #[test]
@@ -684,7 +755,7 @@ mod tests {
             ("COMPLETED", 0),
             ("REPEATING", 1),
         ] {
-            let result = update(7, 17, 5, |body| {
+            let result = update(7, 17, &played(5), |body| {
                 assert_eq!(body["query"], READ);
                 Ok(response(
                     json!(12),
@@ -694,20 +765,32 @@ mod tests {
             .unwrap();
             assert_eq!(result, Outcome::Unchanged);
         }
+        for entry in [
+            json!({"id":99,"status":"REPEATING","progress":0}),
+            json!({"id":99,"status":"COMPLETED","progress":0}),
+            json!({"id":99,"status":"CURRENT","progress":0,"repeat":1}),
+        ] {
+            let outcome = update(7, 17, &played(1), |body| {
+                assert_eq!(body["query"], READ);
+                Ok(response(json!(1), entry.clone()))
+            })
+            .unwrap();
+            assert_eq!(outcome, Outcome::Unchanged);
+        }
         assert_eq!(
-            update(7, 17, 13, |_| Ok(response(json!(12), Value::Null))).unwrap(),
+            update(7, 17, &played(13), |_| Ok(response(json!(12), Value::Null))).unwrap(),
             Outcome::OutOfRange
         );
         let mut airing = response(Value::Null, Value::Null);
         airing["data"]["Media"]["nextAiringEpisode"] = json!({"episode": 9});
         for episode in [9, 9999] {
             assert_eq!(
-                update(7, 17, episode, |_| Ok(airing.clone())).unwrap(),
+                update(7, 17, &played(episode), |_| Ok(airing.clone())).unwrap(),
                 Outcome::OutOfRange
             );
         }
         assert_eq!(
-            update(7, 17, 1, |_| Ok(Value::Null)).unwrap(),
+            update(7, 17, &played(1), |_| Ok(Value::Null)).unwrap(),
             Outcome::Missing
         );
     }
@@ -720,7 +803,7 @@ mod tests {
             json!({"data":{"Viewer":{"id":7}, "Media":{"id":18,"episodes":12,"mediaListEntry":null}}}),
             response(json!(12), json!({"id":99, "progress":2})),
         ] {
-            assert!(update(7, 17, 5, |body| {
+            assert!(update(7, 17, &played(5), |body| {
                 assert_eq!(body["query"], READ);
                 Ok(result.clone())
             })
@@ -730,7 +813,7 @@ mod tests {
             Value::Null,
             json!({"data":{"SaveMediaListEntry":{"mediaId":17,"progress":2,"status":"CURRENT"}}}),
         ] {
-            assert!(update(7, 17, 5, |body| {
+            assert!(update(7, 17, &played(5), |body| {
                 if body["query"] == READ {
                     Ok(response(json!(12), Value::Null))
                 } else {

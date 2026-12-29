@@ -70,7 +70,7 @@ If something doesn't work or you have an idea, [open an issue](https://github.co
 
 Your videos and file paths stay on your computer. To find covers and synopses, Candyplay reads the title from the file or folder name and sends it to AniList and, if you set it up, to TMDB. This includes videos that aren't anime. You can turn this off under **Settings → Library → Find series info automatically**.
 
-If you connect MyAnimeList or AniList, Candyplay sends that service the anime ID, the number of episodes you've watched and the series status. **My lists** reads your account data. Saving an edit also sends any score, dates, rewatch count or notes you changed. Credentials are stored in Windows Credential Manager. Discord sharing is off by default.
+If you connect MyAnimeList or AniList, Candyplay sends that service the anime ID, the number of episodes you've watched and the series status. When you first start or finish an anime, it also sends the corresponding date if it's missing from your list. **My lists** reads your account data. Saving an edit also sends any score, dates, rewatch count or notes you changed. Credentials are stored in Windows Credential Manager. Discord sharing is off by default.
 
 Episodes you watch with **Play without history** stay off Discord and the Windows media controls, and don't count toward your MyAnimeList or AniList progress.
 

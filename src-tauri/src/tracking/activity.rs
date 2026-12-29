@@ -1,4 +1,4 @@
-use super::{anilist, mal, undo, Account, Provider, ANILIST_SESSION, MAL_SESSION};
+use super::{anilist, mal, undo, Account, Playback, Provider, ANILIST_SESSION, MAL_SESSION};
 use crate::{
     catalog::{err, Result},
     texts::t,
@@ -65,6 +65,18 @@ pub(super) struct Fields {
 }
 
 impl Fields {
+    // Only send dates changed by this playback, in either direction for undo.
+    pub fn playback(before: &Activity, after: &Activity) -> Self {
+        let old = &before.details;
+        let new = &after.details;
+        Self {
+            progress: Some(after.progress),
+            start: (old.start != new.start).then(|| new.start.clone()),
+            finish: (old.finish != new.finish).then(|| new.finish.clone()),
+            ..Default::default()
+        }
+    }
+
     pub fn matches(&self, saved: &Activity) -> bool {
         let details = &saved.details;
         self.progress.is_none_or(|p| p == saved.progress)
@@ -155,14 +167,13 @@ impl Activity {
                 let Some(status) = update.before.status else {
                     return Ok(Action::Remove(update.before));
                 };
-                Change {
+                // The verified receipt can restore an empty date. Manual edits require
+                // a complete date and must still go through requested() below.
+                return Ok(Action::Save(Change {
+                    fields: Fields::playback(&update.after, &update.before),
                     before: update.after,
                     status,
-                    fields: Fields {
-                        progress: Some(update.before.progress),
-                        ..Default::default()
-                    },
-                }
+                }));
             }
         };
         Ok(self
@@ -225,12 +236,14 @@ impl Activity {
     }
 
     // A seek, replay or an older offline job must never roll a list back.
-    pub(super) fn advance(&self, episode: u32) -> super::Outcome {
+    pub(super) fn advance(&self, playback: &Playback) -> super::Outcome {
         use super::Outcome;
+        let episode = playback.episode;
         if episode == 0 || self.total.is_some_and(|n| episode > n) {
             return Outcome::OutOfRange;
         }
         if self.progress >= episode
+            || self.details.repeat > 0
             || matches!(
                 self.status,
                 Some(WatchState::Finished | WatchState::Rewatching)
@@ -240,11 +253,26 @@ impl Activity {
         }
         let mut after = self.clone();
         after.progress = episode;
-        after.status = Some(if self.total == Some(episode) {
+        let finished = self.total == Some(episode);
+        after.status = Some(if finished {
             WatchState::Finished
         } else {
             WatchState::Watching
         });
+        // Never infer a start from a later episode or replace an existing (even partial) date.
+        let details = &mut after.details;
+        if self.progress == 0 && details.start.is_empty() && details.finish.is_empty() {
+            if let Some(day) = playback.first_on.as_ref().filter(|s| date(s).is_some()) {
+                details.start.clone_from(day);
+            }
+        }
+        if finished && details.finish.is_empty() {
+            if let Some(day) = playback.watched_on.as_ref().filter(|day| {
+                date(day).is_some() && (date(&details.start).is_none() || *day >= &details.start)
+            }) {
+                details.finish.clone_from(day);
+            }
+        }
         Outcome::Set(Box::new(undo::Update {
             before: self.clone(),
             after,

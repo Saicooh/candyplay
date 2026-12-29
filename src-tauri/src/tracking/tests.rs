@@ -3,6 +3,14 @@ use crate::catalog::{change, memory, progress, upsert, Change};
 use serde_json::json;
 use std::path::Path;
 
+pub(super) fn played(episode: u32) -> Playback {
+    Playback {
+        episode,
+        first_on: (episode == 1).then(|| "2026-04-06".into()),
+        watched_on: Some("2026-04-06".into()),
+    }
+}
+
 #[test]
 fn offline_updates_keep_the_threshold_used_during_playback() {
     let db = memory();
@@ -15,8 +23,8 @@ fn offline_updates_keep_the_threshold_used_during_playback() {
     assert!(Mal.enqueue(&db, 1, id, 60).unwrap());
     assert!(Mal.drain(&db, 1, |_, _| Err("offline".into())).is_err());
     let mut sent = Vec::new();
-    Mal.drain(&db, 1, |code, episode| {
-        sent.push(episode);
+    Mal.drain(&db, 1, |code, playback| {
+        sent.push(playback.episode);
         Ok(activity::Activity {
             media_id: code,
             status: None,
@@ -25,7 +33,7 @@ fn offline_updates_keep_the_threshold_used_during_playback() {
             details: Default::default(),
             revision: None,
         }
-        .advance(episode))
+        .advance(playback))
     })
     .unwrap();
     assert_eq!(sent, [5]);
@@ -55,6 +63,78 @@ fn match_season(db: &Connection) {
 }
 
 #[test]
+fn upgrading_an_undated_queue_does_not_invent_a_viewing_date() {
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch(
+        "CREATE TABLE mal_pending(account INTEGER, title TEXT COLLATE NOCASE, season INTEGER,
+            episode INTEGER, threshold INTEGER, PRIMARY KEY(account,title,season,episode));
+         INSERT INTO mal_pending VALUES(1,'Serie',2,1,75);",
+    )
+    .unwrap();
+    crate::catalog::init(&db).unwrap();
+    let pending = Mal.pending(&db, 1).unwrap();
+    let playback = &pending[0].playback;
+    assert_eq!(playback.episode, 1);
+    assert!(playback.first_on.is_none() && playback.watched_on.is_none());
+}
+
+#[test]
+fn offline_sync_keeps_local_dates_for_the_first_and_final_episodes() {
+    let db = memory();
+    match_season(&db);
+    for (episode, local_time) in [
+        (1, "2026-04-06 23:55:00"),
+        (12, "2026-04-14 00:10:00"),
+        (7, "2026-04-15 10:00:00"),
+    ] {
+        let id = finish(&db, episode);
+        db.execute(
+            "UPDATE media SET played=unixepoch(?,'utc')*1000 WHERE id=?",
+            params![local_time, id],
+        )
+        .unwrap();
+        for provider in PROVIDERS {
+            assert!(provider.enqueue(&db, 1, id, 80).unwrap());
+        }
+        db.execute("UPDATE media SET played=unixepoch()*1000 WHERE id=?", [id])
+            .unwrap();
+        for provider in PROVIDERS {
+            assert!(!provider.enqueue(&db, 1, id, 80).unwrap());
+        }
+    }
+    for provider in PROVIDERS {
+        assert!(provider
+            .drain(&db, 1, |_, _| Err("offline".into()))
+            .is_err());
+        assert_eq!(
+            serde_json::to_value(provider.pending(&db, 1).unwrap()).unwrap(),
+            json!([{"title":"Serie","season":2,"episode":12}])
+        );
+        let mut sent = 0;
+        provider
+            .drain(&db, 1, |media_id, playback| {
+                sent += 1;
+                let current = activity::Activity {
+                    media_id,
+                    status: Some(activity::WatchState::Pending),
+                    progress: 0,
+                    total: Some(12),
+                    details: Default::default(),
+                    revision: None,
+                };
+                let Outcome::Set(update) = current.advance(playback) else {
+                    panic!("expected a completion");
+                };
+                assert_eq!(update.after.details.start, "2026-04-06");
+                assert_eq!(update.after.details.finish, "2026-04-14");
+                Ok(Outcome::Unchanged)
+            })
+            .unwrap();
+        assert_eq!(sent, 1);
+    }
+}
+
+#[test]
 fn an_episode_is_queued_at_80_percent_and_dropped_if_reset() {
     let mut db = memory();
     match_season(&db);
@@ -68,8 +148,8 @@ fn an_episode_is_queued_at_80_percent_and_dropped_if_reset() {
     assert!(Mal.drain(&db, 1, |_, _| Err("offline".into())).is_err());
     assert_eq!(Mal.pending(&db, 1).unwrap().len(), 1);
     let mut sent = Vec::new();
-    Mal.drain(&db, 1, |id, n| {
-        sent.push((id, n));
+    Mal.drain(&db, 1, |id, playback| {
+        sent.push((id, playback.episode));
         Ok(Outcome::Unchanged)
     })
     .unwrap();
@@ -101,14 +181,14 @@ fn retry_is_scoped_to_account_and_season() {
     .unwrap();
     assert_eq!(Mal.pending(&db, 1).unwrap()[0].title, "Nueva");
     let mut sent = vec![];
-    Mal.drain(&db, 1, |id, n| {
-        sent.push((id, n));
+    Mal.drain(&db, 1, |id, playback| {
+        sent.push((id, playback.episode));
         Ok(Outcome::Unchanged)
     })
     .unwrap();
     assert_eq!(sent, [(901, 4)]);
     assert!(Mal.pending(&db, 1).unwrap().is_empty());
-    assert_eq!(Mal.pending(&db, 2).unwrap()[0].episode, 5);
+    assert_eq!(Mal.pending(&db, 2).unwrap()[0].playback.episode, 5);
     Mal.drain(&db, 2, |_, _| Ok(Outcome::Unchanged)).unwrap();
     assert!(Mal.pending(&db, 2).unwrap().is_empty());
 }
@@ -171,13 +251,13 @@ fn a_newer_completion_survives_an_in_flight_update() {
     let db = memory();
     match_season(&db);
     Mal.enqueue(&db, 1, finish(&db, 3), 80).unwrap();
-    Mal.drain(&db, 1, |_, n| {
-        assert_eq!(n, 3);
+    Mal.drain(&db, 1, |_, playback| {
+        assert_eq!(playback.episode, 3);
         Mal.enqueue(&db, 1, finish(&db, 4), 80)?;
         Ok(Outcome::Unchanged)
     })
     .unwrap();
-    assert_eq!(Mal.pending(&db, 1).unwrap()[0].episode, 4);
+    assert_eq!(Mal.pending(&db, 1).unwrap()[0].playback.episode, 4);
 }
 
 #[test]
@@ -189,16 +269,16 @@ fn the_same_user_number_has_independent_lists_and_media_ids() {
         assert!(provider.enqueue(&db, 7, episode, 80).unwrap());
     }
     assert!(AniList.drain(&db, 7, |_, _| Err("offline".into())).is_err());
-    Mal.drain(&db, 7, |id, n| {
-        assert_eq!((id, n), (901, 3));
+    Mal.drain(&db, 7, |id, playback| {
+        assert_eq!((id, playback.episode), (901, 3));
         Ok(Outcome::Unchanged)
     })
     .unwrap();
     assert!(Mal.pending(&db, 7).unwrap().is_empty());
     assert_eq!(AniList.pending(&db, 7).unwrap().len(), 1);
     AniList
-        .drain(&db, 7, |id, n| {
-            assert_eq!((id, n), (17, 3));
+        .drain(&db, 7, |id, playback| {
+            assert_eq!((id, playback.episode), (17, 3));
             Ok(Outcome::Unchanged)
         })
         .unwrap();
@@ -232,8 +312,8 @@ fn a_shared_poster_is_not_a_season_match_but_anilist_does_not_require_a_mal_id()
     )
     .unwrap();
     AniList
-        .drain(&db, 1, |id, n| {
-            assert_eq!((id, n), (17, 2));
+        .drain(&db, 1, |id, playback| {
+            assert_eq!((id, playback.episode), (17, 2));
             Ok(Outcome::Unchanged)
         })
         .unwrap();

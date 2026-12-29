@@ -42,7 +42,7 @@ Saving requires an internet connection. If the entry changes while you edit, sel
 
 ### Undo an automatic update
 
-Select **Undo** in the notification or in **My lists**. You can also review the last update for each account in **Settings → Integrations**. Confirm on the account you want to change. If the anime was already on your list, Candyplay restores the previous status and progress. If Candyplay just added it, you'll see **Remove from list** instead. Your local history stays the same.
+Select **Undo** in the notification or in **My lists**. You can also review the last update for each account in **Settings → Integrations**. Confirm on the account you want to change. If the anime was already on your list, Candyplay restores the previous status and progress and removes any dates it added in that update. If Candyplay just added it, you'll see **Remove from list** instead. Your local history stays the same.
 
 While Candyplay is open, it remembers the last automatic update for up to 20 anime per account. Undo becomes unavailable if you change the entry, disconnect the account or close Candyplay.
 
@@ -54,11 +54,13 @@ Under **My lists → Statistics**, local playback time counts from this update a
 
 ### What gets synced automatically
 
+When you reach your chosen percentage in episode 1 of a series with no previous progress, Candyplay records the start date. If the service knows the episode count, Candyplay records the finish date when you reach that percentage in the last episode. For a single-episode anime, it records both dates. Candyplay keeps existing dates on each account and skips rewatches.
+
 If you skip episode 6 and watch episode 7, your list will show 7 episodes watched. If you've already reached episode 8, your progress will stay at 8.
 
 Candyplay fetches your lists when you open them or filter by them and keeps them in memory. Your existing watch history stays on your PC. Rewatching an episode or marking it as watched manually in your library won't change your lists.
 
-If you watch offline, Candyplay tries again when you're back online. Each account has its own pending updates.
+If you watch offline, Candyplay syncs when you're back online and keeps the local date you watched each episode. Each account has its own pending updates.
 
 ### If a season isn't updating
 
