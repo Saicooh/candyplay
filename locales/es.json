@@ -73,12 +73,16 @@
     "finished": "Terminada"
   },
   "settings": {
+    "integrationsNote": "Conecta AniList o MyAnimeList en la aplicación de Windows.",
     "sections": {
       "appearance": "Apariencia",
       "library": "Biblioteca",
       "playback": "Reproducción",
       "subtitles": "Subtítulos",
-      "shortcuts": "Atajos"
+      "shortcuts": "Atajos",
+      "picture": "Imagen y rendimiento",
+      "integrations": "Integraciones",
+      "about": "Acerca de"
     },
     "seconds": {
       "one": "{n} segundo",
@@ -211,7 +215,7 @@
       "mediaOff": "Desactivadas",
       "announce": "Anunciar cambios",
       "announceNote": "Requiere un lector de pantalla activo.",
-      "picture": "Imagen y sonido",
+      "picture": "Audio y controles",
       "audio": "Audio preferido",
       "volume": "Volumen inicial",
       "speed": "Velocidad",
@@ -225,18 +229,28 @@
       "measured": "Probado en {screen}.",
       "measureStart": "Probar",
       "measureAgain": "Repetir",
-      "scaling": "Escalado y fluidez",
       "scale": "Escalado",
       "lossless": "Usar Lossless Scaling",
-      "losslessNote": "Está instalado en este equipo. El modo Fluido lo usa para generar más imágenes.",
+      "losslessNote": "Disponible en este equipo. Si el vídeo o la pantalla no son compatibles, Fluido usa la interpolación de mpv.",
       "losslessUnsupported": "Lossless Scaling está instalado, pero esta copia de Candyplay no incluye el reproductor que lo usa.",
-      "losslessMissing": "Si instalas Lossless Scaling desde Steam, el modo Fluido lo usará para generar más imágenes.",
+      "losslessMissing": "Fluido funciona con mpv. Si instalas Lossless Scaling, también podrás generar fotogramas en vídeos compatibles.",
       "fps": "Mostrar FPS",
-      "fpsNote": "En una esquina del vídeo. Con Lossless Scaling salen los originales y los que se ven, como 24 / 240.",
+      "fpsNote": "Muestra los FPS del vídeo y, cuando se generan fotogramas, los de salida. Por ejemplo, 24 → 120 FPS.",
       "smoothNote": "El modo Fluido suaviza el movimiento. Compara los últimos 10 segundos con {keys}.",
       "tuning": "Opciones de {name}",
       "tuningMore": "Más opciones de {name}",
-      "tuningReset": "Valores recomendados"
+      "tuningReset": "Valores recomendados",
+      "lsSteam": "Ver en Steam",
+      "lsChecking": "Comprobando disponibilidad…",
+      "lsUnknown": "No se pudo comprobar si Lossless Scaling está instalado.",
+      "lsUnsupported": "Esta versión del reproductor solo admite la interpolación de mpv.",
+      "lsPreview": "Candyplay comprueba si está disponible al abrir la aplicación de Windows.",
+      "smoothLs": "Fluido con Lossless Scaling",
+      "smoothMpv": "Fluido con mpv",
+      "smoothOff": "El vídeo se reproduce con sus fotogramas originales.",
+      "generator": "Genera fotogramas adicionales cuando el vídeo y la pantalla lo permiten.",
+      "blend": "mpv suaviza el movimiento al adaptar el vídeo a la frecuencia de tu pantalla.",
+      "quality": "Calidad de imagen"
     },
     "subtitles": {
       "language": "Idioma preferido",
@@ -275,6 +289,15 @@
       "change": "Cambiar la tecla de {name}",
       "noMatch": "Ninguna acción coincide con «{query}»",
       "showAll": "Ver todos los atajos"
+    },
+    "about": {
+      "credits": "Créditos",
+      "project": "Proyecto en GitHub",
+      "licenses": "Licencias de terceros",
+      "author": "Creado por Saicooh",
+      "tech": "Reproducción con mpv. Interfaz creada con Tauri y Svelte.",
+      "release": "Notas de la versión",
+      "help": "Ayuda y recursos"
     }
   },
   "dialogs": {
@@ -524,7 +547,13 @@
       "text": "Puedes pasar de la versión {current} a la {version}.",
       "note": "Candyplay se cerrará para instalarla y volverá a abrirse. Tu biblioteca y tus ajustes se conservan.",
       "downloading": "Descargando la actualización…",
+      "installing": "Instalando la actualización…",
+      "defer": "Descargar en segundo plano",
+      "deferNote": "Candyplay se reiniciará al terminar la descarga. Si prefieres instalar después, continúa en segundo plano.",
       "later": "Más tarde"
+    },
+    "guide": {
+      "title": "Primeros pasos"
     }
   },
   "format": {
@@ -907,6 +936,7 @@
       "selected": "{rate}, seleccionada"
     },
     "shot": {
+      "saving": "Aún se está guardando el fotograma anterior",
       "saved": "Fotograma guardado en Imágenes/Candyplay",
       "failed": "No se pudo guardar el fotograma"
     },
@@ -1349,7 +1379,7 @@
     "wait": "Autoriza a Candyplay en tu navegador. La sesión se conectará automáticamente.",
     "confirm": "Al desconectar se descartarán los envíos pendientes.",
     "syncing": "Actualizando tu lista…",
-    "review": "Hay episodios pendientes en {service}. Revísalos en Ajustes → Biblioteca.",
+    "review": "Hay episodios pendientes en {service}. Revísalos en Ajustes → Integraciones.",
     "pending": {
       "one": "Una temporada pendiente",
       "other": "{n} temporadas pendientes"
@@ -1485,10 +1515,41 @@
     "look": "Buscar ahora",
     "looking": "Buscando…",
     "latest": "Es la última versión.",
-    "failed": "No se pudo comprobar. Inténtalo más tarde.",
-    "available": "Candyplay {version} está disponible.",
-    "manual": "Esta copia no viene del instalador y no se actualiza sola.",
+    "failed": "No se pudo buscar la actualización. Comprueba tu conexión.",
+    "available": "Candyplay {version} está disponible",
+    "ready": "Candyplay {version} ya se puede instalar",
+    "note": "Tienes la versión {current}. Candyplay se reiniciará y conservará tu biblioteca y tus ajustes.",
+    "manual": "Para actualizar esta copia, abre el instalador de la última versión.",
+    "installer": "Ver instalador en GitHub",
+    "background": "Puedes seguir usando Candyplay y elegir cuándo instalar la actualización.",
+    "progress": "Ver progreso",
     "install": "Actualizar",
-    "notInstalled": "No se pudo actualizar. Inténtalo más tarde."
+    "now": "Actualizar ahora",
+    "restart": "Instalar y reiniciar",
+    "retry": "Reintentar",
+    "downloadFailed": "No se pudo descargar o verificar la actualización.",
+    "notInstalled": "No se pudo instalar la actualización."
+  },
+  "guide": {
+    "open": "Ver tutorial",
+    "skip": "Omitir",
+    "next": "Siguiente",
+    "back": "Atrás",
+    "step": "Paso {current} de {total}",
+    "pause": "Detener animaciones",
+    "play": "Ver animaciones",
+    "example": "Probar el ejemplo",
+    "folder": {
+      "title": "Empieza con tus vídeos",
+      "text": "Candyplay reproduce vídeos de tu equipo. Pulsa «Añadir carpeta», elige dónde guardas tus películas o series y revisa los archivos antes de confirmar."
+    },
+    "resume": {
+      "title": "Vuelve al minuto exacto",
+      "text": "Abre una película o un episodio desde Biblioteca. Cuando vuelvas a Inicio, pulsa «Continuar» para retomar el vídeo donde lo dejaste."
+    },
+    "explore": {
+      "title": "Guarda lo que quieres ver",
+      "text": "En Explorar, abre una ficha de AniList y pulsa «Añadir a pendientes». Así guardas el título en este equipo. Para reproducirlo necesitas el archivo de vídeo."
+    }
   }
 }

@@ -1,9 +1,23 @@
 <script lang="ts">
-  import { Check, RotateCcw } from '@lucide/svelte'
+  import {
+    Check,
+    RotateCcw,
+    Palette,
+    Library,
+    CirclePlay,
+    MonitorPlay,
+    Captions,
+    Plug,
+    Keyboard,
+    Info,
+  } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { clone, defaults, sections, type Section } from '../lib/settings'
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
+  import About from './About.svelte'
+  import Integrations from './Integrations.svelte'
+  import Picture from './Picture.svelte'
   import Appearance from './Appearance.svelte'
   import LibrarySettings from './LibrarySettings.svelte'
   import Controls from './Controls.svelte'
@@ -11,6 +25,22 @@
   import Shortcuts from './Shortcuts.svelte'
   import Skins from './Skins.svelte'
   import Subtitles from './Subtitles.svelte'
+  const icons = {
+    appearance: Palette,
+    library: Library,
+    playback: CirclePlay,
+    picture: MonitorPlay,
+    subtitles: Captions,
+    integrations: Plug,
+    shortcuts: Keyboard,
+    about: Info,
+  }
+  const pages = (Object.keys(sections) as Section[]).map((page) => ({ page, Icon: icons[page] }))
+  function select(section: Section) {
+    router.settingsTab = section
+    openSection('')
+  }
+
   let sub = $state<'' | 'skins' | 'controls'>('')
   let editing = $state('')
   let tab = $derived(router.settingsTab)
@@ -60,34 +90,53 @@
 {#if sub === 'skins'}
   <Skins onclose={() => openSection('')} />
 {:else}
-  <h1>{t('places.settings')}</h1>
-  <div class="tabs prefs-tabs">
-    {#each Object.keys(sections) as Section[] as p}
-      <button
-        class={[{ active: p === tab }]}
-        aria-current={p === tab ? 'page' : undefined}
-        onclick={() => {
-          router.settingsTab = p
-          openSection('')
-        }}
+  <div class="preferences">
+    <div class="settings-index">
+      <h1>{t('places.settings')}</h1>
+      <div class="categories" role="group" aria-label={t('places.settings')}>
+        {#each pages as { page, Icon }}
+          <button
+            class={{ selected: page === tab }}
+            aria-current={page === tab ? 'page' : undefined}
+            onclick={() => select(page)}
+          >
+            <Icon />{t(`settings.sections.${page}`)}
+          </button>
+        {/each}
+      </div>
+      <select
+        aria-label={t('places.settings')}
+        value={tab}
+        onchange={(event) => select(event.currentTarget.value as Section)}
       >
-        {t(`settings.sections.${p}`)}
-      </button>
-    {/each}
+        {#each pages as { page }}<option value={page}>{t(`settings.sections.${page}`)}</option>{/each}
+      </select>
+    </div>
+    <div class="settings-body">
+      {#if sub === 'controls'}
+        <Controls onclose={() => openSection('')} />
+      {:else}
+        <h1>{t(`settings.sections.${tab}`)}</h1>
+        {#if tab === 'appearance'}
+          <Appearance onskins={() => openSection('skins')} oncontrols={() => openSection('controls')} />
+        {:else if tab === 'library'}
+          <LibrarySettings />
+        {:else if tab === 'playback'}
+          <Playback />
+        {:else if tab === 'picture'}
+          <Picture />
+        {:else if tab === 'subtitles'}
+          <Subtitles />
+        {:else if tab === 'integrations'}
+          <Integrations />
+        {:else if tab === 'about'}
+          <About />
+        {:else}
+          <Shortcuts bind:editing />
+        {/if}
+      {/if}
+    </div>
   </div>
-  {#if sub === 'controls'}
-    <Controls onclose={() => openSection('')} />
-  {:else if tab === 'appearance'}
-    <Appearance onskins={() => openSection('skins')} oncontrols={() => openSection('controls')} />
-  {:else if tab === 'library'}
-    <LibrarySettings />
-  {:else if tab === 'playback'}
-    <Playback />
-  {:else if tab === 'subtitles'}
-    <Subtitles />
-  {:else}
-    <Shortcuts bind:editing />
-  {/if}
   <div class="settings-foot">
     <button onclick={reset} title={t('settings.footer.resetNote')}
       ><RotateCcw />{t(sub ? 'settings.footer.resetControls' : 'settings.footer.resetSection')}</button

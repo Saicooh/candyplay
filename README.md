@@ -8,6 +8,8 @@ Candyplay groups your videos by series and season without moving or renaming you
 
 ## Your library
 
+When you first open Candyplay with an empty library, the tutorial shows you how to add a folder, resume an episode and save an anime for later. Replay it under **Settings → About → View tutorial**.
+
 On **Home**, resume a series from the banner or find your other shows under **Continue watching**. Select a thumbnail to play or a title to see episodes. With 30 seconds or less remaining, you can skip to the next available consecutive episode from the banner.
 
 **Explore** searches AniList. Type a title and press **Enter**, or browse by season, genre or rating. Open a title to see local episodes for the matched season or add it to **Plan to watch**. This list stays on your device and is separate from your connected accounts.
@@ -23,6 +25,8 @@ On **Home**, resume a series from the banner or find your other shows under **Co
 
 Press `S` to choose your audio and subtitles. Select **Remember for this series** to keep those choices for future episodes.
 
+Under **More options → Speed**, drag the slider between **0.25× and 4×** or select **1×** to return to normal speed. The **−** and **+** buttons and mouse wheel adjust the speed in steps of 0.05×. For 0.01× steps, press `Tab` when the panel opens and use the arrow keys. You can save your starting speed in **Settings → Playback**.
+
 | Key  | Action                                                          |
 | ---- | --------------------------------------------------------------- |
 | `O`  | Skip the intro or credits when Candyplay detects them.          |
@@ -35,6 +39,8 @@ Press `S` to choose your audio and subtitles. Select **Remember for this series*
 <summary>Picture settings and comparisons for Smooth mode and upscaling</summary>
 
 ### Smooth mode
+
+Choose a mode and turn on the FPS counter under **Settings → Picture and performance**. The in-player counter shows whether you’re using Original, mpv or Lossless Scaling.
 
 Press `I` to switch between Original and Smooth. Press `R` to replay the last ten seconds in the other mode and see the difference.
 
@@ -76,13 +82,21 @@ To explore Candyplay before adding your videos, choose **View example library** 
 
 You can switch between English and Spanish in **Settings → Appearance**.
 
+### Updating from an older version
+
+In Candyplay 0.2.0 through 0.5.0, select **Update** in the sidebar. If you don't see it, go to **Settings → Library → Updates → Check now**. You can go straight to the latest release.
+
+In newer versions, choose **Update now** on Home. Candyplay will restart and keep your library, progress and settings. To keep watching, choose **Download in background**. When you're done, select **Install and restart** on Home. The download stays available while Candyplay is open.
+
+You can also check for updates in **Settings → About**. If your copy has no updater, close Candyplay and run the file ending in `-setup.exe` from the [latest release](https://github.com/Saicooh/candyplay/releases/latest). You can leave the previous version installed.
+
 ## Optional integrations
 
 ### MyAnimeList and AniList
 
 Candyplay updates each connected list when you finish a new episode. If the service knows the episode count, Candyplay marks the series as completed when you finish the last episode.
 
-In **Settings → Library → Sync progress**, choose **Sign in with MyAnimeList** or **Sign in with AniList**. Authorize Candyplay in your browser and return to the player. You can connect both accounts.
+In **Settings → Integrations → Sync progress**, choose **Sign in with MyAnimeList** or **Sign in with AniList**. Authorize Candyplay in your browser and return to the player. You can connect both accounts.
 
 <details>
 <summary>How syncing works and how to fix missing updates</summary>
@@ -95,7 +109,7 @@ If you watch offline, Candyplay tries again when you're back online. Each accoun
 
 **If a season isn't updating**
 
-In **Settings → Library**, select the pending season and choose the correct AniList entry. Check that your episode numbers match the ones the service uses for that season.
+In **Settings → Integrations**, select the pending season and choose the correct AniList entry. Check that your episode numbers match the ones the service uses for that season.
 
 Candyplay skips season 0 specials, unidentified videos and seasons set to **Local files only**.
 
@@ -105,11 +119,11 @@ If AniList access expires, choose **Renew access** and authorize the same accoun
 
 ### Discord Rich Presence
 
-Sharing is off by default. To turn it on, allow activity sharing in the Discord desktop app. In Candyplay, enable **Settings → Playback → Show what I watch on Discord** and save your changes.
+Sharing is off by default. To turn it on, allow activity sharing in the Discord desktop app. In Candyplay, enable **Settings → Integrations → Show what I watch on Discord** and save your changes.
 
 Your profile shows `S2E5 · Episode title` under the series name. If you turn on **Hide spoilers** or the episode has no title, you'll see just `S2E5`.
 
-Turn on **Hide activity when paused** in **Settings → Playback** to hide the series from Discord while the video is paused. It will reappear when you resume playback.
+Turn on **Hide activity when paused** in **Settings → Integrations** to hide the series from Discord while the video is paused. It will reappear when you resume playback.
 
 Uncheck **More options → Show on Discord** to hide your activity until you return to the library. Candyplay will still save your progress.
 
@@ -117,7 +131,7 @@ Uncheck **More options → Show on Discord** to hide your activity until you ret
 
 Your videos and file paths stay on your computer. To find covers and synopses, Candyplay sends series titles to AniList and, if you set it up, to TMDB.
 
-In **Settings → Library**, you can turn off **Find series info automatically** and update checks on GitHub. You can also add your [TMDB read access token](https://developer.themoviedb.org/docs/authentication-application) there.
+In **Settings → Library**, you can turn off **Find series info automatically** or add your [TMDB read access token](https://developer.themoviedb.org/docs/authentication-application). Find the version and update settings under **Settings → About**.
 
 Candyplay sends the anime ID, the number of episodes you've watched and the series status to each [list you connect](#myanimelist-and-anilist). Credentials are stored in Windows Credential Manager.
 

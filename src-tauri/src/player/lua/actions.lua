@@ -5,7 +5,7 @@ local image = require 'image'
 local speech = require 'speech'
 local cfg = B.cfg
 local t = B.t
-local A = {}
+local A = {min_speed=0.25, max_speed=4}
 
 function A.pause() if not S.card then mp.commandv('cycle', 'pause') end end
 local function tell_time() speech.later(function() return speech.time(S.position, S.duration) end) end
@@ -26,18 +26,29 @@ function A.volume(d)
     S.say(t(mp.get_property_bool('mute') and 'sound.mutedVolume' or 'sound.volume', {n=math.floor(S.volume+0.5)}), 1)
     S.save()
 end
+local function speed_label() return t('speed.set', {rate=B.rate(S.speed)}) end
 function A.speed(value)
-    mp.set_property_number('speed', value)
-    S.speed = mp.get_property_number('speed', 1)
-    S.say(t('speed.set', {rate=B.rate(S.speed)}), 1)
-    S.save()
-end
-function A.capture()
-    if mp.commandv('screenshot', 'subtitles') then
-        S.say(t('shot.saved'))
-    else
-        S.say(t('shot.failed'), 3)
+    local rate = math.max(A.min_speed, math.min(A.max_speed, math.floor(value*100+0.5)/100))
+    if S.speed ~= rate then
+        mp.set_property_number('speed', rate)
+        S.speed = mp.get_property_number('speed', rate)
     end
+    -- The open panel already displays the value. Only announce the final adjustment.
+    if S.panel == 'speed' then speech.later(speed_label) else S.say(speed_label(), 1) end
+    if not S.drag then S.save() end
+end
+local capturing = false
+function A.capture()
+    if capturing then return S.say(t('shot.saving')) end
+    -- Avoid reinitializing the video renderer for SDR shots. Keep its tone mapping for HDR.
+    local gamma = mp.get_property('video-params/gamma')
+    mp.set_property_bool('screenshot-sw', gamma ~= nil and gamma ~= 'pq' and gamma ~= 'hlg')
+    capturing = true
+    mp.command_native_async({'screenshot', 'subtitles'}, function(ok)
+        capturing = false
+        if ok then S.say(t('shot.saved'))
+        else S.say(t('shot.failed'), 3) end
+    end)
 end
 function A.time()
     local text = speech.time(S.position, S.duration)

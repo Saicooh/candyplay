@@ -19,6 +19,7 @@
   import Preferences from './settings/Preferences.svelte'
   import EpisodeMenu from './shell/EpisodeMenu.svelte'
   import Header from './shell/Header.svelte'
+  import QuickUpdate from './shell/QuickUpdate.svelte'
   import Rail from './shell/Rail.svelte'
   import SeriesMenu from './shell/SeriesMenu.svelte'
   import Toast from './shell/Toast.svelte'
@@ -30,7 +31,7 @@
   import { preferences } from './state/preferences.svelte'
   import { queue } from './state/queue.svelte'
   import { router } from './state/router.svelte'
-  $effect(() => localStorage.setItem('prefs', JSON.stringify(preferences.saved)))
+  $effect(() => preferences.persist())
   $effect(() => localStorage.setItem('layout', router.listing ? 'list' : 'grid'))
   // Keep the queue across the reload triggered by a language change.
   $effect(() => sessionStorage.setItem('queue', JSON.stringify(queue.ids)))
@@ -97,10 +98,9 @@
         <div class="hero banner"></div>
         <i></i>
       </div>
-    {:else if router.page === 'home' && !library.db.items.length}
-      <WelcomePage />
     {:else if router.page === 'home'}
-      <HomePage />
+      <QuickUpdate />
+      {#if library.db.items.length}<HomePage />{:else}<WelcomePage />{/if}
     {:else if router.page === 'explore'}
       <ExplorePage />
     {:else if router.page === 'calendar'}

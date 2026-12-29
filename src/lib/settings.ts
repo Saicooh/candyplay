@@ -17,7 +17,7 @@ export const defaults = {
   skinAuto: false,
   accent: '#ff79a6',
   size: 100,
-  hide: 3,
+  hide: 2,
   controls: ['next', 'list', 'smooth', 'full'],
   seek: 10,
   resume: true,
@@ -50,32 +50,30 @@ export const defaults = {
   keys: Object.fromEntries(shortcuts.map((s) => [s.id, s.key])) as Record<string, string>,
 }
 export type Settings = typeof defaults
+export const speedMin = 0.25
+export const speedMax = 4
+export function playbackSpeed(value: number) {
+  if (!Number.isFinite(value)) return defaults.speed
+  return Math.max(speedMin, Math.min(speedMax, Math.round(value * 100) / 100))
+}
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 export const sections = {
   appearance: ['language', 'theme', 'skin', 'skinAuto', 'accent', 'size', 'hide', 'controls'],
-  library: ['metadata', 'updates'],
+  library: ['metadata', 'thumbs', 'spoilers'],
   playback: [
     'resume',
     'fullscreen',
     'autoNext',
     'skipIntro',
-    'spoilers',
-    'discord',
-    'discordHidePaused',
     'seek',
     'audio',
     'remember',
-    'smooth',
-    'lossless',
-    'scale',
-    'tune',
-    'fps',
     'speed',
     'volume',
-    'thumbs',
     'mediaKeys',
     'announce',
   ],
+  picture: ['smooth', 'lossless', 'scale', 'tune', 'fps'],
   subtitles: [
     'subs',
     'subtitleSize',
@@ -84,7 +82,9 @@ export const sections = {
     'subtitleBack',
     'subtitleStyle',
   ],
+  integrations: ['discord', 'discordHidePaused'],
   shortcuts: ['keys'],
+  about: ['updates'],
 } satisfies Record<string, (keyof Settings)[]>
 export type Section = keyof typeof sections
 export const accents = ['#ff79a6', '#aa80f6', '#579aff', '#28b5ad', '#ff834d']
@@ -106,10 +106,18 @@ function withoutClashes(keys: Record<string, string>, saved: Record<string, stri
   }
   return keys
 }
+export function serializeSettings(settings: Settings): string {
+  return JSON.stringify({ ...settings, settingsVersion: 1 })
+}
+
 export function readSettings(text: string | null): Settings {
   const base = clone(defaults)
   try {
     const saved = JSON.parse(text || '{}')
+    // Older builds persisted the default too. Allow selecting 3 seconds again after migration.
+    if (saved.settingsVersion == null && saved.hide === 3) delete saved.hide
+    delete saved.settingsVersion
+    saved.speed = playbackSpeed(saved.speed)
     saved.discord = saved.discord === true
     saved.discordHidePaused = saved.discordHidePaused === true
     delete saved.discordId

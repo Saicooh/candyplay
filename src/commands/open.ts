@@ -15,6 +15,22 @@ import { updates } from '../state/updates.svelte'
 import { needsApp } from './episodes'
 import { play } from './playback.svelte'
 
+// App stores preferences on mount, including on the first launch.
+const firstVisit = localStorage.getItem('prefs') === null
+
+function welcome() {
+  if (
+    firstVisit &&
+    !library.db.items.length &&
+    !library.db.folders.length &&
+    router.page === 'home' &&
+    !dialogs.element.open &&
+    !notices.busy
+  ) {
+    void dialogs.show('guide')
+  }
+}
+
 async function land(data: Snapshot) {
   await tick()
   if (preferences.dirty) return router.ask(() => land(data), { view: 'home', play: data.opened })
@@ -43,7 +59,7 @@ export function start() {
   const later = preferences.reloaded()
   const resume = () => router.go(later?.view ?? 'settings', later?.section)
   if (later) resume()
-  if (!native) return
+  if (!native) return welcome()
   library.starting = true
   if (preferences.saved.updates) updates.look()
   const receive = (data: Snapshot) => {
@@ -67,7 +83,10 @@ export function start() {
   invoke('speak', { texts: { native: section('native'), player: section('player') } })
     .then(async () => {
       for (const list of lists) void list.run('status')
-      if (!later) return receive(await invoke<Snapshot>('startup'))
+      if (!later) {
+        await receive(await invoke<Snapshot>('startup'))
+        return welcome()
+      }
       await library.reload()
       if (later.view) resume()
       const m = library.find(later.play ?? 0)
@@ -78,6 +97,7 @@ export function start() {
       library.starting = false
     })
   const retry = () => {
+    if (preferences.saved.updates && updates.result === 'failed') void updates.look()
     for (const list of lists) if (list.pending.length) list.sync()
   }
   window.addEventListener('online', retry)

@@ -5,10 +5,8 @@
   import { native } from '../state/native'
   import { preferences } from '../state/preferences.svelte'
   import TmdbToken from './TmdbToken.svelte'
-  import { lists } from '../state/tracking.svelte'
-  import ListSync from './ListSync.svelte'
   import Toggle from './Toggle.svelte'
-  import Updates from './Updates.svelte'
+  let prefs = $derived(preferences.draft!)
 </script>
 
 {#snippet bold(text: string, values: Record<string, string>)}
@@ -27,6 +25,18 @@
     {:else if artwork.remaining}<p role="status">
         {t('settings.library.remaining', { n: artwork.remaining })}
       </p>{/if}
+    <Toggle
+      name="spoilers"
+      title={t('settings.playback.spoilers')}
+      note={t('settings.playback.spoilersNote')}
+    />
+    <label>
+      {t('settings.playback.thumbs')}<select bind:value={prefs.thumbs}>
+        <option value="local">{t('settings.playback.thumbsLocal')}</option>
+        <option value="always">{t('settings.playback.thumbsAlways')}</option>
+        <option value="never">{t('settings.playback.thumbsNever')}</option>
+      </select>
+    </label>
     <details class="fold">
       <summary><ScanSearch />{t('settings.library.fix')}<ChevronDown /></summary>
       <p>
@@ -50,7 +60,6 @@
       <summary><ShieldCheck />{t('settings.library.privacy')}<ChevronDown /></summary>
       <p>{t('settings.library.privacyNote')}</p>
     </details>
-    <Updates />
   </section>
   <section>
     <h2>{t('settings.library.providers')}</h2>
@@ -81,32 +90,10 @@
     <small class="credit" lang="en"
       >This product uses the TMDB API but is not endorsed or certified by TMDB.</small
     >
-    {#if native}
-      <div class="tracking">
-        <h2>{t('tracking.title')}</h2>
-        <small>{t('tracking.note')}</small>
-        {#each lists as list}
-          <ListSync {list} />
-        {/each}
-      </div>
-    {/if}
   </section>
 </div>
 
 <style>
-  .tracking {
-    margin-top: 1.35rem;
-    border-top: 1px solid var(--line);
-    padding-top: 1.15rem;
-  }
-  .tracking h2 {
-    margin-bottom: 0.4rem;
-  }
-  .tracking small {
-    display: block;
-    margin-bottom: 1rem;
-    line-height: 1.5;
-  }
   .provider {
     display: flex;
     align-items: baseline;

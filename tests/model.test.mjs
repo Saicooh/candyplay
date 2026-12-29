@@ -8,7 +8,7 @@ import { clock, description, dayInSentence, dayName, hour } from '../src/lib/for
 import { decimal, speak } from '../src/lib/i18n.ts'
 import { pick, chosen, trackLabel } from '../src/lib/tracks.ts'
 import { keyName, keyCaps } from '../src/lib/shortcuts.ts'
-import { readSettings, defaults, sections } from '../src/lib/settings.ts'
+import { readSettings, serializeSettings, defaults, sections } from '../src/lib/settings.ts'
 import { advice, even, room, sameScreen } from '../src/lib/picture.ts'
 const base = example().items[0]
 const ep = (season, episode, extra = {}) => ({
@@ -165,19 +165,26 @@ test('Las teclas usan los nombres de mpv', () => {
   assert.deepEqual(keyCaps('Ctrl+O'), ['Ctrl', 'Mayús', 'O'])
   assert.deepEqual(keyCaps('Ctrl++'), ['Ctrl', '+'])
 })
-test('Compartir en Discord requiere activarlo en Reproducción', () => {
+test('Compartir en Discord requiere activarlo en Integraciones', () => {
   assert.equal(readSettings(null).discord, false)
   assert.equal(readSettings('{"metadata":true}').discord, false)
   assert.equal(readSettings('{"discord":true}').discord, true)
   assert.equal(readSettings('{"discord":"false"}').discord, false)
   assert.ok(!('discordId' in readSettings('{"discordId":"anterior"}')))
-  assert.ok(sections.playback.includes('discord'))
+  assert.ok(sections.integrations.includes('discord'))
 })
-test('Ocultar Discord al pausar es opcional y se guarda con los ajustes de reproducción', () => {
+test('Ocultar Discord al pausar es opcional y se guarda con los ajustes de integraciones', () => {
   assert.equal(readSettings('{"discord":true}').discordHidePaused, false)
   assert.equal(readSettings('{"discordHidePaused":true}').discordHidePaused, true)
   assert.equal(readSettings('{"discordHidePaused":"false"}').discordHidePaused, false)
-  assert.ok(sections.playback.includes('discordHidePaused'))
+  assert.ok(sections.integrations.includes('discordHidePaused'))
+})
+test('La barra dura dos segundos por defecto y solo se migra una vez el valor anterior', () => {
+  assert.equal(readSettings(null).hide, 2)
+  assert.equal(readSettings('{"hide":3}').hide, 2)
+  for (const hide of [1, 2, 5, 8]) assert.equal(readSettings(JSON.stringify({ hide })).hide, hide)
+  const selected = { ...defaults, hide: 3 }
+  assert.deepEqual(readSettings(serializeSettings(selected)), selected)
 })
 test('Los ajustes de la versión anterior se conservan', () => {
   const s = readSettings('{"skin":"auto","volume":35,"keys":{"next":"b"}}')
@@ -230,4 +237,11 @@ test('La recomendación de imagen depende de la pantalla y de la tarjeta gráfic
   assert.equal(room({ mode: 'lines', ms: 25 }), 'Va justo')
   assert.equal(sameScreen(m(60, 1), m(60, 9)), true)
   assert.equal(sameScreen(m(60, 1), m(144, 1)), false)
+})
+
+test('Cada preferencia pertenece a una única sección al restablecerla', () => {
+  assert.deepEqual(Object.values(sections).flat().sort(), Object.keys(defaults).sort())
+  assert.ok(sections.about.includes('updates'))
+  assert.ok(sections.library.includes('spoilers'))
+  assert.ok(sections.picture.includes('lossless'))
 })

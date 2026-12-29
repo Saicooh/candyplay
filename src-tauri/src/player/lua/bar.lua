@@ -59,11 +59,12 @@ function optional.smooth(x, y, segmented)
     end
     if not segmented then
         W.button('bar:fluid', x-80, y-17, 76, 34, t(on and 'modes.smooth' or 'modes.original'), function() image.set(not on) end,
-            {name=t(on and 'bar.toOriginal' or 'bar.toSmooth'), size=16, fill=on and C.accent or C.soft, color=on and C.on or C.fg})
+            {name=on and image.engine()..' · '..t('bar.toOriginal') or t('bar.toSmooth'), size=16, fill=on and C.accent or C.soft, color=on and C.on or C.fg})
         return 80
     end
     W.button('bar:original', x-158, y-17, 74, 34, t('modes.original'), function() if on then image.set(false) end end, style(not on, {}))
-    W.button('bar:fluid', x-82, y-17, 78, 34, t('modes.smooth'), function() if not on then image.set(true) end end, style(on, {icon=on and G.moon or nil, width=70}))
+    W.button('bar:fluid', x-82, y-17, 78, 34, t('modes.smooth'), function() if not on then image.set(true) end end,
+        style(on, {name=on and image.engine() or t('bar.toSmooth'), icon=on and G.moon or nil, width=70}))
     return 158
 end
 function optional.speed(x, y)

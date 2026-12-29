@@ -15,6 +15,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         texts::speak,
         startup,
+        open_resource,
         crate::tracking::tracking_status,
         crate::tracking::tracking_connect,
         crate::tracking::tracking_disconnect,
@@ -58,6 +59,29 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         check_discord,
         play
     ]
+}
+
+#[tauri::command]
+fn open_resource(app: tauri::AppHandle, target: &str) -> Result<()> {
+    use tauri::Manager;
+    match target {
+        "steam" => crate::tracking::browse("https://store.steampowered.com/app/993090/"),
+        "project" => crate::tracking::browse("https://github.com/Saicooh/candyplay"),
+        "latest" => crate::tracking::browse("https://github.com/Saicooh/candyplay/releases/latest"),
+        "release" => crate::tracking::browse(concat!(
+            "https://github.com/Saicooh/candyplay/releases/tag/v",
+            env!("CARGO_PKG_VERSION")
+        )),
+        "licenses" => {
+            let path = app
+                .path()
+                .resource_dir()
+                .map_err(err)?
+                .join("licencias.txt");
+            crate::tracking::browse(&path.to_string_lossy())
+        }
+        _ => Err(t("tracking.browser")),
+    }
 }
 
 #[tauri::command]

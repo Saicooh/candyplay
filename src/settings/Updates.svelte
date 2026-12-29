@@ -1,31 +1,35 @@
 <script lang="ts">
-  import { version } from '../../package.json'
   import { t } from '../lib/i18n'
   import { updates } from '../state/updates.svelte'
+  import ResourceLink from './ResourceLink.svelte'
   import Toggle from './Toggle.svelte'
-  let { found, looking, result } = $derived(updates)
+  let { found, looking, result, installed, installation } = $derived(updates)
 </script>
 
 <h2>{t('updates.title')}</h2>
-<Toggle name="updates" title={t('updates.auto')} note={t('updates.autoNote')} />
+{#if installed}
+  <Toggle name="updates" title={t('updates.auto')} note={t('updates.autoNote')} />
+{/if}
 <div class="line">
-  <span
-    >Candyplay {version}
-    <small role="status">
-      {#if found}{t('updates.available', { version: found.version })}
-      {:else if looking}<span class="skeleton">{t('updates.looking')}</span>
-      {:else if result}{t(result === 'latest' ? 'updates.latest' : 'updates.failed')}
-      {:else if !updates.installed}{t('updates.manual')}{/if}
-    </small></span
-  >
+  <small role="status">
+    {#if found}{updates.status}
+    {:else if looking}<span class="skeleton">{t('updates.looking')}</span>
+    {:else if result}{t(result === 'latest' ? 'updates.latest' : 'updates.failed')}
+    {:else if installed === false}{t('updates.manual')}{/if}
+  </small>
   {#if found}
-    <button class="btn primary" onclick={updates.offer}>{t('updates.install')}</button>
-  {:else if updates.installed}
-    <button class="btn plain" disabled={looking} onclick={() => updates.look(true)}
+    <button class="btn primary" onclick={updates.offer}>
+      {t(installation.stage === 'downloading' ? 'updates.progress' : 'updates.install')}
+    </button>
+  {:else if installed}
+    <button class="btn plain" disabled={looking} onclick={() => updates.look()}
       >{t('updates.look')}</button
     >
   {/if}
 </div>
+{#if installed === false || result === 'failed' || updates.failed}
+  <div><ResourceLink target="latest" title={t('updates.installer')} /></div>
+{/if}
 
 <style>
   h2 {

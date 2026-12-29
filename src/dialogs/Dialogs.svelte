@@ -12,6 +12,7 @@
   import EditEpisode from './EditEpisode.svelte'
   import FindMarks from './FindMarks.svelte'
   import ForgetFolder from './ForgetFolder.svelte'
+  import Guide from './Guide.svelte'
   import InstallUpdate from './InstallUpdate.svelte'
   import Interrupted from './Interrupted.svelte'
   import LocateEpisode from './LocateEpisode.svelte'
@@ -28,6 +29,7 @@
   import Tracks from './Tracks.svelte'
   import Versions from './Versions.svelte'
   const views: Record<DialogName, Component> = {
+    guide: Guide,
     anime: Anime,
     forgetFolder: ForgetFolder,
     saveSettings: SaveSettings,
@@ -59,10 +61,14 @@
 
 <dialog
   bind:this={dialogs.element}
+  onclose={() => {
+    if (!dialogs.element.open && dialogs.name === 'guide') dialogs.name = undefined
+  }}
   aria-label={name && t(`dialogs.${name}.title`)}
   class={{
     large: name === 'tracks' || name === 'match',
     anime: name === 'anime',
+    guide: name === 'guide',
     picture: name === 'details' || name === 'anime',
   }}
 >

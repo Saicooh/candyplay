@@ -20,6 +20,7 @@ local overlay = mp.create_osd_overlay('ass-events')
 local shown, shown_w, shown_h = '', nil, nil
 
 local BAR_HEIGHT = 108
+local BAR_FADE = 0.24
 local areas = {}
 local function area(name, on, x, y, a, b)
     local k = D.scale
@@ -73,8 +74,8 @@ local function pill(text, y, icon)
     if text ~= notice then notice, notice_width = text, D.text_width(text, 17) end
     local a = notice_width+28+(icon and 26 or 0)
     local mid = S.panel and math.max(a/2+12, (D.w-400)/2) or D.w/2
-    -- Move long notices below the title when a panel limits the available width.
-    if y < 60 and mid-a/2 < 240 then y = y+46 end
+    -- Move long notices below the title and the FPS counter when a panel limits the available width.
+    if y < 60 and mid-a/2 < 240 then y = y+(S.fps and 80 or 46) end
     D.rounded(mid-a/2, y, a, 38, 9, T.over.panel, 12)
     if icon then D.glyph(mid-a/2+18, y+20, icon, 17, 'FFFFFF', 4) end
     D.label(mid+(icon and 13 or 0), y+18, text, 17, 'FFFFFF')
@@ -172,8 +173,9 @@ function M.draw()
     local bar_opacity = 1
     if visible then
         if not cfg.reducedMotion and not (pinned or S.pause) then
-            animating = remaining <= 0.18 + 1/30
-            bar_opacity = math.min(1, remaining/0.18)
+            animating = remaining <= BAR_FADE + 1/30
+            local fraction = math.min(1, remaining/BAR_FADE)
+            bar_opacity = fraction*fraction*(3-2*fraction)
             D.opacity = bar_opacity
         end
         shade()

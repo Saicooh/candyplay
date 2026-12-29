@@ -9,6 +9,58 @@ import { defaults, skins } from '../src/lib/settings.ts'
 import { tuning } from '../src/lib/tuning.ts'
 import { run, skip } from './lua.mjs'
 const mpv = resolve('.tools/mpv/mpv.exe')
+test('Guardar un fotograma espera la confirmación de mpv sin bloquear los controles', { skip }, () => {
+  run(`
+    local actions = require 'actions'
+    local shots, complete = 0
+    mp.command_native_async = function(args, done)
+      assert(args[1] == 'screenshot' and args[2] == 'subtitles')
+      shots, complete = shots+1, done
+    end
+    S.last = -math.huge
+    actions.capture()
+    assert(shots == 1 and not S.toast and values['screenshot-sw'])
+    actions.volume(-5)
+    assert(S.volume == 75)
+    actions.capture()
+    assert(shots == 1 and S.toast.text == B.t('shot.saving'))
+    complete(true)
+    assert(S.toast.text == B.t('shot.saved') and S.last == -math.huge and not S.pause)
+    S.pause = true
+    for _, gamma in ipairs({'pq', 'hlg'}) do
+      values['video-params/gamma'] = gamma
+      actions.capture()
+      assert(values['screenshot-sw'] == false)
+      complete(false)
+      assert(S.toast.text == B.t('shot.failed') and S.pause)
+    end
+    assert(shots == 3)
+  `)
+})
+test('El desvanecido termina a los dos segundos y respeta el movimiento reducido', { skip }, () => {
+  run(`
+    mp.get_osd_size = function() return 1280, 720 end
+    mp.set_mouse_area = function() end
+    mp.create_osd_overlay = function() return {update=function() end, remove=function() end} end
+    local screen, bar, D = require 'screen', require 'bar', require 'draw'
+    local opacity
+    bar.draw = function() opacity = D.opacity end
+    S.ready = true
+    S.wake()
+    clock = 1.75
+    screen.draw()
+    assert(opacity == 1)
+    clock = 1.88
+    screen.draw()
+    assert(math.abs(opacity-0.5) < 1e-6)
+    B.cfg.reducedMotion = true
+    screen.draw()
+    assert(opacity == 1)
+    clock = 2
+    screen.draw()
+    assert(not screen.visible and values['cursor-autohide'] == 'always')
+  `)
+})
 test('El icono y el texto de salto quedan centrados juntos al cambiar de etiqueta', { skip }, () => {
   run(`
     local D, W, G = require 'draw', require 'widgets', require('theme').G

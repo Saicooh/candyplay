@@ -17,8 +17,10 @@ local lines = require 'panel_lines'
 local G, cfg = T.G, B.cfg
 local M, panels = {}, {}
 local t = B.t
+local SPEED_SLIDER = 'panel:speed-slider'
 
 function M.close()
+    if S.drag and S.drag.id == SPEED_SLIDER then S.drag = nil; S.save() end
     if S.panel == 'smooth' then image.stop_compare() elseif S.panel == 'lines' then lines.stop() end
     S.scroll_view = nil
     S.panel, S.scroll, S.rows, S.sure = nil, 0, nil, nil
@@ -29,7 +31,8 @@ local TITLES = {picture=t('titles.picture'), tracks=t('bar.tracks'), doubt=t('tr
     diagnosis=t('titles.diagnosis'), help=t('titles.help'), list=t('titles.list'), marks=t('titles.marks'), lines=t('titles.lines'),
     scale=t('titles.scale'), tune=t('titles.tune'), lsfg='Lossless Scaling'}
 function M.open(name)
-    local same, keyboard = S.panel == name, S.focus ~= nil
+    -- Dragging the speed slider also focuses it, without using the keyboard.
+    local same, keyboard = S.panel == name, S.focus ~= nil and S.focus ~= SPEED_SLIDER
     M.close()
     if not same then
         S.keyboard = keyboard -- Return focus to the toolbar button after Escape.
@@ -120,20 +123,6 @@ function panels.doubt()
             {size=16, fill=T.C.solid, color=T.C.solid_fg, icon=G.check, width=106})
     end, top)
 end
-function panels.speed()
-    local x, y, width, C = D.w-344, 26, 316, T.C
-    W.box(x, y, width, 160)
-    W.header(x, y, width, TITLES.speed, M.close)
-    for i, value in ipairs({0.75, 1, 1.25, 1.5, 1.75, 2}) do
-        local on = S.speed == value
-        local text = B.rate(value)
-        W.button('panel:rate'..i, x+20+94*((i-1)%3), y+60+44*math.floor((i-1)/3), 88, 36, text, function()
-            M.close()
-            A.speed(value)
-        end, {fill=on and C.accent or C.soft, color=on and C.on or C.fg, name=on and t('speed.selected', {rate=text}) or text})
-        W.hits[#W.hits].order = i
-    end
-end
 local function menu(rows, height)
     return function(id, icon, text, fn, value)
         local nested = type(fn) == 'string'
@@ -170,7 +159,8 @@ end
 function panels.picture()
     local rows = {}
     local add = menu(rows, 42)
-    add('image', G.moon, TITLES.smooth, 'smooth', t(image.on() and 'modes.smooth' or 'modes.original'))
+    rows[#rows+1] = W.row('panel:image', TITLES.smooth, submenu('smooth'),
+        {h=54, icon=G.moon, arrow=true, note=image.engine()})
     add('scale', G.scale, TITLES.scale, 'scale', scaler.NAMES[scaler.wanted])
     rows[#rows+1] = W.gap
     rows[#rows+1] = W.row('panel:fps', t('more.fps'), fps.toggle, {h=42, icon=G.screen, on=S.fps, switch=true})
@@ -260,6 +250,7 @@ function panels.help()
     list(410, S.rows)
 end
 for name, draw in pairs({marks=require 'panel_marks', list=require 'panel_list', scale=require 'panel_scale', lines=lines.draw,
+    speed=require 'panel_speed',
     tune=require 'panel_tune'.scaler, lsfg=require 'panel_tune'.lossless}) do
     panels[name] = function() draw(M) end
 end

@@ -33,7 +33,12 @@
 <nav>
   {#each places as { name, icon: Icon }}
     {#if name === 'settings' && updates.found}
-      <button class="update" onclick={updates.offer}><Download />{t('updates.install')}</button>
+      <button class="update" onclick={updates.offer} title={updates.status}>
+        <Download />
+        {updates.installation.percent === undefined
+          ? t('updates.install')
+          : t('settings.percent', { n: updates.installation.percent })}
+      </button>
     {/if}
     <button
       class={[{ active: here === name }]}

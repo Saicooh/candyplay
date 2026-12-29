@@ -166,18 +166,18 @@ test('El contador muestra los fotogramas del vídeo y los que genera Lossless Sc
     lossless.use(true)
     values['lsfg-stats'] = {unique_generated=0, unique_original=0}
     fps.measure()
-    assert(second(240) == '24 / 240')
-    assert(second(120, 6) == '18 / 120', 'Lo que se pierde se descuenta')
+    assert(second(240) == '24 → 240')
+    assert(second(120, 6) == '18 → 120', 'Lo que se pierde se descuenta')
     -- mpv resets the counters after a seek.
     values['lsfg-stats'] = {unique_generated=0, unique_original=0}
     fps.measure()
-    assert(second(240) == '24 / 240')
+    assert(second(240) == '24 → 240')
     values['core-idle'] = true
-    assert(second(0) == '24 / 240')
+    assert(second(0) == '24 → 240')
     values['core-idle'] = false
     S.speed = 1.5
     second(0)
-    assert(second(240) == '36 / 240')
+    assert(second(240) == '36 → 240')
     lossless.use(false)
     assert(fps.text() == '36')
     fps.toggle()
@@ -190,6 +190,27 @@ test('Sin Lossless Scaling no se cambia ninguna opción de LSFG', { skip }, () =
     local lossless = require 'lossless'
     lossless.use(true)
     assert(sets == 0 and tick == nil and not lossless.on())
+  `,
+    { lossless: false },
+  )
+})
+
+test('El reproductor identifica el motor que está usando para cada vídeo', { skip }, () => {
+  run(`
+    local image = require 'image'
+    image.set(false, true)
+    assert(image.engine() == 'Original')
+    image.set(true, true)
+    assert(image.engine():find('Lossless Scaling', 1, true))
+    values['video-params/gamma'] = 'pq'
+    image.set(true, true)
+    assert(image.engine() == 'Interpolación de mpv')
+  `)
+  run(
+    `
+    local image = require 'image'
+    image.set(true, true)
+    assert(image.engine() == 'Interpolación de mpv')
   `,
     { lossless: false },
   )

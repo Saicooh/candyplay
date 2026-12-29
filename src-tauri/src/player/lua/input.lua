@@ -13,6 +13,7 @@ local screen = require 'screen'
 local speech = require 'speech'
 local window = require 'window'
 local cfg = B.cfg
+local SPEED_SLIDER = 'panel:speed-slider'
 
 local function contains(b)
     return b and b.w > 0 and W.mx >= b.x and W.mx <= b.x+b.w and W.my >= b.y and W.my <= b.y+b.h
@@ -26,7 +27,7 @@ local function under_mouse()
 end
 local function slide_to(done)
     local s = S.drag.slide
-    local fraction = s.y and (W.my-s.y-S.drag.grab)/s.h or (W.mx-s.x)/s.w
+    local fraction = s.y and (W.my-s.y-S.drag.grab)/s.h or (W.mx-s.x-S.drag.grab)/s.w
     local value = math.max(0, math.min(1, fraction))
     if done or value ~= S.drag.value then
         S.drag.value = value
@@ -37,11 +38,16 @@ local function press()
     S.focus, S.keyboard = nil, nil
     local b = under_mouse()
     if b and b.slide then
-        S.drag = {id=b.id, slide=b.slide, update=slide_to}
+        if b.id == SPEED_SLIDER then S.focus = b.id end
+        S.drag = {id=b.id, slide=b.slide, update=slide_to, grab=0}
         if b.slide.y then
             -- Use the position at press time, even if the last mouse move has not drawn yet.
             local offset = W.my-b.slide.thumb_y
             S.drag.grab = offset >= 0 and offset <= b.slide.thumb and offset or b.slide.thumb/2
+        elseif b.slide.thumb_x then
+            -- Grabbing the edge of the knob should not change a precise speed.
+            local offset = W.mx-b.slide.thumb_x
+            if math.abs(offset) <= b.slide.radius then S.drag.grab = offset end
         end
         slide_to(false)
     elseif b then
@@ -124,7 +130,7 @@ local function escape()
     elseif card then S.quit()
     elseif S.panel and S.parent then S.parent()
     elseif S.panel then
-        local from, keyboard = ORIGIN[S.panel], S.focus ~= nil or S.keyboard
+        local from, keyboard = ORIGIN[S.panel], S.keyboard or (S.focus ~= nil and S.focus ~= SPEED_SLIDER)
         panels.close()
         if keyboard then S.focus = from end
     elseif S.focus then S.focus = nil; S.last = -math.huge
@@ -134,14 +140,22 @@ local function escape()
 end
 
 local function horizontal(dir)
-    if S.card or S.panel == 'speed' then return move_focus(dir) end
+    if S.card then return move_focus(dir) end
+    if S.panel == 'speed' then
+        if S.focus == SPEED_SLIDER then return A.speed(S.speed+dir*0.01) end
+        -- Right still enters the preset grid. Tab starts on the slider.
+        if not S.focus then S.focus = SPEED_SLIDER end
+        return move_focus(dir)
+    end
     if S.focus == 'bar:volume' then return A.volume(dir*5) end
     if S.compare then return end
     A.seek(dir*cfg.seek)
 end
 local function vertical(dir)
+    if S.focus == SPEED_SLIDER then return A.speed(S.speed+dir*0.01) end
     if S.panel == 'speed' and S.focus and S.focus:match('^panel:rate') then
         local index = tonumber(S.focus:sub(-1))
+        if W.panel and W.panel.single_row then return move_focus(-index) end
         return move_focus(index <= 3 and 3 or -3)
     end
     if S.panel or S.card then return move_focus(-dir) end
@@ -185,7 +199,8 @@ end
 bind('TAB', function() move_focus(1) end, {repeatable=true})
 bind('Shift+TAB', function() move_focus(-1) end, {repeatable=true})
 local function enter()
-    if S.focus then activate()
+    if S.focus == SPEED_SLIDER then panels.close()
+    elseif S.focus then activate()
     elseif S.panel == 'lines' then lines.first()
     elseif S.panel or S.card then move_focus(1)
     else window.fullscreen() end
@@ -194,11 +209,17 @@ bind('ENTER', enter)
 bind('KP_ENTER', enter)
 bind('ESC', escape)
 bind('Alt+ENTER', window.fullscreen)
-bind('HOME', function() if S.focus == 'bar:time' then A.seek_to(0) end end)
-bind('END', function() if S.focus == 'bar:time' then A.seek_to(S.duration-1) end end)
+bind('HOME', function()
+    if S.focus == SPEED_SLIDER then A.speed(A.min_speed) elseif S.focus == 'bar:time' then A.seek_to(0) end
+end)
+bind('END', function()
+    if S.focus == SPEED_SLIDER then A.speed(A.max_speed) elseif S.focus == 'bar:time' then A.seek_to(S.duration-1) end
+end)
 for key, dir in pairs({WHEEL_UP=1, WHEEL_DOWN=-1}) do
     bind(key, function()
-        if S.panel then S.scroll = math.max(0, S.scroll-dir) elseif not S.card then A.volume(dir*5) end
+        if S.panel == 'speed' then A.speed(S.speed+dir*0.05)
+        elseif S.panel then S.scroll = math.max(0, S.scroll-dir)
+        elseif not S.card then A.volume(dir*5) end
     end, {repeatable=true})
 end
 

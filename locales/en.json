@@ -73,12 +73,16 @@
     "finished": "Finished"
   },
   "settings": {
+    "integrationsNote": "Connect AniList or MyAnimeList in the Windows app.",
     "sections": {
       "appearance": "Appearance",
       "library": "Library",
       "playback": "Playback",
       "subtitles": "Subtitles",
-      "shortcuts": "Shortcuts"
+      "shortcuts": "Shortcuts",
+      "picture": "Picture and performance",
+      "integrations": "Integrations",
+      "about": "About"
     },
     "seconds": {
       "one": "{n} second",
@@ -211,7 +215,7 @@
       "mediaOff": "Off",
       "announce": "Announce changes",
       "announceNote": "Needs an active screen reader.",
-      "picture": "Picture and sound",
+      "picture": "Audio and controls",
       "audio": "Preferred audio",
       "volume": "Starting volume",
       "speed": "Speed",
@@ -225,18 +229,28 @@
       "measured": "Tested on {screen}.",
       "measureStart": "Test",
       "measureAgain": "Test again",
-      "scaling": "Upscaling and smoothness",
       "scale": "Upscaling",
       "lossless": "Use Lossless Scaling",
-      "losslessNote": "It's installed on this PC. Smooth mode uses it to generate more frames.",
+      "losslessNote": "Available on this PC. Smooth mode uses mpv interpolation if the video or display is incompatible.",
       "losslessUnsupported": "Lossless Scaling is installed, but this copy of Candyplay doesn't include the player that uses it.",
-      "losslessMissing": "If you install Lossless Scaling from Steam, Smooth mode will use it to generate more frames.",
+      "losslessMissing": "Smooth mode works with mpv. Install Lossless Scaling to enable frame generation for compatible videos.",
       "fps": "Show FPS",
-      "fpsNote": "In a corner of the video. With Lossless Scaling, it shows the original and displayed FPS, such as 24 / 240.",
+      "fpsNote": "Shows the video frame rate and the output rate when frames are generated, for example 24 → 120 FPS.",
       "smoothNote": "Smooth mode makes motion smoother. Compare the last 10 seconds with {keys}.",
       "tuning": "{name} options",
       "tuningMore": "More {name} options",
-      "tuningReset": "Use recommended values"
+      "tuningReset": "Use recommended values",
+      "lsSteam": "View on Steam",
+      "lsChecking": "Checking availability…",
+      "lsUnknown": "Could not check whether Lossless Scaling is installed.",
+      "lsUnsupported": "This player build only supports mpv interpolation.",
+      "lsPreview": "Open the Windows app to check availability.",
+      "smoothLs": "Smooth with Lossless Scaling",
+      "smoothMpv": "Smooth with mpv",
+      "smoothOff": "The video plays with its original frames.",
+      "generator": "Generates extra frames when the video and display support it.",
+      "blend": "mpv smooths motion by matching playback to your display’s refresh rate.",
+      "quality": "Image quality"
     },
     "subtitles": {
       "language": "Preferred language",
@@ -275,6 +289,15 @@
       "change": "Change the key for {name}",
       "noMatch": "No actions match “{query}”",
       "showAll": "Show all shortcuts"
+    },
+    "about": {
+      "credits": "Credits",
+      "project": "Project on GitHub",
+      "licenses": "Third-party licenses",
+      "author": "Created by Saicooh",
+      "tech": "Video playback by mpv. Built with Tauri and Svelte.",
+      "release": "Release notes",
+      "help": "Help and resources"
     }
   },
   "dialogs": {
@@ -521,7 +544,13 @@
       "text": "You can go from version {current} to {version}.",
       "note": "Candyplay will close to install it, then reopen. Your library and settings are kept.",
       "downloading": "Downloading the update…",
+      "installing": "Installing the update…",
+      "defer": "Download in background",
+      "deferNote": "Candyplay will restart when the download finishes. To install later, continue in the background.",
       "later": "Later"
+    },
+    "guide": {
+      "title": "Getting started"
     }
   },
   "format": {
@@ -907,6 +936,7 @@
       "selected": "{rate}, selected"
     },
     "shot": {
+      "saving": "Still saving the previous frame",
       "saved": "Frame saved to Pictures/Candyplay",
       "failed": "Couldn't save the frame"
     },
@@ -1349,7 +1379,7 @@
     "wait": "Authorize Candyplay in your browser. Your account will connect automatically.",
     "confirm": "Disconnecting will discard pending updates.",
     "syncing": "Updating your list…",
-    "review": "Some {service} updates are pending. Review them in Settings → Library.",
+    "review": "Some {service} updates are pending. Review them in Settings → Integrations.",
     "pending": {
       "one": "One season pending",
       "other": "{n} seasons pending"
@@ -1485,10 +1515,41 @@
     "look": "Check now",
     "looking": "Checking…",
     "latest": "You have the latest version.",
-    "failed": "Couldn't check for updates. Try again later.",
-    "available": "Candyplay {version} is available.",
-    "manual": "This copy didn't come from the installer, so it won't update itself.",
+    "failed": "Couldn't check for updates. Check your connection.",
+    "available": "Candyplay {version} is available",
+    "ready": "Candyplay {version} is ready to install",
+    "note": "You have version {current}. Candyplay will restart and keep your library and settings.",
+    "manual": "To update this copy, run the installer for the latest release.",
+    "installer": "View installer on GitHub",
+    "background": "You can keep using Candyplay and choose when to install the update.",
+    "progress": "View progress",
     "install": "Update",
-    "notInstalled": "Couldn't install the update. Try again later."
+    "now": "Update now",
+    "restart": "Install and restart",
+    "retry": "Retry",
+    "downloadFailed": "Couldn't download or verify the update.",
+    "notInstalled": "Couldn't install the update."
+  },
+  "guide": {
+    "open": "View tutorial",
+    "skip": "Skip",
+    "next": "Next",
+    "back": "Back",
+    "step": "Step {current} of {total}",
+    "pause": "Stop animations",
+    "play": "Play animations",
+    "example": "Try the sample",
+    "folder": {
+      "title": "Start with your own videos",
+      "text": "Candyplay plays videos from your PC. Click “Add folder”, choose the folder with your movies or series and review the files before confirming."
+    },
+    "resume": {
+      "title": "Pick up where you left off",
+      "text": "Open a movie or episode from Library. When you return to Home, click “Continue” to resume where you left off."
+    },
+    "explore": {
+      "title": "Save a series for later",
+      "text": "In Explore, open an AniList entry and click “Plan to watch”. This saves the title on this PC. You need the video file to watch it."
+    }
   }
 }

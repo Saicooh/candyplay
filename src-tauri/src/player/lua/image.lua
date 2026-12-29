@@ -21,7 +21,10 @@ local function apply(on)
     mp.set_property_bool('interpolation', on)
     lossless.use(on)
 end
-function M.engine() return lossless.on() and lossless.name() or t('smooth.interpolation') end
+function M.engine()
+    if not M.on() then return t('modes.original') end
+    return lossless.on() and 'Lossless Scaling · '..lossless.name() or t('smooth.interpolation')
+end
 local function reason()
     if not mp.get_property_number('display-fps') then
         return t('smooth.noDisplayRate')

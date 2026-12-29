@@ -8,6 +8,8 @@ Candyplay agrupa tus vídeos por serie y temporada sin mover ni renombrar los ar
 
 ## Tu biblioteca
 
+La primera vez que abras Candyplay con la biblioteca vacía, el tutorial te mostrará cómo añadir una carpeta, continuar un episodio y guardar un anime para después. Puedes repetirlo en **Ajustes → Acerca de → Ver tutorial**.
+
 En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne las demás series en curso. Pulsa la miniatura para reproducir o el título para ver los episodios. Si quedan 30 segundos o menos y tienes el siguiente episodio, puedes saltar a él desde el banner.
 
 **Explorar** usa la búsqueda de AniList. Escribe un título y pulsa **Enter**, o elige una temporada, un género o el ranking. Abre una ficha para ver los episodios locales de la temporada identificada o añadir el anime a **Pendientes**. Esta lista se guarda en el equipo y es independiente de las cuentas conectadas.
@@ -23,6 +25,8 @@ En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne la
 
 Pulsa `S` para elegir el audio y los subtítulos. Con **Recordar para esta serie**, Candyplay conserva tu elección para los siguientes episodios.
 
+En **Más opciones → Velocidad**, arrastra el deslizador entre **0,25× y 4×** o selecciona **1×** para volver a la velocidad normal. Los botones **−** y **+** y la rueda del ratón cambian la velocidad en pasos de 0,05×. Para ajustar de 0,01× en 0,01×, pulsa `Tab` al abrir el panel y usa las flechas. Puedes guardar la velocidad inicial en **Ajustes → Reproducción**.
+
 | Tecla | Acción                                                                  |
 | ----- | ----------------------------------------------------------------------- |
 | `O`   | Saltar la introducción o los créditos cuando Candyplay los detecte.     |
@@ -35,6 +39,8 @@ Pulsa `S` para elegir el audio y los subtítulos. Con **Recordar para esta serie
 <summary>Ajustes de imagen y comparativas de fluidez y escalado</summary>
 
 ### Modo Fluido
+
+En **Ajustes → Imagen y rendimiento** puedes elegir el modo de imagen y activar el contador de FPS. En el reproductor, el contador indica si estás usando Original, mpv o Lossless Scaling.
 
 Pulsa `I` para alternar entre Original y Fluido. Con `R` puedes repetir los últimos diez segundos en el otro modo para ver la diferencia.
 
@@ -76,13 +82,21 @@ Para explorar Candyplay antes de añadir tus vídeos, elige **Ver biblioteca de 
 
 Puedes cambiar entre español e inglés en **Ajustes → Apariencia**.
 
+### Actualizar desde una versión anterior
+
+Si tienes Candyplay 0.2.0 a 0.5.0, pulsa **Actualizar** en el menú lateral. Si no aparece, ve a **Ajustes → Biblioteca → Actualizaciones → Buscar ahora**. Puedes saltar directamente a la última versión.
+
+En las nuevas versiones, pulsa **Actualizar ahora** en Inicio. Candyplay se reiniciará y conservará tu biblioteca, tu progreso y tus ajustes. Si prefieres seguir viendo un episodio, elige **Descargar en segundo plano**. Cuando termines, pulsa **Instalar y reiniciar** en Inicio. La descarga se conserva mientras Candyplay siga abierto.
+
+También puedes buscar actualizaciones en **Ajustes → Acerca de**. Si tu copia no tiene actualizador, cierra Candyplay y ejecuta el archivo `-setup.exe` de la [última versión](https://github.com/Saicooh/candyplay/releases/latest). No necesitas desinstalar la versión anterior.
+
 ## Integraciones opcionales
 
 ### MyAnimeList y AniList
 
 Candyplay actualiza las listas que conectes cuando terminas un episodio nuevo. Si la plataforma conoce el total de episodios, Candyplay marca la serie como completada al terminar el último.
 
-En **Ajustes → Biblioteca → Sincronizar progreso**, pulsa **Iniciar sesión con MyAnimeList** o **Iniciar sesión con AniList**. Autoriza a Candyplay en el navegador y vuelve al reproductor. Puedes conectar ambas cuentas.
+En **Ajustes → Integraciones → Sincronizar progreso**, pulsa **Iniciar sesión con MyAnimeList** o **Iniciar sesión con AniList**. Autoriza a Candyplay en el navegador y vuelve al reproductor. Puedes conectar ambas cuentas.
 
 <details>
 <summary>Cómo funciona la sincronización y cómo resolver problemas</summary>
@@ -95,7 +109,7 @@ Si ves un episodio sin conexión, Candyplay vuelve a intentarlo cuando recuperas
 
 **Si una temporada no se actualiza**
 
-En **Ajustes → Biblioteca**, selecciona la temporada pendiente y elige la ficha de AniList que corresponda. Comprueba que la numeración de los episodios coincida con la de la plataforma.
+En **Ajustes → Integraciones**, selecciona la temporada pendiente y elige la ficha de AniList que corresponda. Comprueba que la numeración de los episodios coincida con la de la plataforma.
 
 Candyplay omite los especiales de la temporada 0, los vídeos sin identificar y las temporadas con **Solo archivos locales**.
 
@@ -105,11 +119,11 @@ Si caduca el permiso de AniList, pulsa **Renovar permiso** y autoriza de nuevo l
 
 ### Discord Rich Presence
 
-Por defecto, Candyplay no comparte lo que ves. Si quieres mostrarlo en tu perfil, permite compartir tu actividad en Discord de escritorio. En Candyplay, activa **Ajustes → Reproducción → Mostrar lo que veo en Discord** y guarda los cambios.
+Por defecto, Candyplay no comparte lo que ves. Si quieres mostrarlo en tu perfil, permite compartir tu actividad en Discord de escritorio. En Candyplay, activa **Ajustes → Integraciones → Mostrar lo que veo en Discord** y guarda los cambios.
 
 Debajo del nombre de la serie verás `S2E5 · Nombre del episodio`. Si activas **Ocultar spoilers** o falta el título, solo aparecerá `S2E5`.
 
-Activa **Ocultar actividad al pausar** en **Ajustes → Reproducción** si quieres que la serie desaparezca de Discord mientras el vídeo está en pausa. Volverá a mostrarse al reanudarlo.
+Activa **Ocultar actividad al pausar** en **Ajustes → Integraciones** si quieres que la serie desaparezca de Discord mientras el vídeo está en pausa. Volverá a mostrarse al reanudarlo.
 
 Desmarca **Más opciones → Mostrar en Discord** para ocultar tu actividad hasta que vuelvas a la biblioteca. Candyplay seguirá guardando tu progreso.
 
@@ -117,7 +131,7 @@ Desmarca **Más opciones → Mostrar en Discord** para ocultar tu actividad hast
 
 Tus vídeos y las rutas de los archivos se quedan en tu equipo. Para buscar portadas y sinopsis, Candyplay envía los títulos a AniList y, si lo configuras, a TMDB.
 
-En **Ajustes → Biblioteca** puedes desactivar **Buscar fichas automáticamente** y la búsqueda de actualizaciones en GitHub. Ahí también puedes añadir tu [token de lectura de TMDB](https://developer.themoviedb.org/docs/authentication-application).
+En **Ajustes → Biblioteca** puedes desactivar **Buscar fichas automáticamente** o añadir tu [token de lectura de TMDB](https://developer.themoviedb.org/docs/authentication-application). Encontrarás la versión y las actualizaciones en **Ajustes → Acerca de**.
 
 Candyplay envía el identificador del anime, el número de episodios vistos y el estado de la serie a cada [lista que conectes](#myanimelist-y-anilist). Las credenciales se guardan en el Administrador de credenciales de Windows.
 

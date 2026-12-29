@@ -30,6 +30,7 @@ const SCRIPT: &[(&str, &str)] = &[
     ("panel_list.lua", include_str!("lua/panel_list.lua")),
     ("panel_marks.lua", include_str!("lua/panel_marks.lua")),
     ("panel_scale.lua", include_str!("lua/panel_scale.lua")),
+    ("panel_speed.lua", include_str!("lua/panel_speed.lua")),
     ("panel_tune.lua", include_str!("lua/panel_tune.lua")),
     ("panels.lua", include_str!("lua/panels.lua")),
     ("player.lua", include_str!("lua/player.lua")),

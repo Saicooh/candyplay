@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ChevronRight, FolderOpen, FolderPlus, Upload } from '@lucide/svelte'
+  import { ChevronRight, CirclePlay, FolderOpen, FolderPlus, Upload } from '@lucide/svelte'
+  import { dialogs } from '../state/dialogs.svelte'
   import { addFolder } from '../commands/folders.svelte'
   import { chooseFile, toggleExample } from '../commands/open'
   import { demoArt } from '../lib/example'
@@ -23,7 +24,10 @@
         <FolderPlus />{t('common.addFolder')}
       </button>
     </div>
-    <p class="drop"><Upload size={18} />{t('welcome.drop')}</p>
+    <div class="drop">
+      <Upload size={18} />{t('welcome.drop')}
+      <button onclick={() => dialogs.show('guide')}><CirclePlay size={18} />{t('guide.open')}</button>
+    </div>
     <div class="example">
       <button class="explore" onclick={toggleExample} aria-describedby="example-note">
         {t('welcome.example')}
@@ -35,6 +39,17 @@
 </div>
 
 <style>
+  .drop {
+    flex-wrap: wrap;
+  }
+  .drop button {
+    color: var(--fg);
+    gap: 0.45rem;
+    margin-left: 0.55rem;
+  }
+  .drop button:hover {
+    text-decoration: underline;
+  }
   h1 {
     white-space: pre-line;
   }

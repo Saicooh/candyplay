@@ -38,14 +38,22 @@ end
 function M.text()
     if not M.base or M.base <= 0 then return end
     local text = string.format('%.0f', M.base)
-    return lossless.on() and M.shown and text..string.format(' / %.0f', M.shown) or text
+    return lossless.on() and M.shown and text..string.format(' → %.0f', M.shown) or text
 end
+local last, width
 function M.draw(x, y)
     local text = M.text()
     if not text then return end
+    local method = lossless.on() and 'Lossless Scaling' or
+        (mp.get_property_bool('interpolation', false) and 'mpv' or B.t('modes.original'))
+    local suffix = '  '..B.t('more.fpsUnit')..'  ·  '..method
+    if last ~= text..suffix then
+        last = text..suffix
+        width = D.text_width(text, 17)+D.text_width(suffix, 14)+31
+    end
     T.with(T.over, function()
-        D.rounded(x, y, #text*5.4+48, 28, 7, T.C.panel, 50)
-        D.pair(x+11, y+13, text, 17, '  '..B.t('more.fpsUnit'), 14, 'FFFFFF', 'C4C4CE')
+        D.rounded(x, y, width, 28, 7, T.C.panel, 50)
+        D.pair(x+11, y+13, text, 17, suffix, 14, 'FFFFFF', 'C4C4CE')
     end)
 end
 mp.register_event('seek', function() before = nil end)

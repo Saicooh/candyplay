@@ -113,6 +113,23 @@ dialog {
 dialog.large {
   width: min(58rem, 90vw);
 }
+dialog.guide {
+  width: min(45rem, 94vw);
+  padding: 1.35rem 1.7rem 1.55rem;
+  scrollbar-width: thin;
+}
+dialog.guide .dialog-title {
+  margin-bottom: 0.85rem;
+}
+dialog.guide .dialog-title h2 {
+  font-size: 1.12rem;
+}
+@media (max-height: 560px) {
+  dialog.guide {
+    padding-block: 0.75rem;
+    max-height: calc(100dvh - 1.5rem);
+  }
+}
 dialog.picture {
   width: min(50rem, 90vw);
   padding: 0;
@@ -126,6 +143,7 @@ dialog.anime {
 }
 @media (prefers-reduced-motion: no-preference) {
   dialog.anime[open],
+  dialog.guide[open],
   dialog.anime[open]::backdrop {
     animation: appear 0.28s ease-out;
   }

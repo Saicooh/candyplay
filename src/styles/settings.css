@@ -1,11 +1,134 @@
-.prefs-tabs {
-  border-bottom: 1px solid var(--line);
-  gap: clamp(0.8rem, 3vw, 3rem);
-  overflow-x: auto;
+.preferences {
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
+  gap: clamp(1.45rem, 2.7vw, 3.2rem);
+  margin-block: 1.5rem;
 }
-.prefs-tabs button {
-  font-size: 1.12rem;
-  height: 3.4rem;
+.settings-index {
+  position: sticky;
+  top: 1rem;
+  align-self: start;
+  padding-right: 1.25rem;
+  border-right: 1px solid var(--line);
+}
+.settings-index h1 {
+  padding-left: 0.8rem;
+  margin-bottom: 1.7rem;
+}
+.settings-index > select {
+  display: none;
+}
+.categories {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+.categories button {
+  min-height: clamp(2.85rem, 5.9vh, 3.45rem);
+  justify-content: start;
+  padding: 0.35rem 0.9rem;
+  color: var(--secondary);
+  text-align: left;
+  gap: 0.8rem;
+  border-radius: 0.65rem;
+}
+.categories button:nth-last-child(2) {
+  margin-top: 0.75rem;
+}
+.categories button:hover {
+  background: var(--control);
+  color: var(--fg);
+}
+.categories button.selected {
+  color: var(--accent);
+  background: var(--active);
+  font-weight: 600;
+}
+.settings-body {
+  container: prefs / inline-size;
+  min-width: 0;
+}
+.settings-body > h1 {
+  font-size: 1.8rem;
+  padding: 0.18rem 0 1.3rem;
+  border-bottom: 1px solid var(--line);
+}
+.settings-body .settings-layout {
+  margin: 1.65rem 0 1rem;
+}
+.settings-body .settings-layout section {
+  min-width: 0;
+}
+.settings-body .settings-layout section:first-child {
+  padding-right: clamp(1rem, 3cqw, 3.3rem);
+}
+.settings-body .settings-layout section + section {
+  padding-left: clamp(1rem, 3cqw, 3.3rem);
+}
+.settings-body .settings-layout h2 {
+  font-size: 1.22rem;
+}
+.settings-body .even section > label,
+.settings-body .even .line {
+  min-height: 4.35rem;
+  padding-block: 0.82rem;
+}
+.settings-body .back {
+  margin-top: 0.5rem;
+}
+@container prefs (max-width: 70rem) {
+  .settings-body .settings-layout:not(.even) {
+    grid-template-columns: 45% 55%;
+  }
+}
+@container prefs (max-width: 62rem) {
+  .settings-body .settings-layout:not(.even),
+  .settings-body .settings-layout.even {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .settings-body .settings-layout section:first-child {
+    padding: 0;
+    border: 0;
+  }
+  .settings-body .settings-layout section + section {
+    padding: 0;
+  }
+}
+@media (max-width: 1000px), (max-height: 625px) {
+  .preferences {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    gap: 0.15rem;
+  }
+  .settings-index {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1rem 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    z-index: 2;
+    top: -0.36rem;
+  }
+  .settings-index h1 {
+    margin: 0;
+    padding: 0;
+    font-size: 1.6rem;
+  }
+  .settings-index > select {
+    display: inline-flex;
+    min-width: 16rem;
+  }
+  .categories,
+  .settings-body > h1 {
+    display: none;
+  }
+  main:has(> .preferences) {
+    scroll-padding-top: 5rem;
+  }
 }
 .settings-layout {
   display: grid;
@@ -18,9 +141,6 @@
 .settings-layout section:first-child {
   padding-right: clamp(2rem, 4vw, 4.5rem);
   border-right: 1px solid var(--line);
-}
-.settings-layout section + section {
-  padding-left: clamp(2rem, 4vw, 4.5rem);
 }
 .settings-layout h2 {
   margin-bottom: 1.48rem;
@@ -163,9 +283,6 @@
 .settings-layout .fold summary + p {
   margin-left: 2rem;
 }
-.fold label + p {
-  margin: 1rem 0;
-}
 .fold label {
   font-size: 1rem;
 }
@@ -224,10 +341,6 @@
   gap: 1.4rem;
   margin-top: 1.9rem;
   color: var(--muted);
-}
-.hint b {
-  color: var(--fg);
-  font-weight: 600;
 }
 .hint p {
   line-height: 1.6;
@@ -371,9 +484,6 @@ main:has(> .settings-foot) {
 main:has(> .settings-foot) > * {
   flex: none;
 }
-main:has(> .settings-foot) > .settings-layout {
-  margin-bottom: 1rem;
-}
 main > .settings-foot {
   position: sticky;
   z-index: 2;
@@ -386,36 +496,11 @@ main:has(> .settings-foot) > .back {
   align-self: start;
 }
 @media (max-height: 800px) {
-  main:has(> .settings-foot) > h1 {
-    margin-block: 0.85rem;
-  }
   main > .settings-foot {
     padding-block: 0.85rem;
   }
-  .prefs-tabs button {
-    height: 3rem;
-  }
-  .prefs-tabs + .settings-layout {
-    margin-block: 1.35rem 0.85rem;
-  }
 }
 @media (max-height: 560px) {
-  .prefs-tabs {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    background: var(--bg);
-  }
-  main:has(> .settings-foot) {
-    scroll-padding-top: 3.5rem;
-  }
-  main:has(> .settings-foot) > h1 {
-    margin-block: 0.4rem;
-    font-size: 1.6rem;
-  }
-  .prefs-tabs + .settings-layout {
-    margin-top: 1rem;
-  }
   main > .settings-foot {
     padding-block: 0.55rem;
   }
@@ -432,9 +517,6 @@ main:has(> .settings-foot) > .back {
   .settings-layout section:first-child {
     padding-right: 2rem;
   }
-  .settings-layout section + section {
-    padding-left: 2rem;
-  }
   .modes .btn {
     padding: 0 0.5rem;
   }
@@ -446,9 +528,6 @@ main:has(> .settings-foot) > .back {
   .settings-layout {
     grid-template-columns: 45% 55%;
   }
-  .prefs-tabs {
-    gap: 1.15rem;
-  }
 }
 @media (max-width: 900px) {
   .settings-layout {
@@ -459,17 +538,8 @@ main:has(> .settings-foot) > .back {
     padding: 0;
     border: 0;
   }
-  .settings-layout section + section {
-    padding: 0;
-  }
   .settings-foot {
     font-size: 0.85rem;
-  }
-  .settings-layout.even {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .prefs-tabs {
-    gap: 1.8rem;
   }
   .skins-title,
   .keys-title {

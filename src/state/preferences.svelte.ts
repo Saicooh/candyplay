@@ -1,6 +1,14 @@
 import { invoke } from '@tauri-apps/api/core'
 import { t } from '../lib/i18n'
-import { clone, defaults, readSettings, skins, type Section, type Settings } from '../lib/settings'
+import {
+  clone,
+  defaults,
+  readSettings,
+  serializeSettings,
+  skins,
+  type Section,
+  type Settings,
+} from '../lib/settings'
 import { notices } from './notices.svelte'
 import type { View } from './router.svelte'
 export type TokenSource = 'saved' | 'environment' | 'none' | 'unavailable'
@@ -29,6 +37,9 @@ class Preferences {
   edit() {
     this.draft = clone(this.saved)
   }
+  persist() {
+    localStorage.setItem('prefs', serializeSettings(this.saved))
+  }
   async save(later: Later = {}) {
     if (this.saving || !this.draft) return false
     if (this.tokenDraft !== undefined) {
@@ -55,7 +66,7 @@ class Preferences {
       Object.assign(saved, { subs: undefined })
     this.saved = saved
     if (saved.language !== spoken && !later.close) {
-      localStorage.setItem('prefs', JSON.stringify(saved))
+      this.persist()
       sessionStorage.setItem('reloaded', JSON.stringify(later))
       location.reload()
       // Leave the caller suspended. The new window resumes the pending action.

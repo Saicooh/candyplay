@@ -3,6 +3,7 @@ import type { Card } from '../discovery/anime'
 import type { Comparison, Folder, Media, Series } from '../lib/types'
 import { library } from './library.svelte'
 export type DialogName =
+  | 'guide'
   | 'anime'
   | 'forgetFolder'
   | 'saveSettings'
