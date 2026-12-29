@@ -1,20 +1,42 @@
 # Candyplay
 
-## 0.5.1 — 2026-12-29
+## 0.6.0 — 2026-12-29
 
 ### English
 
+Download `Candyplay_0.6.0_x64-setup.exe` for 64-bit Windows 10 or 11.
+
+- **Security.** A booby-trapped video, subtitle or cover could make Windows send your password hash to someone else's server, or run a program saved in the same folder. Browsing your library was enough to trigger it. This version blocks both, so please update.
+- **Privacy.** **Play without history** also keeps the title out of the Windows media controls. On Discord, videos with no AniList or TMDB match appear as "Watching a video" instead of their file name. If you uninstall Candyplay and choose to delete its data, your saved sign-ins are removed too.
+- **Backups.** A damaged backup can no longer stop your library from opening. If that already happened to you, Candyplay repairs the library when it starts.
+- **MyAnimeList rankings.** Switch between **AniList** and **MyAnimeList** in **Explore → Top rated**. Each shows its own ranks and scores. You can filter MyAnimeList by format without signing in.
 - **Calendar.** Switch between Week and Month while keeping the selected day. Select the month heading to browse months and years, then choose a day to see its schedule.
-- Switch between **AniList** and **MyAnimeList** in **Explore → Top rated**. Each shows its own ranks and scores. Filter MyAnimeList by format without signing in.
-- **Slow connections.** If a request takes more than five seconds, Home, Explore, Calendar and anime details offer a retry. A late response can no longer replace the results of a retry.
+- **Playback speed.** Drag the new slider between 0.5× and 2×, with 1× in the middle. You can save a starting speed in **Settings → Playback**.
+- **Player controls.** The controls now hide while the video is paused, so you can see the whole frame. Saving a screenshot no longer freezes them.
+- **Updates.** Home tells you when a new version is out. Install it right away or download it in the background and keep watching.
+- **Tutorial.** Three short steps show you how to add videos, pick up where you left off and save anime for later. Open it again from **Settings → About**.
+- **Settings.** Picture, integrations and app information have their own sections. Previews show how your library, subtitles and Discord status will look.
+- **Slow connections.** If a request takes more than five seconds, you can retry it from Home, Explore, Calendar and anime details.
 - **Local videos.** When an anime has no matching episodes in your library, select **Add folder** on its details page to import your videos.
 
 ### Español
 
+Descarga `Candyplay_0.6.0_x64-setup.exe` para Windows 10 u 11 de 64 bits.
+
+- **Seguridad.** Un vídeo, un subtítulo o una portada con trampa podían hacer que Windows enviara el hash de tu contraseña a un servidor ajeno o que se ejecutara un programa guardado en la misma carpeta. Bastaba con abrir la biblioteca. Esta versión bloquea ambos casos, así que te recomendamos actualizar.
+- **Privacidad.** Con **Reproducir sin historial**, el título tampoco aparece en los controles multimedia de Windows. En Discord, los vídeos sin ficha en AniList o TMDB se muestran como "Watching a video" en lugar del nombre del archivo. Si desinstalas Candyplay y eliges borrar sus datos, también se borran las sesiones guardadas.
+- **Copias de seguridad.** Una copia dañada ya no puede impedir que se abra la biblioteca. Si ya te había pasado, Candyplay la repara al iniciar.
+- **Ranking de MyAnimeList.** En **Explorar → Ranking** puedes elegir entre **AniList** y **MyAnimeList**. Cada fuente muestra sus propios puestos y notas. En MyAnimeList puedes filtrar por formato sin iniciar sesión.
 - **Calendario.** Cambia entre Semana y Mes sin perder el día seleccionado. Pulsa el nombre del mes para navegar por meses y años y elige una fecha para consultar las emisiones.
-- En **Explorar → Ranking** puedes elegir entre **AniList** y **MyAnimeList**. Cada fuente muestra sus propios puestos y notas. En MyAnimeList puedes filtrar por formato sin iniciar sesión.
-- **Conexiones lentas.** Si una consulta tarda más de cinco segundos, puedes reintentarla en Inicio, Explorar, Calendario y las fichas de anime. Las respuestas tardías se descartan al reintentar.
+- **Velocidad.** Arrastra el nuevo deslizador entre 0,5× y 2×, con 1× en el centro. Puedes guardar una velocidad inicial en **Ajustes → Reproducción**.
+- **Controles del reproductor.** Los controles se ocultan también durante la pausa para que veas la imagen completa. Guardar un fotograma ya no los bloquea.
+- **Actualizaciones.** Inicio te avisa cuando hay una versión nueva. Puedes instalarla al momento o descargarla en segundo plano y seguir viendo tu episodio.
+- **Tutorial.** Tres pasos breves te enseñan a añadir vídeos, retomarlos donde los dejaste y guardar anime para después. Puedes volver a abrirlo en **Ajustes → Acerca de**.
+- **Ajustes.** La imagen, las integraciones y la información de la aplicación tienen su propia sección. Las vistas previas muestran cómo quedarán la biblioteca, los subtítulos y tu estado de Discord.
+- **Conexiones lentas.** Si una consulta tarda más de cinco segundos, puedes reintentarla en Inicio, Explorar, Calendario y las fichas de anime.
 - **Vídeos locales.** Si Candyplay no encuentra episodios de un anime en tu biblioteca, pulsa **Añadir carpeta** en la ficha para importar tus vídeos.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v0.5.0...v0.6.0)
 
 ## 0.5.0 — 2026-12-28
 
