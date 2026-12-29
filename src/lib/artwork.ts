@@ -73,10 +73,12 @@ const genres = {
   sliceOfLife: ['Slice of Life', 'Vida cotidiana'],
   sports: ['Sports', 'Deportes'],
   supernatural: ['Supernatural', 'Sobrenatural'],
-  thriller: ['Thriller', 'Suspenso'],
+  thriller: ['Thriller', 'Suspenso', 'Suspense'],
   war: ['War', 'Bélica'],
   warPolitics: ['War & Politics'],
 }
+
+export const isGenre = (name: string) => Object.values(genres).some((names) => names.includes(name))
 
 export function genre(name: string) {
   const ids = Object.keys(genres) as (keyof typeof genres)[]

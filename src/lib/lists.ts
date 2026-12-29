@@ -12,6 +12,7 @@ export type Entry = {
   year: number | null
   cover: string | null
   thumbnail: string | null
+  genres?: string[]
   format: string | null
   minutes: number | null
   total: number | null

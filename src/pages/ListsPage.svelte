@@ -50,6 +50,14 @@
             )
     return values.sort((a, b) => value(b) - value(a) || collator.compare(nameOf(a.card), nameOf(b.card)))
   })
+  function showStatus(provider: Provider, value: WatchState) {
+    source = provider
+    status = value
+    local = false
+    router.listQuery = ''
+    router.stats = false
+    router.body.scrollTop = 0
+  }
   function layout(value: boolean) {
     listing = value
     localStorage.setItem('accountLayout', value ? 'list' : 'grid')
@@ -125,7 +133,7 @@
 {/if}
 <ListStatus />
 {#if router.stats}
-  <Statistics />
+  <Statistics choose={showStatus} />
 {:else if connected.length}
   {#if rows.length}
     <!-- svelte-ignore a11y_no_static_element_interactions -->

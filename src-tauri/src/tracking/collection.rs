@@ -16,6 +16,7 @@ pub(super) struct Item {
     pub native: Option<String>,
     pub cover: Option<String>,
     pub thumbnail: Option<String>,
+    pub genres: Vec<String>,
     pub year: Option<u32>,
     pub format: Option<String>,
     pub total: Option<u32>,

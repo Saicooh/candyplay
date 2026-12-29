@@ -27,7 +27,7 @@ const PAGE: &str = "query($user: Int!, $page: Int!) {
         pageInfo { hasNextPage }
         mediaList(userId: $user, type: ANIME, sort: UPDATED_TIME_DESC) {
             mediaId status progress score updatedAt
-            media { id idMal isAdult title { romaji english native } format episodes duration
+            media { id idMal isAdult title { romaji english native } format episodes duration genres
                 startDate { year } coverImage { extraLarge large } }
         }
     }
@@ -256,6 +256,12 @@ fn read_page(user: u64, result: &Value) -> Result<Page> {
             native: titles["native"].as_str().map(String::from),
             cover: cover_url(&m["coverImage"]["extraLarge"]),
             thumbnail: cover_url(&m["coverImage"]["large"]),
+            genres: m["genres"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect(),
             format: m["format"].as_str().map(String::from),
             year: m["startDate"]["year"].as_u64().map(|v| v as u32),
             total: m["episodes"].as_u64().filter(|&n| n > 0).map(|v| v as u32),
@@ -409,12 +415,13 @@ mod tests {
             "Viewer":{"id":7,"mediaListOptions":{"scoreFormat":"POINT_10"}},
             "Page":{"pageInfo":{"hasNextPage":false},"mediaList":[{
                 "mediaId":8,"progress":1,"status":"CURRENT",
-                "media":{"id":8,"isAdult":false,"title":{"romaji":"Serie"},
+                "media":{"id":8,"isAdult":false,"title":{"romaji":"Serie"},"genres":["Action"],
                     "coverImage":{"large":small,"extraLarge":full}}
             }]}
         }});
         let page = read_page(7, &data).unwrap();
         assert_eq!(page.items[0].cover.as_deref(), Some(full));
+        assert_eq!(page.items[0].genres, ["Action"]);
         assert_eq!(page.items[0].thumbnail.as_deref(), Some(small));
         data["data"]["Page"]["mediaList"][0]["media"]["coverImage"]["extraLarge"] =
             json!("https://s4.anilist.co.example.org/image.jpg");

@@ -266,7 +266,7 @@ impl Api {
         let url = format!("{}/users/@me/animelist", self.base);
         let fields = concat!(
             "list_status{status,score,num_episodes_watched,is_rewatching,updated_at},",
-            "num_episodes,alternative_titles,start_date,media_type,nsfw,rating,average_episode_duration"
+            "num_episodes,alternative_titles,start_date,media_type,nsfw,rating,genres,average_episode_duration"
         );
         let request = self.client.get(url).query(&[
             ("limit", "100"),
@@ -311,6 +311,12 @@ impl Api {
                 native: titles["ja"].as_str().map(String::from),
                 cover: picture("large"),
                 thumbnail: picture("medium"),
+                genres: node["genres"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|v| v["name"].as_str().map(String::from))
+                    .collect(),
                 year: node["start_date"]
                     .as_str()
                     .and_then(|v| v.get(..4)?.parse().ok()),
@@ -668,6 +674,7 @@ mod tests {
                 (
                     200,
                     r#"{"data":[{"node":{"id":901,"title":"Serie","nsfw":"white","num_episodes":12,"average_episode_duration":1440,
+                        "genres":[{"id":1,"name":"Action"},{"id":8,"name":"Drama"}],
                         "main_picture":{"large":"https://cdn.myanimelist.net/images/anime/1/2l.jpg","medium":"https://cdn.myanimelist.net/images/anime/1/2.jpg"}},
                         "list_status":{"status":"watching","num_episodes_watched":5}}],"paging":{"next":"ignored"}}"#,
                 ),
@@ -759,6 +766,7 @@ mod tests {
         assert!(page.more);
         assert_eq!(page.items[0].mal_id, Some(901));
         assert_eq!(page.items[0].minutes, Some(24));
+        assert_eq!(page.items[0].genres, ["Action", "Drama"]);
         assert_eq!(
             page.items[0].cover.as_deref(),
             Some("https://cdn.myanimelist.net/images/anime/1/2l.jpg")
