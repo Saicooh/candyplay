@@ -4,7 +4,7 @@
 
 Candyplay agrupa los vídeos de tu PC por serie y temporada sin moverlos ni renombrarlos. Busca portadas y sinopsis, recuerda dónde te quedaste e incluye su propio reproductor, basado en [mpv](https://mpv.io/).
 
-![Inicio de Candyplay con un episodio de Frieren listo para continuar y otras cuatro series en curso](.github/assets/candyplay.es.webp)
+![Inicio de Candyplay con un episodio de Frieren listo para continuar, otras series en curso y las emisiones de hoy](.github/assets/candyplay.es.webp)
 
 ## Qué puedes hacer
 

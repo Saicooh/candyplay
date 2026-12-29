@@ -4,7 +4,7 @@
 
 Candyplay groups the videos on your PC by series and season without moving or renaming them. It finds covers and synopses, remembers where you stopped and comes with its own player, built on [mpv](https://mpv.io/).
 
-![Candyplay home screen with a Frieren episode ready to continue and four more series in progress](.github/assets/candyplay.en.webp)
+![Candyplay home screen with a Frieren episode ready to continue, other series in progress and today's broadcasts](.github/assets/candyplay.en.webp)
 
 ## Features
 
