@@ -1,0 +1,126 @@
+--- a/libavcodec/adpcm.c
++++ b/libavcodec/adpcm.c
+@@ -613,14 +613,13 @@
+
+     return c->predictor;
+ }
+-
++#if CONFIG_ADPCM_IMA_HVQM2_DECODER
+ static void decode_adpcm_ima_hvqm2(AVCodecContext *avctx, int16_t *outbuf, int samples_to_do,
+                                    int frame_format, GetByteContext *gb)
+ {
+     ADPCMDecodeContext *c = avctx->priv_data;
+     int st = avctx->ch_layout.nb_channels == 2;
+     uint8_t nibble;
+-
+     for (int ch = 0; ch < avctx->ch_layout.nb_channels; ch++) {
+         unsigned tmp;
+
+@@ -650,7 +649,8 @@
+
+     bytestream2_seek(gb, 0, SEEK_END);
+ }
+-
++#endif
++#if CONFIG_ADPCM_IMA_HVQM4_DECODER
+ static void decode_adpcm_ima_hvqm4(AVCodecContext *avctx, int16_t *outbuf, int samples_to_do,
+                                    int frame_format, GetByteContext *gb)
+ {
+@@ -693,7 +693,7 @@
+
+     bytestream2_seek(gb, 0, SEEK_END);
+ }
+-
++#endif
+ static inline int16_t adpcm_ms_expand_nibble(ADPCMChannelStatus *c, int nibble)
+ {
+     int predictor;
+--- a/libavcodec/h264dec.c
++++ b/libavcodec/h264dec.c
+@@ -1034,12 +1034,12 @@
+             uint8_t *dst_data[4];
+             int linesizes[4];
+             const uint8_t *src_data[4];
+-
+             av_log(h->avctx, AV_LOG_DEBUG, "Duplicating field %d to fill missing\n", field);
+-
+             for (p = 0; p<4; p++) {
+-                dst_data[p] = FF_PTR_ADD(f->data[p], (field^1)*f->linesize[p]);
+-                src_data[p] = FF_PTR_ADD(f->data[p],  field   *f->linesize[p]);
++                const int dst_offset = (field ^ 1) * f->linesize[p];
++                const int src_offset = field * f->linesize[p];
++                dst_data[p] = FF_PTR_ADD(f->data[p], dst_offset);
++                src_data[p] = FF_PTR_ADD(f->data[p], src_offset);
+                 linesizes[p] = 2*f->linesize[p];
+             }
+
+--- a/libavformat/codec2.c
++++ b/libavformat/codec2.c
+@@ -213,7 +213,7 @@
+
+     return ret;
+ }
+-
++#if CONFIG_CODEC2_MUXER
+ static int codec2_write_header(AVFormatContext *s)
+ {
+     AVStream *st = s->streams[0];
+@@ -229,7 +229,7 @@
+
+     return 0;
+ }
+-
++#endif
+ static int codec2raw_read_header(AVFormatContext *s)
+ {
+     Codec2Context *c2 = s->priv_data;
+--- a/libavformat/ilbc.c
++++ b/libavformat/ilbc.c
+@@ -30,7 +30,7 @@
+
+ static const char mode20_header[] = "#!iLBC20\n";
+ static const char mode30_header[] = "#!iLBC30\n";
+-
++#if CONFIG_ILBC_MUXER
+ static int ilbc_write_header(AVFormatContext *s)
+ {
+     AVIOContext *pb = s->pb;
+@@ -46,7 +46,7 @@
+     }
+     return 0;
+ }
+-
++#endif
+ static int ilbc_probe(const AVProbeData *p)
+ {
+     // Only check for "#!iLBC" which matches both formats
+--- a/libavformat/img2enc.c
++++ b/libavformat/img2enc.c
+@@ -174,7 +174,7 @@
+     avformat_free_context(fmt);
+     return ret;
+ }
+-
++#if CONFIG_IMAGE2PIPE_MUXER
+ static int write_packet_pipe(AVFormatContext *s, AVPacket *pkt)
+ {
+     VideoMuxData *img = s->priv_data;
+@@ -188,7 +188,7 @@
+     img->img_number++;
+     return 0;
+ }
+-
++#endif
+ static int write_and_close(AVFormatContext *s, AVIOContext **pb, const unsigned char *buf, int size)
+ {
+     avio_write(*pb, buf, size);
+--- a/libavformat/nspdec.c
++++ b/libavformat/nspdec.c
+@@ -78,6 +78,7 @@
+         case MKBETAG('S', 'D', '_', '7'):
+         case MKBETAG('S', 'D', '_', '8'):
+             av_log(s, AV_LOG_WARNING, "Unsupported chunk!\n");
++            av_fallthrough;
+         case MKBETAG('S', 'D', 'A', '_'):
+         case MKBETAG('S', 'D', '_', 'A'):
+             channels = 1;

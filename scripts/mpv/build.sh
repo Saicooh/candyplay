@@ -23,6 +23,7 @@ harden='-fstack-protector-strong -D_FORTIFY_SOURCE=2'
 # Subtitle search needs the ASS, SRT and WebVTT muxers. The disabled demuxers open the files
 # named inside the one being played, which a renamed text file could point at a remote server.
 cd "$work/ffmpeg"
+patch -p1 --batch --fuzz=0 --no-backup-if-mismatch < "$here/ffmpeg.patch"
 if [[ ${GITHUB_ACTIONS:-} == true ]]; then
     echo "::group::Compilar $(basename "$ffmpeg" .tar.xz)"
     trap 'echo "::endgroup::"; echo "::error::No se pudo compilar FFmpeg."' EXIT
@@ -93,7 +94,7 @@ for dll in $(objdump -p "$out/mpv.exe" | awk '/DLL Name:/ {print $3}'); do
     fi
 done
 
-cp LICENSE.GPL LICENSE.LGPL Copyright "$here"/{lsfg.patch,candyplay.patch,build.sh,build.ps1} "$out/licencias/"
+cp LICENSE.GPL LICENSE.LGPL Copyright "$here"/{lsfg.patch,candyplay.patch,ffmpeg.patch,build.sh,build.ps1} "$out/licencias/"
 mkdir "$out/licencias/ffmpeg"
 cp "$work"/ffmpeg/{LICENSE.md,COPYING.LGPLv2.1} "$out/licencias/ffmpeg/"
 {
@@ -102,7 +103,8 @@ mpv se compila con build.ps1 y build.sh a partir de este código:
 https://github.com/mpv-player/mpv/archive/$commit.tar.gz
 
 Después se aplican lsfg.patch (HyperMPV v2.6, https://github.com/Kristijan1001/HyperMPV) y candyplay.patch.
-Incluye $(basename "$ffmpeg" .tar.xz) sin modificar: https://ffmpeg.org/releases/$(basename "$ffmpeg")
+Incluye $(basename "$ffmpeg" .tar.xz) con los cambios de ffmpeg.patch.
+El código original está en https://ffmpeg.org/releases/$(basename "$ffmpeg")
 El conjunto se distribuye con la GPL versión 3.
 
 Las demás bibliotecas son paquetes de MSYS2 sin modificar. Su código está en https://repo.msys2.org/mingw/sources/
