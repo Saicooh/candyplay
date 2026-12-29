@@ -1412,7 +1412,7 @@
   },
   "tracking": {
     "title": "Sincronizar progreso",
-    "note": "Conecta una o ambas listas para sincronizar los episodios nuevos que termines con el historial activado. En Mis listas puedes consultar y cambiar el estado de cada anime.",
+    "note": "Conecta una o ambas listas. Con el historial activado, cada episodio nuevo se envía al llegar al 80 % del vídeo. En Mis listas puedes consultar y cambiar el estado de cada anime.",
     "connect": "Iniciar sesión con {service}",
     "disconnect": "Desconectar",
     "renew": "Renovar permiso",

@@ -19,6 +19,32 @@ fn match_season(db: &Connection) {
 }
 
 #[test]
+fn an_episode_is_queued_at_80_percent_and_dropped_if_reset() {
+    let mut db = memory();
+    match_season(&db);
+    let id = upsert(&db, Path::new("D:/Serie S02E05.mkv"), None).unwrap();
+    progress(&db, id, 0., 0., false).unwrap();
+    assert!(!Mal.enqueue(&db, 1, id).unwrap());
+    progress(&db, id, 1151., 1440., false).unwrap();
+    assert!(!Mal.enqueue(&db, 1, id).unwrap());
+    progress(&db, id, 1152., 1440., false).unwrap();
+    assert!(Mal.enqueue(&db, 1, id).unwrap());
+    assert!(Mal.drain(&db, 1, |_, _| Err("offline".into())).is_err());
+    assert_eq!(Mal.pending(&db, 1).unwrap().len(), 1);
+    let mut sent = Vec::new();
+    Mal.drain(&db, 1, |id, n| {
+        sent.push((id, n));
+        Ok(Outcome::Set("watching"))
+    })
+    .unwrap();
+    assert_eq!(sent, [(901, 5)]);
+    assert!(Mal.enqueue(&db, 1, id).unwrap());
+    change(&mut db, id, Change::Reset).unwrap();
+    Mal.drain(&db, 1, |_, _| panic!()).unwrap();
+    assert!(Mal.pending(&db, 1).unwrap().is_empty());
+}
+
+#[test]
 fn retry_is_scoped_to_account_and_season() {
     let mut db = memory();
     let first = finish(&db, 3);

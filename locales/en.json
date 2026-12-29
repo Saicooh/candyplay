@@ -1409,7 +1409,7 @@
   },
   "tracking": {
     "title": "Sync progress",
-    "note": "Connect one or both lists to sync new episodes you finish with history enabled. Open My lists to view or change the status of an anime.",
+    "note": "Connect one or both lists. With history enabled, each new episode is sent when you reach 80% of the video. Open My lists to view or change the status of an anime.",
     "connect": "Sign in with {service}",
     "disconnect": "Disconnect",
     "renew": "Renew access",

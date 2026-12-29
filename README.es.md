@@ -28,7 +28,7 @@ Candyplay agrupa los vídeos de tu PC por serie y temporada sin moverlos ni reno
 
 - Explora anime por temporada, género o ranking, lee la sinopsis y abre el tráiler. No necesitas una cuenta.
 - Consulta qué se emite cada día en tu zona horaria y guarda anime para después en **Pendientes**.
-- Conecta MyAnimeList o AniList para actualizar tu progreso al terminar un episodio. Desde **Mis listas** puedes ver y cambiar el estado de cada anime. También puedes mostrar en Discord lo que estás viendo.
+- Conecta MyAnimeList o AniList para actualizar tu progreso al llegar al 80 % de un episodio. Desde **Mis listas** puedes ver y cambiar el estado de cada anime. También puedes mostrar en Discord lo que estás viendo.
 
 ### A tu gusto
 

@@ -6,7 +6,9 @@
 
 En **Ajustes → Integraciones → Sincronizar progreso**, pulsa **Iniciar sesión con MyAnimeList** o **Iniciar sesión con AniList**. Autoriza a Candyplay en el navegador y vuelve a la aplicación. Puedes conectar ambas cuentas.
 
-Candyplay actualiza las listas que conectes cuando terminas un episodio nuevo. Si la plataforma conoce el total de episodios, Candyplay marca la serie como completada al terminar el último.
+Candyplay actualiza las listas que conectes cuando llegas al 80 % de un episodio nuevo, aunque hayas adelantado el vídeo. Si la plataforma conoce el total de episodios, la serie queda como completada al llegar a ese punto del último.
+
+En tu biblioteca, el episodio se marca como visto cuando termina. Si lo cierras antes, puedes continuar donde lo dejaste.
 
 ### Consultar y cambiar el estado de un anime
 
@@ -20,7 +22,7 @@ Para cambiar el estado necesitas conexión. Si el progreso o el estado cambian m
 
 ### Qué se sincroniza automáticamente
 
-Si te saltas el episodio 6 y terminas el 7, la lista mostrará 7 episodios vistos. Si ya ibas por el 8, conservarás ese avance.
+Si te saltas el episodio 6 y ves el 7, la lista mostrará 7 episodios vistos. Si ya ibas por el 8, conservarás ese avance.
 
 Candyplay no importa tu lista ni sube tu historial anterior. Las repeticiones y los episodios que marcas manualmente como vistos no cuentan.
 

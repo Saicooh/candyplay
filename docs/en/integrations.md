@@ -6,7 +6,9 @@
 
 In **Settings → Integrations → Sync progress**, choose **Sign in with MyAnimeList** or **Sign in with AniList**. Authorize Candyplay in your browser and return to the app. You can connect both accounts.
 
-Candyplay updates each connected list when you finish a new episode. If the service knows the episode count, Candyplay marks the series as completed when you finish the last one.
+Candyplay updates each connected list when you reach 80% of a new episode, even if you skipped ahead. If the service knows the episode count, the series is marked as completed when you reach that point in the last one.
+
+Your library marks the episode as watched when it ends. If you close it earlier, you can resume where you left off.
 
 ### View and change the status of an anime
 
@@ -20,7 +22,7 @@ Status changes require an internet connection. If your progress or status change
 
 ### What gets synced automatically
 
-If you skip episode 6 and finish episode 7, your list will show 7 episodes watched. If you've already reached episode 8, your progress will stay at 8.
+If you skip episode 6 and watch episode 7, your list will show 7 episodes watched. If you've already reached episode 8, your progress will stay at 8.
 
 Candyplay doesn't import your list or upload your existing watch history. Rewatching an episode or marking it as watched manually won't change your list.
 

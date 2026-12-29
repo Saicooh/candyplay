@@ -368,7 +368,7 @@ fn identify_in(
     Ok(())
 }
 
-/// Returns true on completion if no version of this episode was already marked watched.
+/// Returns true if no version of this episode was marked watched before this update.
 pub fn progress(
     db: &Connection,
     id: i64,
@@ -379,14 +379,13 @@ pub fn progress(
     if !position.is_finite() || position < 0.0 || !duration.is_finite() || duration < 0.0 {
         return Err(t("episode.badTime"));
     }
-    let first = complete
-        && !db
-            .query_row(
-                &format!("SELECT EXISTS(SELECT 1 FROM media WHERE watched AND {SAME})"),
-                [id],
-                |r| r.get::<_, bool>(0),
-            )
-            .map_err(err)?;
+    let first = !db
+        .query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM media WHERE watched AND {SAME})"),
+            [id],
+            |r| r.get::<_, bool>(0),
+        )
+        .map_err(err)?;
     // Rewatching updates the history date while preserving the original resume position.
     db.execute(
         "UPDATE media SET duration=CASE WHEN ?2>0 THEN ?2 ELSE duration END,

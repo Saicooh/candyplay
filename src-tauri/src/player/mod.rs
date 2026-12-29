@@ -257,11 +257,13 @@ fn hex(color: &str) -> &str {
     }
 }
 
+/// Returns true while a first viewing is past the point where lists count the episode.
 fn save_progress(db: &Connection, id: i64, r: &Report, private: bool) -> Result<bool> {
     if private || (r.pos <= 0. && !r.ended) {
         return Ok(false);
     }
-    progress(db, id, r.pos.max(0.), r.dur, r.ended)
+    let first = progress(db, id, r.pos.max(0.), r.dur, r.ended)?;
+    Ok(first && (r.ended || crate::tracking::counts(r.pos, r.dur)))
 }
 
 /// Returns whether mpv exited successfully and leaves the latest status in `report`.
@@ -304,6 +306,7 @@ fn watch(
     #[cfg(windows)]
     let mut presence = discord::Presence::new(e, opts);
     let mut last = Instant::now();
+    let mut counted = false;
     loop {
         let exit = player.child.try_wait().map_err(err)?;
         if report.is_none() || last.elapsed() > Duration::from_secs(2) || exit.is_some() {
@@ -314,7 +317,9 @@ fn watch(
                         presence.update(db, &r);
                     }
                 }
-                if save_progress(db, id, &r, opts.private)? && !e.unsure {
+                // Queue the episode once, or again if the user goes back and returns.
+                let counts = save_progress(db, id, &r, opts.private)?;
+                if counts && !counted && !e.unsure {
                     for provider in crate::tracking::PROVIDERS {
                         match provider.record(db, id) {
                             Ok(true) => {
@@ -327,6 +332,7 @@ fn watch(
                         }
                     }
                 }
+                counted = counts;
                 *report = Some(r);
                 last = Instant::now();
             }
@@ -450,17 +456,22 @@ mod tests {
     }
 
     #[test]
-    fn only_the_first_public_end_counts_across_editions() {
+    fn only_the_first_public_viewing_counts_across_editions() {
         let mut db = memory();
         let a = upsert(&db, Path::new("D:/[A] Serie - 03.mkv"), None).unwrap();
         let b = upsert(&db, Path::new("D:/[B] Serie - 03.mkv"), None).unwrap();
         let mut r: Report = serde_json::from_value(json!({
-            "pos":1199,"dur":1200,"ended":false,"choice":{},"changed":false,
+            "pos":959,"dur":1200,"ended":false,"choice":{},"changed":false,
             "remember":false,"forget":false,"info":{},"fullscreen":false,"volume":80,"speed":1
         }))
         .unwrap();
         assert!(!save_progress(&db, a, &r, false).unwrap());
-        r.ended = true;
+        r.pos = 960.;
+        assert!(!save_progress(&db, a, &r, true).unwrap());
+        assert!(save_progress(&db, a, &r, false).unwrap());
+        let saved = store::load(&db, a, false).unwrap();
+        assert_eq!((saved.watched, saved.position), (false, 960.));
+        (r.pos, r.ended) = (1199., true);
         assert!(!save_progress(&db, a, &r, true).unwrap());
         assert!(!store::load(&db, a, false).unwrap().watched);
         assert!(save_progress(&db, a, &r, false).unwrap());

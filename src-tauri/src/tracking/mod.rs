@@ -27,6 +27,19 @@ pub enum Provider {
 use Provider::{AniList, Mal};
 pub const PROVIDERS: [Provider; 2] = [Mal, AniList];
 
+/// Share of the video after which lists count an episode, usually before the credits.
+/// The library still marks it as watched at the end, so the resume point is kept.
+const COUNTED: f64 = 0.8;
+
+pub fn counts(position: f64, duration: f64) -> bool {
+    duration > 0. && position >= duration * COUNTED
+}
+
+/// The same rule in SQL, for the `media m` row of a queued episode.
+fn counted() -> String {
+    format!("(m.watched OR (m.duration>0 AND m.position>=m.duration*{COUNTED}))")
+}
+
 #[derive(Serialize, Deserialize)]
 struct Account {
     id: u64,
@@ -154,10 +167,11 @@ impl Provider {
             &format!(
                 "INSERT OR IGNORE INTO {}(account,title,season,episode)
              SELECT ?1,m.title,m.season,m.episode FROM media m
-             WHERE m.id=?2 AND m.watched AND NOT m.unsure AND m.season>0 AND m.episode>0
+             WHERE m.id=?2 AND {} AND NOT m.unsure AND m.season>0 AND m.episode>0
                AND NOT EXISTS (SELECT 1 FROM artwork a WHERE a.title=m.title AND a.season=m.season
                  AND a.pinned AND a.data='null')",
-                self.table()
+                self.table(),
+                counted()
             ),
             params![account, id],
         )
@@ -184,9 +198,10 @@ impl Provider {
             &format!(
                 "DELETE FROM {table} AS p WHERE account=? AND (
                 NOT EXISTS (SELECT 1 FROM media m WHERE p.title=m.title AND p.season=m.season AND
-                            p.episode=m.episode AND m.watched AND NOT m.unsure)
+                            p.episode=m.episode AND {} AND NOT m.unsure)
                 OR EXISTS (SELECT 1 FROM artwork a WHERE a.title=p.title AND a.season=p.season
-                            AND a.pinned AND a.data='null'))"
+                            AND a.pinned AND a.data='null'))",
+                counted()
             ),
             [account],
         )
