@@ -137,7 +137,21 @@
      struct pl_color_space visible_target_color;
      pl_fmt work_fmt;
  
-@@ -560,7 +561,9 @@
+@@ -507,7 +508,12 @@
+         if (patch == 0) {
+             bool control = pl_tex_download(rp->gpu, pl_tex_transfer_params(
+                 .tex = stage, .ptr = data));
+-            MP_INFO(rp, "lsfg-probe-control: readable=%d texel=%d raw=%04x,%04x,%04x,%04x crop=%.0f,%.0f,%.0f,%.0f\n",
++            if (!control) {
++                pl_tex_destroy(rp->gpu, &stage);
++                MP_WARN(rp, "lsfg-probe: control texture download failed\n");
++                return;
++            }
++            MP_INFO(rp, "lsfg-probe-control: readable=%d texel=%zu raw=%04x,%04x,%04x,%04x crop=%.0f,%.0f,%.0f,%.0f\n",
+                 control, texture->params.format->texel_size, data[0], data[1],
+                 data[2], data[3], rp->target->crop.x0, rp->target->crop.y0,
+                 rp->target->crop.x1, rp->target->crop.y1);
+@@ -560,7 +566,9 @@
      // OSD-only/paused redraws deliberately have still=true and no new source
      // pair. Re-present the exact last native image instead of falling back to
      // the original source between generated phases (visible flicker).
@@ -147,7 +161,43 @@
          pl_color_space_equal(&a->visible_target_color, &rp->target->color)) {
          if (!present_to_swapchain(rp, a->visible_tex, &a->work_color, a->managed_target))
              return false;
-@@ -710,6 +713,7 @@
+@@ -571,3 +579,4 @@
+     }
+-    if (!rp->runtime->valid_pair || rp->runtime->fallback)
++    if (!rp->runtime->valid_pair || rp->runtime->fallback ||
++        !rp->frame->current || rp->mix->num_frames < 2)
+         return false;
+@@ -575,20 +584,18 @@
+     // VO may advance current slightly before this display's ideal vsync.
+     // Select the actual bracketing media pair, including retained history.
+-    double timestamps[VO_MAX_REQ_FRAMES * 2];
+-    int count = MPMIN(rp->mix->num_frames, MP_ARRAY_SIZE(timestamps));
++    double timestamps[VO_MAX_REQ_FRAMES * 2] = {0};
++    int count = MPMIN(rp->mix->num_frames, (int)MP_ARRAY_SIZE(timestamps));
+     for (int i = 0; i < count; i++) {
+         const struct mp_image *mpi = rp->mix->frames[i]->user_data;
+         timestamps[i] = mpi ? mpi->pts : INFINITY;
+     }
+     double media_time = rp->frame->current->pts + rp->frame->ideal_frame_vsync;
+-    if (count >= 2) {
+-        double vsync = rp->frame->ideal_frame_vsync_duration;
+-        int k = mp_lsfg_even_divisor(mp_lsfg_frame_duration(timestamps, count), vsync,
+-                                     a->opts.multiplier);
+-        double held = mp_lsfg_hold_time(&a->hold, media_time, vsync, k);
+-        // A hold that began before the retained history renders unheld.
+-        if (mp_lsfg_pair_index(timestamps, count, held) >= 0)
+-            media_time = held;
+-    }
++    double vsync = rp->frame->ideal_frame_vsync_duration;
++    int k = mp_lsfg_even_divisor(mp_lsfg_frame_duration(timestamps, count), vsync,
++                                 a->opts.multiplier);
++    double held = mp_lsfg_hold_time(&a->hold, media_time, vsync, k);
++    // A hold that began before the retained history renders unheld.
++    if (mp_lsfg_pair_index(timestamps, count, held) >= 0)
++        media_time = held;
+     int exact = mp_lsfg_exact_multiplier(a->opts.multiplier);
+     // Exact modes step from image to image, so a source frame that is due within
+@@ -710,6 +717,7 @@
          return false;
      }
      a->visible_tex = present;

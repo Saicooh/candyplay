@@ -17,12 +17,16 @@ mkdir -p "$work"/{ffmpeg,mpv,pkgconfig} "$out/licencias"
 tar -xf "$ffmpeg" -C "$work/ffmpeg" --strip-components=1
 tar -xf "$mpv" -C "$work/mpv" --strip-components=1
 
-# Video files come from anywhere, so stop a stack overflow in a parser before it returns.
+# Apply the same stack and C library checks to FFmpeg and mpv.
 harden='-fstack-protector-strong -D_FORTIFY_SOURCE=2'
 
 # Subtitle search needs the ASS, SRT and WebVTT muxers. The disabled demuxers open the files
 # named inside the one being played, which a renamed text file could point at a remote server.
 cd "$work/ffmpeg"
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    echo "::group::Compilar $(basename "$ffmpeg" .tar.xz)"
+    trap 'echo "::endgroup::"; echo "::error::No se pudo compilar FFmpeg."' EXIT
+fi
 ./configure --prefix="$work/listo" --target-os=mingw32 --arch=x86_64 --pkg-config=pkgconf --pkg-config-flags=--static \
     --extra-cflags="$harden" --disable-autodetect --disable-debug --disable-doc --disable-programs --disable-network \
     --enable-d3d11va --enable-dxva2 --enable-libdav1d --enable-zlib --enable-bzlib --enable-lzma --enable-iconv \
@@ -33,8 +37,18 @@ cd "$work/ffmpeg"
     --disable-indevs --disable-outdevs --enable-indev=lavfi \
     --disable-filters --enable-filter=aformat,anull,anullsrc,aresample,atempo,bwdif,colorspace,crop,format,fps \
     --enable-filter=hflip,null,pad,pan,rotate,scale,setsar,testsrc2,transpose,vflip,volume,yadif
-make -j"$(nproc)" > /dev/null
+# Keep diagnostics visible and preserve make's exit status via pipefail.
+make -j"$(nproc)" 2>&1 >/dev/null | tee "$work/ffmpeg.log" >&2
 make install > /dev/null
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    trap - EXIT
+    echo "::endgroup::"
+    echo "Avisos de FFmpeg por archivo y categoría"
+    awk -F: '/warning:/ {
+        category = match($0, /\[-W[^]]+\]/) ? substr($0, RSTART, RLENGTH) : "warning"
+        print $1, category
+    }' "$work/ffmpeg.log" | sort | uniq -c
+fi
 
 # Supply the extra static link dependencies missing from the MSYS2 pkg-config files.
 ucrt=$(cygpath -m /ucrt64)
