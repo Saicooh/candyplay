@@ -34,6 +34,7 @@
     native: null,
     year: null,
     cover: `/art/${artKey(title)}.avif`,
+    thumbnail: null,
     format: 'TV',
     minutes: 24,
     total: 10,

@@ -2,8 +2,8 @@
   import { Bookmark, Library, Star } from '@lucide/svelte'
   import { hour } from '../lib/format'
   import { t } from '../lib/i18n'
-  import { formatLabel, hueOf } from '../lib/artwork'
-  import { fadeImage } from '../parts/fadeImage'
+  import { formatLabel } from '../lib/artwork'
+  import RemotePoster from '../parts/RemotePoster.svelte'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { native } from '../state/native'
@@ -21,8 +21,6 @@
   let exact = $derived(airing && episodeAt(local, airing.episode))
   let ready = $derived(exact && !library.unavailable(exact))
   let saved = $derived(discovery.planned.has(savedKey(anime)))
-  let failed = $state('')
-  let src = $derived(anime.coverImage.extraLarge)
 </script>
 
 <button
@@ -32,22 +30,7 @@
   {title}
 >
   <div class="poster">
-    {#if src && src !== failed}
-      <img
-        alt=""
-        {src}
-        {@attach fadeImage(src)}
-        loading="lazy"
-        decoding="async"
-        referrerpolicy="no-referrer"
-        draggable="false"
-        onerror={() => (failed = src ?? '')}
-      />
-    {:else}
-      <span class="sky" style:--hue={hueOf(title)}
-        ><span class="moon"></span><span class="ridge"></span></span
-      >
-    {/if}
+    <RemotePoster {title} sources={[anime.coverImage.extraLarge]} />
     {#if rank}<span class="badge">#{rank}</span>{/if}
     {#if (airing ? ready : local) || saved}<span
         class="badge mark"

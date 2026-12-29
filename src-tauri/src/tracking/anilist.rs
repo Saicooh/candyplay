@@ -28,7 +28,7 @@ const PAGE: &str = "query($user: Int!, $page: Int!) {
         mediaList(userId: $user, type: ANIME, sort: UPDATED_TIME_DESC) {
             mediaId status progress score updatedAt
             media { id idMal isAdult title { romaji english native } format episodes duration
-                startDate { year } coverImage { large } }
+                startDate { year } coverImage { extraLarge large } }
         }
     }
 }";
@@ -172,13 +172,26 @@ fn state(value: &str) -> Result<WatchState> {
         .ok_or_else(invalid)
 }
 
+fn cover_url(value: &Value) -> Option<String> {
+    value
+        .as_str()
+        .filter(|v| {
+            v.starts_with("https://s4.anilist.co/") || v.starts_with("https://s.anilist.co/")
+        })
+        .map(String::from)
+}
+
 pub(super) fn page(account: &Account, page: u32) -> Result<Page> {
     let result = interactive_graphql(
         &account.token,
         json!({"query":PAGE,"variables":{"user":account.id,"page":page}}),
     )?;
+    read_page(account.id, &result)
+}
+
+fn read_page(user: u64, result: &Value) -> Result<Page> {
     let data = &result["data"];
-    if data["Viewer"]["id"] != account.id {
+    if data["Viewer"]["id"] != user {
         return Err(t("anilist.expired"));
     }
     let format = data["Viewer"]["mediaListOptions"]["scoreFormat"]
@@ -211,13 +224,8 @@ pub(super) fn page(account: &Account, page: u32) -> Result<Page> {
                 .into(),
             english: titles["english"].as_str().map(String::from),
             native: titles["native"].as_str().map(String::from),
-            cover: m["coverImage"]["large"]
-                .as_str()
-                .filter(|v| {
-                    v.starts_with("https://s4.anilist.co/")
-                        || v.starts_with("https://s.anilist.co/")
-                })
-                .map(String::from),
+            cover: cover_url(&m["coverImage"]["extraLarge"]),
+            thumbnail: cover_url(&m["coverImage"]["large"]),
             format: m["format"].as_str().map(String::from),
             year: m["startDate"]["year"].as_u64().map(|v| v as u32),
             total: m["episodes"].as_u64().filter(|&n| n > 0).map(|v| v as u32),
@@ -385,6 +393,28 @@ fn update(
 mod tests {
     use super::super::activity::Change;
     use super::*;
+
+    #[test]
+    fn lists_keep_both_cover_sizes_and_validate_them_separately() {
+        let small = "https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/a.jpg";
+        let full = "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/a.jpg";
+        let mut data = json!({"data":{
+            "Viewer":{"id":7,"mediaListOptions":{"scoreFormat":"POINT_10"}},
+            "Page":{"pageInfo":{"hasNextPage":false},"mediaList":[{
+                "mediaId":8,"progress":1,"status":"CURRENT",
+                "media":{"id":8,"isAdult":false,"title":{"romaji":"Serie"},
+                    "coverImage":{"large":small,"extraLarge":full}}
+            }]}
+        }});
+        let page = read_page(7, &data).unwrap();
+        assert_eq!(page.items[0].cover.as_deref(), Some(full));
+        assert_eq!(page.items[0].thumbnail.as_deref(), Some(small));
+        data["data"]["Page"]["mediaList"][0]["media"]["coverImage"]["extraLarge"] =
+            json!("https://s4.anilist.co.example.org/image.jpg");
+        let page = read_page(7, &data).unwrap();
+        assert!(page.items[0].cover.is_none());
+        assert_eq!(page.items[0].thumbnail.as_deref(), Some(small));
+    }
 
     fn response(episodes: Value, entry: Value) -> Value {
         json!({"data": {"Viewer":{"id":7}, "Media": {

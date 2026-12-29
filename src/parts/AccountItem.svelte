@@ -3,19 +3,16 @@
   import { discovery } from '../discovery/state.svelte'
   import { nameOf } from '../discovery/anime'
   import { playOrLocate } from '../commands/playback.svelte'
-  import { hueOf } from '../lib/artwork'
-  import { episodeAt, type Row, maximum } from '../lib/lists'
+  import { episodeAt, listPosters, type Row, maximum } from '../lib/lists'
   import { t, decimal } from '../lib/i18n'
   import { tag } from '../lib/format'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { trackers } from '../state/tracking.svelte'
-  import { fadeImage } from './fadeImage'
+  import RemotePoster from './RemotePoster.svelte'
   let { row, listing }: { row: Row; listing: boolean } = $props()
   let card = $derived(row.card)
   let title = $derived(nameOf(card))
-  let poster = $derived(card.coverImage.extraLarge)
-  let failed = $state('')
   let local = $derived(discovery.local.get(card.id))
   let resume = $derived(
     local && !local.finished && !library.unavailable(local.episode) ? local.episode : undefined,
@@ -32,20 +29,7 @@
     oncontextmenu={edit}
   >
     <div class="poster">
-      {#if poster && poster !== failed}
-        <img
-          src={poster}
-          alt=""
-          loading="lazy"
-          referrerpolicy="no-referrer"
-          {@attach fadeImage(poster)}
-          onerror={() => (failed = poster ?? '')}
-        />
-      {:else}
-        <span class="sky" style:--hue={hueOf(title)}
-          ><span class="moon"></span><span class="ridge"></span></span
-        >
-      {/if}
+      <RemotePoster {title} sources={listPosters(row, listing)} />
     </div>
     <h3>{title}</h3>
   </button>

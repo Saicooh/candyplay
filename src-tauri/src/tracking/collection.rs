@@ -15,6 +15,7 @@ pub(super) struct Item {
     pub english: Option<String>,
     pub native: Option<String>,
     pub cover: Option<String>,
+    pub thumbnail: Option<String>,
     pub year: Option<u32>,
     pub format: Option<String>,
     pub total: Option<u32>,

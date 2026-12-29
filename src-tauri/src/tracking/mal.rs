@@ -271,6 +271,12 @@ impl Api {
             }
             .activity()?;
             let titles = &node["alternative_titles"];
+            let picture = |size: &str| {
+                node["main_picture"][size]
+                    .as_str()
+                    .filter(|v| v.starts_with("https://cdn.myanimelist.net/images/anime/"))
+                    .map(String::from)
+            };
             items.push(Item {
                 id,
                 mal_id: Some(id),
@@ -280,11 +286,8 @@ impl Api {
                     .into(),
                 english: titles["en"].as_str().map(String::from),
                 native: titles["ja"].as_str().map(String::from),
-                cover: node["main_picture"]["large"]
-                    .as_str()
-                    .or_else(|| node["main_picture"]["medium"].as_str())
-                    .filter(|v| v.starts_with("https://cdn.myanimelist.net/images/anime/"))
-                    .map(String::from),
+                cover: picture("large"),
+                thumbnail: picture("medium"),
                 year: node["start_date"]
                     .as_str()
                     .and_then(|v| v.get(..4)?.parse().ok()),
@@ -598,7 +601,9 @@ mod tests {
                 (404, "{}"),
                 (
                     200,
-                    r#"{"data":[{"node":{"id":901,"title":"Serie","nsfw":"white","num_episodes":12,"average_episode_duration":1440},"list_status":{"status":"watching","num_episodes_watched":5}}],"paging":{"next":"ignored"}}"#,
+                    r#"{"data":[{"node":{"id":901,"title":"Serie","nsfw":"white","num_episodes":12,"average_episode_duration":1440,
+                        "main_picture":{"large":"https://cdn.myanimelist.net/images/anime/1/2l.jpg","medium":"https://cdn.myanimelist.net/images/anime/1/2.jpg"}},
+                        "list_status":{"status":"watching","num_episodes_watched":5}}],"paging":{"next":"ignored"}}"#,
                 ),
                 (
                     200,
@@ -677,6 +682,14 @@ mod tests {
         assert!(page.more);
         assert_eq!(page.items[0].mal_id, Some(901));
         assert_eq!(page.items[0].minutes, Some(24));
+        assert_eq!(
+            page.items[0].cover.as_deref(),
+            Some("https://cdn.myanimelist.net/images/anime/1/2l.jpg")
+        );
+        assert_eq!(
+            page.items[0].thumbnail.as_deref(),
+            Some("https://cdn.myanimelist.net/images/anime/1/2.jpg")
+        );
         let change = serde_json::from_value(serde_json::json!({
             "before":{"mediaId":901, "status":"watching","progress":5,"total":12,
                 "details":{"notes":"keep","format":"POINT_10"}},
