@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { untrack } from 'svelte'
 import { sameEntry, type Activity, type Change, type Receipt } from '../lib/activity'
 import type { Entry, Page, Provider } from '../lib/lists'
+import type { ListChange } from '../lib/merge'
 import type { Card } from '../discovery/anime'
 export type { Provider }
 type Completion = { title: string; season: number; id: number }
@@ -73,32 +74,63 @@ export class ListSync {
     if (this.observers) void this.read()
   }
 
+  private async *pages(accountId: number) {
+    const items = new Map<number, Entry>()
+    for (let page = 1; ; page++) {
+      const result = await invoke<Page>('tracking_page', { provider: this.provider, accountId, page })
+      const previous = items.size
+      for (const item of result.items) items.set(item.id, item)
+      if (result.more && items.size === previous && result.items.length) throw new Error(this.name)
+      yield { items, format: result.format }
+      if (!result.more) return
+    }
+  }
+
+  // A merge needs every page, even if the visible list is filtered or cached.
+  async snapshot(accountId: number, signal: AbortSignal) {
+    let entries: Map<number, Entry> | undefined
+    for await (const { items } of this.pages(accountId)) {
+      signal.throwIfAborted()
+      entries = items
+    }
+    return entries ? [...entries.values()] : []
+  }
+
   private async read() {
     const accountId = this.accountId
     if (!accountId || this.loading || Date.now() - this.loaded < 300000) return
     const turn = ++this.generation
     this.loading = true
     this.error = ''
-    const items = new Map<number, Entry>()
     try {
-      for (let page = 1; ; page++) {
-        const result = await invoke<Page>('tracking_page', { provider: this.provider, accountId, page })
+      for await (const { items, format } of this.pages(accountId)) {
         if (turn !== this.generation || this.accountId !== accountId) return
-        const previous = items.size
-        for (const item of result.items) items.set(item.id, item)
-        this.scale = result.format
+        this.scale = format
         this.entries = [...items.values()]
-        if (!result.more) {
-          this.loaded = Date.now()
-          break
-        }
-        if (items.size === previous && result.items.length) throw new Error(this.name)
       }
+      if (turn === this.generation) this.loaded = Date.now()
     } catch (e) {
       if (turn === this.generation) this.error = String(e)
     } finally {
       if (turn === this.generation) this.loading = false
     }
+  }
+
+  async merge(accountId: number, { mediaId, before, after }: ListChange) {
+    const result = await invoke<Activity>('tracking_merge', {
+      provider: this.provider,
+      accountId,
+      mediaId,
+      before,
+      after,
+    })
+    if (this.accountId === accountId) {
+      const previous = this.recent.find((r) => r.after.mediaId === mediaId)
+      if (previous && !sameEntry(previous.after, result)) this.forget(previous.key)
+      if (result.details.score || result.status !== 'finished')
+        this.completed = this.completed.filter((c) => c.id !== mediaId)
+    }
+    return result.status === after.status && result.progress === after.progress
   }
 
   async activity(mediaId: number, change?: Change) {

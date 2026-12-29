@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { ArrowLeftRight } from '@lucide/svelte'
   import { t } from '../lib/i18n'
+  import { dialogs } from '../state/dialogs.svelte'
   import { native } from '../state/native'
   import { preferences } from '../state/preferences.svelte'
   import { lists } from '../state/tracking.svelte'
@@ -27,6 +29,16 @@
     </label>
     {#if native}
       {#each lists as list}<ListSync {list} />{/each}
+      {#if lists.every((list) => list.accountId)}
+        <button
+          class="btn outline merge"
+          aria-haspopup="dialog"
+          disabled={lists.some((list) => list.busy)}
+          onclick={() => dialogs.show('merge')}
+        >
+          <ArrowLeftRight size={18} />{t('dialogs.merge.title')}
+        </button>
+      {/if}
     {:else}
       <p>{t('settings.integrationsNote')}</p>
     {/if}
@@ -38,6 +50,11 @@
 </div>
 
 <style>
+  .merge {
+    margin-top: 1rem;
+    width: 100%;
+    font-size: 0.95rem;
+  }
   p {
     color: var(--secondary);
     margin-bottom: 1.25rem;

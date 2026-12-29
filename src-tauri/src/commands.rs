@@ -23,6 +23,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         report::note_error,
         crate::tracking::tracking_status,
         crate::tracking::activity::tracking_activity,
+        crate::tracking::activity::tracking_merge,
         crate::tracking::activity::tracking_undo,
         crate::tracking::collection::tracking_page,
         crate::tracking::tracking_connect,

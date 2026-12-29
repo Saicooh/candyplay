@@ -113,6 +113,10 @@ dialog {
 dialog.activity {
   width: min(43rem, 90vw);
 }
+dialog.merge[open] {
+  display: flex;
+  flex-direction: column;
+}
 dialog.large {
   width: min(58rem, 90vw);
 }
@@ -132,10 +136,12 @@ dialog.guide .dialog-title h2 {
   font-size: 1.12rem;
 }
 @media (max-height: 560px) {
-  dialog.activity {
+  dialog.activity,
+  dialog.merge {
     max-height: calc(100dvh - 1.5rem);
     padding-block: 0.85rem;
   }
+  dialog.merge .dialog-title,
   dialog.activity .dialog-title,
   dialog.activity .crumbs {
     margin-bottom: 0.7rem;

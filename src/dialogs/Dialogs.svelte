@@ -22,6 +22,7 @@
   import Interrupted from './Interrupted.svelte'
   import LocateEpisode from './LocateEpisode.svelte'
   import Measure from './Measure.svelte'
+  import MergeLists from './MergeLists.svelte'
   import OfflineFolder from './OfflineFolder.svelte'
   import OtherVersion from './OtherVersion.svelte'
   import Queue from './Queue.svelte'
@@ -39,6 +40,7 @@
     news: News,
     anime: Anime,
     activity: Activity,
+    merge: MergeLists,
     roulette: Roulette,
     forgetFolder: ForgetFolder,
     saveSettings: SaveSettings,
@@ -79,6 +81,7 @@
         dialogs.name === 'news' ||
         dialogs.name === 'anime' ||
         dialogs.name === 'activity' ||
+        dialogs.name === 'merge' ||
         dialogs.name === 'roulette')
     )
       dialogs.name = undefined
@@ -86,6 +89,7 @@
   aria-label={name && t(`dialogs.${name}.title`, { version: edition })}
   class={{
     activity: name === 'activity',
+    merge: name === 'merge',
     large: name === 'tracks' || name === 'match',
     anime: name === 'anime',
     guide: name === 'guide',

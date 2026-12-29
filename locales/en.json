@@ -378,6 +378,30 @@
       "spinning": "Spinning…",
       "none": "No episodes available in this selection. Choose a different list or reconnect your video folder."
     },
+    "merge": {
+      "title": "Sync lists",
+      "comparing": "Comparing MyAnimeList and AniList…",
+      "preview": "Add missing series and copy progress and status from the account with more episodes watched. Each account keeps its own scores and notes.",
+      "destination": "Update on",
+      "select": "Select all",
+      "apply": {
+        "one": "Apply one change",
+        "other": "Apply {n} changes"
+      },
+      "equal": "Both lists already have the same series and progress.",
+      "none": "There are no changes to apply.",
+      "skipped": {
+        "one": "One series skipped",
+        "other": "{n} series skipped"
+      },
+      "reason": "The match is uncertain, the episode count is incompatible, or the entry changed after comparison.",
+      "saving": "Syncing {current} of {total}…",
+      "stop": "Stop",
+      "stopping": "Finishing the current change…",
+      "stopped": "Sync stopped.",
+      "result": "Confirmed {n} of {total} changes.",
+      "retry": "Compare again"
+    },
     "activity": {
       "title": "My lists",
       "connect": "Connect MyAnimeList or AniList to track and rate this anime.",

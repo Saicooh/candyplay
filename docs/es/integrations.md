@@ -10,6 +10,14 @@ Por defecto, Candyplay actualiza las listas cuando llegas al 80 % de un episodio
 
 En tu biblioteca, el episodio se marca como visto cuando termina. Si lo cierras antes, puedes continuar donde lo dejaste.
 
+### Sincronizar las dos listas
+
+Con ambas cuentas conectadas, abre **Ajustes → Integraciones → Sincronizar listas**. Revisa qué series se añadirán o actualizarán en cada cuenta. Puedes desmarcar las que quieras dejar como están antes de aplicar los cambios.
+
+Candyplay añade las series que faltan y copia el avance y el estado de la cuenta con más episodios vistos. Si el avance coincide, cada lista conserva su estado. Las notas, los comentarios, las fechas, las repeticiones y el historial local se mantienen por separado.
+
+Si una serie no tiene una equivalencia segura, el número de episodios es incompatible o la entrada de destino cambió desde la comparación, Candyplay la omite. Si detienes la sincronización, los cambios ya guardados se conservan.
+
 ### Elegir qué ver
 
 **Mis listas** se abre en **En curso**. Puedes buscar una serie, elegir una cuenta y cambiar entre lista y cuadrícula. Si las dos cuentas tienen la misma serie, verás el avance de cada una. El botón de reproducción principal continúa desde tu historial local. Si una cuenta va por otro episodio y tienes el archivo, puedes reproducirlo desde su fila.

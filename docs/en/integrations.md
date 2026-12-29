@@ -10,6 +10,14 @@ By default, Candyplay updates your lists when you reach 80% of a new episode, ev
 
 Your library marks the episode as watched when it ends. If you close it earlier, you can resume where you left off.
 
+### Sync both lists
+
+With both accounts connected, open **Settings → Integrations → Sync lists**. Review which series will be added or updated on each account. Uncheck any you want to leave as they are before applying the changes.
+
+Candyplay adds missing series and copies progress and status from the account with more episodes watched. When the counts match, each list keeps its own status. Scores, notes, dates, rewatch counts and local history stay separate.
+
+Candyplay skips uncertain matches, incompatible episode counts and entries that changed on the destination account since the comparison. Stopping the sync keeps any changes already saved.
+
 ### Choose what to watch
 
 **My lists** opens on **Watching**. Search for a series, select an account or switch between list and grid views. If both accounts have the same series, you can compare their progress. The main play button resumes from your local history. If either account points to a different episode and you have the file, you can play it from that account's row.

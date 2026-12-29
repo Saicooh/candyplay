@@ -48,6 +48,12 @@ pub struct Change {
     pub(super) fields: Fields,
 }
 
+#[derive(Clone, Copy, Deserialize, PartialEq)]
+pub struct Progress {
+    status: WatchState,
+    progress: u32,
+}
+
 #[derive(Default, Deserialize)]
 pub(super) struct Fields {
     pub progress: Option<u32>,
@@ -99,6 +105,10 @@ pub(super) fn date(value: &str) -> Option<[u32; 3]> {
 pub(super) enum Request {
     Read,
     Edit(Change),
+    Merge {
+        before: Option<Progress>,
+        after: Progress,
+    },
     Undo(Box<undo::Update>),
 }
 
@@ -113,6 +123,31 @@ impl Activity {
         let change = match request {
             Request::Read => return Ok(Action::Read),
             Request::Edit(change) => change,
+            Request::Merge { before, after } => {
+                // The list preview contains no private details. Check it against the live
+                // destination under its session lock, then change only status and progress.
+                let current = self.status.map(|status| Progress {
+                    status,
+                    progress: self.progress,
+                });
+                if current != before
+                    || (current.is_some() && after.progress <= self.progress)
+                    || self.total.is_some_and(|total| {
+                        after.progress > total
+                            || (after.status == WatchState::Finished && after.progress != total)
+                    })
+                {
+                    return Ok(Action::Read);
+                }
+                Change {
+                    before: self.clone(),
+                    status: after.status,
+                    fields: Fields {
+                        progress: Some(after.progress),
+                        ..Default::default()
+                    },
+                }
+            }
             Request::Undo(update) => {
                 if update.after != *self || self.revision.is_none() {
                     return Err(t("tracking.changed"));
@@ -273,6 +308,23 @@ pub async fn tracking_activity(
 }
 
 #[tauri::command]
+pub async fn tracking_merge(
+    provider: Provider,
+    account_id: u64,
+    media_id: u32,
+    before: Option<Progress>,
+    after: Progress,
+) -> Result<Activity> {
+    execute(
+        provider,
+        account_id,
+        u64::from(media_id),
+        Request::Merge { before, after },
+    )
+    .await
+}
+
+#[tauri::command]
 pub async fn tracking_undo(provider: Provider, account_id: u64, key: u64) -> Result<Activity> {
     let update = undo::lookup(provider, account_id, key)?;
     execute(
@@ -288,6 +340,49 @@ pub async fn tracking_undo(provider: Provider, account_id: u64, key: u64) -> Res
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn merging_never_rolls_back_or_overwrites_a_changed_entry() {
+        let mut current = Activity {
+            media_id: 72,
+            revision: None,
+            status: None,
+            progress: 0,
+            total: Some(12),
+            details: Details::default(),
+        };
+        let progress = |status, progress| Progress { status, progress };
+        let pending = progress(WatchState::Pending, 0);
+        let watching = progress(WatchState::Watching, 4);
+        let merge = |before, after| Request::Merge { before, after };
+        assert!(matches!(
+            current.resolve(merge(None, pending)),
+            Ok(Action::Save(_))
+        ));
+        current.status = Some(watching.status);
+        current.progress = watching.progress;
+        current.details.notes = "private".into();
+        let next = progress(WatchState::Paused, 8);
+        for request in [
+            merge(None, next),
+            merge(Some(pending), next),
+            merge(Some(progress(WatchState::Watching, 3)), next),
+            merge(Some(progress(WatchState::Paused, 4)), next),
+            merge(Some(watching), pending),
+            merge(Some(watching), progress(WatchState::Paused, 4)),
+            merge(Some(watching), progress(WatchState::Finished, 10)),
+            merge(Some(watching), progress(WatchState::Watching, 13)),
+        ] {
+            assert!(matches!(current.resolve(request), Ok(Action::Read)));
+        }
+        let Action::Save(change) = current.resolve(merge(Some(watching), next)).unwrap() else {
+            panic!("expected a progress update")
+        };
+        assert_eq!(change.before, current);
+        assert_eq!(change.status, next.status);
+        assert_eq!(change.fields.progress, Some(8));
+        assert!(change.fields.notes.is_none() && change.fields.score.is_none());
+    }
 
     #[test]
     fn validates_changes_against_the_selected_anime_before_writing() {
