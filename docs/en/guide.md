@@ -8,7 +8,7 @@ When you first open Candyplay with an empty library, a tutorial shows you how to
 
 **Home** has a banner for resuming a series, with your other shows under **Continue watching**. Select a thumbnail to play or a title to see the episodes. When 30 seconds or less remain, the banner lets you skip to the next consecutive episode if you have it.
 
-In **Library** you can filter your series by status. Open one to see your progress by season. If you have several versions of an episode, you can switch between them without losing your place.
+In **Library** you can filter your series by status. Open one to see your progress by season, and show its episodes as a grid or a list. If you have several versions of an episode, you can switch between them without losing your place.
 
 To use your own images, save `poster.jpg`, `banner.jpg` or `logo.png` in the folder with your videos. Candyplay shows them instead of the ones it downloads.
 

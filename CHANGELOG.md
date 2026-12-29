@@ -1,5 +1,29 @@
 # Candyplay
 
+## 0.7.0 — 2026-12-29
+
+### English
+
+Download `Candyplay_0.7.0_x64-setup.exe` for 64-bit Windows 10 or 11.
+
+- **My lists.** See and change the status of an anime on MyAnimeList and AniList without leaving Candyplay. Select **My lists** on a season in your library or on any anime in **Explore** or **Calendar**. Each account is saved separately.
+- **Earlier updates.** Your lists are updated when you reach 80% of a new episode, before the credits. Your library still marks it as watched at the end, so you can close it earlier and resume where you left off.
+- **AniList.** Version 0.6.0 could not add an anime that wasn't on your AniList list yet. That now works, and updates left pending are sent when you open Candyplay.
+- **Episodes.** Show the episodes of a series as a grid with thumbnails or as a compact list. Candyplay remembers your choice. **Audio and subtitles** is now in the menu of each episode.
+- **Access.** Renew your MyAnimeList or AniList access at any time from **Settings → Integrations**.
+
+### Español
+
+Descarga `Candyplay_0.7.0_x64-setup.exe` para Windows 10 u 11 de 64 bits.
+
+- **Mis listas.** Consulta y cambia el estado de un anime en MyAnimeList y AniList sin salir de Candyplay. Pulsa **Mis listas** en una temporada de tu biblioteca o en cualquier anime de **Explorar** o **Calendario**. Cada cuenta se guarda por separado.
+- **Envío antes de los créditos.** Tus listas se actualizan al llegar al 80 % de un episodio nuevo. Tu biblioteca lo sigue marcando como visto al final, así que puedes cerrarlo antes y continuar donde lo dejaste.
+- **AniList.** La versión 0.6.0 no podía añadir un anime que aún no estuviera en tu lista de AniList. Ya funciona, y los envíos que quedaron pendientes se mandan al abrir Candyplay.
+- **Episodios.** Elige si quieres ver los episodios de una serie en una cuadrícula con miniaturas o en una lista compacta. Candyplay recuerda tu elección. **Audio y subtítulos** está ahora en el menú de cada episodio.
+- **Permisos.** Renueva el permiso de MyAnimeList o AniList cuando quieras desde **Ajustes → Integraciones**.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v0.6.0...v0.7.0)
+
 ## 0.6.0 — 2026-12-29
 
 ### English

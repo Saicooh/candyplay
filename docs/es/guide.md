@@ -8,7 +8,7 @@ La primera vez que abras Candyplay con la biblioteca vacía, un tutorial te most
 
 En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne las demás. Pulsa la miniatura para reproducir o el título para ver los episodios. Si quedan 30 segundos o menos y tienes el siguiente episodio, puedes saltar a él desde el banner.
 
-En **Biblioteca** puedes filtrar las series por estado. Abre una para ver tu progreso por temporada. Si tienes varias versiones del mismo episodio, puedes cambiar de una a otra sin perder el progreso.
+En **Biblioteca** puedes filtrar las series por estado. Abre una para ver tu progreso por temporada y elige si quieres los episodios en cuadrícula o en lista. Si tienes varias versiones del mismo episodio, puedes cambiar de una a otra sin perder el progreso.
 
 Para usar tus propias imágenes, guarda `poster.jpg`, `banner.jpg` o `logo.png` en la carpeta de los vídeos. Candyplay las mostrará en lugar de las descargadas.
 
