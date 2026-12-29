@@ -4,6 +4,8 @@
 
 La primera vez que abras Candyplay con la biblioteca vacía, un tutorial te mostrará cómo añadir una carpeta, continuar un episodio y guardar un anime para después. Puedes repetirlo en **Ajustes → Acerca de → Ver tutorial**.
 
+Después de una actualización con funciones nuevas, Candyplay te las muestra una vez al abrirse. Para volver a verlas, pulsa **Ver novedades** en esa misma sección.
+
 ## Tu biblioteca
 
 En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne las demás. Pulsa la miniatura para reproducir o el título para ver los episodios. Si quedan 30 segundos o menos y tienes el siguiente episodio, puedes saltar a él desde el banner.

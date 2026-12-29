@@ -116,6 +116,10 @@ dialog.activity {
 dialog.large {
   width: min(58rem, 90vw);
 }
+dialog.news {
+  width: min(62rem, 92vw);
+  scrollbar-width: thin;
+}
 dialog.guide {
   width: min(45rem, 94vw);
   padding: 1.35rem 1.7rem 1.55rem;
@@ -155,6 +159,7 @@ dialog.anime {
 @media (prefers-reduced-motion: no-preference) {
   dialog.anime[open],
   dialog.guide[open],
+  dialog.news[open],
   dialog.anime[open]::backdrop {
     animation: appear 0.28s ease-out;
   }

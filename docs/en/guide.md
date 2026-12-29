@@ -4,6 +4,8 @@
 
 When you first open Candyplay with an empty library, a tutorial shows you how to add a folder, resume an episode and save an anime for later. You can replay it under **Settings → About → View tutorial**.
 
+After an update with new features, Candyplay shows them once when it opens. To see them again, select **See what's new** in the same section.
+
 ## Your library
 
 **Home** has a banner for resuming a series, with your other shows under **Continue watching**. Select a thumbnail to play or a title to see the episodes. When 30 seconds or less remain, the banner lets you skip to the next consecutive episode if you have it.

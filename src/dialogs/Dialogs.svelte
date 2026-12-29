@@ -4,6 +4,7 @@
   import { interrupted } from '../commands/playback.svelte'
   import { clock, episodeName, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
+  import { edition } from '../lib/news'
   import { dialogs, type DialogName } from '../state/dialogs.svelte'
   import AddFolder from './AddFolder.svelte'
   import Anime from './Anime.svelte'
@@ -11,6 +12,7 @@
   import Roulette from './Roulette.svelte'
   import Copies from './Copies.svelte'
   import Details from './Details.svelte'
+  import News from './News.svelte'
   import MatchAnime from './MatchAnime.svelte'
   import EditEpisode from './EditEpisode.svelte'
   import FindMarks from './FindMarks.svelte'
@@ -34,6 +36,7 @@
   import Versions from './Versions.svelte'
   const views: Record<DialogName, Component> = {
     guide: Guide,
+    news: News,
     anime: Anime,
     activity: Activity,
     roulette: Roulette,
@@ -73,18 +76,20 @@
     if (
       !dialogs.element.open &&
       (dialogs.name === 'guide' ||
+        dialogs.name === 'news' ||
         dialogs.name === 'anime' ||
         dialogs.name === 'activity' ||
         dialogs.name === 'roulette')
     )
       dialogs.name = undefined
   }}
-  aria-label={name && t(`dialogs.${name}.title`)}
+  aria-label={name && t(`dialogs.${name}.title`, { version: edition })}
   class={{
     activity: name === 'activity',
     large: name === 'tracks' || name === 'match',
     anime: name === 'anime',
     guide: name === 'guide',
+    news: name === 'news',
     picture: name === 'details' || name === 'anime',
   }}
 >
@@ -93,7 +98,7 @@
       <h2>
         {name === 'interrupted'
           ? t('dialogs.interrupted.at', { time: clock(interrupted.at) })
-          : t(`dialogs.${name}.title`)}
+          : t(`dialogs.${name}.title`, { version: edition })}
       </h2>
       <button aria-label={t('dialogs.close')} class="icon" onclick={dialogs.close}><X /></button>
     </div>

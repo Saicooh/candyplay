@@ -1,18 +1,38 @@
 # Candyplay
 
-## 0.8.0 — Unreleased / En desarrollo
+## 0.8.0 — 2026-12-29
 
 ### English
 
-- **My lists.** Edit episode counts and scores on MyAnimeList and AniList. After finishing a series, you can rate it from the notification.
+Download `Candyplay_0.8.0_x64-setup.exe` for 64-bit Windows 10 or 11.
+
+- **My lists.** See your MyAnimeList and AniList series on one page, with your progress on each account. You can edit episode counts, scores, dates, rewatches and notes.
 - **Sync progress.** Choose when to update your lists in **Settings → Integrations**. The default is still 80%.
-- **Undo.** Review and reverse recent automatic updates separately for each account. Your local history stays the same.
+- **Undo.** Review and reverse recent automatic updates separately for each account until you close Candyplay. Your local history stays the same.
+- **Surprise me.** Spin a wheel with covers from your library to choose what to watch. It only includes series you can play right now.
+- **After a series.** When you finish a series, you can rate it from the notification or see its sequels and recommendations.
+- **Statistics.** See your watched episodes, mean score and time spent watching in **My lists → Statistics**. Playback time is counted from this version on.
+- **Explore and Calendar.** Filter by the anime on your lists. In Calendar, you can also show only the episodes you have on your PC.
+- **Automatic backups.** Candyplay backs up your library once a day while it is open. Restore a backup from **History**. If the library file is damaged or missing, Candyplay shows your backups when it opens.
+- **Error report.** If something goes wrong, save a report from **Settings → About** and attach it to a GitHub issue. It leaves out titles, paths and account details, and Candyplay doesn't send it anywhere.
+- **What's new.** After an update, Candyplay shows you the main changes once, with a button to open each one. See them again from **Settings → About**.
 
 ### Español
 
-- **Mis listas.** Corrige los episodios vistos y puntúa tus series en MyAnimeList y AniList. Al terminar una serie, puedes puntuarla desde el aviso.
+Descarga `Candyplay_0.8.0_x64-setup.exe` para Windows 10 u 11 de 64 bits.
+
+- **Mis listas.** Consulta en una sola página tus series de MyAnimeList y AniList, con tu progreso en cada cuenta. Puedes editar los episodios vistos, la nota, las fechas, las repeticiones y los comentarios.
 - **Sincronizar progreso.** Elige cuándo actualizar tus listas en **Ajustes → Integraciones**. El valor inicial sigue siendo el 80 %.
-- **Deshacer.** Revisa y revierte los últimos envíos automáticos de cada cuenta sin cambiar tu historial local.
+- **Deshacer.** Revisa y revierte los últimos envíos automáticos de cada cuenta hasta que cierres Candyplay. Tu historial local no cambia.
+- **Sorpréndeme.** Gira una ruleta con las portadas de tu biblioteca para elegir qué ver. Solo aparecen series que puedes reproducir en ese momento.
+- **Al terminar una serie.** Puntúala desde el aviso o consulta sus secuelas y recomendaciones.
+- **Estadísticas.** Consulta los episodios vistos, tu nota media y el tiempo de reproducción en **Mis listas → Estadísticas**. El tiempo se cuenta a partir de esta versión.
+- **Explorar y Calendario.** Filtra por los anime que tienes en tus listas. En Calendario también puedes ver solo los episodios que tienes en tu PC.
+- **Copias automáticas.** Candyplay copia tu biblioteca una vez al día mientras está abierto. Restaura una copia desde **Historial**. Si el archivo de la biblioteca se daña o desaparece, verás tus copias al abrir Candyplay.
+- **Informe de errores.** Si algo falla, guarda un informe desde **Ajustes → Acerca de** y adjúntalo a una incidencia de GitHub. No incluye títulos, rutas ni datos de tus cuentas, y Candyplay no lo envía a ningún sitio.
+- **Novedades.** Después de actualizar, Candyplay te muestra una vez los cambios principales, con un botón para abrir cada uno. Puedes volver a verlos en **Ajustes → Acerca de**.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v0.7.0...v0.8.0)
 
 ## 0.7.0 — 2026-12-29
 

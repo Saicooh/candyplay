@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Bug, CirclePlay, FileText, FolderGit2, Scale } from '@lucide/svelte'
+  import { Bug, CirclePlay, FileText, FolderGit2, Scale, Sparkles } from '@lucide/svelte'
   import { version } from '../../package.json'
   import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
@@ -25,6 +25,9 @@
     <div class="links">
       <button class="box resource" onclick={() => dialogs.show('guide')}>
         <CirclePlay />{t('guide.open')}
+      </button>
+      <button class="box resource" onclick={() => dialogs.show('news')}>
+        <Sparkles />{t('news.open')}
       </button>
       <ResourceLink target="release" title={t('settings.about.release')} icon={FileText} />
       <ResourceLink target="project" title={t('settings.about.project')} icon={FolderGit2} />

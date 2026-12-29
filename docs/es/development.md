@@ -53,3 +53,5 @@ Guarda la clave que firma las actualizaciones como `TAURI_SIGNING_PRIVATE_KEY` e
 ### Versión y etiqueta
 
 Actualiza la versión en npm y Cargo, añade las novedades a [CHANGELOG.md](../../CHANGELOG.md) y sube la etiqueta correspondiente, por ejemplo `v0.3.0`. GitHub compila y publica el instalador.
+
+Si la versión trae funciones que quieras destacar, cambia `edition` y `highlights` en `src/lib/news.ts`, los textos de `news` en `locales` y las vistas previas de `src/dialogs/NewsPreview.svelte`. Si no los cambias, la actualización no muestra novedades a quien ya vio las anteriores.

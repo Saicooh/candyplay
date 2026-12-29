@@ -650,6 +650,9 @@
     "guide": {
       "title": "Getting started"
     },
+    "news": {
+      "title": "What's new in version {version}"
+    },
     "copies": {
       "title": "Restore a backup",
       "text": "Candyplay makes these backups automatically. You will see what changes before restoring one.",
@@ -1507,7 +1510,7 @@
   },
   "native": {
     "tracking": {
-      "invalidEdit": "Check the episode count, score and dates.",
+      "invalidEdit": "Check the score and the number of episodes that have aired.",
       "changed": "The entry has changed. Refresh your list before saving.",
       "accountChanged": "Your account changed. Check Settings → Integrations.",
       "missing": "This service could not find the anime.",
@@ -1520,8 +1523,7 @@
       "port": "Local port {port} is unavailable. Close any other sign-in attempts and try again.",
       "timeout": "Authorization timed out. Try connecting again.",
       "number": "The episode number exceeds the {service} total. Check the season and episode numbering.",
-      "unmatched": "Choose the AniList entry for this season to sync it with {service}.",
-      "invalidEdit": "Check the score and the number of episodes that have aired."
+      "unmatched": "Choose the AniList entry for this season to sync it with {service}."
     },
     "mal": {
       "unconfigured": "MyAnimeList rankings are not configured in this build of Candyplay.",
@@ -1690,6 +1692,29 @@
     "explore": {
       "title": "Save a series for later",
       "text": "In Explore, open an AniList entry and click “Plan to watch”. This saves the title on this PC. You need the video file to watch it."
+    }
+  },
+  "news": {
+    "open": "See what's new",
+    "lists": {
+      "title": "My lists",
+      "text": "Edit episode counts and rate your series on MyAnimeList and AniList. The Statistics tab sums up each account.",
+      "open": "Open My lists"
+    },
+    "roulette": {
+      "title": "Surprise me",
+      "text": "Can't decide what to watch? Spin the wheel to choose a series you can play from your library right now.",
+      "open": "Open the wheel"
+    },
+    "sync": {
+      "title": "Sync progress",
+      "text": "Choose the point in an episode when your lists are updated. If one was sent by mistake, you can undo it.",
+      "open": "Choose when"
+    },
+    "copies": {
+      "title": "Automatic backups",
+      "text": "Candyplay backs up your library once a day while it is open. If you lose your progress, recover it from History.",
+      "open": "Go to History"
     }
   },
   "copies": {

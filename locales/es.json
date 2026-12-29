@@ -656,6 +656,9 @@
     "guide": {
       "title": "Primeros pasos"
     },
+    "news": {
+      "title": "Novedades de la versión {version}"
+    },
     "copies": {
       "title": "Restaurar una copia",
       "text": "Candyplay guarda estas copias de forma automática. Antes de restaurar una, verás qué cambia.",
@@ -1510,7 +1513,7 @@
   },
   "native": {
     "tracking": {
-      "invalidEdit": "Revisa el progreso, la nota y las fechas.",
+      "invalidEdit": "Revisa la nota y el número de episodios emitidos.",
       "changed": "La entrada cambió. Vuelve a consultar la lista antes de guardar.",
       "accountChanged": "La cuenta cambió. Revisa la conexión en Ajustes → Integraciones.",
       "missing": "No se encontró este anime en el servicio.",
@@ -1523,8 +1526,7 @@
       "port": "El puerto local {port} no está disponible. Cierra cualquier otro intento de conexión y vuelve a probar.",
       "timeout": "Se agotó el tiempo para autorizar a Candyplay. Vuelve a conectar.",
       "number": "El número de episodio supera el total de {service}. Revisa la temporada y la numeración.",
-      "unmatched": "Elige la ficha de AniList de esta temporada para sincronizarla con {service}.",
-      "invalidEdit": "Revisa la nota y el número de episodios emitidos."
+      "unmatched": "Elige la ficha de AniList de esta temporada para sincronizarla con {service}."
     },
     "mal": {
       "unconfigured": "El ranking de MyAnimeList no está configurado en esta versión de Candyplay.",
@@ -1693,6 +1695,29 @@
     "explore": {
       "title": "Guarda lo que quieres ver",
       "text": "En Explorar, abre una ficha de AniList y pulsa «Añadir a pendientes». Así guardas el título en este equipo. Para reproducirlo necesitas el archivo de vídeo."
+    }
+  },
+  "news": {
+    "open": "Ver novedades",
+    "lists": {
+      "title": "Mis listas",
+      "text": "Corrige los episodios vistos y puntúa tus series en MyAnimeList y AniList. En la pestaña Estadísticas tienes el resumen de cada cuenta.",
+      "open": "Abrir Mis listas"
+    },
+    "roulette": {
+      "title": "Sorpréndeme",
+      "text": "Si no sabes qué ver, gira la ruleta. Elige entre las series de tu biblioteca que puedes reproducir ahora.",
+      "open": "Abrir la ruleta"
+    },
+    "sync": {
+      "title": "Sincronizar progreso",
+      "text": "Elige en qué momento del episodio se actualizan tus listas. Si un envío fue un error, puedes deshacerlo.",
+      "open": "Elegir el momento"
+    },
+    "copies": {
+      "title": "Copias automáticas",
+      "text": "Candyplay copia tu biblioteca una vez al día mientras está abierto. Si pierdes tu progreso, recupéralo desde Historial.",
+      "open": "Ir a Historial"
     }
   },
   "copies": {

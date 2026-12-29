@@ -5,6 +5,7 @@ import type { AutoCopy, Comparison, Folder, Media, Series } from '../lib/types'
 import { library } from './library.svelte'
 export type DialogName =
   | 'guide'
+  | 'news'
   | 'anime'
   | 'activity'
   | 'roulette'
@@ -37,6 +38,7 @@ const focus: Partial<Record<DialogName, string>> = {
   activity: '.dialog-title .icon',
   edit: 'form input',
   match: 'form input',
+  news: '.highlights button',
   rename: 'form input',
   seasonTotal: 'form input',
   tracks: 'input:checked',

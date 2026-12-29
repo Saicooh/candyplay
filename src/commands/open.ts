@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { tick } from 'svelte'
 import { t } from '../lib/i18n'
+import { edition, unread } from '../lib/news'
 import type { Snapshot } from '../lib/types'
 import { dialogs } from '../state/dialogs.svelte'
 import { library } from '../state/library.svelte'
@@ -19,14 +20,12 @@ import { play } from './playback.svelte'
 const firstVisit = localStorage.getItem('prefs') === null
 
 function welcome() {
-  if (
-    firstVisit &&
-    !library.db.items.length &&
-    !library.db.folders.length &&
-    router.page === 'home' &&
-    !dialogs.element.open &&
-    !notices.busy
-  ) {
+  const news = unread(localStorage.getItem('news'), firstVisit)
+  if (router.page !== 'home' || dialogs.element.open || notices.busy) return
+  if (news) {
+    localStorage.setItem('news', edition)
+    void dialogs.show('news')
+  } else if (firstVisit && !library.db.items.length && !library.db.folders.length) {
     void dialogs.show('guide')
   }
 }
@@ -55,6 +54,7 @@ export function toggleExample() {
 }
 
 export function start() {
+  if (firstVisit) localStorage.setItem('news', edition)
   // Skip startup imports after a language change to avoid reopening the launch files.
   const later = preferences.reloaded()
   const resume = () => router.go(later?.view ?? 'settings', later?.section)
@@ -84,8 +84,11 @@ export function start() {
     .then(async () => {
       for (const list of lists) void list.run('status')
       if (!later) {
-        await receive(await invoke<Snapshot>('startup'))
-        return welcome()
+        const data = await invoke<Snapshot>('startup')
+        await receive(data)
+        // Someone who opened a video did not come for the news. Leave it for the next start.
+        if (!data.opened) welcome()
+        return
       }
       await library.reload()
       if (later.view) resume()
