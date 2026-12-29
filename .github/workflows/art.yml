@@ -1,0 +1,50 @@
+name: Convertir imágenes
+# Releases download these images instead of converting them every time. After a run, copy the JSON
+# in its summary to scripts/art-pin.json.
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/art.json', 'scripts/art.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # This job runs third-party code, so it cannot publish. It uses no caches because other runs can
+  # write them.
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: ./scripts/art.ps1 -Force
+      - name: Empaquetar
+        run: |
+          & "$env:SystemRoot\System32\tar.exe" -a -cf art.zip -C public/art .
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo empaquetar.' }
+          Copy-Item .tools/art-recipe.txt receta.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: art
+          path: |
+            art.zip
+            receta.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/publish-asset.yml
+    with:
+      name: art

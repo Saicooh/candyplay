@@ -1,0 +1,45 @@
+name: Compilar mpv
+# Releases download this build instead of compiling mpv every time. After a run, copy the JSON in
+# its summary to scripts/mpv.json. Run it by hand to pick up security fixes from MSYS2.
+on:
+  push:
+    branches: [main]
+    paths: ['scripts/mpv/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # This job runs third-party code, so it cannot publish. It uses no caches because other runs can
+  # write them.
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./scripts/mpv/build.ps1 -Force
+      - name: Empaquetar
+        run: |
+          & "$env:SystemRoot\System32\tar.exe" -a -cf mpv.zip -C .tools/mpv .
+          if ($LASTEXITCODE -ne 0) { throw 'No se pudo empaquetar.' }
+          Copy-Item .tools/mpv/receta.txt receta.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mpv
+          path: |
+            mpv.zip
+            receta.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    uses: ./.github/workflows/publish-asset.yml
+    with:
+      name: mpv

@@ -13,7 +13,7 @@ npm.cmd run release
 
 You'll find the app in `build\Candyplay` and the installer in `build`.
 
-The first build compiles [mpv](https://mpv.io/) with [this script](../../scripts/mpv/build.sh) and uses about 3 GB in `.tools`. Avoid spaces and accented characters in the project path. If compilation fails locally, the build falls back to a version of mpv without Lossless Scaling support.
+The build downloads the [mpv](https://mpv.io/) listed in `scripts/mpv.json`, which GitHub compiles with [this script](../../scripts/mpv/build.sh). If that file is missing or you change `scripts/mpv`, mpv is compiled on your computer and uses about 3 GB in `.tools`. Avoid spaces and accented characters in the project path. If compilation fails locally, the build falls back to a version of mpv without Lossless Scaling support.
 
 Run `npm.cmd run desktop` to open Candyplay in development mode.
 

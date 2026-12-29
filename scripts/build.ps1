@@ -8,16 +8,24 @@ if ($mingw) { $env:Path = "$mingw;$env:Path" }
 
 . "$PSScriptRoot/assets.ps1"
 
-New-Item -ItemType Directory -Force -Path .tools/art | Out-Null
-$art = Get-Content -Raw scripts/art.json | ConvertFrom-Json
-foreach ($item in $art.PSObject.Properties) {
-    Get-VerifiedAsset $item.Value.url ".tools/art/$($item.Name)" $item.Value.hash
-}
-& node.exe scripts/art.mjs .tools/art public/art
-if ($LASTEXITCODE -ne 0) { throw 'No se pudieron convertir las imagenes de ejemplo.' }
+& "$PSScriptRoot/art.ps1"
 & node.exe scripts/licenses.mjs .tools/licencias.txt
 if ($LASTEXITCODE -ne 0) { throw 'No se pudieron reunir las licencias.' }
-try { & "$PSScriptRoot/mpv/build.ps1" } catch {
+try {
+    # Use the mpv published by the mpv workflow while it matches the recipe in scripts/mpv.
+    if (Test-Path "$PSScriptRoot/mpv.json") {
+        $pin = Get-Content -Raw "$PSScriptRoot/mpv.json" | ConvertFrom-Json
+        # Same calculation as mpv/build.ps1. Editing that file would change the recipe.
+        $files = Get-ChildItem "$PSScriptRoot/mpv" -Recurse -File | Sort-Object FullName
+        $recipe = ($files | ForEach-Object { (Get-FileHash $_.FullName).Hash.Substring(0, 16) }) -join ' '
+        $stamp = '.tools/mpv/receta.txt'
+        $current = (Test-Path $stamp) -and ((Get-Content $stamp -Raw).Trim() -eq $recipe)
+        if (!$current -and $pin.recipe -eq $recipe) {
+            Expand-PinnedAsset $pin '.tools/mpv.zip' '.tools/mpv'
+        }
+    }
+    & "$PSScriptRoot/mpv/build.ps1"
+} catch {
     # CI requires the custom mpv build for frame generation.
     if ($env:CI) { throw }
     Write-Warning "No se pudo compilar el mpv de Candyplay. $_"

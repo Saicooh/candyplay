@@ -29,12 +29,12 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: ./scripts/build.ps1 -AssetsOnly
-      - run: npm test
       - name: Compilar el instalador
         env:
           CANDYPLAY_MAL_CLIENT_ID: ${{ secrets.CANDYPLAY_MAL_CLIENT_ID }}
           CANDYPLAY_ANILIST_CLIENT_ID: ${{ secrets.CANDYPLAY_ANILIST_CLIENT_ID }}
-        run: npx --no-install tauri build
+        # The verify job already runs svelte-check.
+        run: npx --no-install tauri build --config .github/release.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: instalador
@@ -43,8 +43,26 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  # Runs beside the build, and nothing is published if it fails. It uses no caches because a
+  # tampered one could replace the installer uploaded by the build job.
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: ./scripts/build.ps1 -AssetsOnly
+      - run: npm run build
+      - run: npm test
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --locked
+
   publish:
-    needs: build
+    needs: [build, verify]
     runs-on: ubuntu-latest
     environment: release
     permissions:

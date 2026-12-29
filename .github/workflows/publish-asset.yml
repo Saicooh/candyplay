@@ -1,0 +1,42 @@
+name: Publicar recurso
+# Publish a zip built by another workflow and show the JSON that pins it.
+on:
+  workflow_call:
+    inputs:
+      name:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      NAME: ${{ inputs.name }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.name }}
+      - name: Certificar que el archivo sale de este repositorio
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ inputs.name }}.zip
+      # Installed copies look for the latest release, so this one must never become it.
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          gh release create "$TAG" --prerelease --latest=false --title "$TAG" \
+            --notes 'Recurso para compilar Candyplay. No es una versión de la aplicación.' "$NAME.zip"
+          {
+            echo '```json'
+            jq -n --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$TAG/$NAME.zip" \
+              --arg hash "$(sha256sum "$NAME.zip" | cut -d' ' -f1 | tr a-f A-F)" \
+              --arg recipe "$(tr -d '\r\n' < receta.txt)" '{$url, $hash, $recipe}'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

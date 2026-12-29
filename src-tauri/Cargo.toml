@@ -31,8 +31,11 @@ debug = 0
 [profile.release]
 opt-level = "s"
 lto = true
-codegen-units = 1
+# One unit makes the final link about 35% slower and saves only 1% of the size.
+codegen-units = 4
 strip = true
+[profile.release.package."*"]
+codegen-units = 1
 [profile.release.package.brotli]
 opt-level = 3
 [profile.release.package.brotli-decompressor]
