@@ -30,9 +30,7 @@
   )
   let beyond = $derived(total ? episodes.find((m) => m.episode > total) : undefined)
   let from = $derived(
-    router.query
-      ? t('places.results')
-      : t(`places.${router.view === 'library' ? 'mine' : router.view}`),
+    router.query ? t('places.results') : t(`places.${router.view === 'library' ? 'mine' : router.view}`),
   )
   $effect(() => {
     inspect(featured)
