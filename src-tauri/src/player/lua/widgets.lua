@@ -6,6 +6,9 @@ local G = T.G
 local t = B.t
 local W = {hits={}, mx=0, my=0, mouse_in=false}
 
+function W.over(x, y, a, b)
+    return a > 0 and W.mouse_in and W.mx >= x and W.mx <= x+a and W.my >= y and W.my <= y+b
+end
 function W.hit(id, x, y, a, b, fn, name, slide)
     if W.clip_top then
         local bottom = math.min(y+b, W.clip_bottom)
@@ -14,7 +17,7 @@ function W.hit(id, x, y, a, b, fn, name, slide)
         if b == 0 then a = 0 end
     end
     W.hits[#W.hits+1] = {id=id, x=x, y=y, w=a, h=b, fn=fn, name=name, slide=slide}
-    local hover = a > 0 and W.mouse_in and W.mx >= x and W.mx <= x+a and W.my >= y and W.my <= y+b
+    local hover = W.over(x, y, a, b)
     if hover then W.hovered = true end
     return hover, S.focus == id
 end

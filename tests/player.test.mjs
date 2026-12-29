@@ -119,7 +119,7 @@ test('El botón de salto se resalta sin repetir su etiqueta en una ayuda', { ski
     end
   `)
 })
-test('Los botones de salto mantienen su altura y se desvanecen a los seis segundos', { skip }, () => {
+test('Los saltos duran seis segundos y siguen activos con el cursor encima', { skip }, () => {
   run(`
     local idle, panel_width, panel_y, jump, shortcut
     mp.register_idle = function(fn) idle = fn end
@@ -170,7 +170,6 @@ test('Los botones de salto mantienen su altura y se desvanecen a los seis segund
     local command = mp.commandv
     mp.commandv = function(cmd, ...) if cmd=='seek' then jump=... else command(cmd, ...) end end
     shortcut()
-    mp.commandv = command
     assert(jump==100 and shown('bar:undo'))
     S.position = 100
     draw(14)
@@ -194,6 +193,35 @@ test('Los botones de salto mantienen su altura y se desvanecen a los seis segund
     assert(not draw(30))
     S.position = 1381
     assert(draw(31) and draw(38))
+
+    -- Enter during the fade, then keep the pointer still past the original deadline.
+    local mouse = {hover=true, x=opening.x+opening.w/2, y=opening.y+opening.h/2}
+    S.position, B.cfg.reducedMotion = 25, false
+    assert(draw(40) and draw(45.8) and opacity < 1)
+    values['mouse-pos'], screen.moved = mouse, true
+    assert(draw(45.9) and opacity == 1)
+    assert(draw(53) and opacity == 1 and panel_width == opening.w)
+    mouse.x = opening.x-1
+    assert(draw(54) and draw(54.2) and math.abs(opacity-0.5)<1e-6)
+    assert(not draw(54.5) and panel_width == 0)
+    mouse.x = opening.x+5
+    assert(not draw(55), 'Pasar por donde estaba el botón no debe recuperarlo')
+
+    S.position, B.cfg.reducedMotion, S.pause = 1201, true, true
+    assert(draw(56) and draw(64) and opacity == 1 and not screen.visible)
+    assert(values['cursor-autohide'] == 'no')
+    mouse.hover = false
+    assert(not draw(65) and panel_width == 0)
+    mouse.hover, S.position = true, 25
+    assert(draw(66) and draw(74))
+    S.position = 100
+    assert(not draw(75) and panel_width == 0)
+
+    S.position, jump = 1201, nil
+    assert(draw(76))
+    assert(draw(84).fn() and jump == 1290)
+    mp.commandv = command
+    assert(not draw(85) and shown('bar:undo'))
   `, { opts: { thumbs: 'off', hide: 3, reducedMotion: false } })
 })
 test('Escalado anima la rueda y el teclado sin mover el título ni el pie', { skip }, () => {

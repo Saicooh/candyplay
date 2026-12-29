@@ -116,13 +116,16 @@ local function measure()
 end
 local last_draw, frame, animating = -math.huge, 1/60, false
 local SKIP_SECONDS, SKIP_FADE = 6, 0.4
-local skip_range, skip_until
-local function skip_prompt(blocked)
+local SKIP_WIDTH, SKIP_HEIGHT = 176, 38
+local skip_range, skip_until, skip_hovered
+local function skip_prompt(blocked, x, y)
     local target = marks.target()
     -- Identify the segment by its start, even when mpv refreshes the chapter list.
     if not target or not skip_range or target.kind ~= skip_range.kind or target.from ~= skip_range.from then
-        skip_range, skip_until = target, nil
+        skip_range, skip_until, skip_hovered = target, nil, false
     end
+    local was_hovered = skip_hovered
+    skip_hovered = false
     if blocked then return end
     if S.undo then return S.undo, 1 end
     if not target then return end
@@ -130,6 +133,13 @@ local function skip_prompt(blocked)
 
     -- Start on first display. Waking the controls never restarts this clock.
     skip_until = skip_until or last_draw+SKIP_SECONDS
+    if last_draw >= skip_until and not was_hovered then return end
+    skip_hovered = W.over(x, y, SKIP_WIDTH, SKIP_HEIGHT)
+    if skip_hovered then return target, 1 end
+    -- Allow a full fade on pointer exit without restarting the six-second timer.
+    if was_hovered and not cfg.reducedMotion then
+        skip_until = math.max(skip_until, last_draw+SKIP_FADE)
+    end
     local left = skip_until-last_draw
     if left > 0 then return target, cfg.reducedMotion and 1 or math.min(1, left/SKIP_FADE) end
 end
@@ -163,7 +173,9 @@ function M.draw()
     local active = pinned or remaining > 0
     local visible = not (card and card.kind == 'next') and not S.floating and active
     M.visible = visible
-    local interactive = active or card ~= nil
+    local skip_x, skip_y = w-SKIP_WIDTH-30, h-(T.skin.bar and 156 or 140)
+    local skip, opacity = skip_prompt(card or S.panel or S.floating, skip_x, skip_y)
+    local interactive = active or card ~= nil or skip_hovered
     if cursor_visible ~= interactive then
         mp.set_property('cursor-autohide', interactive and 'no' or 'always')
         cursor_visible = interactive
@@ -197,15 +209,13 @@ function M.draw()
     if S.fps and not modal then
         fps.draw(12, visible and 72 or S.floating and active and 56 or 12)
     end
-    local skip, opacity = skip_prompt(card or S.panel or S.floating)
-    local skip_x, skip_y = w-206, h-(T.skin.bar and 156 or 140)
     if skip then
         D.opacity = opacity
         T.with(T.over, function()
             if S.undo then
-                W.button('bar:undo', skip_x, skip_y, 176, 38, t('marks.undo'), marks.undo, {fill='1B1B21', highlight=true, size=16, icon=G.undo, width=150})
+                W.button('bar:undo', skip_x, skip_y, SKIP_WIDTH, SKIP_HEIGHT, t('marks.undo'), marks.undo, {fill='1B1B21', highlight=true, size=16, icon=G.undo, width=150})
             else
-                W.button('bar:intro', skip_x, skip_y, 176, 38, skip.kind.skip, marks.skip, {fill='1B1B21', highlight=true, size=16, icon=G.next, width=skip.kind.width})
+                W.button('bar:intro', skip_x, skip_y, SKIP_WIDTH, SKIP_HEIGHT, skip.kind.skip, marks.skip, {fill='1B1B21', highlight=true, size=16, icon=G.next, width=skip.kind.width})
             end
         end)
     end
@@ -245,7 +255,7 @@ function M.draw()
     area('candy-bar', visible and not modal, 0, h-BAR_HEIGHT, w, BAR_HEIGHT)
     if modal or S.floating then area('candy-panel', true, 0, 0, w, h)
     elseif S.panel or card then area('candy-panel', true, w-450, 0, 450, h)
-    elseif skip then area('candy-panel', true, skip_x, skip_y, 176, 38)
+    elseif skip then area('candy-panel', true, skip_x, skip_y, SKIP_WIDTH, SKIP_HEIGHT)
     else area('candy-panel', false) end
     overlay.res_x, overlay.res_y = w, h
     local text = table.concat(D.data, '\n')
@@ -271,7 +281,7 @@ mp.register_idle(function()
         delay = 1/30
     end
     -- Wake for the fade even when the toolbar is hidden and draws are infrequent.
-    if skip_until and skip_until > last_draw then
+    if not skip_hovered and skip_until and skip_until > last_draw then
         local fade_at = skip_until-(cfg.reducedMotion and 0 or SKIP_FADE)
         delay = math.min(delay, math.max(frame, fade_at-last_draw))
     end

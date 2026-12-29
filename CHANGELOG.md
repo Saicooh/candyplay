@@ -12,7 +12,7 @@ Download `Candyplay_0.6.0_x64-setup.exe` for 64-bit Windows 10 or 11.
 - **MyAnimeList rankings.** Switch between **AniList** and **MyAnimeList** in **Explore → Top rated**. Each shows its own ranks and scores. You can filter MyAnimeList by format without signing in.
 - **Calendar.** Switch between Week and Month while keeping the selected day. Select the month heading to browse months and years, then choose a day to see its schedule.
 - **Playback speed.** Drag the new slider between 0.5× and 2×, with 1× in the middle. You can save a starting speed in **Settings → Playback**.
-- **Player controls.** The controls now hide while the video is paused, so you can see the whole frame. Saving a screenshot no longer freezes them.
+- **Player controls.** The controls now hide while the video is paused, so you can see the whole frame. The skip button stays visible while the pointer is on it. Saving a screenshot no longer freezes the player.
 - **Updates.** Home tells you when a new version is out. Install it right away or download it in the background and keep watching.
 - **Tutorial.** Three short steps show you how to add videos, pick up where you left off and save anime for later. Open it again from **Settings → About**.
 - **Settings.** Picture, integrations and app information have their own sections. Previews show how your library, subtitles and Discord status will look.
@@ -29,7 +29,7 @@ Descarga `Candyplay_0.6.0_x64-setup.exe` para Windows 10 u 11 de 64 bits.
 - **Ranking de MyAnimeList.** En **Explorar → Ranking** puedes elegir entre **AniList** y **MyAnimeList**. Cada fuente muestra sus propios puestos y notas. En MyAnimeList puedes filtrar por formato sin iniciar sesión.
 - **Calendario.** Cambia entre Semana y Mes sin perder el día seleccionado. Pulsa el nombre del mes para navegar por meses y años y elige una fecha para consultar las emisiones.
 - **Velocidad.** Arrastra el nuevo deslizador entre 0,5× y 2×, con 1× en el centro. Puedes guardar una velocidad inicial en **Ajustes → Reproducción**.
-- **Controles del reproductor.** Los controles se ocultan también durante la pausa para que veas la imagen completa. Guardar un fotograma ya no los bloquea.
+- **Controles del reproductor.** Los controles se ocultan también durante la pausa para que veas la imagen completa. El botón de saltar sigue visible mientras tengas el cursor encima. Guardar un fotograma ya no bloquea el reproductor.
 - **Actualizaciones.** Inicio te avisa cuando hay una versión nueva. Puedes instalarla al momento o descargarla en segundo plano y seguir viendo tu episodio.
 - **Tutorial.** Tres pasos breves te enseñan a añadir vídeos, retomarlos donde los dejaste y guardar anime para después. Puedes volver a abrirlo en **Ajustes → Acerca de**.
 - **Ajustes.** La imagen, las integraciones y la información de la aplicación tienen su propia sección. Las vistas previas muestran cómo quedarán la biblioteca, los subtítulos y tu estado de Discord.
