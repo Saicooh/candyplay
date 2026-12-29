@@ -17,14 +17,19 @@ mkdir -p "$work"/{ffmpeg,mpv,pkgconfig} "$out/licencias"
 tar -xf "$ffmpeg" -C "$work/ffmpeg" --strip-components=1
 tar -xf "$mpv" -C "$work/mpv" --strip-components=1
 
-# Subtitle search needs the ASS, SRT and WebVTT muxers.
+# Video files come from anywhere, so stop a stack overflow in a parser before it returns.
+harden='-fstack-protector-strong -D_FORTIFY_SOURCE=2'
+
+# Subtitle search needs the ASS, SRT and WebVTT muxers. The disabled demuxers open the files
+# named inside the one being played, which a renamed text file could point at a remote server.
 cd "$work/ffmpeg"
 ./configure --prefix="$work/listo" --target-os=mingw32 --arch=x86_64 --pkg-config=pkgconf --pkg-config-flags=--static \
-    --disable-autodetect --disable-debug --disable-doc --disable-programs --disable-network \
+    --extra-cflags="$harden" --disable-autodetect --disable-debug --disable-doc --disable-programs --disable-network \
     --enable-d3d11va --enable-dxva2 --enable-libdav1d --enable-zlib --enable-bzlib --enable-lzma --enable-iconv \
     --disable-encoders --enable-encoder=mjpeg,png,rawvideo \
     --disable-muxers --enable-muxer=ass,image2,rawvideo,srt,webvtt \
     --disable-protocols --enable-protocol=file \
+    --disable-demuxer=concat,dash,hls,imf,mlv \
     --disable-indevs --disable-outdevs --enable-indev=lavfi \
     --disable-filters --enable-filter=aformat,anull,anullsrc,aresample,atempo,bwdif,colorspace,crop,format,fps \
     --enable-filter=hflip,null,pad,pan,rotate,scale,setsar,testsrc2,transpose,vflip,volume,yadif
@@ -58,6 +63,7 @@ map=$work/mapa.txt
 link="-static -Wl,-Map=$(cygpath -m "$map")"
 meson setup build --buildtype=release --wrap-mode=nodownload \
     --default-library=static -Dprefer_static=true -Dc_link_args="$link" -Dcpp_link_args="$link" \
+    -Dc_args="$harden" -Dcpp_args="$harden" \
     -Dlibmpv=false -Dbuild-date=false -Dlua=luajit -Dd3d11=enabled -Dwin32-smtc=enabled \
     -Dmanpage-build=disabled -Djavascript=disabled -Dcdda=disabled -Ddvda=disabled -Ddvdnav=disabled \
     -Dlibbluray=disabled -Dlibarchive=disabled -Dlibcurl=disabled -Drubberband=disabled \

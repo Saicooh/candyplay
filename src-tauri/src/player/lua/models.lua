@@ -102,7 +102,7 @@ function M.prepare(plan, done)
     if pending[plan.id] then return end
     if not B.session.mpv then return done(false) end
     pending[plan.id] = true
-    local args = {B.session.mpv, '--no-config', '--load-scripts=no', '--no-terminal', '--ao=null', '--no-border', '--focus-on=never',
+    local args = {B.session.mpv, '--no-config', '--load-scripts=no', '--ytdl=no', '--no-terminal', '--ao=null', '--no-border', '--focus-on=never',
         '--show-in-taskbar=no', '--geometry=320x180+20000+20000', '--priority=belownormal', '--gpu-shader-cache-dir='..M.CACHE,
         '--hdr-reference-white='..WHITE}
     for _, file in ipairs(plan.files) do args[#args+1] = '--glsl-shaders-append='..file end

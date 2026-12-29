@@ -6,7 +6,7 @@ use reqwest::blocking::{Client, Response};
 use serde_json::Value;
 use std::{
     fs,
-    io::Read,
+    io::{self, Read},
     path::Path,
     sync::{LazyLock, Mutex, MutexGuard},
     time::{Duration, Instant},
@@ -25,19 +25,41 @@ fn client() -> Result<&'static Client> {
     CLIENT.as_ref().map_err(Clone::clone)
 }
 
-fn read(res: Response, limit: u64) -> Result<Vec<u8>> {
-    if !res.status().is_success() || res.content_length().is_some_and(|n| n > limit) {
+/// Read a whole reply. The client only limits the wait for each piece, so a slow server could keep
+/// a request open for hours. A reply above the size limit gives `None`.
+pub(crate) fn body(
+    mut from: impl Read,
+    limit: usize,
+    within: Duration,
+) -> io::Result<Option<Vec<u8>>> {
+    let start = Instant::now();
+    let mut data = Vec::new();
+    let mut chunk = [0; 16384];
+    loop {
+        match from.read(&mut chunk) {
+            Ok(0) => return Ok(Some(data)),
+            Ok(n) => data.extend_from_slice(&chunk[..n]),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => (),
+            Err(e) => return Err(e),
+        }
+        if data.len() > limit {
+            return Ok(None);
+        }
+        if start.elapsed() > within {
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+    }
+}
+fn read(res: Response, limit: usize, seconds: u64) -> Result<Vec<u8>> {
+    if !res.status().is_success() || res.content_length().is_some_and(|n| n > limit as u64) {
         return Err(t_with("artwork.unavailable", "status", res.status()));
     }
-    let mut buf = Vec::new();
-    res.take(limit + 1).read_to_end(&mut buf).map_err(err)?;
-    if buf.len() as u64 > limit {
-        return Err(t("artwork.tooLarge"));
-    }
-    Ok(buf)
+    body(res, limit, Duration::from_secs(seconds))
+        .map_err(err)?
+        .ok_or_else(|| t("artwork.tooLarge"))
 }
 fn json(res: Response) -> Result<Value> {
-    serde_json::from_slice(&read(res, 4_000_000)?).map_err(err)
+    serde_json::from_slice(&read(res, 4_000_000, 30)?).map_err(err)
 }
 
 // Public rankings use the application ID, never an account or its access token.
@@ -193,7 +215,7 @@ pub fn image(dir: &Path, url: &str) -> Option<String> {
             return Some(file);
         }
     }
-    let bytes = read(client().ok()?.get(url).send().ok()?, 12_000_000).ok()?;
+    let bytes = read(client().ok()?.get(url).send().ok()?, 12_000_000, 60).ok()?;
     let ext = if bytes.starts_with(b"\xFF\xD8\xFF") {
         "jpg"
     } else if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
@@ -247,6 +269,23 @@ mod tests {
     #[test]
     fn english_without_texts() {
         assert_eq!(language(), "en-US");
+    }
+    #[test]
+    fn replies_are_limited_in_size_and_total_time() {
+        struct Slow;
+        impl Read for Slow {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                std::thread::sleep(Duration::from_millis(5));
+                buf[0] = b'a';
+                Ok(1)
+            }
+        }
+        let minute = Duration::from_secs(60);
+        assert_eq!(body(&b"hola"[..], 4, minute).unwrap().unwrap(), b"hola");
+        assert!(body(&b"hola"[..], 3, minute).unwrap().is_none());
+        assert!(body(io::repeat(0), 100_000, minute).unwrap().is_none());
+        let late = body(Slow, 100_000, Duration::from_millis(50)).unwrap_err();
+        assert_eq!(late.kind(), io::ErrorKind::TimedOut);
     }
     #[test]
     fn hosts() {

@@ -1,5 +1,8 @@
 use regex::Regex;
-use std::{path::Path, sync::LazyLock};
+use std::{
+    path::{Path, PathBuf},
+    sync::LazyLock,
+};
 
 pub const FORMATS: &[&str] = &[
     "mkv", "mp4", "webm", "avi", "mov", "m4v", "mpg", "mpeg", "m2ts", "ts", "flv", "ogv", "wmv",
@@ -69,6 +72,15 @@ pub fn season_dir(p: &Path) -> bool {
     let name = cleaned(filename(p));
     SEASON.is_match(&name) || SPECIAL_DIR.is_match(&name)
 }
+fn same_dir(a: &Path, b: &Path) -> bool {
+    let name = |p: &Path| {
+        p.components()
+            .collect::<PathBuf>()
+            .to_string_lossy()
+            .to_lowercase()
+    };
+    name(a) == name(b)
+}
 #[derive(Debug, PartialEq)]
 pub struct Guess {
     pub title: String,
@@ -126,7 +138,9 @@ pub fn infer(p: &Path) -> Guess {
     let mut unsure = false;
     if title.is_empty() {
         title = cleaned(filename(parent));
-        unsure = GENERIC_DIR.is_match(&title);
+        // The profile folder is usually the user's own name.
+        let profile = std::env::var_os("USERPROFILE").is_some_and(|p| same_dir(parent, p.as_ref()));
+        unsure = profile || GENERIC_DIR.is_match(&title);
     }
     if unsure || title.is_empty() {
         title = stem.to_string();
@@ -184,6 +198,14 @@ mod tests {
             ("T02E09", 2, 9, true)
         );
         assert!(infer(Path::new("C:/Descargas/07.mkv")).unsure);
+        assert!(same_dir(
+            Path::new("C:/Users/Ana/"),
+            Path::new(r"c:\users\ana")
+        ));
+        if let Some(home) = std::env::var_os("USERPROFILE") {
+            let g = infer(&Path::new(&home).join("07.mkv"));
+            assert_eq!((g.title.as_str(), g.unsure), ("07", true));
+        }
         assert_eq!(edition(Path::new("D:/[Grupo] Serie - 01.mkv")), "Grupo");
         assert_eq!(edition(Path::new("D:/Serie [1080p].mkv")), "");
     }

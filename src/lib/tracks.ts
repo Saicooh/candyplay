@@ -35,9 +35,10 @@ export const preferred = {
   por: languages.por,
 }
 const signsWords = /sign|song|cartel|letrero|canci[oó]n|forzad|forced|karaoke/
+// The language comes from the file and can also be the name of an Object property.
 export const code = (lang: string) => {
   const l = lang.toLowerCase().split(/[-_]/)[0]
-  return iso[l] ?? l
+  return Object.hasOwn(iso, l) ? iso[l] : l
 }
 const language = (t: Track) => code(t.lang)
 const signs = (t: Track) => t.forced || signsWords.test(t.title.toLowerCase())
@@ -79,7 +80,11 @@ export function trackLabel(track: Track) {
   const l = language(track)
   let title = track.title
   const latin = l === 'spa' && (/419|la|mx/i.test(track.lang) || /latin/i.test(title))
-  const base = latin ? t('languages.latin') : (languages[l] ?? l.toUpperCase())
+  const base = latin
+    ? t('languages.latin')
+    : Object.hasOwn(languages, l)
+      ? languages[l]
+      : l.toUpperCase()
   if (track.type === 'sub' && signs(track)) return (base ? base + ' · ' : '') + t('tracks.signs')
   if (/latin/i.test(title)) title = ''
   if (track.type === 'sub' && /full|complet|dialog|diálogo/i.test(title))

@@ -23,7 +23,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' cover: http://cover.localhost data: https://s4.anilist.co/file/anilistcdn/ https://cdn.myanimelist.net/images/anime/; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; frame-src 'none'"
+      "csp": "default-src 'self'; img-src 'self' cover: http://cover.localhost data: https://s4.anilist.co/file/anilistcdn/ https://cdn.myanimelist.net/images/anime/; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"
     }
   },
   "bundle": {
@@ -39,9 +39,11 @@
       "../.tools/mpv/": "mpv/"
     },
     "windows": {
+      "webviewInstallMode": { "type": "embedBootstrapper", "silent": true },
       "nsis": {
         "installMode": "currentUser",
         "installerIcon": "icons/icon.ico",
+        "installerHooks": "installer.nsh",
         "languages": ["English", "Spanish"]
       }
     }
@@ -49,6 +51,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDM5OEYxMzBCRjIwMUIzQzIKUldUQ3N3SHlDeE9QT2F4VFdEeisxTEYzNEtCNUptdWtTSEhmTGl0ZDNKMzhzb2xpV2dFWFJGdG8K",
+      "requireSignedVersion": true,
       "endpoints": ["https://github.com/Saicooh/candyplay/releases/latest/download/latest.json"],
       "windows": { "installerArgs": ["--updated"] }
     }

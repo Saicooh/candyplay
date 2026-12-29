@@ -1,7 +1,7 @@
 use super::session::Session;
 use crate::{
     catalog::{err, Result},
-    child::spawn,
+    child::Worker,
     texts::t,
 };
 use serde_json::json;
@@ -29,7 +29,7 @@ pub fn listen(
         return Err(t("scan.videoGone"));
     }
     let session = Session::new(base)?;
-    let mut cmd = session.background(&json!({"mute": true}))?;
+    let mut cmd = session.background(&json!({"mute": true}), video)?;
     cmd.args([
         "--ao=pcm",
         "--ao-pcm-waveheader=no",
@@ -47,16 +47,19 @@ pub fn listen(
     .arg(format!("--audio-samplerate={rate}"))
     .arg(format!("--start={from:.3}"))
     .arg(format!("--end={to:.3}"));
-    let mut child = spawn(cmd.arg("--").arg(video))?;
+    // A broken file can report a different length. Leave room for twice the requested samples.
+    let limit = ((to - from).max(0.) + 5.) as u64 * u64::from(rate) * 4;
+    let mut child = Worker::spawn(cmd.arg("--").arg(video))?;
     let start = Instant::now();
     let status = loop {
         if let Some(status) = child.try_wait().map_err(err)? {
             break status;
         }
         if stop.load(Ordering::Relaxed) || start.elapsed() > Duration::from_secs(180) {
-            let _ = child.kill();
-            let _ = child.wait();
             return Err(t("player.soundStopped"));
+        }
+        if session.size(FILE) > limit {
+            return Err(t("player.noSound"));
         }
         sleep(Duration::from_millis(15));
     };
@@ -64,7 +67,7 @@ pub fn listen(
         return Err(t("player.noSound"));
     }
     let bytes = session
-        .bytes(FILE)
+        .bytes(FILE, limit)
         .filter(|data| data.len() >= 2)
         .ok_or_else(|| t("player.noSound"))?;
     Ok(bytes

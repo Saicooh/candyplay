@@ -102,6 +102,13 @@ pub(super) fn card(e: &Episode, show_title: bool, art: &Value) -> Value {
     card
 }
 
+pub(super) fn unmatched() -> Value {
+    json!({
+        "type": 3, "instance": false, "status_display_type": 2,
+        "details": "Watching a video", "assets": {"large_image": LOGO.as_str()}
+    })
+}
+
 pub(super) fn indicator(card: &mut Value, paused: bool, resolution: Option<(u64, u64)>) {
     let (image, label) = if paused {
         (PAUSED, "Paused")

@@ -7,8 +7,7 @@ use crate::{
     texts::t,
     with_db, Library,
 };
-pub(crate) use http::authenticated_graphql;
-pub(crate) use http::{id_for, image_url};
+pub(crate) use http::{authenticated_graphql, body, id_for, image_url};
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};

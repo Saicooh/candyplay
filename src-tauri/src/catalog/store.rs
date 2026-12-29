@@ -65,7 +65,24 @@ pub fn init(db: &Connection) -> Result<()> {
                 .map_err(err)?;
         }
     }
-    Ok(())
+    repair(db)
+}
+/// Earlier versions restored backups without checking types, and one bad row blocks the library.
+fn repair(db: &Connection) -> Result<()> {
+    db.execute_batch(
+        "
+    UPDATE series SET paused=0 WHERE typeof(paused)<>'integer';
+    UPDATE series SET cover=NULL WHERE typeof(cover) NOT IN ('text','null');
+    DELETE FROM series WHERE typeof(title)<>'text';
+    DELETE FROM seasons WHERE typeof(title)<>'text' OR typeof(season)<>'integer' OR typeof(total)<>'integer';
+    DELETE FROM aliases WHERE typeof(name)<>'text' OR typeof(title)<>'text';
+    DELETE FROM numbering WHERE typeof(title)<>'text' OR typeof(season)<>'integer' OR typeof(first)<>'integer'
+        OR typeof(to_season)<>'integer' OR typeof(to_first)<>'integer';
+    DELETE FROM delays WHERE typeof(title)<>'text' OR typeof(edition)<>'text' OR typeof(delay)<>'real';
+    DELETE FROM tracks WHERE typeof(title)<>'text' OR typeof(choice)<>'text';
+    ",
+    )
+    .map_err(err)
 }
 #[derive(Serialize)]
 pub struct Folder {

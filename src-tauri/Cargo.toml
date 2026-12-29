@@ -12,7 +12,7 @@ tauri = { version = "2", default-features = false, features = ["wry", "compressi
 brotli = "9"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled", "fallible_uint"] }
 raw-window-handle = "0.6"
 rfd = { version = "0.15", default-features = false }
 regex = "1"
@@ -23,7 +23,7 @@ walkdir = "2"
 uuid = { version = "1", features = ["v4"] }
 [target."cfg(windows)".dependencies]
 tokio = { version = "1", features = ["io-util", "macros", "net", "sync", "time"] }
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_System_JobObjects", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_System_JobObjects", "Win32_System_Pipes", "Win32_System_RemoteDesktop", "Win32_System_Threading"] }
 [features]
 custom-protocol = ["tauri/custom-protocol"]
 [profile.dev]

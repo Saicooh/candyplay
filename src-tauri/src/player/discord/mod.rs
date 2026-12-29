@@ -77,7 +77,12 @@ impl<'a> Presence<'a> {
             let art = data
                 .and_then(|s| serde_json::from_str(&s).ok())
                 .unwrap_or(Value::Null);
-            let card = layout::card(e, self.show_title, &art);
+            // Until AniList or TMDB identify the video, its title is only the name of a file.
+            let card = if art.is_object() {
+                layout::card(e, self.show_title, &art)
+            } else {
+                layout::unmatched()
+            };
             changed = self.card != card;
             self.card = card;
             self.version = version;

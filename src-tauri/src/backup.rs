@@ -2,15 +2,17 @@ use crate::{
     catalog::{
         err,
         names::{filename, infer},
-        rows, Result,
+        rows, snapshot, Corrections, Result,
     },
     texts::t,
 };
 use rusqlite::{params, types::Value, Connection};
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, fs, path::Path};
+use std::{collections::HashMap, fs, io::Read, path::Path};
 
 const APP: &str = "candyplay";
+/// Far above the backup of a library with tens of thousands of episodes.
+const LIMIT: u64 = 64 << 20;
 
 #[derive(Serialize, Deserialize)]
 struct Episode {
@@ -67,6 +69,14 @@ const TABLES: &[(&str, &[&str])] = &[
     ("delays", &["title", "edition", "delay"]),
     ("tracks", &["title", "choice"]),
 ];
+/// SQLite accepts text in a numeric column, and reading it back would fail on every start.
+fn fits(column: &str, value: &Value) -> bool {
+    match column {
+        "title" | "name" | "edition" | "choice" => matches!(value, Value::Text(_)),
+        "delay" => matches!(value, Value::Integer(_) | Value::Real(_)),
+        _ => matches!(value, Value::Integer(_)),
+    }
+}
 #[derive(Serialize, Deserialize)]
 struct Copy {
     app: String,
@@ -155,7 +165,13 @@ pub fn save(db: &Connection, path: &Path) -> Result<usize> {
     Ok(count)
 }
 fn load(path: &Path) -> Result<Copy> {
-    let bytes = fs::read(path).map_err(|_| t("backup.readFailed"))?;
+    let mut bytes = vec![];
+    fs::File::open(path)
+        .and_then(|file| file.take(LIMIT + 1).read_to_end(&mut bytes))
+        .map_err(|_| t("backup.readFailed"))?;
+    if bytes.len() as u64 > LIMIT {
+        return Err(t("backup.invalid"));
+    }
     serde_json::from_slice::<Copy>(&bytes)
         .ok()
         .filter(|c| c.app == APP && c.version == 1)
@@ -335,17 +351,24 @@ pub fn restore(db: &mut Connection, path: &Path, keep: Keep) -> Result<()> {
                 serde_json::Value::String(s) => Value::Text(s),
                 _ => Value::Null,
             });
+            let values: Vec<_> = values.collect();
+            if !columns.iter().zip(&values).all(|(c, v)| fits(c, v)) {
+                continue;
+            }
             insert
                 .execute(rusqlite::params_from_iter(values))
                 .map_err(err)?;
         }
     }
+    // Everything read at startup must still load before the changes become permanent.
+    snapshot(&tx)?;
+    Corrections::load(&tx)?;
     tx.commit().map_err(err)
 }
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::{change, import, memory, progress, snapshot, upsert, Change};
+    use crate::catalog::{change, import, init, memory, progress, upsert, Change};
     fn add(db: &Connection, path: &str) -> i64 {
         upsert(db, Path::new(path), None).unwrap()
     }
@@ -399,6 +422,53 @@ mod tests {
             assert_eq!(total, 1.75);
         }
         fs::remove_file(file).unwrap();
+    }
+    #[test]
+    fn wrong_types_never_reach_the_library() {
+        let file = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let tables = serde_json::json!({
+            "series": [["Serie", "sí"], [7, 1], ["Buena", 1]],
+            "seasons": [["Serie", "x", "y"], ["Serie", 1, null], ["Buena", 1, 12]],
+            "aliases": [["a", 1], ["b", "Buena"]],
+            "numbering": [["Serie", 1, "x", 2, 1], ["Buena", 1, 13, 2, 1.5], ["Buena", 1, 13, 2, 1]],
+            "delays": [["Serie", "", "x"], ["Buena", "", 1]],
+            "tracks": [["Serie", 5], ["Buena", "{}"]],
+        });
+        let copy = serde_json::json!({
+            "app": APP, "version": 1, "created": 0, "episodes": [], "tables": tables
+        });
+        fs::write(&file, copy.to_string()).unwrap();
+        let count = |db: &Connection, table: &str| -> i64 {
+            let sql = format!("SELECT COUNT(*) FROM {table}");
+            db.query_row(&sql, [], |r| r.get(0)).unwrap()
+        };
+        for keep in [Keep::Mine, Keep::Copy] {
+            let mut db = memory();
+            restore(&mut db, &file, keep).unwrap();
+            for (table, _) in TABLES {
+                assert_eq!(count(&db, table), 1, "{table}");
+            }
+            assert!(snapshot(&db).is_ok() && Corrections::load(&db).is_ok());
+        }
+        fs::remove_file(file).unwrap();
+
+        // Earlier versions could store these rows.
+        let db = memory();
+        db.execute_batch(
+            "INSERT INTO series(title,paused,cover) VALUES('Serie','sí','a.jpg');
+             INSERT INTO seasons VALUES('Serie','x','y'),('Buena',1,12);
+             INSERT INTO aliases VALUES('a',x'00'),('b','Buena');
+             INSERT INTO numbering VALUES('Serie',1,'x',2,1),('Buena',1,13,2,1);
+             INSERT INTO delays VALUES('Serie','','x'),('Buena','',1);
+             INSERT INTO tracks VALUES('Serie',x'00'),('Buena','{}');",
+        )
+        .unwrap();
+        assert!(snapshot(&db).is_err());
+        init(&db).unwrap();
+        for (table, _) in TABLES {
+            assert_eq!(count(&db, table), 1, "{table}");
+        }
+        assert!(snapshot(&db).is_ok() && Corrections::load(&db).is_ok());
     }
     #[test]
     fn copies() {

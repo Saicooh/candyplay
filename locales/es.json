@@ -170,7 +170,7 @@
     },
     "library": {
       "search": "Buscar fichas automáticamente",
-      "searchNote": "Consulta los títulos en línea y muestra emisiones y novedades de AniList en Inicio.",
+      "searchNote": "Envía a AniList y TMDB el título que aparece en el nombre del archivo o de la carpeta, aunque no sea anime. También muestra emisiones y novedades en Inicio.",
       "remaining": "Fichas pendientes · {n}",
       "providers": "Proveedores",
       "anilistNote": "Portadas, sinopsis y géneros.",
@@ -209,7 +209,7 @@
       "remember": "Recordar ajustes por serie",
       "rememberNote": "Audio, subtítulos e imagen.",
       "discord": "Mostrar lo que veo en Discord",
-      "discordNote": "Comparte la serie, el episodio y el progreso con Discord de escritorio. Se oculta al reproducir sin historial.",
+      "discordNote": "Comparte la serie, el episodio y el progreso con Discord de escritorio. Si el vídeo no tiene ficha, no muestra su título. Se oculta al reproducir sin historial.",
       "discordHidePaused": "Ocultar actividad al pausar",
       "discordHidePausedNote": "La actividad vuelve a aparecer en Discord cuando reanudas el vídeo.",
       "discordTest": "Probar conexión",
@@ -1396,7 +1396,7 @@
     "renew": "Renovar permiso",
     "retry": "Reintentar",
     "wait": "Autoriza a Candyplay en tu navegador. La sesión se conectará automáticamente.",
-    "confirm": "Al desconectar se descartarán los envíos pendientes.",
+    "confirm": "Al desconectar se descartarán los envíos pendientes. También puedes retirar el permiso en los ajustes de tu cuenta.",
     "syncing": "Actualizando tu lista…",
     "review": "Hay episodios pendientes en {service}. Revísalos en Ajustes → Integraciones.",
     "pending": {
@@ -1476,7 +1476,7 @@
       "gone": "Ese episodio ya no está en la biblioteca."
     },
     "images": {
-      "badCover": "Elige una imagen JPG, PNG o WebP de menos de 20 MB.",
+      "badCover": "Elige una imagen JPG, PNG o WebP de menos de 20 MB y 50 megapíxeles.",
       "noThumbnail": "No hay miniatura disponible."
     },
     "backup": {

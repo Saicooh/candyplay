@@ -7,7 +7,7 @@ const VIEWER: &str = "query { Viewer { id name } }";
 const MEDIA: &str = "query($id: Int!) {
     Viewer { id }
     Media(id: $id, type: ANIME, isAdult: false) {
-        id episodes mediaListEntry { id status progress }
+        id episodes nextAiringEpisode { episode } mediaListEntry { id status progress }
     }
 }";
 const SAVE: &str = "mutation($entry: Int, $id: Int!, $progress: Int!, $status: MediaListStatus!) {
@@ -77,7 +77,14 @@ fn update(
     } else {
         total.as_u64().ok_or_else(invalid)?
     };
-    if episode == 0 || (total > 0 && u64::from(episode) > total) {
+    // Without a total, a wrong number in a file name could mark episodes that have not aired.
+    let next = media["nextAiringEpisode"]["episode"]
+        .as_u64()
+        .filter(|_| total == 0);
+    let last = next
+        .map(|n| n.saturating_sub(1))
+        .or((total > 0).then_some(total));
+    if episode == 0 || last.is_some_and(|last| u64::from(episode) > last) {
         return Ok(Outcome::OutOfRange);
     }
     let entry: Option<Entry> =
@@ -180,6 +187,14 @@ mod tests {
             update(7, 17, 13, |_| Ok(response(json!(12), Value::Null))).unwrap(),
             Outcome::OutOfRange
         );
+        let mut airing = response(Value::Null, Value::Null);
+        airing["data"]["Media"]["nextAiringEpisode"] = json!({"episode": 9});
+        for episode in [9, 9999] {
+            assert_eq!(
+                update(7, 17, episode, |_| Ok(airing.clone())).unwrap(),
+                Outcome::OutOfRange
+            );
+        }
         assert_eq!(
             update(7, 17, 1, |_| Ok(Value::Null)).unwrap(),
             Outcome::Missing

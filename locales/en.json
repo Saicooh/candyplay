@@ -170,7 +170,7 @@
     },
     "library": {
       "search": "Find series info automatically",
-      "searchNote": "Looks up titles online and shows airing schedules and new anime from AniList on Home.",
+      "searchNote": "Sends the title in the file or folder name to AniList and TMDB, even if it isn't anime. Also shows airing schedules and new anime on Home.",
       "remaining": "Series info pending · {n}",
       "providers": "Providers",
       "anilistNote": "Covers, synopses and genres.",
@@ -209,7 +209,7 @@
       "remember": "Remember settings for each series",
       "rememberNote": "Audio, subtitles and picture.",
       "discord": "Show what I watch on Discord",
-      "discordNote": "Shares the series, episode and progress with the Discord desktop app. Playing without history keeps them private.",
+      "discordNote": "Shares the series, episode and progress with the Discord desktop app. Videos without series info don't show their title. Playing without history keeps everything private.",
       "discordHidePaused": "Hide activity when paused",
       "discordHidePausedNote": "Your activity reappears on Discord when you resume playback.",
       "discordTest": "Test connection",
@@ -1396,7 +1396,7 @@
     "renew": "Renew access",
     "retry": "Retry",
     "wait": "Authorize Candyplay in your browser. Your account will connect automatically.",
-    "confirm": "Disconnecting will discard pending updates.",
+    "confirm": "Disconnecting will discard pending updates. You can also revoke access in your account settings.",
     "syncing": "Updating your list…",
     "review": "Some {service} updates are pending. Review them in Settings → Integrations.",
     "pending": {
@@ -1476,7 +1476,7 @@
       "gone": "That episode is no longer in the library."
     },
     "images": {
-      "badCover": "Choose a JPG, PNG or WebP image under 20 MB.",
+      "badCover": "Choose a JPG, PNG or WebP image under 20 MB and 50 megapixels.",
       "noThumbnail": "No thumbnail available."
     },
     "backup": {

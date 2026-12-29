@@ -84,7 +84,7 @@ pub fn measure(
         progress(i, MODES.len());
         let session = Session::new(base)?;
         let settings = json!({"measure": mode, "gpu": display::cards(), "mpv": engine.mpv});
-        let mut cmd = session.command_for(&engine.mpv, &settings)?;
+        let mut cmd = session.command_for(&engine.mpv, &settings, None)?;
         cache(&mut cmd, base)?;
         cmd.args([
             "--ao=null",

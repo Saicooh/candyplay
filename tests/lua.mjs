@@ -17,7 +17,18 @@ export function run(script, { lossless = true, opts = {}, choice, language = 'es
     writeFileSync(join(dir, 'candy', 'main.lua'), fake + script + "\nmp.commandv('quit')")
     const all = { ...defaults, tuning, queue: [], episodes: [], ...opts }
     const texts = locales[language].player
-    const session = { title: '', label: '', mpv: 'mpv.exe', opts: all, choice, lossless, texts }
+    const guard = ['--demuxer=mkv', '--limite']
+    const session = {
+      title: '',
+      label: '',
+      path: 'D:/Serie - 01.mkv',
+      mpv: 'mpv.exe',
+      opts: all,
+      choice,
+      lossless,
+      texts,
+      guard,
+    }
     writeFileSync(join(dir, 'session.json'), JSON.stringify(session))
     const args = ['--no-config', '--no-terminal', '--no-osc', '--vo=null', '--ao=null', '--idle=yes']
     const proc = spawnSync(

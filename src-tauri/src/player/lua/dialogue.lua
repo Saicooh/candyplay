@@ -9,12 +9,16 @@ local STYLES = {'sign', 'cartel', 'letrero', 'song', 'karaoke', 'romaji', 'kanji
 
 local full, heard = {}, {}
 
+-- The patterns stay linear on lines made of thousands of unclosed tags or digits.
 local function clean(text)
-    text = text:gsub('{[^}]*}', ''):gsub('<[^>]*>', ''):gsub('\\[Nnh]', ' '):gsub('%s+', ' ')
+    text = text:gsub('{[^{}]*}', ''):gsub('<[^<>]*>', '')
+    -- Cut after removing the tags: the ones that draw a sign can be longer than this.
+    if #text > 8000 then text = text:sub(1, 8000) end
+    text = text:gsub('\\[Nnh]', ' '):gsub('%s+', ' ')
     return (text:gsub('^ ', ''):gsub(' $', ''))
 end
 local function seconds(h, m, s, f) return h*3600+m*60+s+tonumber('0.'..f) end
-local STAMP = '(%d+):(%d+):(%d+)[.,](%d+)'
+local STAMP = '(%d%d?%d?):(%d%d?):(%d%d?)[.,](%d%d?%d?)'
 local function parse_ass(text, add)
     for line in text:gmatch('[^\r\n]+') do
         local h, m, s, f, h2, m2, s2, f2, style, rest =
@@ -77,11 +81,11 @@ function M.load(done)
         sid = t.id
         for _, a in ipairs(T.list('audio')) do if not a.external then audio = audio+1 end end
     end
-    mp.command_native_async({name='subprocess', playback_only=false, capture_stdout=false, capture_stderr=false, args={
+    mp.command_native_async({name='subprocess', playback_only=false, capture_stdout=false, capture_stderr=false, args=B.open({
         B.session.mpv, '--no-config', '--load-scripts=no', '--no-terminal', '--vo=null', '--ao=null', '--vid=no', '--pause',
         '--audio-files=av://lavfi:anullsrc=r=8000:cl=mono', '--aid='..audio, '--sid='..sid, '--cache=yes',
         '--demuxer-readahead-secs=100000', '--demuxer-max-bytes=64MiB', '--stream-record='..name..'.'..format,
-        '--script=candy', '--script-opts=candy-text='..name..'.json', '--', t.external and t['external-filename'] or B.session.path}},
+        '--script=candy', '--script-opts=candy-text='..name..'.json'}, t.external and t['external-filename'] or B.session.path, t.external)},
         function()
             entry.loading = nil
             local info = B.read(name..'.json')

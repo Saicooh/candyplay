@@ -140,6 +140,9 @@ test('El diálogo se reconoce aunque cambie el orden de las pistas', () => {
   assert.equal(trackLabel(full), 'Español completo')
   assert.equal(trackLabel(sub(3, '', { lang: 'es-419' })), 'Español latino')
   assert.equal(trackLabel(sub(4, '', { lang: '' })), 'Pista 4')
+  // The language is free text inside the video file.
+  for (const lang of ['constructor', '__proto__', 'toString'])
+    assert.equal(trackLabel(sub(5, '', { lang })), lang.split('_')[0].toUpperCase() || 'Pista 5')
 })
 test('La búsqueda encuentra series, alias, archivos y carpetas', () => {
   const { items } = example()

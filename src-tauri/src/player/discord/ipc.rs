@@ -16,7 +16,23 @@ pub(super) fn open() -> Option<NamedPipeClient> {
         ClientOptions::new()
             .open(format!(r"\\.\pipe\discord-ipc-{i}"))
             .ok()
+            .filter(same_session)
     })
+}
+
+/// Pipe names are shared by the whole computer, so another signed-in user can take Discord's.
+fn same_session(pipe: &NamedPipeClient) -> bool {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::{
+        Pipes::GetNamedPipeServerSessionId, RemoteDesktop::ProcessIdToSessionId,
+    };
+    let (mut theirs, mut ours) = (0, 0);
+    // The pipe handle stays open during the call.
+    unsafe {
+        GetNamedPipeServerSessionId(pipe.as_raw_handle() as _, &mut theirs) != 0
+            && ProcessIdToSessionId(std::process::id(), &mut ours) != 0
+            && theirs == ours
+    }
 }
 
 pub fn publish(activity: Value) -> watch::Sender<Value> {

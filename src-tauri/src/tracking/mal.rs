@@ -72,7 +72,11 @@ fn read<T: DeserializeOwned>(response: Response) -> Result<T> {
     if !status.is_success() {
         return Err(t_with("mal.failed", "status", status.as_u16()));
     }
-    response.json().map_err(|_| t("mal.response"))
+    let data = crate::artwork::body(response, 256 << 10, Duration::from_secs(15));
+    data.ok()
+        .flatten()
+        .and_then(|data| serde_json::from_slice(&data).ok())
+        .ok_or_else(|| t("mal.response"))
 }
 
 pub struct Api {

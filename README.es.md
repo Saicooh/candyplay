@@ -87,6 +87,12 @@ Para explorar Candyplay antes de añadir tus vídeos, elige **Ver biblioteca de 
 
 Puedes cambiar entre español e inglés en **Ajustes → Apariencia**.
 
+A partir de la versión 0.6.0 puedes comprobar con [GitHub CLI](https://cli.github.com/) que GitHub compiló el instalador a partir de este repositorio:
+
+```powershell
+gh attestation verify <instalador> --repo Saicooh/candyplay
+```
+
 ## Integraciones opcionales
 
 ### MyAnimeList y AniList
@@ -112,13 +118,15 @@ Candyplay omite los especiales de la temporada 0, los vídeos sin identificar y 
 
 Si caduca el permiso de AniList, pulsa **Renovar permiso** y autoriza de nuevo la misma cuenta para conservar los envíos pendientes.
 
+**Desconectar** borra el permiso guardado en tu equipo. Para retirarlo también en AniList o MyAnimeList, quita Candyplay en los ajustes de esa cuenta.
+
 </details>
 
 ### Discord Rich Presence
 
 Por defecto, Candyplay no comparte lo que ves. Si quieres mostrarlo en tu perfil, permite compartir tu actividad en Discord de escritorio. En Candyplay, activa **Ajustes → Integraciones → Mostrar lo que veo en Discord** y guarda los cambios.
 
-Debajo del nombre de la serie verás `S2E5 · Nombre del episodio`. Si activas **Ocultar spoilers** o falta el título, solo aparecerá `S2E5`.
+Debajo del nombre de la serie verás `S2E5 · Nombre del episodio`. Si activas **Ocultar spoilers** o falta el título, solo aparecerá `S2E5`. Los vídeos sin ficha en AniList o TMDB aparecen como "Watching a video".
 
 Activa **Ocultar actividad al pausar** en **Ajustes → Integraciones** si quieres que la serie desaparezca de Discord mientras el vídeo está en pausa. Volverá a mostrarse al reanudarlo.
 
@@ -126,7 +134,7 @@ Desmarca **Más opciones → Mostrar en Discord** para ocultar tu actividad hast
 
 ## Privacidad
 
-Tus vídeos y las rutas de los archivos se quedan en tu equipo. Para buscar portadas y sinopsis, Candyplay envía los títulos a AniList y, si lo configuras, a TMDB.
+Tus vídeos y las rutas de los archivos se quedan en tu equipo. Para buscar portadas y sinopsis, Candyplay lee el título en el nombre del archivo o de la carpeta y lo envía a AniList y, si lo configuras, a TMDB. También lo hace con los vídeos que no son anime.
 
 Al elegir el ranking de MyAnimeList, Candyplay solicita la página y el formato seleccionados sin usar tu cuenta. Al abrir una ficha, consulta el identificador de MyAnimeList en AniList para añadir el tráiler y los personajes cuando estén disponibles.
 
@@ -134,7 +142,7 @@ En **Ajustes → Biblioteca** puedes desactivar **Buscar fichas automáticamente
 
 Candyplay envía el identificador del anime, el número de episodios vistos y el estado de la serie a cada [lista que conectes](#myanimelist-y-anilist). Las credenciales se guardan en el Administrador de credenciales de Windows.
 
-Con **Reproducir sin historial**, el episodio no aparece en [Discord](#discord-rich-presence) ni cuenta para MyAnimeList o AniList.
+Con **Reproducir sin historial**, el episodio no aparece en [Discord](#discord-rich-presence) ni en los controles multimedia de Windows, y tampoco cuenta para MyAnimeList o AniList.
 
 <details>
 <summary>Compilación, pruebas y traducciones</summary>
@@ -175,7 +183,7 @@ Para incluir el inicio de sesión, registra cada cliente una vez y configura su 
 
 En local, usa las variables de entorno del mismo nombre o la sección `[env]` de `.cargo/config.toml`. Nunca incluyas el Client Secret ni tokens personales en la compilación.
 
-Para publicar una versión, actualiza la versión en npm y Cargo, añade las novedades a [CHANGELOG.md](CHANGELOG.md) y sube la etiqueta correspondiente, por ejemplo `v0.3.0`. GitHub compila y publica el instalador.
+Para publicar una versión, actualiza la versión en npm y Cargo, añade las novedades a [CHANGELOG.md](CHANGELOG.md) y sube la etiqueta correspondiente, por ejemplo `v0.3.0`. GitHub compila y publica el instalador. Guarda la clave que firma las actualizaciones como `TAURI_SIGNING_PRIVATE_KEY` en un entorno `release` que solo acepte etiquetas `v*` y requiera tu aprobación. No dejes una copia en los secretos del repositorio.
 
 </details>
 

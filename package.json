@@ -15,13 +15,13 @@
   },
   "dependencies": {
     "@fontsource/fredoka": "^5",
-    "@lucide/svelte": "latest",
+    "@lucide/svelte": "^1.94.0",
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "svelte": "^5"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "latest",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tauri-apps/cli": "^2",
     "prettier": "^3",
     "prettier-plugin-svelte": "^3",

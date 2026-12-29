@@ -1,3 +1,36 @@
+--- a/demux/demux.c
++++ b/demux/demux.c
+@@ -72,8 +72,8 @@
+ static const demuxer_desc_t *const demuxer_list[] = {
+     &demuxer_desc_directory,
+     &demuxer_desc_disc,
+-    &demuxer_desc_edl,
+-    &demuxer_desc_cue,
++    // Candyplay opens one video at a time. Formats that point to other files are
++    // recognised by content, so an ".mkv" could make Windows sign in to a server.
+     &demuxer_desc_rawaudio,
+     &demuxer_desc_rawvideo,
+     &demuxer_desc_matroska,
+@@ -85,7 +85,6 @@
+ #endif
+     &demuxer_desc_lavf,
+     &demuxer_desc_mf,
+-    &demuxer_desc_playlist,
+     &demuxer_desc_null,
+     &demuxer_desc_mpv,
+     NULL
+--- a/osdep/win32/smtc.cpp
++++ b/osdep/win32/smtc.cpp
+@@ -335,6 +335,9 @@
+                 return;
+             }
+         }
++        // Private playback turns the controls off: do not hand over the title either
++        if (!mp_get_property<MPV_FORMAT_FLAG>(ctx->mpv, "media-controls").value_or(0))
++            return;
+         update_metadata(ctx->smtc, *ctx);
+     } catch (const winrt::hresult_error& e) {
+         MP_VERBOSE(ctx, "%s: 0x%x - %ls\n", __func__, int32_t(e.code()), e.message().c_str());
 --- a/video/out/d3d11/context.c
 +++ b/video/out/d3d11/context.c
 @@ -309,14 +309,13 @@
@@ -41,6 +74,59 @@
          return false;
  
      uint32_t rsrc_rva = rd32(dll + opt + 112 + 8 * 2);
+@@ -432,6 +432,7 @@
+         return false;
+     }
+ 
++    size_t total = 0;
+     for (size_t i = 0; i < name_count; i++) {
+         size_t ne = name_entries + i * 8;
+         uint32_t name = rd32(dll + ne);
+@@ -465,7 +466,9 @@
+             !bounds_ok(data_off, data_size, dll_size))
+             continue;
+ 
+-        if (!append_entry(ctx, id, dll + data_off, data_size)) {
++        // Many names can point to the same data
++        total += data_size;
++        if (total > dll_size || !append_entry(ctx, id, dll + data_off, data_size)) {
+             talloc_free(secs);
+             return false;
+         }
+--- a/video/out/lsfg/lsfg_dxbc.c
++++ b/video/out/lsfg/lsfg_dxbc.c
+@@ -334,7 +334,7 @@
+     return *c->tok++;
+ }
+ 
+-static void read_operand(struct conv *c, struct operand *o)
++static void read_operand_at(struct conv *c, struct operand *o, bool nested)
+ {
+     memset(o, 0, sizeof(*o));
+     uint32_t t = next(c);
+@@ -367,7 +367,9 @@
+             o->index[i] = next(c);
+         if (repr == 2 || repr == 3) {
+             struct operand r;
+-            read_operand(c, &r);
++            if (nested)
++                die(c, "unsupported relative index");
++            read_operand_at(c, &r, true);
+             if (i != o->dims - 1 || r.type != OPERAND_TEMP)
+                 die(c, "unsupported relative index");
+             o->rel = true;
+@@ -379,6 +381,11 @@
+     }
+ }
+ 
++static void read_operand(struct conv *c, struct operand *o)
++{
++    read_operand_at(c, o, false);
++}
++
+ static uint32_t temp_var(struct conv *c, uint32_t r)
+ {
+     if (r >= (uint32_t)c->num_temps)
 --- a/video/out/lsfg/lsfg_mpv_adapter.c
 +++ b/video/out/lsfg/lsfg_mpv_adapter.c
 @@ -17,6 +17,7 @@

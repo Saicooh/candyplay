@@ -151,12 +151,26 @@ fn reply(stream: &mut TcpStream, valid: bool, message: &str, nonce: Option<&str>
     let _ = write!(stream, "HTTP/1.1 {status}\r\nContent-Type: {mime}; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nContent-Security-Policy: default-src 'none'; base-uri 'none'; frame-ancestors 'none'; {script}\r\nConnection: close\r\n\r\n{message}",message.len());
 }
 
+/// Limits the whole request. A client that sends one byte at a time would renew a plain timeout.
+struct Timed<'a>(&'a TcpStream, Instant);
+impl Read for Timed<'_> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        let left = self.1.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return Err(std::io::ErrorKind::TimedOut.into());
+        }
+        self.0.set_read_timeout(Some(left))?;
+        self.0.read(buf)
+    }
+}
+
 fn receive(mut stream: TcpStream, provider: Provider, state: &str) -> Option<Result<String>> {
     stream.set_nonblocking(false).ok()?;
-    let limit = Some(Duration::from_secs(2));
-    stream.set_read_timeout(limit).ok()?;
-    stream.set_write_timeout(limit).ok()?;
-    let mut input = BufReader::new((&stream).take(16384));
+    stream
+        .set_write_timeout(Some(Duration::from_secs(2)))
+        .ok()?;
+    let request = Timed(&stream, Instant::now() + Duration::from_secs(3));
+    let mut input = BufReader::new(request.take(16384));
     let mut line = String::new();
     input.read_line(&mut line).ok()?;
     let mut words = line.split_whitespace();
@@ -283,6 +297,21 @@ mod tests {
             .unwrap();
         assert_eq!(code, "only-for-candyplay");
         client.join().unwrap();
+    }
+
+    #[test]
+    fn a_slow_client_cannot_hold_the_sign_in() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let slow = std::thread::spawn(move || {
+            while client.write_all(b"a").is_ok() {
+                sleep(Duration::from_millis(200));
+            }
+        });
+        let start = Instant::now();
+        assert!(receive(listener.accept().unwrap().0, Mal, "abc").is_none());
+        assert!(start.elapsed() < Duration::from_secs(6));
+        slow.join().unwrap();
     }
 
     #[test]

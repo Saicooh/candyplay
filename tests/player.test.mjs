@@ -509,6 +509,57 @@ test('Al recorrer la barra solo se prepara la miniatura donde se detiene el rat�
     assert(#opened == 1)
   `)
 })
+test('Las miniaturas y los diálogos se leen con los mismos límites que el vídeo', { skip }, () => {
+  run(`
+    local thumbs, lines = require 'thumbs', require 'dialogue'
+    S.duration = 100
+    thumbs.show(60, 200, 400)
+    expire(0.05)
+    local function ending(args, n) return table.concat(args, ' ', #args-n+1) end
+    assert(ending(opened[1].args, 4) == '--demuxer=mkv --limite -- D:/Serie - 01.mkv')
+    local track = {type='sub', id=1, selected=true, codec='subrip'}
+    values['track-list'] = {track}
+    lines.load()
+    assert(ending(opened[2].args, 4) == '--demuxer=mkv --limite -- D:/Serie - 01.mkv')
+    track.id, track.external, track['external-filename'] = 2, true, '--script=a.srt'
+    lines.load()
+    assert(ending(opened[3].args, 6)
+      == '--demuxer=mkv --limite --demuxer=lavf --access-references=no -- --script=a.srt')
+  `)
+})
+test('Un subtítulo manipulado no bloquea los controles', { skip }, () => {
+  run(`
+    local lines = require 'dialogue'
+    values['track-list'] = {{type='sub', id=1, selected=true, codec='subrip'}}
+    local file = io.open('text-1.srt', 'wb')
+    for _, text in ipairs({'<i>Hola</i> {\\\\an8}mundo', ('<'):rep(300000), ('{a'):rep(150000), ('1'):rep(300000)}) do
+      file:write('00:00:01,000 --> 00:00:02,000\\n', text, '\\n\\n')
+    end
+    file:write('00:00:03,000 --> 00:00:04,000\\n{\\\\clip(m ', ('1 2 '):rep(5000), ')}Cartel\\n\\n')
+    file:close()
+    B.write('text-1.json', {start=0})
+    lines.load()
+    S.furthest = 10
+    local start = os.clock()
+    opened[1].done()
+    assert(os.clock()-start < 1)
+    assert(lines.lines()[1].text == 'Hola mundo')
+    assert(lines.lines()[#lines.lines()].text == 'Cartel')
+  `)
+})
+test('Solo los vídeos que se sueltan en la ventana pasan a la cola', { skip }, () => {
+  run(`
+    require 'episode'
+    local removed = 0
+    local send = mp.commandv
+    mp.commandv = function(name, ...)
+      if name == 'playlist-remove' then removed = removed+1 else send(name, ...) end
+    end
+    values.playlist = {{filename='D:/1.mkv'}, {filename='D:/2.mkv'}, {filename='D:/3.mkv', ['playlist-path']='D:/1.mkv'}}
+    observed['playlist-count'](nil, 3)
+    assert(#S.queue == 1 and S.queue[1].path == 'D:/2.mkv' and removed == 2)
+  `)
+})
 test('mpv informa de pausas, velocidad y cortes de reproducción', { skip }, () => {
   const rows = run(`
     S.ready, S.live = true, true

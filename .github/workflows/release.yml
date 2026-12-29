@@ -3,29 +3,18 @@ on:
   push:
     tags: ['v*']
 permissions:
-  contents: write
+  contents: read
 jobs:
-  release:
+  # This job runs the code of every dependency, so it cannot sign or publish. It uses no caches
+  # because runs on main can write them.
+  build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Comprobar que la etiqueta coincide con la versión
         run: if ("v$((Get-Content package.json | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'Cambia la versión en package.json antes de crear la etiqueta.' }
-      - name: Leer las notas de esta versión
-        id: changelog
-        run: |
-          $version = $env:GITHUB_REF_NAME.Substring(1)
-          $sections = (Get-Content -Raw -Encoding utf8 CHANGELOG.md) -split '(?m)^## '
-          $entry = $sections | Where-Object { $_.StartsWith("$version ") } | Select-Object -First 1
-          if ($entry) {
-            $body = ($entry -split '\n', 2)[1].Trim()
-            $delimiter = [guid]::NewGuid().ToString()
-            "body<<$delimiter`n$body`n$delimiter" >> $env:GITHUB_OUTPUT
-          }
-      - name: Comprobar que está la clave con la que se firman las actualizaciones
-        env:
-          KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-        run: if (!$env:KEY) { throw 'Falta el secreto TAURI_SIGNING_PRIVATE_KEY.' }
       - name: Comprobar el inicio de sesión de MyAnimeList
         env:
           CLIENT_ID: ${{ secrets.CANDYPLAY_MAL_CLIENT_ID }}
@@ -34,31 +23,65 @@ jobs:
         env:
           CLIENT_ID: ${{ secrets.CANDYPLAY_ANILIST_CLIENT_ID }}
         run: if (([string]$env:CLIENT_ID).Trim() -notmatch '^[1-9][0-9]*$') { throw 'Revisa el secreto CANDYPLAY_ANILIST_CLIENT_ID.' }
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: src-tauri
-      - uses: actions/cache@v6
-        with:
-          path: .tools/mpv
-          key: mpv-${{ hashFiles('scripts/mpv/**') }}
-      - run: npm ci
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
       - run: ./scripts/build.ps1 -AssetsOnly
       - run: npm test
-      - uses: tauri-apps/tauri-action@v1
+      - name: Compilar el instalador
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CANDYPLAY_MAL_CLIENT_ID: ${{ secrets.CANDYPLAY_MAL_CLIENT_ID }}
           CANDYPLAY_ANILIST_CLIENT_ID: ${{ secrets.CANDYPLAY_ANILIST_CLIENT_ID }}
+        run: npx --no-install tauri build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: instalador
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: instalador
+          path: instalador
+      - name: Firmar la actualización
+        env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ]; then echo 'Falta el secreto TAURI_SIGNING_PRIVATE_KEY.'; exit 1; fi
+          npx --no-install tauri signer sign --app-version "${GITHUB_REF_NAME#v}" instalador/*-setup.exe
+      - run: node scripts/release.mjs instalador
+      - name: Certificar que el instalador sale de este repositorio
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: Candyplay __VERSION__
-          releaseBody: ${{ steps.changelog.outputs.body }}
-          generateReleaseNotes: ${{ !steps.changelog.outputs.body }}
-          uploadUpdaterSignatures: false
-          args: --config .github/updater.json
+          subject-path: instalador/*-setup.exe
+      # Installed copies look for the latest published release. gh uploads the files to a draft,
+      # publishes it at the end and deletes it if something fails.
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ -s instalador/notes.md ]; then notes=(--notes-file instalador/notes.md); else notes=(--generate-notes); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Candyplay ${GITHUB_REF_NAME#v}" "${notes[@]}" instalador/*-setup.exe instalador/latest.json

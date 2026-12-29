@@ -35,6 +35,25 @@ impl Episode {
 fn object(text: Option<String>) -> Option<Value> {
     serde_json::from_str(&text?).ok().filter(Value::is_object)
 }
+/// Drop the parts of a saved choice that the Lua controls cannot use. Backups can carry any JSON.
+fn choice(text: Option<String>) -> Option<Value> {
+    let mut choice = object(text)?;
+    choice
+        .as_object_mut()?
+        .retain(|key, value| match key.as_str() {
+            "audio" | "sub" => value.is_object(),
+            "scale" => value.is_string(),
+            "smooth" => value.is_boolean(),
+            "tune" => value
+                .as_object()
+                .is_some_and(|engines| engines.values().all(Value::is_object)),
+            _ => true,
+        });
+    Some(choice)
+}
+fn span(mark: &Value) -> bool {
+    mark["from"].is_number() && mark["to"].is_number()
+}
 pub fn load(db: &Connection, id: i64, remember: bool) -> Result<Episode> {
     let mut own = None;
     let mut e = db
@@ -57,8 +76,14 @@ pub fn load(db: &Connection, id: i64, remember: bool) -> Result<Episode> {
                         .iter()
                         .enumerate()
                         .filter_map(|(i, kind)| Some((*kind, object(r.get(11 + i).ok()?)?)))
+                        .filter(|(_, mark)| mark["off"] == true || span(mark))
                         .collect(),
-                    found: object(r.get(10)?),
+                    found: object(r.get(10)?).map(|mut found| {
+                        if let Some(marks) = found.as_object_mut() {
+                            marks.retain(|_, mark| span(mark));
+                        }
+                        found
+                    }),
                     duration: r.get(9)?,
                     delay: r.get(8)?,
                     shared_delay: None,
@@ -73,7 +98,7 @@ pub fn load(db: &Connection, id: i64, remember: bool) -> Result<Episode> {
         .optional()
         .map_err(err)?
         .filter(|_| remember);
-    e.choice = object(own.or(series));
+    e.choice = choice(own.or(series));
     e.shared_delay = db
         .query_row(
             "SELECT delay FROM delays WHERE title=? AND edition=?",

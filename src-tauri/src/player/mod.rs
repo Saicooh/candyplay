@@ -20,14 +20,14 @@ pub use system::{remote, subtitle_dialog};
 
 use crate::{
     catalog::{absent, err, path_of, progress, upsert, Result},
-    child::spawn,
+    child::Worker,
     texts::{self, t, t_with},
 };
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-pub(crate) use session::executable;
 use session::Session;
+pub(crate) use session::{executable, guard, sweep};
 use std::{
     collections::HashMap,
     path::Path,
@@ -138,17 +138,15 @@ pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
         return Err(absent(db, id)?);
     }
     let session = Session::new(base)?;
-    let mut cmd = session.background(&json!({"probe": true}))?;
+    let mut cmd = session.background(&json!({"probe": true}), Path::new(&path))?;
     cmd.args(["--ao=null", "--pause", "--hwdec=no"]);
     if let Some(sub) = sub {
         cmd.arg(format!("--sub-files-append={sub}"));
     }
-    let mut child = spawn(cmd.arg("--").arg(path))?;
+    let mut child = Worker::spawn(cmd.arg("--").arg(path))?;
     let start = Instant::now();
     while child.try_wait().map_err(err)?.is_none() {
         if start.elapsed() > Duration::from_secs(15) {
-            let _ = child.kill();
-            let _ = child.wait();
             return Err(t("player.slowFile"));
         }
         sleep(Duration::from_millis(20));
@@ -212,9 +210,14 @@ fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
         "--screenshot-png-compression=1",
         "--screenshot-template=%F %wH.%wM.%wS-%#03n",
         "--drag-and-drop=append",
-        "--media-controls=yes",
         "--input-media-keys=yes",
     ])
+    // Windows shows the title and a thumbnail in its media controls, even on the lock screen.
+    .arg(if opts.private {
+        "--media-controls=no"
+    } else {
+        "--media-controls=yes"
+    })
     .arg(format!("--volume={}", opts.volume.clamp(0., 100.)))
     .arg(format!("--speed={}", playback_speed(opts.speed)))
     .arg(format!(
@@ -279,7 +282,8 @@ fn watch(
         .unwrap_or(opts.smooth);
     let remote = remote(video);
     let session = Session::new(&window.state::<crate::Library>().dir())?;
-    let mut cmd = session.command_for(&engine.mpv, &settings(e, opts, engine, smooth, remote))?;
+    let settings = settings(e, opts, engine, smooth, remote);
+    let mut cmd = session.command_for(&engine.mpv, &settings, Some(video))?;
     engine.arguments(&mut cmd);
     scaler::cache(&mut cmd, &window.state::<crate::Library>().dir())?;
     arguments(&mut cmd, opts, smooth, remote);
@@ -389,6 +393,61 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
 mod tests {
     use super::*;
     use crate::catalog::{change, memory, Change};
+
+    #[test]
+    fn private_playback_stays_out_of_the_windows_media_controls() {
+        for private in [false, true] {
+            let opts: Options = serde_json::from_value(json!({
+                "resume": true, "fullscreen": false, "remember": true, "smooth": false,
+                "subtitleSize": 50, "subtitleColor": "#ffffff", "subtitleBorder": "#000000",
+                "subtitleBack": false, "subtitleStyle": true, "volume": 80, "speed": 1,
+                "private": private
+            }))
+            .unwrap();
+            let mut cmd = Command::new("mpv");
+            arguments(&mut cmd, &opts, false, false);
+            let on = |value: &str| cmd.get_args().any(|a| a == value);
+            assert_eq!(on("--media-controls=no"), private);
+            assert_eq!(on("--media-controls=yes"), !private);
+        }
+    }
+
+    #[test]
+    fn restored_choices_only_reach_lua_with_the_expected_types() {
+        let db = memory();
+        let id = upsert(&db, Path::new("D:/Serie - 03.mkv"), None).unwrap();
+        let save = |choice: Value, intro: Value, found: Value| {
+            db.execute(
+                "UPDATE media SET choice=?,intro=?,found=?",
+                [choice, intro, found].map(|v| v.to_string()),
+            )
+            .unwrap();
+            store::load(&db, id, true).unwrap()
+        };
+        let mark = json!({"from": 1, "to": 2.5});
+        let good = json!({
+            "audio": {"lang": "jpn"}, "sub": {"off": true}, "scale": "fsr", "smooth": true,
+            "tune": {"fsr": {"sharpness": 5}}
+        });
+        let e = save(
+            good.clone(),
+            mark.clone(),
+            json!({"intro": mark, "ending": null}),
+        );
+        assert_eq!(e.choice, Some(good));
+        assert_eq!(e.marks["intro"], mark);
+        assert_eq!(e.found, Some(json!({"intro": mark})));
+        let e = save(json!({}), json!({"off": true}), json!([]));
+        assert!(e.marks.contains_key("intro") && e.found.is_none());
+        let e = save(
+            json!({"audio": 5, "sub": "x", "scale": {}, "smooth": 1, "tune": {"fsr": 1}}),
+            json!({"from": "x", "to": 2}),
+            json!({"intro": {"from": 1}}),
+        );
+        assert_eq!(e.choice, Some(json!({})));
+        assert!(e.marks.is_empty());
+        assert_eq!(e.found, Some(json!({})));
+    }
 
     #[test]
     fn only_the_first_public_end_counts_across_editions() {

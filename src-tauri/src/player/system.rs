@@ -1,5 +1,5 @@
 use crate::texts::t;
-use std::path::Path;
+use std::path::{Component, Path};
 
 pub const SUBTITLES: &[&str] = &["ass", "ssa", "srt", "vtt", "sub", "sup"];
 
@@ -29,19 +29,21 @@ mod win {
     }
 }
 
+/// Any prefix other than a local drive counts as remote, including `\\?\UNC` and devices.
 pub fn remote(path: &Path) -> bool {
-    let text = path.to_string_lossy();
-    if text.starts_with(r"\\") && !text.starts_with(r"\\?\") {
-        return true;
-    }
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
+        return false;
+    };
     #[cfg(windows)]
-    if let Some(drive) = text.get(..2).filter(|d| d.ends_with(':')) {
-        let root: Vec<u16> = format!("{drive}\\\0").encode_utf16().collect();
+    if let std::path::Prefix::Disk(drive) | std::path::Prefix::VerbatimDisk(drive) = prefix.kind() {
+        let root = [drive.into(), b':'.into(), b'\\'.into(), 0u16];
         const DRIVE_REMOTE: u32 = 4;
         // The NUL-terminated root buffer lives through the call.
         return unsafe { win::GetDriveTypeW(root.as_ptr()) } == DRIVE_REMOTE;
     }
-    false
+    #[cfg(not(windows))]
+    let _ = prefix;
+    true
 }
 
 pub fn screen_reader() -> bool {
@@ -56,4 +58,25 @@ pub fn screen_reader() -> bool {
     }
     #[cfg(not(windows))]
     false
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn network_paths_are_remote_in_every_spelling() {
+        for path in [
+            r"\\servidor\anime\a.mkv",
+            "//servidor/anime/a.mkv",
+            r"\\?\UNC\servidor\anime\a.mkv",
+            r"\\.\pipe\a.mkv",
+        ] {
+            assert!(remote(Path::new(path)), "{path}");
+        }
+        let local = std::env::temp_dir();
+        let verbatim = format!(r"\\?\{}", local.display());
+        assert!(!remote(&local) && !remote(Path::new(&verbatim)));
+        assert!(!remote(Path::new("a.mkv")));
+    }
 }

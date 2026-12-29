@@ -65,6 +65,18 @@ function B.fit(text, units)
     end
     return table.concat(out)
 end
+-- Open a library file in another mpv with the same limits as the main player.
+function B.open(args, path, subtitle)
+    for _, option in ipairs(B.session.guard or {}) do args[#args+1] = option end
+    -- The limits can let a video continue in another file, but a subtitle never needs one.
+    if subtitle then
+        args[#args+1] = '--demuxer=lavf'
+        args[#args+1] = '--access-references=no'
+    end
+    args[#args+1] = '--'
+    args[#args+1] = path
+    return args
+end
 function B.filename(path) return (path:match('[^/\\]*$')) end
 function B.seconds(v) return t('units.seconds', {n=B.decimal('%+.1f', v)}) end
 B.min_speed, B.max_speed = 0.5, 2

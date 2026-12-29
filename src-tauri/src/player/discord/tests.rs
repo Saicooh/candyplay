@@ -199,10 +199,11 @@ fn updates_only_for_the_current_season_when_art_arrives() {
     presence.sender = Some(tx);
     let r = report();
     presence.update(&db, &r);
-    assert_eq!(
-        rx.borrow_and_update()["assets"]["large_image"],
-        LOGO.as_str()
-    );
+    let unmatched = rx.borrow_and_update().clone();
+    assert_eq!(unmatched["assets"]["large_image"], LOGO.as_str());
+    assert_eq!(unmatched["details"], "Watching a video");
+    assert!(unmatched.get("state").is_none());
+    assert!(!unmatched.to_string().contains(&e.title));
     let poster = "https://image.tmdb.org/t/p/w500/test.jpg";
     for season in [1, 2] {
         writer
@@ -215,6 +216,7 @@ fn updates_only_for_the_current_season_when_art_arrives() {
         assert_eq!(rx.has_changed().unwrap(), season == e.season);
     }
     assert_eq!(rx.borrow()["assets"]["large_image"], poster);
+    assert_eq!(rx.borrow()["details"], "星空");
     drop(writer);
     drop(db);
     std::fs::remove_file(file).unwrap();

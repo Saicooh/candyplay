@@ -61,7 +61,7 @@ mp.observe_property('playlist-count', 'number', function(_, count)
     local added = 0
     for i = 2, #list do
         local path = list[i].filename
-        if path:match('%.%w+$') then
+        if not list[i]['playlist-path'] and path:match('%.%w+$') then
             M.enqueue({path=path, label=B.filename(path), title=''})
             added = added+1
         end

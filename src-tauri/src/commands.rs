@@ -299,13 +299,16 @@ async fn set_cover(
 #[tauri::command]
 async fn reveal(state: State<'_, Library>, id: i64, folder: bool) -> Result<()> {
     with_db(&state, move |db| {
-        let table = if folder { "folders" } else { "media" };
-        let path: String = db
-            .query_row(&format!("SELECT path FROM {table} WHERE id=?"), [id], |r| {
-                r.get(0)
-            })
+        let query = if folder {
+            "SELECT path,0 FROM folders WHERE id=?"
+        } else {
+            "SELECT path,missing FROM media WHERE id=?"
+        };
+        let (path, missing): (String, bool) = db
+            .query_row(query, [id], |r| Ok((r.get(0)?, r.get(1)?)))
             .map_err(err)?;
-        if !PathBuf::from(&path).exists() {
+        // Restored backups add missing files, and their paths can point to someone else's server.
+        if missing || !PathBuf::from(&path).exists() {
             return Err(t("folder.gone"));
         }
         #[cfg(windows)]

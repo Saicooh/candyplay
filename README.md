@@ -87,6 +87,12 @@ To explore Candyplay before adding your videos, choose **View example library** 
 
 You can switch between English and Spanish in **Settings → Appearance**.
 
+From version 0.6.0 on, you can check that GitHub built the installer from this repository with the [GitHub CLI](https://cli.github.com/):
+
+```powershell
+gh attestation verify <installer> --repo Saicooh/candyplay
+```
+
 ## Optional integrations
 
 ### MyAnimeList and AniList
@@ -112,13 +118,15 @@ Candyplay skips season 0 specials, unidentified videos and seasons set to **Loca
 
 If AniList access expires, choose **Renew access** and authorize the same account again to keep your pending updates.
 
+**Disconnect** deletes the access saved on your PC. To revoke it on AniList or MyAnimeList too, remove Candyplay in that account's settings.
+
 </details>
 
 ### Discord Rich Presence
 
 Sharing is off by default. To turn it on, allow activity sharing in the Discord desktop app. In Candyplay, enable **Settings → Integrations → Show what I watch on Discord** and save your changes.
 
-Your profile shows `S2E5 · Episode title` under the series name. If you turn on **Hide spoilers** or the episode has no title, you'll see just `S2E5`.
+Your profile shows `S2E5 · Episode title` under the series name. If you turn on **Hide spoilers** or the episode has no title, you'll see just `S2E5`. Videos without a match on AniList or TMDB appear as "Watching a video".
 
 Turn on **Hide activity when paused** in **Settings → Integrations** to hide the series from Discord while the video is paused. It will reappear when you resume playback.
 
@@ -126,7 +134,7 @@ Uncheck **More options → Show on Discord** to hide your activity until you ret
 
 ## Privacy
 
-Your videos and file paths stay on your computer. To find covers and synopses, Candyplay sends series titles to AniList and, if you set it up, to TMDB.
+Your videos and file paths stay on your computer. To find covers and synopses, Candyplay reads the title from the file or folder name and sends it to AniList and, if you set it up, to TMDB. This includes videos that aren't anime.
 
 When you choose MyAnimeList rankings, Candyplay requests the selected page and format without using your account. When you open a title, Candyplay looks up the MyAnimeList ID on AniList to show a trailer and characters when available.
 
@@ -134,7 +142,7 @@ In **Settings → Library**, you can turn off **Find series info automatically**
 
 Candyplay sends the anime ID, the number of episodes you've watched and the series status to each [list you connect](#myanimelist-and-anilist). Credentials are stored in Windows Credential Manager.
 
-Episodes you watch with **Play without history** stay off [Discord](#discord-rich-presence) and don't count toward your MyAnimeList or AniList progress.
+Episodes you watch with **Play without history** stay off [Discord](#discord-rich-presence) and the Windows media controls. They don't count toward your MyAnimeList or AniList progress.
 
 <details>
 <summary>Build, test and translate Candyplay</summary>
@@ -175,7 +183,7 @@ To enable sign-in, register each client once and save its public client ID as a 
 
 For local builds, set the same environment variables or add them to the `[env]` section of `.cargo/config.toml`. Never include a Client Secret or personal tokens in a build.
 
-To publish a release, update the version in npm and Cargo, add the release notes to [CHANGELOG.md](CHANGELOG.md) and push a matching tag, such as `v0.3.0`. GitHub builds and publishes the installer.
+To publish a release, update the version in npm and Cargo, add the release notes to [CHANGELOG.md](CHANGELOG.md) and push a matching tag, such as `v0.3.0`. GitHub builds and publishes the installer. Save the update signing key as `TAURI_SIGNING_PRIVATE_KEY` in a `release` environment that only accepts `v*` tags and requires your approval. Don't keep a copy in the repository secrets.
 
 </details>
 

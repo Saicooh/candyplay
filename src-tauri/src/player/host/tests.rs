@@ -1,5 +1,5 @@
 use super::*;
-use crate::player::{arguments, Options, Report};
+use crate::player::{arguments, executable, Options, Report};
 use serde_json::json;
 use std::{
     env, thread,
@@ -43,9 +43,13 @@ fn check(w: &WebviewWindow) {
     }))
     .unwrap();
     let mut cmd = session
-        .command(&json!({
-            "opts":opts, "title":"Prueba", "label":"E1", "path":video, "smooth":false
-        }))
+        .command_for(
+            &executable().unwrap(),
+            &json!({
+                "opts":opts, "title":"Prueba", "label":"E1", "path":video, "smooth":false
+            }),
+            Some(Path::new(&video)),
+        )
         .unwrap();
     arguments(&mut cmd, &opts, false, false);
     cmd.args([
@@ -69,7 +73,7 @@ fn check(w: &WebviewWindow) {
     assert!(child_visible(library));
     let mut player = Player::start(w, cmd, Path::new(&video), false).unwrap();
     let log = || {
-        String::from_utf8_lossy(&session.bytes("run.log").unwrap_or_default())
+        String::from_utf8_lossy(&session.bytes("run.log", 1 << 24).unwrap_or_default())
             .lines()
             .filter(|line| line.contains("[e]") || line.contains("[f]"))
             .collect::<Vec<_>>()

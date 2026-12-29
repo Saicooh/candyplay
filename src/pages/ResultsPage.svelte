@@ -120,14 +120,16 @@
               <h3>{fileName(m)}</h3>
               <p>{dirname(m.path).split(/[/\\]/).filter(Boolean).slice(-3).join(' / ')}</p>
             </button>
-            <button
-              class="btn outline"
-              aria-label={t('results.viewFolder')}
-              title={t('results.viewFolder')}
-              onclick={() => reveal(m.id)}
-            >
-              <FolderOpen /><span>{t('results.viewFolder')}</span>
-            </button>
+            {#if !library.unavailable(m)}
+              <button
+                class="btn outline"
+                aria-label={t('results.viewFolder')}
+                title={t('results.viewFolder')}
+                onclick={() => reveal(m.id)}
+              >
+                <FolderOpen /><span>{t('results.viewFolder')}</span>
+              </button>
+            {/if}
           </div>
         {/each}
         {#if files.length > router.rows}
