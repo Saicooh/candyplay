@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import './texts.mjs'
+import { clampDay, gridFor, monday, samePeriod, shiftMonth } from '../src/discovery/calendar.ts'
 import {
   countdown,
   dateKey,
@@ -12,6 +13,53 @@ import {
   suggestion,
   windowFor,
 } from '../src/discovery/anime.ts'
+
+test('La vista mensual empieza en lunes y conserva los días contiguos al cambiar de año', () => {
+  const selected = new Date(2026, 11, 29).getTime()
+  const days = gridFor(selected, 'day')
+  assert.equal(days.length, 42)
+  assert.equal(dateKey(days[0]), 20261130)
+  assert.equal(dateKey(days.at(-1)), 20270110)
+  assert.equal(dateKey(monday(selected)), 20261228)
+  assert.equal(days.filter((d) => samePeriod(d, selected, 'month')).length, 31)
+  assert.equal(dateKey(shiftMonth(selected, 1)), 20270129)
+  assert.equal(dateKey(shiftMonth(selected, -12)), 20251229)
+})
+
+test('Los cambios de mes respetan febrero y los cambios de hora en Santiago', () => {
+  const leap = shiftMonth(new Date(2028, 0, 31).getTime(), 1)
+  assert.equal(dateKey(leap), 20280229)
+  assert.equal(dateKey(shiftMonth(leap, -12)), 20270228)
+  for (const month of [3, 8]) {
+    const days = gridFor(new Date(2026, month, 6).getTime(), 'day')
+    assert.equal(new Set(days.map(dateKey)).size, 42)
+    for (const [i, day] of days.entries()) {
+      if (i) assert.equal(day, dayAt(days[i - 1], 1))
+    }
+  }
+})
+
+test('El selector de meses y décadas marca un solo período y respeta los límites de AniList', () => {
+  const selected = new Date(2026, 11, 29).getTime()
+  for (const level of ['year', 'month', 'day']) {
+    const cells = gridFor(selected, level)
+    assert.equal(cells.filter((d) => samePeriod(d, selected, level)).length, 1)
+  }
+  assert.deepEqual(
+    gridFor(selected, 'month').map((v) => new Date(v).getMonth()),
+    Array.from({ length: 12 }, (_, i) => i),
+  )
+  assert.deepEqual(
+    gridFor(selected, 'year').map((v) => new Date(v).getFullYear()),
+    Array.from({ length: 12 }, (_, i) => i + 2019),
+  )
+  const first = clampDay(-Infinity)
+  const last = clampDay(Infinity)
+  assert.ok(windowFor(first).from >= -2147483648)
+  assert.ok(windowFor(last).to <= 2147483647)
+  assert.equal(clampDay(dayAt(first, -1)), first)
+  assert.equal(clampDay(dayAt(last, 1)), last)
+})
 
 test('Las emisiones usan días locales contiguos, incluso al cambiar la hora y el año', () => {
   for (const date of [new Date(2026, 8, 6, 17), new Date(2026, 3, 4, 12), new Date(2026, 11, 31, 22)]) {

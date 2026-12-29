@@ -119,7 +119,7 @@ impl Timeline {
             .zip(r.info["height"].as_u64())
             .filter(|&(w, h)| w > 0 && h > 0);
         let playing = (!r.paused && !r.buffering).then(|| {
-            let speed = r.speed.clamp(0.25, 4.);
+            let speed = super::playback_speed(r.speed);
             let millis = |s: f64| (s * 1000. / speed).round() as i64;
             Playing {
                 start: now - millis(r.pos.max(0.)),

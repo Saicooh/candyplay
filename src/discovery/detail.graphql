@@ -1,5 +1,5 @@
-query Detail($id: Int!) {
-  Media(id: $id, type: ANIME, isAdult: false) {
+query Detail($id: Int, $idMal: Int) {
+  Media(id: $id, idMal: $idMal, type: ANIME, isAdult: false) {
     ...Card
     genres bannerImage description(asHtml: false)
     trailer { site id }

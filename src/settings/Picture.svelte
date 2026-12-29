@@ -15,6 +15,7 @@
   const [beforeKeys, afterKeys] = t('settings.playback.smoothNote').split('{keys}')
   let checking = $state(native && !equipment.lossless)
   let engine = $derived(equipment.lossless)
+  let generates = $derived(prefs.lossless && !!engine?.installed && engine.supported)
   let unavailable = $derived.by(() => {
     if (!native) return t('settings.playback.lsPreview')
     if (!engine) return t('settings.playback.lsUnknown')
@@ -31,27 +32,33 @@
 <div class="settings-layout even">
   <section>
     <h2>{t('player.titles.smooth')}</h2>
-    <label>
-      {t('settings.playback.mode')}<select bind:value={prefs.smooth}>
-        <option value={false}>{t('player.modes.original')}</option>
-        <option value={true}>{t('player.modes.smooth')}</option>
-      </select>
-    </label>
-
-    <div class="method" role="status">
-      {#if !prefs.smooth}
-        <strong>{t('player.modes.original')}</strong>
-        <p>{t('settings.playback.smoothOff')}</p>
-      {:else if checking}
-        <span class="skeleton">{t('settings.playback.lsChecking')}</span>
-      {:else}
-        <strong
-          >{t(
-            equipment.generates ? 'settings.playback.smoothLs' : 'settings.playback.smoothMpv',
-          )}</strong
-        >
-        <p>{t(equipment.generates ? 'settings.playback.generator' : 'settings.playback.blend')}</p>
-      {/if}
+    <div class="ways" role="radiogroup" aria-label={t('settings.playback.mode')}>
+      <label class="box">
+        <span class="trail" aria-hidden="true">
+          {#each { length: 4 }, i}<i style:left={(i / 3) * 100 + '%'} style:opacity={(i + 1) / 4}
+            ></i>{/each}
+        </span>
+        <span class="way">
+          <input type="radio" name="smooth" value={false} bind:group={prefs.smooth} />
+          {t('player.modes.original')}
+        </span>
+        <small>{t('settings.playback.smoothOff')}</small>
+      </label>
+      <label class="box">
+        <span class="trail" aria-hidden="true">
+          {#each { length: 13 }, i}<i style:left={(i / 12) * 100 + '%'} style:opacity={(i + 1) / 13}
+            ></i>{/each}
+        </span>
+        <span class="way">
+          <input type="radio" name="smooth" value={true} bind:group={prefs.smooth} />
+          {#if checking}{t('player.modes.smooth')}
+          {:else}{t(generates ? 'settings.playback.smoothLs' : 'settings.playback.smoothMpv')}{/if}
+        </span>
+        <small role="status">
+          {#if checking}<span class="skeleton">{t('settings.playback.lsChecking')}</span>
+          {:else}{t(generates ? 'settings.playback.generator' : 'settings.playback.blend')}{/if}
+        </small>
+      </label>
     </div>
     {#if !checking && engine?.installed && engine.supported}
       <Toggle
@@ -84,14 +91,6 @@
   </section>
   <section>
     <h2>{t('settings.playback.quality')}</h2>
-    <label>
-      <span>{t('settings.playback.scale')}<small>{scaleNotes[prefs.scale]}</small></span>
-      <select bind:value={prefs.scale}>
-        {#each Object.entries(scales) as [v, n]}<option value={v}>{n}</option>{/each}
-      </select>
-    </label>
-    <Tuning engine={prefs.scale} name={scales[prefs.scale]} />
-
     <div class="described line">
       <span>
         {t('settings.playback.measure')}
@@ -104,19 +103,81 @@
         {t(equipment.measured ? 'settings.playback.measureAgain' : 'settings.playback.measureStart')}
       </button>
     </div>
+    <h3>{t('settings.playback.scale')}</h3>
+    <div class="scales" role="radiogroup" aria-label={t('settings.playback.scale')}>
+      {#each Object.entries(scales) as [id, name] (id)}
+        <label>
+          <input type="radio" name="scale" value={id} bind:group={prefs.scale} />
+          <span>{name}<small>{scaleNotes[id]}</small></span>
+        </label>
+        {#if id === prefs.scale}<Tuning engine={id} {name} />{/if}
+      {/each}
+    </div>
   </section>
 </div>
 
 <style>
-  .method {
-    background: var(--active);
-    padding: 1rem 1.15rem;
-    border-radius: 0.75rem;
-    margin-block: 1rem 0.4rem;
+  .ways {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 0.6rem;
   }
-  strong {
-    color: var(--accent);
-    font-weight: 600;
+  .ways label {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: start;
+    gap: 0.35rem;
+    margin: 0;
+  }
+  .ways label:has(:checked),
+  .scales label:has(:checked) {
+    background: var(--active);
+  }
+  .ways label:has(:checked) {
+    border-color: var(--accent);
+  }
+  .ways small {
+    margin: 0;
+  }
+  .way {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .trail {
+    position: relative;
+    height: 1.5rem;
+    margin: 0.35rem 1.5rem 0.95rem 0;
+  }
+  .trail i {
+    position: absolute;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .scales label {
+    justify-content: start;
+    gap: 1rem;
+    min-height: 0;
+    margin: 0;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.65rem;
+  }
+  .scales label:not(:has(:checked)):hover {
+    background: var(--control);
+  }
+  .scales small {
+    margin-top: 0.1rem;
+  }
+  .scales :global(.tuning) {
+    padding-right: 0.8rem;
+    margin-bottom: 0.4rem;
+  }
+  section > h3 {
+    margin: 1.3rem 0 0.6rem;
   }
   p {
     font-size: 0.95rem;
@@ -124,7 +185,6 @@
     line-height: 1.55;
     margin: 1rem 0;
   }
-  .method p,
   .availability p {
     margin: 0.25rem 0 0;
   }

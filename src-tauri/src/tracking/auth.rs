@@ -17,7 +17,7 @@ pub const MAL_REDIRECT: &str = "http://127.0.0.1:52841/callback";
 const ANILIST_REDIRECT: &str = "http://127.0.0.1:52842/callback";
 
 impl Provider {
-    pub(super) fn client_id(self) -> Option<String> {
+    pub(crate) fn client_id(self) -> Option<String> {
         let (name, embedded) = match self {
             Mal => (
                 "CANDYPLAY_MAL_CLIENT_ID",

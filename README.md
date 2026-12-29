@@ -12,12 +12,17 @@ When you first open Candyplay with an empty library, the tutorial shows you how 
 
 On **Home**, resume a series from the banner or find your other shows under **Continue watching**. Select a thumbnail to play or a title to see episodes. With 30 seconds or less remaining, you can skip to the next available consecutive episode from the banner.
 
-**Explore** searches AniList. Type a title and press **Enter**, or browse by season, genre or rating. Open a title to see local episodes for the matched season or add it to **Plan to watch**. This list stays on your device and is separate from your connected accounts.
+**Explore** searches AniList. Type a title and press **Enter**, or browse by season, genre or rating. Open a title to see your episodes. If Candyplay finds none, select **Add folder** and choose where you keep your videos. You can also save the anime to **Plan to watch**, a local list separate from your connected accounts.
 
-**Calendar** shows AniList broadcast times in your time zone. An airing does not mean a local file is available. Turning off automatic metadata lookup under **Settings → Library** also turns off online recommendations on Home.
+In **Explore → Top rated**, switch between **AniList** and **MyAnimeList** without signing in. Each service shows its own ranks and scores. Filter AniList by genre or MyAnimeList by format (TV series, movies, OVAs or specials).
+
+**Calendar** shows AniList broadcast times in your time zone. Switch between **Week** and **Month** without losing your selected day. In month view, select the month heading to choose a different month, then the year to browse by decade. Select **Today** to return to the current date. An airing does not mean a local file is available.
+
+If a request takes more than five seconds, you can keep waiting or select **Retry**. Turning off automatic metadata lookup under **Settings → Library** also turns off online recommendations on Home.
 
 - Filter series by status in **Library** or press `Ctrl+K` to search by title, file name or folder.
 - Open a series to see your progress by season. **Hide spoilers** keeps titles and images out of view for episodes you haven't started.
+- To use your own images, save `poster.jpg`, `banner.jpg` or `logo.png` in the folder with your videos. Candyplay shows them instead of the ones it downloads.
 - If you have several versions of an episode, you can switch between them without losing your place.
 - In **History**, you can see what you've watched and back up or restore your progress.
 
@@ -25,7 +30,7 @@ On **Home**, resume a series from the banner or find your other shows under **Co
 
 Press `S` to choose your audio and subtitles. Select **Remember for this series** to keep those choices for future episodes.
 
-Under **More options → Speed**, drag the slider between **0.25× and 4×** or select **1×** to return to normal speed. The **−** and **+** buttons and mouse wheel adjust the speed in steps of 0.05×. For 0.01× steps, press `Tab` when the panel opens and use the arrow keys. You can save your starting speed in **Settings → Playback**.
+Under **More options → Speed**, drag the slider between **0.5× and 2×** or select **1×** to return to normal speed. The **−** and **+** buttons and mouse wheel adjust the speed in steps of 0.05×. For 0.01× steps, press `Tab` when the panel opens and use the arrow keys. You can save your starting speed in **Settings → Playback**.
 
 | Key  | Action                                                          |
 | ---- | --------------------------------------------------------------- |
@@ -82,14 +87,6 @@ To explore Candyplay before adding your videos, choose **View example library** 
 
 You can switch between English and Spanish in **Settings → Appearance**.
 
-### Updating from an older version
-
-In Candyplay 0.2.0 through 0.5.0, select **Update** in the sidebar. If you don't see it, go to **Settings → Library → Updates → Check now**. You can go straight to the latest release.
-
-In newer versions, choose **Update now** on Home. Candyplay will restart and keep your library, progress and settings. To keep watching, choose **Download in background**. When you're done, select **Install and restart** on Home. The download stays available while Candyplay is open.
-
-You can also check for updates in **Settings → About**. If your copy has no updater, close Candyplay and run the file ending in `-setup.exe` from the [latest release](https://github.com/Saicooh/candyplay/releases/latest). You can leave the previous version installed.
-
 ## Optional integrations
 
 ### MyAnimeList and AniList
@@ -131,6 +128,8 @@ Uncheck **More options → Show on Discord** to hide your activity until you ret
 
 Your videos and file paths stay on your computer. To find covers and synopses, Candyplay sends series titles to AniList and, if you set it up, to TMDB.
 
+When you choose MyAnimeList rankings, Candyplay requests the selected page and format without using your account. When you open a title, Candyplay looks up the MyAnimeList ID on AniList to show a trailer and characters when available.
+
 In **Settings → Library**, you can turn off **Find series info automatically** or add your [TMDB read access token](https://developer.themoviedb.org/docs/authentication-application). Find the version and update settings under **Settings → About**.
 
 Candyplay sends the anime ID, the number of episodes you've watched and the series status to each [list you connect](#myanimelist-and-anilist). Credentials are stored in Windows Credential Manager.
@@ -167,7 +166,7 @@ Translate a copy of [`locales/en.json`](locales/en.json) and save it under the l
 
 **Releases**
 
-To enable sign-in, register each client once and save its public client ID as a GitHub Actions secret.
+To enable sign-in, register each client once and save its public client ID as a GitHub Actions secret. MyAnimeList rankings also use `CANDYPLAY_MAL_CLIENT_ID`.
 
 | Client | Redirect URL | GitHub Actions secret |
 | --- | --- | --- |

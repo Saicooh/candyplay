@@ -32,9 +32,6 @@
 {/if}
 
 <style>
-  h2 {
-    margin-top: 2rem;
-  }
   .line {
     border-bottom: 0;
   }

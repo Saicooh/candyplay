@@ -30,7 +30,7 @@
   }
 </script>
 
-<div class="sync-card" role="group" aria-label={list.name}>
+<div class="box sync-card" role="group" aria-label={list.name}>
   <div class="account">
     <div class="service">
       <img class="mark" src={list.provider === 'mal' ? '/myanimelist.svg' : '/anilist.png'} alt="" />
@@ -73,7 +73,9 @@
   {/if}
   <div role="status">
     {#if list.busy === 'sync'}<small class="skeleton">{t('tracking.syncing')}</small>
-    {:else if list.issue}<small class="error">{list.issue}</small>{/if}
+    {:else if list.issue}<small class="error">{list.issue}</small>
+    {:else if list.user && !list.pending.length && !connecting}
+      <small class="settled">{t('tracking.settled')}</small>{/if}
   </div>
   {#if list.user && list.pending.length && !connecting}
     <small>{t('tracking.pending', { n: list.pending.length })}</small>
@@ -103,10 +105,6 @@
 <style>
   .sync-card {
     margin-top: 0.75rem;
-    padding: 1rem 1.1rem;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 0.9rem;
     overflow-wrap: anywhere;
   }
   .account,
@@ -164,6 +162,11 @@
     display: block;
     margin-top: 0.55rem;
     line-height: 1.5;
+  }
+  .settled {
+    margin-top: 0.85rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--line);
   }
   .error {
     color: var(--alert);

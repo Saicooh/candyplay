@@ -8,6 +8,7 @@
   import FeedStatus from '../discovery/FeedStatus.svelte'
   import { load } from '../discovery/api'
   import { dateKey, dayAt, seasons } from '../discovery/anime'
+  import { categories } from '../discovery/mal'
   import { discovery as d, Resource } from '../discovery/state.svelte'
 
   const tabs = ['trending', 'ranking', 'current', 'upcoming', 'saved'] as const
@@ -33,9 +34,16 @@
   ].sort((a, b) => genre(a).localeCompare(genre(b), locale))
   const year = new Date().getFullYear()
   const years = Array.from({ length: year + 2 - 1940 + 1 }, (_, i) => year + 2 - i)
-  const feed = new Resource(() => {
+  let mal = $derived(d.mode === 'ranking' && d.ranking === 'mal')
+  function source(value: 'anilist' | 'mal') {
+    if (d.ranking === value) return
+    d.ranking = value
+    go(1)
+  }
+  const feed = new Resource((signal) => {
     const mode = d.mode
     if (mode === 'saved') return
+    if (mal) return load('mal', { page: d.page, category: d.category }, signal)
     const order = {
       trending: 'TRENDING_DESC',
       ranking: 'SCORE_DESC',
@@ -43,14 +51,20 @@
       upcoming: 'POPULARITY_DESC',
       search: 'SEARCH_MATCH',
     }
-    return load('browse', {
-      page: d.page,
-      sort: [order[mode]],
-      genre: d.genre || undefined,
-      ...(mode === 'current' ? { ...d.period } : {}),
-      ...(mode === 'search' ? { search: d.term } : {}),
-      ...(mode === 'upcoming' ? { status: 'NOT_YET_RELEASED', after: dateKey(dayAt(d.today, -1)) } : {}),
-    })
+    return load(
+      'browse',
+      {
+        page: d.page,
+        sort: [order[mode]],
+        genre: d.genre || undefined,
+        ...(mode === 'current' ? { ...d.period } : {}),
+        ...(mode === 'search' ? { search: d.term } : {}),
+        ...(mode === 'upcoming'
+          ? { status: 'NOT_YET_RELEASED', after: dateKey(dayAt(d.today, -1)) }
+          : {}),
+      },
+      signal,
+    )
   })
   let cards = $derived((d.mode === 'saved' ? d.saved : feed.data?.Page.media)?.filter(d.visible))
   function go(page: number) {
@@ -81,18 +95,35 @@
       {#each years as y}<option value={y}>{y}</option>{/each}
     </select>
   {/if}
-  {#if d.mode !== 'saved'}
+  {#if mal}
+    <select aria-label={t('discovery.malFormat.all')} bind:value={d.category} onchange={() => go(1)}>
+      {#each categories as category}
+        <option value={category}>{t(`discovery.malFormat.${category}`)}</option>
+      {/each}
+    </select>
+  {:else if d.mode !== 'saved'}
     <select aria-label={t('discovery.genres')} bind:value={d.genre} onchange={() => go(1)}>
       <option value="">{t('discovery.genres')}</option>
       {#each genres as g}<option value={g}>{genre(g)}</option>{/each}
     </select>
-    <small>AniList</small>
   {:else}
     <p>{t('discovery.savedNote')}</p>
   {/if}
+  {#if d.mode === 'ranking'}
+    <div class="sources" role="group" aria-label={t('discovery.rankingSource')}>
+      <button aria-pressed={!mal} onclick={() => source('anilist')}>
+        <img src="/anilist.png" alt="" />AniList
+      </button>
+      <button aria-pressed={mal} onclick={() => source('mal')}>
+        <img src="/myanimelist.svg" alt="" />MyAnimeList
+      </button>
+    </div>
+  {:else if d.mode !== 'saved'}
+    <small>AniList</small>
+  {/if}
 </div>
 
-<FeedStatus resource={feed} />
+<FeedStatus resource={feed} service={mal ? 'MyAnimeList' : 'AniList'} />
 {#if feed.busy}
   <div class="shelf" aria-busy="true"><CardPlaceholders count={12} /></div>
 {:else if cards?.length}
@@ -101,14 +132,16 @@
       <AnimeCard
         {anime}
         rank={d.mode === 'ranking'
-          ? (d.page - 1) * 30 + feed.data!.Page.media.indexOf(anime) + 1
+          ? (anime.mal?.rank ?? (d.page - 1) * 30 + feed.data!.Page.media.indexOf(anime) + 1)
           : undefined}
         upcoming={d.mode === 'upcoming'}
       />
     {/each}
   </div>
 {:else if cards}
-  <div class="empty reveal"><h2>{t(d.mode === 'saved' ? 'discovery.noSaved' : 'discovery.noResults')}</h2></div>
+  <div class="empty reveal">
+    <h2>{t(d.mode === 'saved' ? 'discovery.noSaved' : 'discovery.noResults')}</h2>
+  </div>
 {/if}
 {#if d.mode !== 'saved' && (d.page > 1 || feed.data?.Page.pageInfo.hasNextPage)}
   <div class="actions pages">
@@ -136,11 +169,41 @@
   .filters {
     margin-bottom: 1.65rem;
   }
+  .shelf {
+    align-items: start;
+  }
   h2 {
     overflow-wrap: anywhere;
   }
-  small {
+  small,
+  .sources {
     margin-left: auto;
+  }
+  .sources {
+    display: flex;
+    gap: 0.4rem;
+  }
+  .sources button {
+    background: var(--control);
+    padding: 0 1rem;
+    min-height: 2.7rem;
+    color: var(--secondary);
+    border-radius: 0.55rem;
+  }
+  .sources button:hover {
+    background: var(--hover);
+    color: var(--fg);
+  }
+  .sources button[aria-pressed='true'] {
+    background: var(--active);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .sources img {
+    width: 1.45rem;
+    height: 1.45rem;
+    border-radius: 0.32rem;
+    object-fit: contain;
   }
   .pages {
     margin-top: 1.8rem;

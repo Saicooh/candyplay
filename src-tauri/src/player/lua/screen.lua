@@ -153,14 +153,14 @@ function M.draw()
     local card = S.card
     if card and card.till and now() >= card.till then card.till = nil; return episode.go_next() end
     if S.undo and now() > S.undo.till then S.undo = nil end
-    -- Explicitly hiding the bar sets S.last to -math.huge, overriding hover.
-    if W.hovered and S.last ~= -math.huge then S.last = now() end
+    -- A pointer parked on the pause button must not keep the frame covered.
+    if W.hovered and not S.pause and S.last ~= -math.huge then S.last = now() end
     D.data, W.hits, W.panel, W.hovered = {}, {}, nil, false
     local w, h = D.w, D.h
     local modal = card and card.kind ~= 'fluid'
     local pinned = S.panel ~= nil or S.drag ~= nil or S.focus ~= nil or modal
     local remaining = cfg.hide-(now()-S.last)
-    local active = pinned or (S.pause and not S.hidden) or remaining > 0
+    local active = pinned or remaining > 0
     local visible = not (card and card.kind == 'next') and not S.floating and active
     M.visible = visible
     local interactive = active or card ~= nil
@@ -172,7 +172,7 @@ function M.draw()
     lift_subtitles(visible)
     local bar_opacity = 1
     if visible then
-        if not cfg.reducedMotion and not (pinned or S.pause) then
+        if not cfg.reducedMotion and not pinned then
             animating = remaining <= BAR_FADE + 1/30
             local fraction = math.min(1, remaining/BAR_FADE)
             bar_opacity = fraction*fraction*(3-2*fraction)
@@ -203,9 +203,9 @@ function M.draw()
         D.opacity = opacity
         T.with(T.over, function()
             if S.undo then
-                W.button('bar:undo', skip_x, skip_y, 176, 38, t('marks.undo'), marks.undo, {fill='1B1B21', size=16, icon=G.undo, width=150})
+                W.button('bar:undo', skip_x, skip_y, 176, 38, t('marks.undo'), marks.undo, {fill='1B1B21', highlight=true, size=16, icon=G.undo, width=150})
             else
-                W.button('bar:intro', skip_x, skip_y, 176, 38, skip.kind.skip, marks.skip, {fill='1B1B21', size=16, icon=G.next, width=skip.kind.width})
+                W.button('bar:intro', skip_x, skip_y, 176, 38, skip.kind.skip, marks.skip, {fill='1B1B21', highlight=true, size=16, icon=G.next, width=skip.kind.width})
             end
         end)
     end
@@ -267,7 +267,7 @@ mp.register_idle(function()
     local delay = 0.25
     if S.dirty or animating then
         delay = frame
-    elseif (M.visible and not S.pause) or S.floating or S.card or S.toast or S.undo or timeline.pending() then
+    elseif M.visible or S.floating or S.card or S.toast or S.undo or timeline.pending() then
         delay = 1/30
     end
     -- Wake for the fade even when the toolbar is hidden and draws are infrequent.

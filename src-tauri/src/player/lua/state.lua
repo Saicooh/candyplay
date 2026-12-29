@@ -6,13 +6,13 @@ local S = {
     ready=false, live=false, ended=false, position=0, duration=0,
     choice=session.choice or {}, remember=cfg.remember, changed=false, forget=false,
     info={tracks={}}, queue=cfg.queue or {}, marks=session.marks or {}, defects={},
-    delay=session.delay or 0, scroll=0, last=now(), hidden=false,
+    delay=session.delay or 0, scroll=0, last=now(),
     furthest=session.reached or 0, -- Furthest playback position used for spoiler filtering
     pause=false, mute=false, volume=80, speed=1, fullscreen=cfg.fullscreen or false, floating=false,
     fps=cfg.fps == true,
     hideDiscord=cfg.hideDiscord == true,
 }
-function S.wake() S.last = now(); S.hidden = false; S.dirty = true end
+function S.wake() S.last = now(); S.dirty = true end
 function S.save()
     if not S.ready then return end
     B.write('status.json', {pos=S.position, dur=S.duration, ended=S.ended, open=S.open, queue=S.queue, choice=S.choice,
@@ -33,6 +33,11 @@ end
 
 for name, kind in pairs({mute='bool', volume='number', speed='number'}) do
     mp.observe_property(name, kind, function(_, v)
+        -- mpv's built-in speed shortcuts bypass the panel.
+        if name == 'speed' and v and (v < B.min_speed or v > B.max_speed) then
+            v = math.max(B.min_speed, math.min(B.max_speed, v))
+            mp.set_property_number(name, v)
+        end
         if v ~= nil then S[name] = v end
         S.dirty = true
     end)
@@ -43,8 +48,7 @@ end)
 mp.observe_property('duration', 'number', function(_, v) if v and v > 0 then S.duration = v end end)
 mp.observe_property('pause', 'bool', function(_, on)
     S.pause = on == true
-    S.dirty = true
-    S.hidden = false
+    if S.pause then S.wake() else S.dirty = true end
     S.save()
     if S.ready and not S.card then
         speech.tell(on and B.t('time.paused', {time=speech.time(S.position, S.duration)}) or B.t('time.playing'))

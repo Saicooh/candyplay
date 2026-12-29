@@ -102,7 +102,7 @@
 
 <style>
   .token {
-    margin: 0.35rem 0 1.4rem;
+    margin: 1.1rem 0 0.9rem;
   }
   .caption {
     display: flex;

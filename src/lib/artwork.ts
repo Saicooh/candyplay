@@ -30,12 +30,15 @@ export function safeTotal(manual: number, remote: number | undefined | null, epi
   if (manual) return manual
   return remote && episodes.every((m) => m.episode <= remote) ? remote : 0
 }
+export function formatLabel(format: string | null) {
+  if (format === 'MOVIE') return t('artwork.movie')
+  if (format === 'TV_SHORT') return t('artwork.short')
+  if (format === 'SPECIAL') return t('artwork.special')
+  if (format === 'TV_SPECIAL') return t('artwork.tvSpecial')
+  return format ?? ''
+}
 export function shortFacts(a: Anime) {
-  return [
-    a.year,
-    a.format === 'MOVIE' ? t('artwork.movie') : a.format === 'TV_SHORT' ? t('artwork.short') : a.format,
-    a.episodes ? t('artwork.episodes', { n: a.episodes }) : '',
-  ]
+  return [a.year, formatLabel(a.format), a.episodes ? t('artwork.episodes', { n: a.episodes }) : '']
     .filter(Boolean)
     .join('  ·  ')
 }

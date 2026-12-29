@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { playbackSpeed, readSettings, serializeSettings } from '../src/lib/settings.ts'
+import {
+  playbackSpeed,
+  readSettings,
+  serializeSettings,
+  speedAtPosition,
+  speedPosition,
+} from '../src/lib/settings.ts'
 import { run, skip } from './lua.mjs'
 
 test('La velocidad personalizada se guarda en centésimas y respeta los límites de mpv', () => {
@@ -8,11 +14,21 @@ test('La velocidad personalizada se guarda en centésimas y respeta los límites
   assert.equal(settings.speed, 1.38)
   assert.equal(readSettings(serializeSettings(settings)).speed, 1.38)
   assert.equal(readSettings('{"speed":1.75}').speed, 1.75)
+  assert.equal(readSettings('{"speed":0.25}').speed, 0.5)
+  assert.equal(readSettings('{"speed":4}').speed, 2)
   assert.equal(readSettings('{"speed":null}').speed, 1)
   assert.equal(readSettings('{"speed":"2"}').speed, 1)
-  assert.equal(playbackSpeed(0.25 - 0.05), 0.25)
-  assert.equal(playbackSpeed(4 + 0.05), 4)
+  assert.equal(playbackSpeed(0.5 - 0.05), 0.5)
+  assert.equal(playbackSpeed(2 + 0.05), 2)
   assert.equal(playbackSpeed(1.1 + 0.05), 1.15)
+})
+
+test('La escala de Ajustes centra 1× y conserva cada centésima a ambos lados', () => {
+  assert.deepEqual([0, 25, 50, 75, 100].map(speedAtPosition), [0.5, 0.75, 1, 1.5, 2])
+  assert.equal(speedPosition(1), 50)
+  for (let i = 50; i <= 200; i++) {
+    assert.equal(speedAtPosition(speedPosition(i / 100)), i / 100)
+  }
 })
 
 const panel = `
@@ -57,27 +73,37 @@ test(
       values['mouse-pos'] = {x=(slider.slide.x+fraction*slider.slide.w)*D.scale,
         y=(slider.y+slider.h/2)*D.scale, hover=true}
     end
-    pointer(0.3)
+    pointer(0.6)
     press()
-    check(1.38)
+    check(1.2)
     assert(S.drag and not S.toast and S.panel == 'speed')
+    pointer(0.25)
+    keys.mouse_move()
+    screen.draw()
+    check(0.75)
+    pointer(0.5)
+    keys.mouse_move()
+    screen.draw()
+    check(1)
+    local centered = control('slider').slide
+    assert(centered.thumb_x == centered.x+centered.w/2)
     pointer(-0.1)
     keys.mouse_move()
     screen.draw()
-    check(0.25)
+    check(0.5)
     pointer(1.1)
     keys.mouse_move()
     screen.draw()
-    check(4)
-    pointer(0.4)
+    check(2)
+    pointer(0.8)
     release()
-    check(1.75)
-    assert(not S.drag and B.read('status.json').speed == 1.75)
+    check(1.6)
+    assert(not S.drag and B.read('status.json').speed == 1.6)
     keys.RIGHT()
-    check(1.76)
-    pointer(0.41)
+    check(1.61)
+    pointer(0.81)
     press()
-    check(1.76)
+    check(1.61)
     keys.ESC()
     assert(not S.drag and not S.panel)
   `,
@@ -138,12 +164,16 @@ test(
     check(1)
     keys.HOME()
     keys.LEFT()
-    check(0.25)
+    keys.WHEEL_DOWN()
+    control('less').fn()
+    check(0.5)
     keys.END()
     keys.RIGHT()
-    check(4)
+    keys.WHEEL_UP()
+    control('more').fn()
+    check(2)
     keys.ENTER()
-    assert(not S.panel and B.read('status.json').speed == 4)
+    assert(not S.panel and B.read('status.json').speed == 2)
   `,
     )
   },
@@ -164,7 +194,7 @@ test('Tras arrastrar el deslizador, Espacio pausa y ESC no deja la barra fija', 
       press()
       release()
       screen.draw()
-      check(1.75)
+      check(0.9)
     end
     drag()
     keys.SPACE()
@@ -182,7 +212,23 @@ test('Tras arrastrar el deslizador, Espacio pausa y ESC no deja la barra fija', 
   `)
 })
 
-test('El deslizador no se sale si las teclas de mpv superan sus límites', { skip }, () => {
+test('Los atajos de mpv se mantienen entre 0,5× y 2×', { skip }, () => {
+  run(`
+    S.ready = true
+    values.speed = 0.25
+    observed.speed('speed', values.speed)
+    assert(S.speed == 0.5 and values.speed == 0.5)
+    values.speed = 2.2
+    observed.speed('speed', values.speed)
+    assert(S.speed == 2 and values.speed == 2)
+    S.save()
+    assert(B.read('status.json').speed == 2)
+    observed.speed('speed', 1.8)
+    assert(S.speed == 1.8)
+  `)
+})
+
+test('El deslizador no se sale con valores de mpv fuera de rango', { skip }, () => {
   run(`${panel}
     for _, speed in ipairs({8, 0.0625}) do
       S.speed = speed

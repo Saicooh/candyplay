@@ -5,7 +5,7 @@ local image = require 'image'
 local speech = require 'speech'
 local cfg = B.cfg
 local t = B.t
-local A = {min_speed=0.25, max_speed=4}
+local A = {}
 
 function A.pause() if not S.card then mp.commandv('cycle', 'pause') end end
 local function tell_time() speech.later(function() return speech.time(S.position, S.duration) end) end
@@ -28,7 +28,7 @@ function A.volume(d)
 end
 local function speed_label() return t('speed.set', {rate=B.rate(S.speed)}) end
 function A.speed(value)
-    local rate = math.max(A.min_speed, math.min(A.max_speed, math.floor(value*100+0.5)/100))
+    local rate = math.max(B.min_speed, math.min(B.max_speed, math.floor(value*100+0.5)/100))
     if S.speed ~= rate then
         mp.set_property_number('speed', rate)
         S.speed = mp.get_property_number('speed', rate)

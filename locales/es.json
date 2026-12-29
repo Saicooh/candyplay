@@ -30,6 +30,14 @@
     "trending": "Tendencias",
     "upcoming": "Próximos estrenos",
     "ranking": "Ranking",
+    "rankingSource": "Fuente del ranking",
+    "malFormat": {
+      "all": "Todos los formatos",
+      "tv": "Series de TV",
+      "movie": "Películas",
+      "ova": "OVA",
+      "special": "Especiales"
+    },
     "saved": "Pendientes",
     "search": "Buscar en AniList",
     "year": "Año",
@@ -46,9 +54,21 @@
     "next": "Siguiente",
     "prevWeek": "Semana anterior",
     "nextWeek": "Semana siguiente",
+    "week": "Semana",
+    "month": "Mes",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "prevYear": "Año anterior",
+    "nextYear": "Año siguiente",
+    "prevYears": "Años anteriores",
+    "nextYears": "Años siguientes",
+    "chooseMonth": "Elegir mes",
+    "chooseYear": "Elegir año",
     "localTime": "Hora local",
     "noShows": "No hay emisiones programadas para este día",
-    "loading": "Consultando AniList…",
+    "loading": "Consultando {service}…",
+    "slow": "{service} está tardando más de lo habitual.",
+    "notLocal": "No encontramos episodios en tu biblioteca. Para ver este anime, añade la carpeta que contiene los vídeos.",
     "noResults": "No se encontraron animes",
     "noSaved": "Aún no has añadido animes a pendientes",
     "savedNote": "Esta lista se guarda solo en este equipo.",
@@ -131,7 +151,6 @@
       "system": "Sistema",
       "playerStyle": "Estilo del reproductor",
       "sameTheme": "Usar el mismo tema",
-      "useStyle": "Usar este estilo",
       "accent": "Color de acento",
       "controlSize": "Tamaño de los controles",
       "hideAfter": "Ocultar controles tras",
@@ -150,16 +169,9 @@
       }
     },
     "library": {
-      "info": "Fichas e imágenes",
       "search": "Buscar fichas automáticamente",
       "searchNote": "Consulta los títulos en línea y muestra emisiones y novedades de AniList en Inicio.",
       "remaining": "Fichas pendientes · {n}",
-      "fix": "Corregir una ficha",
-      "fixNote": "Abre la serie y elige {menu}. Busca otro título o selecciona {local}.",
-      "images": "Usar imágenes propias",
-      "imagesNote": "Guarda {poster}, {banner} o {logo} junto a los vídeos. Tienen prioridad sobre las imágenes descargadas.",
-      "privacy": "Privacidad y uso sin conexión",
-      "privacyNote": "Los vídeos y las rutas se quedan en tu equipo. Solo las cuentas que conectes reciben tu progreso. Las fichas descargadas se pueden consultar sin conexión.",
       "providers": "Proveedores",
       "anilistNote": "Portadas, sinopsis y géneros.",
       "standard": "Predeterminado",
@@ -250,7 +262,10 @@
       "smoothOff": "El vídeo se reproduce con sus fotogramas originales.",
       "generator": "Genera fotogramas adicionales cuando el vídeo y la pantalla lo permiten.",
       "blend": "mpv suaviza el movimiento al adaptar el vídeo a la frecuencia de tu pantalla.",
-      "quality": "Calidad de imagen"
+      "quality": "Calidad de imagen",
+      "discordPlaying": "Al reproducir",
+      "discordPaused": "En pausa",
+      "discordNothing": "Sin actividad"
     },
     "subtitles": {
       "language": "Idioma preferido",
@@ -263,10 +278,12 @@
       "size": "Tamaño",
       "color": "Color",
       "border": "Borde",
-      "background": "Fondo del texto"
+      "background": "Fondo del texto",
+      "presets": "Estilos rápidos",
+      "classic": "Clásico",
+      "boxed": "Con fondo"
     },
     "shortcuts": {
-      "title": "Atajos de teclado",
       "search": "Buscar una acción",
       "searchHint": "Buscar acción o tecla",
       "clear": "Limpiar filtro",
@@ -288,10 +305,10 @@
       "none": "Sin tecla",
       "change": "Cambiar la tecla de {name}",
       "noMatch": "Ninguna acción coincide con «{query}»",
-      "showAll": "Ver todos los atajos"
+      "showAll": "Ver todos los atajos",
+      "hint": "Pulsa una combinación para cambiarla."
     },
     "about": {
-      "credits": "Créditos",
       "project": "Proyecto en GitHub",
       "licenses": "Licencias de terceros",
       "author": "Creado por Saicooh",
@@ -602,6 +619,8 @@
   "artwork": {
     "movie": "Película",
     "short": "Serie corta",
+    "special": "Especial",
+    "tvSpecial": "Especial de TV",
     "episodes": "{n} ep."
   },
   "genres": {
@@ -1383,7 +1402,8 @@
     "pending": {
       "one": "Una temporada pendiente",
       "other": "{n} temporadas pendientes"
-    }
+    },
+    "settled": "No hay episodios pendientes de enviar."
   },
   "native": {
     "tracking": {
@@ -1399,6 +1419,8 @@
       "unmatched": "Elige la ficha de AniList de esta temporada para sincronizarla con {service}."
     },
     "mal": {
+      "unconfigured": "El ranking de MyAnimeList no está configurado en esta versión de Candyplay.",
+      "busy": "MyAnimeList está ocupado. Vuelve a intentarlo en unos minutos.",
       "network": "No se pudo contactar con MyAnimeList. Comprueba tu conexión.",
       "expired": "El permiso de MyAnimeList caducó. Renueva el permiso para continuar.",
       "failed": "MyAnimeList devolvió el error {status}.",

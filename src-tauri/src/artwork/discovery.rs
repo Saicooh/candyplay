@@ -12,9 +12,10 @@ pub enum Feed {
     Day,
     Browse,
     Detail,
+    Mal,
 }
 
-// Only fixed public queries can go through the shared AniList client.
+// Only fixed public queries can go through the shared client.
 #[tauri::command]
 pub async fn discover(feed: Feed, variables: Value) -> Result<Value> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -23,6 +24,7 @@ pub async fn discover(feed: Feed, variables: Value) -> Result<Value> {
             Feed::Day => include_str!("../../../src/discovery/day.graphql"),
             Feed::Browse => include_str!("../../../src/discovery/browse.graphql"),
             Feed::Detail => include_str!("../../../src/discovery/detail.graphql"),
+            Feed::Mal => return super::http::mal_ranking(&variables),
         };
         if let Some(search) = variables.get("search") {
             super::safe_query(search.as_str().unwrap_or_default())?;
@@ -32,7 +34,8 @@ pub async fn discover(feed: Feed, variables: Value) -> Result<Value> {
             operation,
             include_str!("../../../src/discovery/card.graphql")
         );
-        let mut response = super::http::graphql(json!({ "query": query, "variables": variables }))?;
+        let mut response =
+            super::http::discovery_graphql(json!({ "query": query, "variables": variables }))?;
         if response["errors"].as_array().is_some_and(|e| !e.is_empty()) {
             return Err(t("anilist.failed"));
         }

@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { Check, ChevronRight, Monitor, Moon, Settings2, Sun } from '@lucide/svelte'
+  import { Check, Monitor, Moon, Settings2, Sun } from '@lucide/svelte'
   import { languages } from '../language'
   import { t } from '../lib/i18n'
   import { accents, skins } from '../lib/settings'
   import { preferences } from '../state/preferences.svelte'
   import PlayerPreview from './PlayerPreview.svelte'
-  let { onskins, oncontrols }: { onskins: () => void; oncontrols: () => void } = $props()
+  let { oncontrols }: { oncontrols: () => void } = $props()
   const modes = [
     { v: 'light', icon: Sun, t: t('settings.appearance.light') },
     { v: 'dark', icon: Moon, t: t('settings.appearance.dark') },
@@ -21,6 +21,10 @@
   const sizes = [t('settings.sizes.small'), t('settings.sizes.medium'), t('settings.sizes.large')]
   let prefs = $derived(preferences.draft!)
   let skin = $derived(prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin)
+  function choose(id: string) {
+    prefs.skin = id
+    prefs.skinAuto = false
+  }
 </script>
 
 <div class="settings-layout">
@@ -51,20 +55,6 @@
       {/each}
     </div>
     <hr />
-    <h2>{t('settings.appearance.playerStyle')}</h2>
-    <label>
-      {t('settings.appearance.sameTheme')}<input
-        type="checkbox"
-        role="switch"
-        bind:checked={prefs.skinAuto}
-      />
-    </label>
-    <button class="chooser" disabled={prefs.skinAuto} onclick={onskins}>
-      {#if skin === 'sakura'}<Sun size={18} />{:else}<Moon size={18} />{/if}{skins[skin]}<ChevronRight
-        size={18}
-      />
-    </button>
-    <hr />
     <div class="field">
       {t('settings.appearance.accent')}
       <div class="colors">
@@ -84,23 +74,36 @@
         {#each [85, 100, 115] as s, i}<option value={s}>{sizes[i]}</option>{/each}
       </select>
     </label>
+    <label>
+      {t('settings.appearance.hideAfter')}<select bind:value={prefs.hide}>
+        {#each [1, 2, 3, 5, 8] as n}<option value={n}>{t('settings.seconds', { n })}</option>{/each}
+      </select>
+    </label>
   </section>
   <section>
-    <div class="field group">
+    <div class="field preview-title">
       <h2>{t('settings.preview.title')}</h2>
-      {skins[skin]}
-    </div>
-    <PlayerPreview {prefs} {skin} />
-    <div class="field under">
-      <label>
-        {t('settings.appearance.hideAfter')}<select bind:value={prefs.hide}>
-          {#each [1, 2, 3, 5, 8] as n}<option value={n}>
-              {t('settings.seconds', { n })}
-            </option>{/each}
-        </select>
-      </label><button class="btn" onclick={oncontrols}>
+      <button class="btn" onclick={oncontrols}>
         <Settings2 />{t('settings.appearance.customize')}
       </button>
+    </div>
+    <PlayerPreview {prefs} {skin} />
+    <div class="field skins-title">
+      <h2>{t('settings.appearance.playerStyle')}</h2>
+      <label>
+        {t('settings.appearance.sameTheme')}<input
+          type="checkbox"
+          role="switch"
+          bind:checked={prefs.skinAuto}
+        />
+      </label>
+    </div>
+    <div class="skins" role="group" aria-label={t('settings.appearance.playerStyle')}>
+      {#each Object.entries(skins) as [id, name]}
+        <button class={{ chosen: id === skin }} aria-pressed={id === skin} onclick={() => choose(id)}>
+          <PlayerPreview {prefs} skin={id} mini />{name}
+        </button>
+      {/each}
     </div>
   </section>
 </div>

@@ -25,13 +25,13 @@
   let {
     prefs,
     skin,
-    wide = false,
+    mini = false,
     bar = true,
     subtitles = true,
   }: {
     prefs: Settings
     skin: string
-    wide?: boolean
+    mini?: boolean
     bar?: boolean
     subtitles?: boolean
   } = $props()
@@ -43,7 +43,7 @@
   let showFrame = $derived(item && !router.hidden(item) && (item.watched || item.position > 0))
   let current = $derived(item?.duration ? clock(item.position) : '08:14')
   let duration = $derived(item?.duration ? clock(item.duration) : '23:40')
-  let scale = $derived(wide ? 0.72 : prefs.size / 100)
+  let scale = $derived(mini ? 2.4 : prefs.size / 100)
   let next = $derived(prefs.controls[0] === 'next')
   let room = $derived(640 / scale - (skin === 'midnight' ? 130 : 146) - (next ? 65 : 0))
   let width = $derived(
@@ -57,26 +57,26 @@
 </script>
 
 <div
-  class={['pv', skin, { wide }]}
+  class={['pv', skin, { mini }]}
   style:--scale={scale}
   style:--tint={prefs.accent}
   style:background-image={`url(${picture || demoArt.preview})`}
   aria-hidden="true"
 >
   {#if item && showFrame}<div class="scene"><Still m={item} large /></div>{/if}
-  {#if bar && !wide}<div class="pv-top">
+  {#if bar && !mini}<div class="pv-top">
       <ArrowLeft /><b>{item?.title || 'Candyplay'}</b>
       <small>{item ? tag(item) : t('settings.preview.title')}</small>
     </div>{/if}
-  {#if subtitles && !wide}
+  {#if subtitles && !(mini && bar)}
     <div
       class={['pv-sub', { low: !bar }]}
-      style:font-size={prefs.subtitleSize / 18 + 'cqw'}
+      style:font-size={mini ? '8cqw' : prefs.subtitleSize / 18 + 'cqw'}
       style:color={prefs.subtitleColor}
       style:--edge={prefs.subtitleBorder}
     >
-      <span class={{ back: prefs.subtitleBack }}>
-        {t('settings.preview.firstLine')}<br />{t('settings.preview.secondLine')}
+      <span class={{ shaded: prefs.subtitleBack }}>
+        {t('settings.preview.firstLine')}{#if !mini}<br />{t('settings.preview.secondLine')}{/if}
       </span>
     </div>
   {/if}
@@ -131,9 +131,10 @@
     --bar-fg: white;
     --dark: var(--tint);
   }
+  /* Crop the bottom of the frame, where fansubs burn in their subtitles. */
   .scene {
     position: absolute;
-    inset: 0;
+    inset: 0 -11% -22%;
   }
   .scene :global(.thumb.large) {
     width: 100%;
@@ -146,8 +147,24 @@
     text-overflow: ellipsis;
     max-width: 72%;
   }
-  .pv.wide {
-    aspect-ratio: 3.2;
+  .pv.mini {
+    aspect-ratio: 2.4;
+    border-radius: 0.55rem;
+  }
+  .mini .pv-row {
+    display: flex;
+    justify-content: center;
+  }
+  .mini .pv-row > div:not(.pv-mid) {
+    display: none;
+  }
+  .mini .pv-line {
+    height: 1.4cqw;
+  }
+  .mini .pv-line i::after {
+    width: 3.4cqw;
+    height: 3.4cqw;
+    right: -1.7cqw;
   }
   .pv :global(svg) {
     width: calc(1.95cqw * var(--scale));
@@ -188,7 +205,7 @@
   .pv-sub.low {
     bottom: 4cqw;
   }
-  .pv-sub .back {
+  .pv-sub .shaded {
     background: #000a;
     text-shadow: none;
     padding: 0.1em 0.4em;

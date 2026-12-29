@@ -12,7 +12,16 @@
   import CardPlaceholders from '../discovery/CardPlaceholders.svelte'
   import FeedStatus from '../discovery/FeedStatus.svelte'
   import { load } from '../discovery/api'
-  import { dateKey, dayAt, homeRows, rows, seasonAt, windowFor, type Row } from '../discovery/anime'
+  import {
+    dateKey,
+    dayAt,
+    homeRows,
+    rows,
+    seasonAt,
+    windowFor,
+    type Card,
+    type Row,
+  } from '../discovery/anime'
   import { discovery, Resource } from '../discovery/state.svelte'
 
   let watching = $derived(library.visible.filter((s) => s.status === 'watching'))
@@ -24,14 +33,14 @@
   let others = $derived(watching.slice(1))
   let pending = $derived(library.visible.filter((s) => s.status === 'pending' && s !== first))
   let period = $derived(seasonAt(discovery.today))
-  const feed = new Resource(() => {
+  const feed = new Resource((signal) => {
     if (!preferences.saved.metadata) return
     const day = discovery.today
-    return load('home', { ...windowFor(day), ...period, after: dateKey(dayAt(day, -1)) })
+    return load('home', { ...windowFor(day), ...period, after: dateKey(dayAt(day, -1)) }, signal)
   })
   let shelves = $derived.by(() => {
     if (!feed.data) return
-    const exclude = new Set<number>()
+    const exclude = new Set<Card['id']>()
     for (const [id, { series }] of discovery.local)
       if (series === first || series.status === 'watching' || series.status === 'pending')
         exclude.add(id)

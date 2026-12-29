@@ -50,11 +50,20 @@ export const defaults = {
   keys: Object.fromEntries(shortcuts.map((s) => [s.id, s.key])) as Record<string, string>,
 }
 export type Settings = typeof defaults
-export const speedMin = 0.25
-export const speedMax = 4
+export const speedMin = 0.5
+export const speedMax = 2
 export function playbackSpeed(value: number) {
   if (!Number.isFinite(value)) return defaults.speed
   return Math.max(speedMin, Math.min(speedMax, Math.round(value * 100) / 100))
+}
+// Each side of 1× occupies half the track, with a different speed per pixel.
+export function speedPosition(speed: number) {
+  const span = speed < 1 ? 1 - speedMin : speedMax - 1
+  return 50 + ((speed - 1) / span) * 50
+}
+export function speedAtPosition(percent: number) {
+  const span = percent < 50 ? 1 - speedMin : speedMax - 1
+  return playbackSpeed(1 + ((percent - 50) / 50) * span)
 }
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 export const sections = {

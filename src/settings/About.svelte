@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CirclePlay } from '@lucide/svelte'
+  import { CirclePlay, FileText, FolderGit2, Scale } from '@lucide/svelte'
   import { version } from '../../package.json'
   import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
@@ -7,25 +7,27 @@
   import Updates from './Updates.svelte'
 </script>
 
+<div class="about-brand">
+  <img src="/candy.svg" width="118" alt="" />
+  <div>
+    <strong>candyplay<small>{version}</small></strong>
+    <p>{t('settings.about.tech')}</p>
+    <p>{t('settings.about.author')} · GPL-3.0</p>
+  </div>
+</div>
 <div class="settings-layout even">
   <section>
-    <div class="about-brand">
-      <img src="/candy.svg" width="66" alt="" />
-      <div>candyplay<small>{version}</small></div>
-    </div>
     <Updates />
-    <ResourceLink target="release" title={t('settings.about.release')} />
   </section>
   <section>
     <h2>{t('settings.about.help')}</h2>
-    <button class="btn" onclick={() => dialogs.show('guide')}><CirclePlay />{t('guide.open')}</button>
-    <hr />
-    <h2>{t('settings.about.credits')}</h2>
-    <p>{t('settings.about.author')} · GPL-3.0</p>
-    <p>{t('settings.about.tech')}</p>
     <div class="links">
-      <ResourceLink target="project" title={t('settings.about.project')} />
-      <ResourceLink target="licenses" title={t('settings.about.licenses')} />
+      <button class="box resource" onclick={() => dialogs.show('guide')}>
+        <CirclePlay />{t('guide.open')}
+      </button>
+      <ResourceLink target="release" title={t('settings.about.release')} icon={FileText} />
+      <ResourceLink target="project" title={t('settings.about.project')} icon={FolderGit2} />
+      <ResourceLink target="licenses" title={t('settings.about.licenses')} icon={Scale} />
     </div>
   </section>
 </div>
@@ -34,33 +36,62 @@
   .about-brand {
     display: flex;
     align-items: center;
-    gap: 0.6rem;
+    gap: 2rem;
+    margin-top: 1.65rem;
+    min-height: clamp(9rem, 29vh, 18rem);
+    padding: 1.6rem 2.8rem;
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    background: radial-gradient(
+      circle at 0 0,
+      color-mix(in srgb, var(--pink) 26%, var(--panel)),
+      var(--panel) 62%
+    );
+  }
+  .about-brand img {
+    flex: none;
+    width: 7rem;
+  }
+  strong {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 0.9rem;
     font:
-      600 2.6rem Fredoka,
+      600 3.6rem/1.1 Fredoka,
       sans-serif;
     letter-spacing: -0.04em;
   }
-  .about-brand small {
+  strong small {
     font:
-      600 1rem 'Segoe UI',
+      600 1.1rem 'Segoe UI',
       sans-serif;
     color: var(--secondary);
-    display: block;
     letter-spacing: normal;
     user-select: text;
-  }
-  .links {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    margin-top: 0.6rem;
   }
   p {
     line-height: 1.6;
     color: var(--secondary);
-    margin-top: 0.4rem;
   }
-  button {
-    margin-top: 0.5rem;
+  strong + p {
+    margin-top: 0.6rem;
+  }
+  .links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+  @media (max-width: 620px) {
+    .about-brand {
+      gap: 1.2rem;
+      padding: 1.3rem;
+    }
+    .about-brand img {
+      width: 4.2rem;
+    }
+    strong {
+      font-size: 2.4rem;
+    }
   }
 </style>

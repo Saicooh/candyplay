@@ -12,12 +12,17 @@ La primera vez que abras Candyplay con la biblioteca vacía, el tutorial te most
 
 En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne las demás series en curso. Pulsa la miniatura para reproducir o el título para ver los episodios. Si quedan 30 segundos o menos y tienes el siguiente episodio, puedes saltar a él desde el banner.
 
-**Explorar** usa la búsqueda de AniList. Escribe un título y pulsa **Enter**, o elige una temporada, un género o el ranking. Abre una ficha para ver los episodios locales de la temporada identificada o añadir el anime a **Pendientes**. Esta lista se guarda en el equipo y es independiente de las cuentas conectadas.
+**Explorar** usa la búsqueda de AniList. Escribe un título y pulsa **Enter**, o elige una temporada, un género o el ranking. Abre una ficha para ver tus episodios. Si Candyplay no encuentra ninguno, pulsa **Añadir carpeta** y elige dónde guardas los vídeos. También puedes guardar el anime en **Pendientes**, una lista local independiente de las cuentas conectadas.
 
-**Calendario** muestra los horarios de AniList en tu zona horaria. La emisión no indica que el archivo esté disponible. Desactivar la consulta automática de fichas en **Ajustes → Biblioteca** también desactiva las novedades de Inicio.
+En **Explorar → Ranking** puedes cambiar entre **AniList** y **MyAnimeList** sin iniciar sesión. Cada fuente muestra sus propios puestos y notas. AniList permite filtrar por género y MyAnimeList por formato (series de TV, películas, OVA o especiales).
+
+**Calendario** muestra las emisiones de AniList en tu zona horaria. Cambia entre **Semana** y **Mes** sin perder el día seleccionado. En la vista mensual, pulsa el nombre del mes para elegir otro y luego el año para cambiar de década. Pulsa **Hoy** para volver a la fecha actual. La emisión no indica que el archivo esté disponible.
+
+Si una consulta tarda más de cinco segundos, puedes esperar o pulsar **Reintentar**. Desactivar la consulta automática de fichas en **Ajustes → Biblioteca** también desactiva las novedades de Inicio.
 
 - Filtra tus series por estado en **Biblioteca** o pulsa `Ctrl+K` para buscar por título, archivo o carpeta.
 - Abre una serie para ver tu progreso por temporada. Con **Ocultar spoilers**, Candyplay esconde los títulos y las imágenes de los episodios que aún no has empezado.
+- Para usar tus propias imágenes, guarda `poster.jpg`, `banner.jpg` o `logo.png` en la carpeta de los vídeos. Candyplay las mostrará en lugar de las descargadas.
 - Si tienes varias versiones del mismo episodio, puedes cambiar de una a otra sin perder el progreso.
 - En **Historial** puedes consultar lo que viste y guardar o restaurar una copia de tu progreso.
 
@@ -25,7 +30,7 @@ En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne la
 
 Pulsa `S` para elegir el audio y los subtítulos. Con **Recordar para esta serie**, Candyplay conserva tu elección para los siguientes episodios.
 
-En **Más opciones → Velocidad**, arrastra el deslizador entre **0,25× y 4×** o selecciona **1×** para volver a la velocidad normal. Los botones **−** y **+** y la rueda del ratón cambian la velocidad en pasos de 0,05×. Para ajustar de 0,01× en 0,01×, pulsa `Tab` al abrir el panel y usa las flechas. Puedes guardar la velocidad inicial en **Ajustes → Reproducción**.
+En **Más opciones → Velocidad**, arrastra el deslizador entre **0,5× y 2×** o selecciona **1×** para volver a la velocidad normal. Los botones **−** y **+** y la rueda del ratón cambian la velocidad en pasos de 0,05×. Para ajustar de 0,01× en 0,01×, pulsa `Tab` al abrir el panel y usa las flechas. Puedes guardar la velocidad inicial en **Ajustes → Reproducción**.
 
 | Tecla | Acción                                                                  |
 | ----- | ----------------------------------------------------------------------- |
@@ -82,14 +87,6 @@ Para explorar Candyplay antes de añadir tus vídeos, elige **Ver biblioteca de 
 
 Puedes cambiar entre español e inglés en **Ajustes → Apariencia**.
 
-### Actualizar desde una versión anterior
-
-Si tienes Candyplay 0.2.0 a 0.5.0, pulsa **Actualizar** en el menú lateral. Si no aparece, ve a **Ajustes → Biblioteca → Actualizaciones → Buscar ahora**. Puedes saltar directamente a la última versión.
-
-En las nuevas versiones, pulsa **Actualizar ahora** en Inicio. Candyplay se reiniciará y conservará tu biblioteca, tu progreso y tus ajustes. Si prefieres seguir viendo un episodio, elige **Descargar en segundo plano**. Cuando termines, pulsa **Instalar y reiniciar** en Inicio. La descarga se conserva mientras Candyplay siga abierto.
-
-También puedes buscar actualizaciones en **Ajustes → Acerca de**. Si tu copia no tiene actualizador, cierra Candyplay y ejecuta el archivo `-setup.exe` de la [última versión](https://github.com/Saicooh/candyplay/releases/latest). No necesitas desinstalar la versión anterior.
-
 ## Integraciones opcionales
 
 ### MyAnimeList y AniList
@@ -131,6 +128,8 @@ Desmarca **Más opciones → Mostrar en Discord** para ocultar tu actividad hast
 
 Tus vídeos y las rutas de los archivos se quedan en tu equipo. Para buscar portadas y sinopsis, Candyplay envía los títulos a AniList y, si lo configuras, a TMDB.
 
+Al elegir el ranking de MyAnimeList, Candyplay solicita la página y el formato seleccionados sin usar tu cuenta. Al abrir una ficha, consulta el identificador de MyAnimeList en AniList para añadir el tráiler y los personajes cuando estén disponibles.
+
 En **Ajustes → Biblioteca** puedes desactivar **Buscar fichas automáticamente** o añadir tu [token de lectura de TMDB](https://developer.themoviedb.org/docs/authentication-application). Encontrarás la versión y las actualizaciones en **Ajustes → Acerca de**.
 
 Candyplay envía el identificador del anime, el número de episodios vistos y el estado de la serie a cada [lista que conectes](#myanimelist-y-anilist). Las credenciales se guardan en el Administrador de credenciales de Windows.
@@ -167,7 +166,7 @@ Traduce una copia de [`locales/en.json`](locales/en.json) y guárdala con el có
 
 **Publicación**
 
-Para incluir el inicio de sesión, registra cada cliente una vez y configura su identificador público como secreto de GitHub Actions.
+Para incluir el inicio de sesión, registra cada cliente una vez y configura su identificador público como secreto de GitHub Actions. El ranking de MyAnimeList también usa `CANDYPLAY_MAL_CLIENT_ID`.
 
 | Cliente | Dirección de retorno | Secreto de GitHub Actions |
 | --- | --- | --- |

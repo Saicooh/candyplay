@@ -1,28 +1,32 @@
 <script lang="ts">
-  import { ChevronLeft, ChevronRight } from '@lucide/svelte'
+  import { ChevronDown, ChevronLeft, ChevronRight } from '@lucide/svelte'
   import { locale, t } from '../lib/i18n'
   import AnimeCard from '../discovery/AnimeCard.svelte'
   import CardPlaceholders from '../discovery/CardPlaceholders.svelte'
   import FeedStatus from '../discovery/FeedStatus.svelte'
   import { load } from '../discovery/api'
   import { dayAt, windowFor } from '../discovery/anime'
+  import { clampDay, monday } from '../discovery/calendar'
+  import MonthView from '../discovery/MonthView.svelte'
   import { discovery, Resource } from '../discovery/state.svelte'
 
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' })
   const month = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' })
+  const full = new Intl.DateTimeFormat(locale, { dateStyle: 'full' })
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone.replaceAll('_', ' ')
   let selected = $derived(discovery.selected ?? discovery.today)
-  let start = $derived(dayAt(selected, -((new Date(selected).getDay() + 6) % 7)))
+  let start = $derived(monday(selected))
   let week = $derived(Array.from({ length: 7 }, (_, i) => dayAt(start, i)))
   function select(day: number) {
     discovery.selected = day === discovery.today ? undefined : day
   }
-  const feed = new Resource(async () => {
+  const feed = new Resource(async (signal) => {
     const window = windowFor(selected)
-    const { today } = await load('day', { ...window, page: 1 })
+    const { today } = await load('day', { ...window, page: 1 }, signal)
     const shows = [...today.airingSchedules]
     let more = today.pageInfo.hasNextPage
     for (let page = 2; more; page++) {
-      const { today } = await load('day', { ...window, page })
+      const { today } = await load('day', { ...window, page }, signal)
       shows.push(...today.airingSchedules)
       more = today.pageInfo.hasNextPage && today.airingSchedules.length > 0
     }
@@ -33,58 +37,117 @@
 
 <div class="heading">
   <h1>{t('places.calendar')}</h1>
-  <div class="actions">
-    <button class="btn" onclick={() => select(discovery.today)}>{t('format.today')}</button>
-    <button class="icon" aria-label={t('discovery.prevWeek')} onclick={() => select(dayAt(selected, -7))}
-      ><ChevronLeft /></button
+  <div class="tabs">
+    <button
+      class={{ active: !discovery.monthly }}
+      aria-pressed={!discovery.monthly}
+      onclick={() => (discovery.monthly = false)}>{t('discovery.week')}</button
     >
-    <h3>{month.format(selected)}</h3>
-    <button class="icon" aria-label={t('discovery.nextWeek')} onclick={() => select(dayAt(selected, 7))}
-      ><ChevronRight /></button
+    <button
+      class={{ active: discovery.monthly }}
+      aria-pressed={discovery.monthly}
+      onclick={() => (discovery.monthly = true)}>{t('discovery.month')}</button
     >
   </div>
+  {#if !discovery.monthly}
+    <div class="actions">
+      <button class="btn" onclick={() => select(discovery.today)}>{t('format.today')}</button>
+      <button
+        class="icon"
+        aria-label={t('discovery.prevWeek')}
+        disabled={clampDay(dayAt(start, -1)) >= start}
+        onclick={() => select(clampDay(dayAt(selected, -7)))}><ChevronLeft /></button
+      >
+      <button class="month-title" onclick={() => (discovery.monthly = true)}
+        ><span>{month.format(selected)}</span><ChevronDown size={16} /></button
+      >
+      <button
+        class="icon"
+        aria-label={t('discovery.nextWeek')}
+        disabled={clampDay(dayAt(start, 7)) < dayAt(start, 7)}
+        onclick={() => select(clampDay(dayAt(selected, 7)))}><ChevronRight /></button
+      >
+    </div>
+  {/if}
 </div>
-<div class="week">
-  {#each week as day}
-    <button
-      class={{ active: day === selected, today: day === discovery.today }}
-      aria-pressed={day === selected}
-      aria-label={new Date(day).toLocaleDateString(locale, { dateStyle: 'full' })}
-      onclick={() => select(day)}
-    >
-      {weekday.format(day)} <strong>{new Date(day).getDate()}</strong>
-    </button>
-  {/each}
-</div>
-<p>
-  AniList · {t('discovery.localTime')} · {Intl.DateTimeFormat()
-    .resolvedOptions()
-    .timeZone.replaceAll('_', ' ')}
-</p>
-<FeedStatus resource={feed} />
-{#if feed.busy || shows?.length}
-  <div class="schedule" aria-busy={feed.busy}>
-    {#if feed.busy}
-      <CardPlaceholders count={8} airing />
+<div class={{ monthly: discovery.monthly }}>
+  {#if discovery.monthly}
+    <aside>
+      <MonthView {selected} today={discovery.today} onselect={select} />
+    </aside>
+  {:else}
+    <div class="week">
+      {#each week as day}
+        <button
+          class={{ active: day === selected, today: day === discovery.today }}
+          disabled={clampDay(day) !== day}
+          aria-pressed={day === selected}
+          aria-current={day === discovery.today ? 'date' : undefined}
+          aria-label={full.format(day)}
+          onclick={() => select(day)}
+        >
+          {weekday.format(day)} <strong>{new Date(day).getDate()}</strong>
+        </button>
+      {/each}
+    </div>
+  {/if}
+  <div class="agenda">
+    {#if discovery.monthly}<h2 aria-live="polite">{full.format(selected)}</h2>{/if}
+    <p>AniList · {t('discovery.localTime')} · {zone}</p>
+    <FeedStatus resource={feed} />
+    {#if feed.busy || shows?.length}
+      <div class="schedule" aria-busy={feed.busy}>
+        {#if feed.busy}
+          <CardPlaceholders count={8} airing />
+        {:else if shows}
+          {#each shows as airing}<AnimeCard anime={airing.media} {airing} />{/each}
+        {/if}
+      </div>
     {:else if shows}
-      {#each shows as airing}<AnimeCard anime={airing.media} {airing} />{/each}
+      <div class="empty reveal"><h2>{t('discovery.noShows')}</h2></div>
     {/if}
   </div>
-{:else if shows}
-  <div class="empty reveal"><h2>{t('discovery.noShows')}</h2></div>
-{/if}
+</div>
 
 <style>
   .heading {
-    justify-content: space-between;
     flex-wrap: wrap;
   }
-  .actions h3 {
-    min-width: 9rem;
-    text-align: center;
+  .actions {
+    margin-left: auto;
   }
-  .actions h3:first-letter {
+  .month-title {
+    min-width: 11rem;
+    min-height: 2.5rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    gap: 0.4rem;
+  }
+  .month-title span:first-letter,
+  .agenda h2:first-letter {
     text-transform: uppercase;
+  }
+  .monthly {
+    display: grid;
+    align-items: start;
+    grid-template-columns: 24rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .monthly p {
+    margin-top: 0.4rem;
+  }
+  .monthly .empty {
+    min-height: 13rem;
+  }
+  .monthly .empty h2 {
+    font-size: 1.1rem;
+    color: var(--secondary);
+  }
+  @media (min-height: 600px) {
+    aside {
+      position: sticky;
+      top: 1rem;
+    }
   }
   .week {
     display: grid;
@@ -120,15 +183,46 @@
   }
   .schedule {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(21rem, 100%), 1fr));
     gap: 2rem var(--gap);
   }
+  @media (max-width: 1000px) {
+    .heading .tabs {
+      margin-left: 0;
+      gap: 1rem;
+    }
+    .monthly {
+      gap: 1.25rem;
+      grid-template-columns: 22rem minmax(0, 1fr);
+    }
+  }
   @media (max-width: 760px) {
+    .heading {
+      gap: 0.7rem;
+    }
     .actions {
       gap: 0.24rem;
     }
-    .schedule {
+    .month-title {
+      min-width: 0;
+      font-size: 1rem;
+    }
+    .monthly {
+      grid-template-columns: 20rem minmax(0, 1fr);
+    }
+    .schedule:not(.monthly .schedule) {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 620px) {
+    .monthly {
+      grid-template-columns: 1fr;
+    }
+    aside {
+      position: static;
+      max-width: 25rem;
+      width: 100%;
+      margin: auto;
     }
   }
 </style>

@@ -191,6 +191,10 @@ fn settings(
         "gpu": display::cards(), "texts": texts::section("player"),
     })
 }
+fn playback_speed(speed: f64) -> f64 {
+    speed.clamp(0.5, 2.)
+}
+
 fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
     cmd.args([
         "--input-default-bindings=yes",
@@ -212,7 +216,7 @@ fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
         "--input-media-keys=yes",
     ])
     .arg(format!("--volume={}", opts.volume.clamp(0., 100.)))
-    .arg(format!("--speed={}", opts.speed.clamp(0.25, 4.)))
+    .arg(format!("--speed={}", playback_speed(opts.speed)))
     .arg(format!(
         "--sub-font-size={}",
         opts.subtitle_size.clamp(20, 80)

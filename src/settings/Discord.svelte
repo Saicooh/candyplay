@@ -3,6 +3,7 @@
   import { t } from '../lib/i18n'
   import { native } from '../state/native'
   import { preferences } from '../state/preferences.svelte'
+  import DiscordPreview from './DiscordPreview.svelte'
   import Toggle from './Toggle.svelte'
 
   let checking = $state(false)
@@ -44,8 +45,15 @@
     </button>
   </div>
 {/if}
+{#if preferences.draft}
+  <h3>{t('settings.preview.title')}</h3>
+  <DiscordPreview prefs={preferences.draft} />
+{/if}
 
 <style>
+  h3 {
+    margin: 1.5rem 0 0.8rem;
+  }
   .line {
     flex-wrap: wrap;
     gap: 0.65rem;

@@ -8,7 +8,7 @@ use std::{
     fs,
     io::Read,
     path::Path,
-    sync::{LazyLock, Mutex},
+    sync::{LazyLock, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
@@ -40,18 +40,75 @@ fn json(res: Response) -> Result<Value> {
     serde_json::from_slice(&read(res, 4_000_000)?).map_err(err)
 }
 
+// Public rankings use the application ID, never an account or its access token.
+pub fn mal_ranking(variables: &Value) -> Result<Value> {
+    let (kind, offset) = ranking_page(variables)?;
+    let id = crate::tracking::Provider::Mal
+        .client_id()
+        .ok_or_else(|| t("mal.unconfigured"))?;
+    let res = client()?
+        .get("https://api.myanimelist.net/v2/anime/ranking")
+        .header("X-MAL-CLIENT-ID", id)
+        .query(&[
+            ("ranking_type", kind),
+            ("offset", &offset.to_string()),
+            ("limit", "30"),
+            ("nsfw", "false"),
+            ("fields", "mean,media_type,status,start_date,num_episodes,alternative_titles,nsfw,rating,genres,synopsis"),
+        ])
+        .send()
+        .map_err(|_| t("mal.network"))?;
+    match res.status().as_u16() {
+        401 | 403 => Err(t("mal.unconfigured")),
+        429 => Err(t("mal.busy")),
+        200 => json(res).map_err(|_| t("mal.response")),
+        status => Err(t_with("mal.failed", "status", status)),
+    }
+}
+
+fn ranking_page(variables: &Value) -> Result<(&str, u64)> {
+    match (variables["category"].as_str(), variables["page"].as_u64()) {
+        (Some(kind @ ("all" | "tv" | "movie" | "ova" | "special")), Some(page @ 1..=10000)) => {
+            Ok((kind, (page - 1) * 30))
+        }
+        _ => Err(t("mal.response")),
+    }
+}
+
 static NEXT: LazyLock<Mutex<Instant>> = LazyLock::new(|| Mutex::new(Instant::now()));
+const INTERVAL: Duration = Duration::from_millis(2150);
+
+// A long Retry-After should not hold the shared lock or leave the calendar spinning.
+// Background metadata and list sync still wait for their turn.
+fn slot(next: &Mutex<Instant>, interactive: bool) -> Result<MutexGuard<'_, Instant>> {
+    loop {
+        let mut guard = next.lock().map_err(err)?;
+        let delay = guard.saturating_duration_since(Instant::now());
+        if delay <= INTERVAL {
+            std::thread::sleep(delay);
+            *guard = Instant::now() + INTERVAL;
+            return Ok(guard);
+        }
+        if interactive {
+            return Err(t("anilist.busy"));
+        }
+        drop(guard);
+        std::thread::sleep(delay);
+    }
+}
+
+pub fn discovery_graphql(body: Value) -> Result<Value> {
+    anilist(body, None, true)
+}
 pub fn graphql(body: Value) -> Result<Value> {
-    anilist(body, None)
+    anilist(body, None, false)
 }
 pub(crate) fn authenticated_graphql(token: &str, body: Value) -> Result<Value> {
-    anilist(body, Some(token))
+    anilist(body, Some(token), false)
 }
-fn anilist(body: Value, token: Option<&str>) -> Result<Value> {
+fn anilist(body: Value, token: Option<&str>, interactive: bool) -> Result<Value> {
     // Search, metadata and list updates share AniList's rate limit.
-    let mut next = NEXT.lock().map_err(err)?;
-    std::thread::sleep(next.saturating_duration_since(Instant::now()));
-    *next = Instant::now() + Duration::from_millis(2150);
+    let mut next = slot(&NEXT, interactive)?;
     let mut request = client()?.post("https://graphql.anilist.co").json(&body);
     if let Some(token) = token {
         request = request.bearer_auth(token);
@@ -159,6 +216,34 @@ pub fn image(dir: &Path, url: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn mal_pages_use_fixed_categories_and_offsets() {
+        use serde_json::json;
+        for category in ["all", "tv", "movie", "ova", "special"] {
+            for (page, offset) in [(1, 0), (2, 30), (15, 420)] {
+                let vars = json!({"category":category,"page":page});
+                assert_eq!(ranking_page(&vars).unwrap(), (category, offset));
+            }
+        }
+        for page in [0, -1, 10001] {
+            assert!(ranking_page(&json!({"category":"all","page":page})).is_err());
+        }
+        assert!(ranking_page(&json!({"category":"other","page":1})).is_err());
+    }
+
+    #[test]
+    fn discovery_respects_cooldown_without_queueing_retries() {
+        let until = Instant::now() + Duration::from_secs(60);
+        let next = Mutex::new(until);
+        for _ in 0..2 {
+            assert_eq!(slot(&next, true).unwrap_err(), t("anilist.busy"));
+            assert_eq!(*next.lock().unwrap(), until);
+        }
+        *next.lock().unwrap() = Instant::now();
+        let before = Instant::now();
+        assert!(*slot(&next, true).unwrap() >= before + INTERVAL);
+    }
+
     #[test]
     fn english_without_texts() {
         assert_eq!(language(), "en-US");

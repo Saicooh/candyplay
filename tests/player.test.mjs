@@ -79,6 +79,46 @@ test('El icono y el texto de salto quedan centrados juntos al cambiar de etiquet
     assert(measured == 2)
   `)
 })
+test('El botón de salto se resalta sin repetir su etiqueta en una ayuda', { skip }, () => {
+  run(`
+    mp.get_osd_size = function() return 1280, 720 end
+    mp.set_mouse_area = function() end
+    mp.create_osd_overlay = function() return {update=function() end, remove=function() end} end
+    local screen, W, D, T = require 'screen', require 'widgets', require 'draw', require 'theme'
+    local mouse = {hover=true, x=640, y=360}
+    values['mouse-pos'] = mouse
+    S.ready, S.duration = true, 300
+    observed['chapter-list']('chapter-list', {{title='OP',time=0},{title='ED',time=200}})
+    local button, fill, ink, labels
+    D.rounded = function(x, y, _, _, _, color)
+      if button and x == button.x and y == button.y then fill = color end
+    end
+    D.label = function(_, _, text, _, color)
+      if button and text == button.name then ink, labels = color, labels+1 end
+    end
+    local function check(highlight)
+      fill, ink, labels = nil, nil, 0
+      screen.draw()
+      assert(labels == 1, 'La etiqueta del salto debe aparecer una sola vez')
+      assert(fill == (highlight and T.over.accent or '1B1B21'))
+      assert(ink == (highlight and T.over.on or T.over.fg))
+    end
+    for _, pos in ipairs({10, 210}) do
+      S.position, button = pos, nil
+      screen.draw()
+      for _, b in ipairs(W.hits) do if b.id == 'bar:intro' then button = b end end
+      mouse.x, mouse.y = button.x+button.w/2, button.y+button.h/2
+      check(true)
+      clock = clock+0.6
+      check(true)
+      mouse.x = button.x-1
+      check(false)
+      S.focus = button.id
+      check(true)
+      S.focus = nil
+    end
+  `)
+})
 test('Los botones de salto mantienen su altura y se desvanecen a los seis segundos', { skip }, () => {
   run(`
     local idle, panel_width, panel_y, jump, shortcut
@@ -407,10 +447,20 @@ test('El cursor sigue a los controles al desvanecerse, al pausar y en la ventana
       check(true)
       clock = clock+0.11
       check(false)
-      S.pause = true
+      observed.pause('pause', true)
       check(true)
-      S.pause = false
+      clock = clock+B.cfg.hide-0.1
+      check(true)
+      clock = clock+0.11
       check(false)
+      -- Moving onto the pause button wakes the controls, but resting there must not pin them.
+      values['mouse-pos'] = {hover=true, x=640, y=floating and 360 or 679}
+      screen.moved = true
+      check(true)
+      clock = clock+B.cfg.hide+0.1
+      check(false)
+      values['mouse-pos'] = nil
+      observed.pause('pause', false)
     end
     S.floating = false
     panels.open('more')

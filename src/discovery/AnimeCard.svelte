@@ -1,11 +1,11 @@
 <script lang="ts">
   import { Bookmark, Library, Star } from '@lucide/svelte'
   import { hour } from '../lib/format'
-  import { decimal, t } from '../lib/i18n'
-  import { hueOf } from '../lib/artwork'
+  import { t } from '../lib/i18n'
+  import { formatLabel, hueOf } from '../lib/artwork'
   import { fadeImage } from '../parts/fadeImage'
   import { dialogs } from '../state/dialogs.svelte'
-  import { countdown, nameOf, premiere, type Card, type Airing } from './anime'
+  import { countdown, nameOf, premiere, savedKey, scoreOf, type Card, type Airing } from './anime'
   import { discovery } from './state.svelte'
   let {
     anime,
@@ -15,7 +15,7 @@
   }: { anime: Card; airing?: Airing; rank?: number; upcoming?: boolean } = $props()
   let title = $derived(nameOf(anime))
   let local = $derived(discovery.local.get(anime.id))
-  let saved = $derived(discovery.planned.has(anime.id))
+  let saved = $derived(discovery.planned.has(savedKey(anime)))
   let failed = $state('')
   let src = $derived(anime.coverImage.extraLarge)
 </script>
@@ -58,19 +58,12 @@
       <p class="premiere">{premiere(anime, discovery.now)}</p>
     {:else}
       <p class="score">
-        {#if anime.averageScore}<Star size={14} fill="currentColor" />{decimal(
-            anime.averageScore / 10,
-            1,
-          )}{/if}
+        {#if anime.averageScore}<Star size={14} fill="currentColor" />{scoreOf(anime)}{/if}
         {#if !airing || !anime.averageScore}
           {#if anime.averageScore}
             ·
           {/if}
-          {anime.format === 'MOVIE'
-            ? t('artwork.movie')
-            : anime.format === 'TV_SHORT'
-              ? t('artwork.short')
-              : (anime.format ?? '')}
+          {formatLabel(anime.format)}
           {#if !airing && anime.status === 'RELEASING'}<span>· {t('discovery.airing')}</span>
           {:else if !airing && anime.startDate.year}
             · {anime.startDate.year}{/if}

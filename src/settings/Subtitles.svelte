@@ -3,6 +3,8 @@
   import { preferred } from '../lib/tracks'
   import { preferences } from '../state/preferences.svelte'
   import PlayerPreview from './PlayerPreview.svelte'
+  import Segments from './Segments.svelte'
+  import Swatches from './Swatches.svelte'
   import Toggle from './Toggle.svelte'
   const colors = {
     '#ffffff': t('settings.colors.white'),
@@ -16,14 +18,29 @@
     '#1b2a4a': t('settings.colors.darkBlue'),
     '#ffffff': t('settings.colors.white'),
   }
-  const sizes = [
-    t('settings.sizes.small'),
-    t('settings.sizes.medium'),
-    t('settings.sizes.large'),
-    t('settings.sizes.veryLarge'),
+  const sizes: [number, string][] = [
+    [40, t('settings.sizes.small')],
+    [50, t('settings.sizes.medium')],
+    [60, t('settings.sizes.large')],
+    [70, t('settings.sizes.veryLarge')],
+  ]
+  const look = (subtitleColor: string, subtitleBorder: string, subtitleBack = false) => ({
+    subtitleColor,
+    subtitleBorder,
+    subtitleBack,
+  })
+  const styles = [
+    { name: t('settings.subtitles.classic'), look: look('#ffffff', '#000000') },
+    { name: t('settings.colors.yellow'), look: look('#ffe45c', '#000000') },
+    { name: t('settings.colors.pink'), look: look('#ffc2d8', '#3a2233') },
+    { name: t('settings.subtitles.boxed'), look: look('#ffffff', '#000000', true) },
   ]
   let prefs = $derived(preferences.draft!)
   let skin = $derived(prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin)
+  const matches = (l: ReturnType<typeof look>) =>
+    prefs.subtitleColor === l.subtitleColor &&
+    prefs.subtitleBack === l.subtitleBack &&
+    (l.subtitleBack || prefs.subtitleBorder === l.subtitleBorder)
 </script>
 
 <div class="settings-layout">
@@ -41,34 +58,17 @@
     />
     <hr />
     <h2>{t(prefs.subtitleStyle ? 'settings.subtitles.unstyled' : 'settings.subtitles.custom')}</h2>
-    <label>
-      {t('settings.subtitles.size')}<select bind:value={prefs.subtitleSize}>
-        {#each [40, 50, 60, 70] as s, i}<option value={s}>{sizes[i]}</option>{/each}
-      </select>
-    </label>
-    <label>
-      {t('settings.subtitles.color')}<select
-        class="swatches"
-        style:--swatch={prefs.subtitleColor}
-        bind:value={prefs.subtitleColor}
-      >
-        {#each Object.entries(colors) as [v, n]}<option value={v} style:--swatch={v}>{n}</option>{/each}
-      </select>
-    </label>
-    <label>
-      {t('settings.subtitles.border')}<select
-        class="swatches"
-        style:--swatch={prefs.subtitleBorder}
-        bind:value={prefs.subtitleBorder}
-        disabled={prefs.subtitleBack}
-      >
-        {#each Object.entries(edges) as [v, n]}<option value={v} style:--swatch={v}>{n}</option>{/each}
-      </select>
-    </label>
-  </section>
-  <section>
-    <h2>{t('settings.preview.title')}</h2>
-    <PlayerPreview {prefs} {skin} bar={false} />
+    <div class="choice">
+      {t('settings.subtitles.size')}
+      <Segments label={t('settings.subtitles.size')} options={sizes} bind:value={prefs.subtitleSize} />
+    </div>
+    <Swatches label={t('settings.subtitles.color')} options={colors} bind:value={prefs.subtitleColor} />
+    <Swatches
+      label={t('settings.subtitles.border')}
+      options={edges}
+      disabled={prefs.subtitleBack}
+      bind:value={prefs.subtitleBorder}
+    />
     <label>
       {t('settings.subtitles.background')}<input
         type="checkbox"
@@ -77,4 +77,26 @@
       />
     </label>
   </section>
+  <section>
+    <h2>{t('settings.preview.title')}</h2>
+    <PlayerPreview {prefs} {skin} bar={false} />
+    <h2 class="quick">{t('settings.subtitles.presets')}</h2>
+    <div class="skins" role="group" aria-label={t('settings.subtitles.presets')}>
+      {#each styles as { name, look }}
+        <button
+          class={{ chosen: matches(look) }}
+          aria-pressed={matches(look)}
+          onclick={() => Object.assign(prefs, look)}
+        >
+          <PlayerPreview prefs={{ ...prefs, ...look }} {skin} bar={false} mini />{name}
+        </button>
+      {/each}
+    </div>
+  </section>
 </div>
+
+<style>
+  h2.quick {
+    margin: 1.5rem 0 1rem;
+  }
+</style>

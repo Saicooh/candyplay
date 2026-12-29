@@ -23,7 +23,6 @@
   import Controls from './Controls.svelte'
   import Playback from './Playback.svelte'
   import Shortcuts from './Shortcuts.svelte'
-  import Skins from './Skins.svelte'
   import Subtitles from './Subtitles.svelte'
   const icons = {
     appearance: Palette,
@@ -41,7 +40,7 @@
     openSection('')
   }
 
-  let sub = $state<'' | 'skins' | 'controls'>('')
+  let sub = $state<'' | 'controls'>('')
   let editing = $state('')
   let tab = $derived(router.settingsTab)
   let confirmed = $state(false)
@@ -87,74 +86,70 @@
   }
 </script>
 
-{#if sub === 'skins'}
-  <Skins onclose={() => openSection('')} />
-{:else}
-  <div class="preferences">
-    <div class="settings-index">
-      <h1>{t('places.settings')}</h1>
-      <div class="categories" role="group" aria-label={t('places.settings')}>
-        {#each pages as { page, Icon }}
-          <button
-            class={{ selected: page === tab }}
-            aria-current={page === tab ? 'page' : undefined}
-            onclick={() => select(page)}
-          >
-            <Icon />{t(`settings.sections.${page}`)}
-          </button>
-        {/each}
-      </div>
-      <select
-        aria-label={t('places.settings')}
-        value={tab}
-        onchange={(event) => select(event.currentTarget.value as Section)}
-      >
-        {#each pages as { page }}<option value={page}>{t(`settings.sections.${page}`)}</option>{/each}
-      </select>
+<div class="preferences">
+  <div class="settings-index">
+    <h1>{t('places.settings')}</h1>
+    <div class="categories" role="group" aria-label={t('places.settings')}>
+      {#each pages as { page, Icon }}
+        <button
+          class={{ selected: page === tab }}
+          aria-current={page === tab ? 'page' : undefined}
+          onclick={() => select(page)}
+        >
+          <Icon />{t(`settings.sections.${page}`)}
+        </button>
+      {/each}
     </div>
-    <div class="settings-body">
-      {#if sub === 'controls'}
-        <Controls onclose={() => openSection('')} />
-      {:else}
-        <h1>{t(`settings.sections.${tab}`)}</h1>
-        {#if tab === 'appearance'}
-          <Appearance onskins={() => openSection('skins')} oncontrols={() => openSection('controls')} />
-        {:else if tab === 'library'}
-          <LibrarySettings />
-        {:else if tab === 'playback'}
-          <Playback />
-        {:else if tab === 'picture'}
-          <Picture />
-        {:else if tab === 'subtitles'}
-          <Subtitles />
-        {:else if tab === 'integrations'}
-          <Integrations />
-        {:else if tab === 'about'}
-          <About />
-        {:else}
-          <Shortcuts bind:editing />
-        {/if}
-      {/if}
-    </div>
-  </div>
-  <div class="settings-foot">
-    <button onclick={reset} title={t('settings.footer.resetNote')}
-      ><RotateCcw />{t(sub ? 'settings.footer.resetControls' : 'settings.footer.resetSection')}</button
+    <select
+      aria-label={t('places.settings')}
+      value={tab}
+      onchange={(event) => select(event.currentTarget.value as Section)}
     >
-    <div class="actions">
-      <button class="btn plain" onclick={() => router.go('home')}>
-        {t(preferences.dirty ? 'common.cancel' : 'settings.footer.done')}
-      </button>
-      <button
-        class={['btn primary save', { confirmed }]}
-        aria-live="polite"
-        disabled={!preferences.dirty || preferences.saving}
-        onclick={save}
-      >
-        {#if confirmed}<Check size={18} />{t('settings.footer.saved')}{:else}{t(
-            preferences.saving ? 'settings.footer.saving' : 'settings.footer.save',
-          )}{/if}
-      </button>
-    </div>
+      {#each pages as { page }}<option value={page}>{t(`settings.sections.${page}`)}</option>{/each}
+    </select>
   </div>
-{/if}
+  <div class="settings-body">
+    {#if sub === 'controls'}
+      <Controls onclose={() => openSection('')} />
+    {:else}
+      {#if tab !== 'shortcuts'}<h1>{t(`settings.sections.${tab}`)}</h1>{/if}
+      {#if tab === 'appearance'}
+        <Appearance oncontrols={() => openSection('controls')} />
+      {:else if tab === 'library'}
+        <LibrarySettings />
+      {:else if tab === 'playback'}
+        <Playback />
+      {:else if tab === 'picture'}
+        <Picture />
+      {:else if tab === 'subtitles'}
+        <Subtitles />
+      {:else if tab === 'integrations'}
+        <Integrations />
+      {:else if tab === 'about'}
+        <About />
+      {:else}
+        <Shortcuts bind:editing />
+      {/if}
+    {/if}
+  </div>
+</div>
+<div class="settings-foot">
+  <button onclick={reset} title={t('settings.footer.resetNote')}
+    ><RotateCcw />{t(sub ? 'settings.footer.resetControls' : 'settings.footer.resetSection')}</button
+  >
+  <div class="actions">
+    <button class="btn plain" onclick={() => router.go('home')}>
+      {t(preferences.dirty ? 'common.cancel' : 'settings.footer.done')}
+    </button>
+    <button
+      class={['btn primary save', { confirmed }]}
+      aria-live="polite"
+      disabled={!preferences.dirty || preferences.saving}
+      onclick={save}
+    >
+      {#if confirmed}<Check size={18} />{t('settings.footer.saved')}{:else}{t(
+          preferences.saving ? 'settings.footer.saving' : 'settings.footer.save',
+        )}{/if}
+    </button>
+  </div>
+</div>

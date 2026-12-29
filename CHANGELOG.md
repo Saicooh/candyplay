@@ -1,5 +1,21 @@
 # Candyplay
 
+## 0.5.1 — 2026-12-29
+
+### English
+
+- **Calendar.** Switch between Week and Month while keeping the selected day. Select the month heading to browse months and years, then choose a day to see its schedule.
+- Switch between **AniList** and **MyAnimeList** in **Explore → Top rated**. Each shows its own ranks and scores. Filter MyAnimeList by format without signing in.
+- **Slow connections.** If a request takes more than five seconds, Home, Explore, Calendar and anime details offer a retry. A late response can no longer replace the results of a retry.
+- **Local videos.** When an anime has no matching episodes in your library, select **Add folder** on its details page to import your videos.
+
+### Español
+
+- **Calendario.** Cambia entre Semana y Mes sin perder el día seleccionado. Pulsa el nombre del mes para navegar por meses y años y elige una fecha para consultar las emisiones.
+- En **Explorar → Ranking** puedes elegir entre **AniList** y **MyAnimeList**. Cada fuente muestra sus propios puestos y notas. En MyAnimeList puedes filtrar por formato sin iniciar sesión.
+- **Conexiones lentas.** Si una consulta tarda más de cinco segundos, puedes reintentarla en Inicio, Explorar, Calendario y las fichas de anime. Las respuestas tardías se descartan al reintentar.
+- **Vídeos locales.** Si Candyplay no encuentra episodios de un anime en tu biblioteca, pulsa **Añadir carpeta** en la ficha para importar tus vídeos.
+
 ## 0.5.0 — 2026-12-28
 
 ### English

@@ -35,7 +35,10 @@ function W.button(id, x, y, a, b, text, fn, style)
     local C = T.C
     local hover, focused = W.hit(id, x, y, a, b, fn, style.name or text)
     local color = style.color or C.fg
-    if style.fill then D.rounded(x, y, a, b, 7, style.fill, hover and 24 or 0)
+    if style.highlight and (hover or focused) then
+        D.rounded(x, y, a, b, 7, C.accent)
+        color = C.on
+    elseif style.fill then D.rounded(x, y, a, b, 7, style.fill, hover and 24 or 0)
     elseif hover then D.rounded(x, y, a, b, 8, C.fg, 218) end
     if focused then W.ring(x, y, a, b, 7) end
     local size = style.size or 17

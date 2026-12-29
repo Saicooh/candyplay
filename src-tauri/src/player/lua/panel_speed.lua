@@ -5,19 +5,26 @@ local D = require 'draw'
 local W = require 'widgets'
 local A = require 'actions'
 local t = B.t
-local minimum, maximum = A.min_speed, A.max_speed
+local minimum, maximum = B.min_speed, B.max_speed
 local presets = {0.75, 1, 1.25, 1.5, 1.75, 2}
-local marks = {minimum, 1, 2, 3, maximum}
+local marks = {minimum, 0.75, 1, 1.5, maximum}
 
 local function slider(x, y, width)
     local C = T.C
-    local function offset(value) return width*(value-minimum)/(maximum-minimum) end
-    -- mpv's own keys can set a speed outside the slider.
+    -- Keep 1× at the midpoint for both drawing and dragging.
+    local function offset(value)
+        local span = value < 1 and 1-minimum or maximum-1
+        return width/2*(1+(value-1)/span)
+    end
+    local function set(fraction)
+        local span = fraction < 0.5 and 1-minimum or maximum-1
+        A.speed(1+(fraction*2-1)*span)
+    end
     local fill = math.max(0, math.min(width, offset(S.speed)))
     local hover, focused = W.hit('panel:speed-slider', x-12, y-16, width+24, 32, nil,
         t('bar.speed', {rate=B.rate(S.speed)}), {
             x=x, w=width, thumb_x=x+fill, radius=8,
-            set=function(v) A.speed(minimum+v*(maximum-minimum)) end,
+            set=set,
         })
     W.hits[#W.hits].order = 0
     if focused then W.ring(x-12, y-11, width+24, 22, 7) end

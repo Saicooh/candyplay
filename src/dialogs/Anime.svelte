@@ -1,29 +1,44 @@
 <script lang="ts">
-  import { Bookmark, Check, ExternalLink, GalleryVerticalEnd, Play, Star, X } from '@lucide/svelte'
-  import { t, decimal } from '../lib/i18n'
-  import { genre } from '../lib/artwork'
+  import {
+    Bookmark,
+    Check,
+    ExternalLink,
+    FolderPlus,
+    GalleryVerticalEnd,
+    Play,
+    Star,
+    X,
+  } from '@lucide/svelte'
+  import { t } from '../lib/i18n'
+  import { formatLabel, genre } from '../lib/artwork'
   import { tag } from '../lib/format'
   import { playOrLocate } from '../commands/playback.svelte'
+  import { addFolder } from '../commands/folders.svelte'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
   import { discovery, Resource } from '../discovery/state.svelte'
   import { load, openTrailer } from '../discovery/api'
-  import { nameOf, countdown, premiere } from '../discovery/anime'
+  import { nameOf, countdown, premiere, savedKey, scoreOf } from '../discovery/anime'
   import FeedStatus from '../discovery/FeedStatus.svelte'
   import { fadeImage } from '../parts/fadeImage'
   const original = dialogs.anime!
-  const feed = new Resource(() => load('detail', { id: original.id }))
-  let detail = $derived(feed.data?.Media)
-  let a = $derived(detail ?? original)
-  let next = $derived(a.nextAiringEpisode)
-  let local = $derived(discovery.local.get(a.id))
+  const lookup = original.mal ? { idMal: original.idMal } : { id: original.id }
+  const feed = new Resource((signal) => load('detail', lookup, signal))
+  // MAL supplies the score and synopsis. AniList adds the banner, cast and trailer when available.
+  let detail = $derived(
+    !original.mal || feed.data?.Media?.idMal === original.idMal ? feed.data?.Media : undefined,
+  )
+  let a = $derived(original.mal ? original : (detail ?? original))
+  let genres = $derived(original.mal?.genres ?? detail?.genres ?? [])
+  let next = $derived(detail?.nextAiringEpisode ?? a.nextAiringEpisode)
+  let local = $derived(discovery.local.get(original.id) ?? (detail && discovery.local.get(detail.id)))
   function episodes() {
     if (!local) return
     dialogs.close()
     router.open(local.series, local.episode)
   }
-  let saved = $derived(discovery.planned.has(a.id))
+  let saved = $derived(discovery.planned.has(savedKey(original)))
   let error = $state('')
   let bannerReady = $state(false)
   let bannerFailed = $state(false)
@@ -33,7 +48,7 @@
       : '',
   )
   let summary = $derived(
-    detail?.description
+    (original.mal?.description ?? detail?.description)
       ?.replace(/<br\s*\/?>/gi, '\n')
       .replace(/<[^>]+>/g, '')
       .replace(/\n{3,}/g, '\n\n')
@@ -54,7 +69,7 @@
 <div class="cover">
   {#if original.coverImage.extraLarge}
     <img
-      class={{ preview: !feed.error && !bannerFailed && (!detail || !!detail.bannerImage) }}
+      class={{ preview: !feed.error && !bannerFailed && (feed.busy || !!detail?.bannerImage) }}
       src={original.coverImage.extraLarge}
       {@attach fadeImage(original.coverImage.extraLarge)}
       alt=""
@@ -75,16 +90,9 @@
 </div>
 <div class="text">
   <div class="facts">
-    {#if a.averageScore}<b><Star size={16} fill="currentColor" /> {decimal(a.averageScore / 10, 1)}</b
-      >{/if}
-    <span>AniList</span>
-    {#if a.format}<span
-        >{a.format === 'MOVIE'
-          ? t('artwork.movie')
-          : a.format === 'TV_SHORT'
-            ? t('artwork.short')
-            : a.format}</span
-      >{/if}
+    {#if a.averageScore}<b><Star size={16} fill="currentColor" /> {scoreOf(a)}</b>{/if}
+    <span>{original.mal ? 'MyAnimeList' : 'AniList'}</span>
+    {#if a.format}<span>{formatLabel(a.format)}</span>{/if}
     {#if a.episodes}<span>{t('artwork.episodes', { n: a.episodes })}</span>{/if}
     {#if a.status === 'NOT_YET_RELEASED'}<span>{premiere(a, discovery.now)}</span>
     {:else if a.startDate.year}<span>{a.startDate.year}</span>{/if}
@@ -122,14 +130,21 @@
         ><ExternalLink size={18} />{t('discovery.trailer')}</button
       >{/if}
   </div>
+  {#if !local}
+    <div class="missing">
+      <p>{t('discovery.notLocal')}</p>
+      <button class="btn outline" onclick={addFolder}
+        ><FolderPlus size={18} />{t('common.addFolder')}</button
+      >
+    </div>
+  {/if}
   {#if error}<p role="status">{error}</p>{/if}
-  {#if feed.error}
-    <FeedStatus resource={feed} />
-  {:else if detail}
+  <FeedStatus resource={feed} />
+  {#if detail || original.mal}
     <div class="reveal">
-      <p class="genres">{detail.genres.map(genre).join(' · ')}</p>
+      {#if genres.length}<p class="genres">{genres.map(genre).join(' · ')}</p>{/if}
       {#if summary}<p class="summary">{summary}</p>{/if}
-      {#if detail.characters?.nodes.length}
+      {#if detail?.characters?.nodes.length}
         <h3>{t('discovery.characters')}</h3>
         <div class="cast">
           {#each detail.characters.nodes as person}
@@ -150,8 +165,8 @@
         </div>
       {/if}
     </div>
-  {:else}
-    <div role="status" aria-label={t('discovery.loading')} class="skeleton">
+  {:else if feed.busy}
+    <div class="skeleton">
       <div aria-hidden="true">
         <i class="genre-line"></i>
         <i></i><i></i><i></i><i class="short"></i>
@@ -231,6 +246,21 @@
   .actions span {
     color: var(--info);
   }
+  .missing {
+    display: flex;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--control);
+    border-radius: 0.75rem;
+    margin-bottom: 1.5rem;
+    padding: 1rem 1.2rem;
+  }
+  .missing p {
+    flex: 1 1 18rem;
+    font-size: 0.95rem;
+    margin: 0;
+  }
   :global(.picture) .text p.summary {
     white-space: pre-line;
     line-height: 1.55;
@@ -258,17 +288,17 @@
   }
   .avatar {
     display: block;
-    overflow:hidden;
-    background:var(--control);
+    overflow: hidden;
+    background: var(--control);
     aspect-ratio: 1;
     border-radius: 50%;
     margin-bottom: 0.55rem;
   }
   .avatar img {
-    display:block;
-    width:100%;
-    height:100%;
-    object-fit:cover;
-    object-position:center 22%;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
   }
 </style>

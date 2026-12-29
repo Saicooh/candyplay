@@ -62,7 +62,8 @@
 <dialog
   bind:this={dialogs.element}
   onclose={() => {
-    if (!dialogs.element.open && dialogs.name === 'guide') dialogs.name = undefined
+    if (!dialogs.element.open && (dialogs.name === 'guide' || dialogs.name === 'anime'))
+      dialogs.name = undefined
   }}
   aria-label={name && t(`dialogs.${name}.title`)}
   class={{

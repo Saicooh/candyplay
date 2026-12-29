@@ -1,13 +1,21 @@
 <script lang="ts">
   import { Minus, Plus } from '@lucide/svelte'
   import { decimal, t } from '../lib/i18n'
-  import { playbackSpeed, speedMax, speedMin } from '../lib/settings'
+  import Segments from './Segments.svelte'
+  import { playbackSpeed, speedAtPosition, speedMax, speedMin, speedPosition } from '../lib/settings'
 
   let { value = $bindable() }: { value: number } = $props()
   const label = t('settings.playback.speed')
   const presets = [0.75, 1, 1.25, 1.5, 1.75, 2]
-  const position = (rate: number) => ((rate - speedMin) / (speedMax - speedMin)) * 100 + '%'
+  const position = (speed: number) => speedPosition(speed) + '%'
   const rate = (n: number) => decimal(n) + '×'
+
+  function adjust(event: KeyboardEvent) {
+    const up = event.key === 'ArrowRight' || event.key === 'ArrowUp'
+    if (!up && event.key !== 'ArrowLeft' && event.key !== 'ArrowDown') return
+    event.preventDefault()
+    value = playbackSpeed(value + (up ? 0.01 : -0.01))
+  }
 </script>
 
 <div class="speed" role="group" aria-label={label}>
@@ -31,23 +39,23 @@
     <input
       type="range"
       aria-label={label}
+      aria-valuemin={speedMin}
+      aria-valuemax={speedMax}
+      aria-valuenow={value}
       aria-valuetext={rate(value)}
-      min={speedMin}
-      max={speedMax}
-      step="0.01"
-      bind:value
+      min="0"
+      max="100"
+      step="0.5"
+      onkeydown={adjust}
+      bind:value={() => speedPosition(value), (percent) => (value = speedAtPosition(percent))}
     />
     <div class="marks" aria-hidden="true">
-      {#each [speedMin, 1, 2, 3, speedMax] as n}
+      {#each [speedMin, 0.75, 1, 1.5, speedMax] as n}
         <span style:left={position(n)}>{rate(n)}</span>
       {/each}
     </div>
   </div>
-  <div class="presets">
-    {#each presets as n}
-      <button aria-pressed={value === n} onclick={() => (value = n)}>{rate(n)}</button>
-    {/each}
-  </div>
+  <Segments {label} options={presets.map((n) => [n, rate(n)])} bind:value />
 </div>
 
 <style>
@@ -137,22 +145,7 @@
   .marks span:last-child {
     transform: translateX(calc(-100% + 0.55rem));
   }
-  .presets {
-    display: grid;
-    gap: 0.4rem;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
-  .presets button {
-    height: 2.25rem;
-    background: var(--control);
-    font-size: 0.92rem;
-  }
   button:enabled:hover {
     background: var(--hover);
-  }
-  button[aria-pressed='true'] {
-    background: var(--active);
-    color: var(--accent);
-    box-shadow: inset 0 0 0 1px var(--accent);
   }
 </style>

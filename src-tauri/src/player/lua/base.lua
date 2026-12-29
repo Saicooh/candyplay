@@ -67,6 +67,7 @@ function B.fit(text, units)
 end
 function B.filename(path) return (path:match('[^/\\]*$')) end
 function B.seconds(v) return t('units.seconds', {n=B.decimal('%+.1f', v)}) end
+B.min_speed, B.max_speed = 0.5, 2
 function B.rate(v) return B.decimal('%g×', v) end
 
 local KEYS = {SPACE=t('keys.space'), LEFT='←', RIGHT='→', UP='↑', DOWN='↓', ESC=t('keys.esc'), ENTER=t('keys.enter'), TAB=t('keys.tab'),

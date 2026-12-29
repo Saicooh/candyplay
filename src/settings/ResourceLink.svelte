@@ -12,7 +12,11 @@
     latest: project + '/releases/latest',
     steam: 'https://store.steampowered.com/app/993090/',
   }
-  let { target, title }: { target: keyof typeof urls | 'licenses'; title: string } = $props()
+  let {
+    target,
+    title,
+    icon: Icon,
+  }: { target: keyof typeof urls | 'licenses'; title: string; icon?: typeof ExternalLink } = $props()
   function open() {
     if (native) void invoke('open_resource', { target }).catch(notices.fail)
     else if (target !== 'licenses') window.open(urls[target], '_blank', 'noopener,noreferrer')
@@ -20,16 +24,18 @@
 </script>
 
 {#if native || target !== 'licenses'}
-  <button onclick={open}>{title}<ExternalLink size={16} /></button>
+  <button class={Icon ? 'box resource' : 'link'} onclick={open}>
+    {#if Icon}<Icon />{/if}{title}<ExternalLink size={16} />
+  </button>
 {/if}
 
 <style>
-  button {
+  .link {
     color: var(--accent);
     min-height: 2.7rem;
     gap: 0.55rem;
   }
-  button:hover {
+  .link:hover {
     text-decoration: underline;
   }
 </style>

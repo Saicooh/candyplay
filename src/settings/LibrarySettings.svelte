@@ -1,21 +1,22 @@
 <script lang="ts">
-  import { ChevronDown, Images, ScanSearch, ShieldCheck } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { artwork } from '../state/artwork.svelte'
   import { native } from '../state/native'
   import { preferences } from '../state/preferences.svelte'
+  import LibraryPreview from './LibraryPreview.svelte'
+  import Segments from './Segments.svelte'
   import TmdbToken from './TmdbToken.svelte'
   import Toggle from './Toggle.svelte'
+  const thumbs: [string, string][] = [
+    ['local', t('settings.playback.thumbsLocal')],
+    ['always', t('settings.playback.thumbsAlways')],
+    ['never', t('settings.playback.thumbsNever')],
+  ]
   let prefs = $derived(preferences.draft!)
 </script>
 
-{#snippet bold(text: string, values: Record<string, string>)}
-  {#each text.split(/\{(\w+)\}/) as part, i}{#if i % 2}<b>{values[part]}</b>{:else}{part}{/if}{/each}
-{/snippet}
-
-<div class="settings-layout even">
+<div class="settings-layout">
   <section>
-    <h2>{t('settings.library.info')}</h2>
     <Toggle
       name="metadata"
       title={t('settings.library.search')}
@@ -30,57 +31,26 @@
       title={t('settings.playback.spoilers')}
       note={t('settings.playback.spoilersNote')}
     />
-    <label>
-      {t('settings.playback.thumbs')}<select bind:value={prefs.thumbs}>
-        <option value="local">{t('settings.playback.thumbsLocal')}</option>
-        <option value="always">{t('settings.playback.thumbsAlways')}</option>
-        <option value="never">{t('settings.playback.thumbsNever')}</option>
-      </select>
-    </label>
-    <details class="fold">
-      <summary><ScanSearch />{t('settings.library.fix')}<ChevronDown /></summary>
-      <p>
-        {@render bold(t('settings.library.fixNote'), {
-          menu: '··· → ' + t('dialogs.match.title'),
-          local: t('dialogs.match.onlyLocal'),
-        })}
-      </p>
-    </details>
-    <details class="fold">
-      <summary><Images />{t('settings.library.images')}<ChevronDown /></summary>
-      <p>
-        {@render bold(t('settings.library.imagesNote'), {
-          poster: 'poster.jpg',
-          banner: 'banner.jpg',
-          logo: 'logo.png',
-        })}
-      </p>
-    </details>
-    <details class="fold">
-      <summary><ShieldCheck />{t('settings.library.privacy')}<ChevronDown /></summary>
-      <p>{t('settings.library.privacyNote')}</p>
-    </details>
-  </section>
-  <section>
+    <div class="choice">
+      {t('settings.playback.thumbs')}
+      <Segments label={t('settings.playback.thumbs')} options={thumbs} bind:value={prefs.thumbs} />
+    </div>
+    <hr />
     <h2>{t('settings.library.providers')}</h2>
     <div class="provider">
-      <div>
-        <h3>AniList</h3>
-        <small>{t('settings.library.anilistNote')}</small>
-      </div>
+      <h3><img src="/anilist.png" alt="" />AniList</h3>
       <small>{t('settings.library.standard')}</small>
+      <small class="note">{t('settings.library.anilistNote')}</small>
     </div>
     <div class="provider">
-      <div>
-        <img src="/tmdb.svg" alt="TMDB" width="96" />
-        <small>{t('settings.library.tmdbNote')}</small>
-      </div>
+      <h3><img src="/tmdb.svg" alt="TMDB" /></h3>
       {#if preferences.tokenDraft !== undefined}<small>{t('settings.library.unsaved')}</small>
       {:else if !artwork.tmdb}<small>{t('settings.library.optional')}</small>
       {:else if preferences.tokenSource === 'environment'}<small
           >{t('settings.library.environment')}</small
         >
       {:else}<small class="configured">{t('settings.library.tokenSaved')}</small>{/if}
+      <small class="note">{t('settings.library.tmdbNote')}</small>
     </div>
     {#if native}
       <TmdbToken />
@@ -91,30 +61,44 @@
       >This product uses the TMDB API but is not endorsed or certified by TMDB.</small
     >
   </section>
+  <section>
+    <h2>{t('settings.preview.title')}</h2>
+    <LibraryPreview {prefs} />
+  </section>
 </div>
 
 <style>
+  .choice {
+    margin-top: 1.1rem;
+    font-weight: 600;
+  }
   .provider {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.2rem 1rem;
+    margin-bottom: 1.1rem;
+  }
+  h3 {
     display: flex;
-    align-items: baseline;
-    gap: 1rem;
-    justify-content: space-between;
-    padding-block: 0.85rem;
-    min-height: clamp(4.1rem, 7.6vh, 5rem);
+    align-items: center;
+    gap: 0.55rem;
+    min-height: 1.6rem;
   }
-  .provider + .provider {
-    border-top: 1px solid var(--line);
+  h3 img {
+    height: 1.5rem;
+    border-radius: 0.35rem;
   }
-  .provider > small {
-    flex: none;
-    font-size: 0.87rem;
+  h3 img[alt='TMDB'] {
+    height: auto;
+    width: 6rem;
+    border-radius: 0;
+  }
+  .note {
+    grid-column: 1 / -1;
   }
   .configured {
     color: var(--info);
-  }
-  .provider div small {
-    display: block;
-    margin-top: 0.32rem;
   }
   .credit {
     display: block;
@@ -124,10 +108,6 @@
   p {
     line-height: 1.55;
     color: var(--secondary);
-    margin: 0.6rem 0 1rem;
-  }
-  b {
-    font-weight: 600;
-    color: var(--fg);
+    margin: 0.4rem 0 0.8rem;
   }
 </style>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronDown, Pencil, Search, SearchX, X } from '@lucide/svelte'
+  import { Search, SearchX, X } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { keyCaps, keyName, shortcuts, type Shortcut } from '../lib/shortcuts'
   import { key as normalize } from '../lib/titles'
@@ -48,6 +48,13 @@
     }
     return [...result]
   })
+  // Fill the shorter column first.
+  let columns = $derived.by(() => {
+    const sides: (typeof groups)[] = [[], []]
+    const height = (side: typeof groups) => side.reduce((n, [, listed]) => n + listed.length + 1, 0)
+    for (const entry of groups) sides[height(sides[0]) <= height(sides[1]) ? 0 : 1].push(entry)
+    return sides
+  })
   function assign(id: string, key: string) {
     const where = shortcuts.find((s) => s.id === id)!.where
     const other = shortcuts.find((s) => s.id !== id && s.where === where && prefs.keys[s.id] === key)
@@ -79,7 +86,8 @@
 
 <svelte:window onkeydowncapture={capture} />
 <div class="heading keys-title">
-  <h2>{t('settings.shortcuts.title')}</h2>
+  <h1>{t('settings.sections.shortcuts')}</h1>
+  <small>{t('settings.shortcuts.hint')}</small>
   <div class="finder">
     <Search size={18} /><input
       aria-label={t('settings.shortcuts.search')}
@@ -100,59 +108,62 @@
       >{/if}
   </div>
 </div>
-{#each groups as [id, listed] (id)}
-  <details
-    class="fold shortcuts"
-    open={!!filter.trim() || id === 'library' || id === 'playback'}
-    ontoggle={(e) => {
-      if (!e.currentTarget.open && listed.some((s) => s.id === editing)) editing = ''
-    }}
-  >
-    <summary>{titles[id]}<small>{listed.length}</small><ChevronDown /></summary>
-    <div class="keys" role="table" aria-label={titles[id]}>
-      {#each listed as s (s.id)}
-        <div role="row" class={[{ editing: editing === s.id }]}>
-          <span role="cell">{label(s)}</span>
-          <span role="cell" class="caps">
-            {#if editing === s.id && clash}
-              <em>
-                {t('settings.shortcuts.clash', {
-                  keys: keyCaps(clash.key).join(' + '),
-                  name: clash.other.name,
-                })}
-              </em>
-              <button class="btn" onclick={() => assign(s.id, clash!.key)}>
-                {t('settings.shortcuts.replace')}
-              </button>
-            {:else if editing === s.id}<em>{t('settings.shortcuts.press')}</em>
-            {:else}
-              {#each keyCaps(prefs.keys[s.id]) as cap, i}{#if i}<i>+</i>{/if}<kbd>{cap}</kbd>{:else}<em>
-                  {t('settings.shortcuts.none')}
-                </em>{/each}
-            {/if}
-          </span>
-          <span role="cell"
-            ><button
-              class="icon"
-              aria-label={editing === s.id
-                ? t('common.cancel')
-                : t('settings.shortcuts.change', { name: s.name })}
-              onclick={() => {
-                editing = editing === s.id ? '' : s.id
-                clash = undefined
-              }}
-            >
-              {#if editing === s.id}<X />{:else}<Pencil size={18} />{/if}
-            </button></span
-          >
-        </div>
-      {/each}
-    </div>
-  </details>
+{#if groups.length}
+  <div class="keys-columns">
+    {#each columns as side}
+      <div>
+        {#each side as [id, listed] (id)}
+          <h2 class="keys-group">{titles[id]}<small>{listed.length}</small></h2>
+          <div class="keys" role="table" aria-label={titles[id]}>
+            {#each listed as s (s.id)}
+              <div role="row" class={[{ editing: editing === s.id }]}>
+                <span role="cell">{label(s)}</span>
+                <span role="cell" class="caps">
+                  {#if editing === s.id && clash}
+                    <em>
+                      {t('settings.shortcuts.clash', {
+                        keys: keyCaps(clash.key).join(' + '),
+                        name: clash.other.name,
+                      })}
+                    </em>
+                    <button class="btn" onclick={() => assign(s.id, clash!.key)}>
+                      {t('settings.shortcuts.replace')}
+                    </button>
+                  {/if}
+                  <button
+                    class="combo"
+                    title={editing === s.id
+                      ? t('common.cancel')
+                      : t('settings.shortcuts.change', { name: s.name })}
+                    aria-label={editing === s.id
+                      ? t('common.cancel')
+                      : t('settings.shortcuts.change', { name: s.name }) +
+                        ': ' +
+                        (keyCaps(prefs.keys[s.id]).join(' + ') || t('settings.shortcuts.none'))}
+                    onclick={() => {
+                      editing = editing === s.id ? '' : s.id
+                      clash = undefined
+                    }}
+                  >
+                    {#if editing === s.id}
+                      {#if !clash}<em>{t('settings.shortcuts.press')}</em>{/if}<X size={17} />
+                    {:else}
+                      {#each keyCaps(prefs.keys[s.id]) as cap, i}{#if i}<i>+</i>{/if}<kbd>{cap}</kbd
+                        >{:else}<em>{t('settings.shortcuts.none')}</em>{/each}
+                    {/if}
+                  </button>
+                </span>
+              </div>
+            {/each}
+          </div>
+        {/each}
+      </div>
+    {/each}
+  </div>
 {:else}
   <div class="empty">
     <SearchX />
     <h2>{t('settings.shortcuts.noMatch', { query: filter })}</h2>
     <button class="btn" onclick={() => (filter = '')}>{t('settings.shortcuts.showAll')}</button>
   </div>
-{/each}
+{/if}

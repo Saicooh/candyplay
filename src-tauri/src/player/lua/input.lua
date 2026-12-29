@@ -175,7 +175,7 @@ local actions = {
     scale=scaler.toggle,
     compare=function() panels.compare(); image.replay(not image.on()) end,
     full=window.fullscreen, shot=A.capture, diagnosis=function() panels.open('diagnosis') end, help=function() panels.open('help') end,
-    hide=function() panels.close(); S.focus = nil; S.hidden = true; S.last = -math.huge end, quit=S.quit,
+    hide=function() panels.close(); S.focus = nil; S.last = -math.huge end, quit=S.quit,
 }
 local quiet = {hide=true, shot=true, time=true, defect=true}
 local always = {pause=true, back=true, forward=true, louder=true, quieter=true, full=true, quit=true, mute=true, time=true}
@@ -210,10 +210,10 @@ bind('KP_ENTER', enter)
 bind('ESC', escape)
 bind('Alt+ENTER', window.fullscreen)
 bind('HOME', function()
-    if S.focus == SPEED_SLIDER then A.speed(A.min_speed) elseif S.focus == 'bar:time' then A.seek_to(0) end
+    if S.focus == SPEED_SLIDER then A.speed(B.min_speed) elseif S.focus == 'bar:time' then A.seek_to(0) end
 end)
 bind('END', function()
-    if S.focus == SPEED_SLIDER then A.speed(A.max_speed) elseif S.focus == 'bar:time' then A.seek_to(S.duration-1) end
+    if S.focus == SPEED_SLIDER then A.speed(B.max_speed) elseif S.focus == 'bar:time' then A.seek_to(S.duration-1) end
 end)
 for key, dir in pairs({WHEEL_UP=1, WHEEL_DOWN=-1}) do
     bind(key, function()

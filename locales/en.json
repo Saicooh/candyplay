@@ -30,6 +30,14 @@
     "trending": "Trending",
     "upcoming": "Coming soon",
     "ranking": "Top rated",
+    "rankingSource": "Ranking source",
+    "malFormat": {
+      "all": "All formats",
+      "tv": "TV series",
+      "movie": "Movies",
+      "ova": "OVA",
+      "special": "Specials"
+    },
     "saved": "Plan to watch",
     "search": "Search AniList",
     "year": "Year",
@@ -46,9 +54,21 @@
     "next": "Next",
     "prevWeek": "Previous week",
     "nextWeek": "Next week",
+    "week": "Week",
+    "month": "Month",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
+    "prevYears": "Previous years",
+    "nextYears": "Next years",
+    "chooseMonth": "Choose month",
+    "chooseYear": "Choose year",
     "localTime": "Local time",
     "noShows": "No anime scheduled for this day",
-    "loading": "Loading AniList…",
+    "loading": "Loading {service}…",
+    "slow": "{service} is taking longer than usual.",
+    "notLocal": "We couldn’t find any episodes in your library. To watch this anime, add the folder with your videos.",
     "noResults": "No anime found",
     "noSaved": "Your watchlist is empty",
     "savedNote": "This list is saved on this device only.",
@@ -131,7 +151,6 @@
       "system": "System",
       "playerStyle": "Player style",
       "sameTheme": "Match the app theme",
-      "useStyle": "Use this style",
       "accent": "Accent color",
       "controlSize": "Control size",
       "hideAfter": "Hide controls after",
@@ -150,16 +169,9 @@
       }
     },
     "library": {
-      "info": "Series info and artwork",
       "search": "Find series info automatically",
       "searchNote": "Looks up titles online and shows airing schedules and new anime from AniList on Home.",
       "remaining": "Series info pending · {n}",
-      "fix": "Fix wrong series info",
-      "fixNote": "Open the series and choose {menu}. Search for another title or select {local}.",
-      "images": "Use your own images",
-      "imagesNote": "Save {poster}, {banner} or {logo} next to the videos. They take priority over downloaded images.",
-      "privacy": "Privacy and offline use",
-      "privacyNote": "Videos and file paths stay on your PC. Only accounts you connect receive your progress. Downloaded series info remains available offline.",
       "providers": "Providers",
       "anilistNote": "Covers, synopses and genres.",
       "standard": "Default",
@@ -250,7 +262,10 @@
       "smoothOff": "The video plays with its original frames.",
       "generator": "Generates extra frames when the video and display support it.",
       "blend": "mpv smooths motion by matching playback to your display’s refresh rate.",
-      "quality": "Image quality"
+      "quality": "Image quality",
+      "discordPlaying": "While playing",
+      "discordPaused": "While paused",
+      "discordNothing": "No activity"
     },
     "subtitles": {
       "language": "Preferred language",
@@ -263,10 +278,12 @@
       "size": "Size",
       "color": "Color",
       "border": "Outline",
-      "background": "Text background"
+      "background": "Text background",
+      "presets": "Quick styles",
+      "classic": "Classic",
+      "boxed": "With background"
     },
     "shortcuts": {
-      "title": "Keyboard shortcuts",
       "search": "Search for an action",
       "searchHint": "Search actions or keys",
       "clear": "Clear filter",
@@ -288,10 +305,10 @@
       "none": "No key",
       "change": "Change the key for {name}",
       "noMatch": "No actions match “{query}”",
-      "showAll": "Show all shortcuts"
+      "showAll": "Show all shortcuts",
+      "hint": "Select a shortcut to change it."
     },
     "about": {
-      "credits": "Credits",
       "project": "Project on GitHub",
       "licenses": "Third-party licenses",
       "author": "Created by Saicooh",
@@ -599,6 +616,8 @@
   "artwork": {
     "movie": "Movie",
     "short": "TV short",
+    "special": "Special",
+    "tvSpecial": "TV special",
     "episodes": {
       "one": "{n} ep",
       "other": "{n} eps"
@@ -1383,7 +1402,8 @@
     "pending": {
       "one": "One season pending",
       "other": "{n} seasons pending"
-    }
+    },
+    "settled": "No episodes waiting to be sent."
   },
   "native": {
     "tracking": {
@@ -1399,6 +1419,8 @@
       "unmatched": "Choose the AniList entry for this season to sync it with {service}."
     },
     "mal": {
+      "unconfigured": "MyAnimeList rankings are not configured in this build of Candyplay.",
+      "busy": "MyAnimeList is busy. Try again in a few minutes.",
       "network": "Could not reach MyAnimeList. Check your connection.",
       "expired": "MyAnimeList access expired. Renew access to continue.",
       "failed": "MyAnimeList returned error {status}.",

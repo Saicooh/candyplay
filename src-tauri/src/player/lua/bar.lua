@@ -87,12 +87,13 @@ optional.list = simple('list', G.list, function() require('panels').open('list')
 optional.float = simple('float', G.float, window.float, t('actions.float'))
 
 local hovering, since, hint
-local shortcuts = {tracks='tracks', original='smooth', fluid='smooth', intro='intro', undo='intro'}
+local shortcuts = {original='smooth', fluid='smooth'}
+local no_hint = {['bar:time']=true, ['bar:intro']=true, ['bar:undo']=true}
 function M.hint(enabled, skip)
     local target
     if enabled and not S.drag then
         for _, b in ipairs(W.hits) do
-            if b.id ~= 'bar:time' and b.name and b.name ~= '' then
+            if not no_hint[b.id] and b.name and b.name ~= '' then
                 if S.focus == b.id then target = b; break end
                 if W.mouse_in and W.mx >= b.x and W.mx <= b.x+b.w and W.my >= b.y and W.my <= b.y+b.h then
                     target = b

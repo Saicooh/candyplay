@@ -2,7 +2,16 @@ import { t } from '../lib/i18n'
 import { artwork } from '../state/artwork.svelte'
 import { library } from '../state/library.svelte'
 import { notices } from '../state/notices.svelte'
-import { dayAt, localIndex, seasonAt, type Card, type Mode } from './anime'
+import { dayAt, localIndex, savedKey, seasonAt, type Card, type Mode } from './anime'
+import type { MalCategory } from './mal'
+import type { Series } from '../lib/types'
+
+const index = (series: Series[]) =>
+  localIndex(
+    series,
+    (m) => artwork.of(m)?.linkedId,
+    (m) => artwork.of(m)?.malId,
+  )
 
 function readSaved(): Card[] {
   try {
@@ -19,15 +28,17 @@ class Discovery {
   now = $state(Date.now())
   today = $derived(dayAt(this.now))
   online = $state(0)
-  local = $derived(localIndex(library.visible, (m) => artwork.of(m)?.linkedId))
-  hidden = $derived(localIndex(library.hidden, (m) => artwork.of(m)?.linkedId))
+  local = $derived(index(library.visible))
+  hidden = $derived(index(library.hidden))
   visible = (a: Card) =>
     a?.isAdult === false &&
     !this.hidden.has(a.id) &&
     !library.isHidden(a.title.romaji || '') &&
     !library.isHidden(a.title.english || '')
   saved = $state.raw(readSaved())
-  planned = $derived(new Set(this.saved.map((a) => a.id)))
+  planned = $derived(new Set(this.saved.map(savedKey)))
+  ranking = $state<'anilist' | 'mal'>('anilist')
+  category = $state<MalCategory>('all')
   mode = $state<Mode>('trending')
   term = $state('')
   input = $state('')
@@ -41,6 +52,7 @@ class Discovery {
   genre = $state('')
   period = $state(seasonAt(Date.now()))
   selected = $state<number>()
+  monthly = $state(false)
   mount = () => {
     const update = () => {
       this.now = Date.now()
@@ -59,8 +71,9 @@ class Discovery {
     }
   }
   toggle(a: Card) {
-    const next = this.planned.has(a.id)
-      ? this.saved.filter((item) => item.id !== a.id)
+    const key = savedKey(a)
+    const next = this.planned.has(key)
+      ? this.saved.filter((item) => savedKey(item) !== key)
       : [a, ...this.saved]
     try {
       localStorage.setItem('plannedAnime', JSON.stringify(next))
@@ -77,31 +90,38 @@ export class Resource<T> {
   data = $state.raw<T>()
   error = $state('')
   busy = $state(false)
+  slow = $state(false)
   private revision = $state(0)
   retry = () => this.revision++
-  constructor(read: () => Promise<T> | undefined) {
+  constructor(read: (signal: AbortSignal) => Promise<T> | undefined) {
     $effect(() => {
       this.revision
       discovery.online
-      let active = true
-      const task = read()
+      const controller = new AbortController()
+      const { signal } = controller
+      const task = read(signal)
       this.data = undefined
       this.error = ''
       this.busy = !!task
+      this.slow = false
+      if (!task) return
+      const timer = setTimeout(() => (this.slow = true), 5000)
       task
-        ?.then(
+        .then(
           (result) => {
-            if (active) this.data = result
+            if (!signal.aborted) this.data = result
           },
           (e) => {
-            if (active) this.error = typeof e === 'string' ? e : t('native.anilist.unreachable')
+            if (!signal.aborted) this.error = typeof e === 'string' ? e : t('native.anilist.unreachable')
           },
         )
         .finally(() => {
-          if (active) this.busy = false
+          clearTimeout(timer)
+          if (!signal.aborted) this.busy = this.slow = false
         })
       return () => {
-        active = false
+        clearTimeout(timer)
+        controller.abort()
       }
     })
   }
