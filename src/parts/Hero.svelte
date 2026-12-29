@@ -3,6 +3,7 @@
     Ellipsis,
     FolderSearch,
     GalleryVerticalEnd,
+    ListChecks,
     Play,
     RefreshCw,
     SkipForward,
@@ -14,8 +15,9 @@
   import { artwork } from '../state/artwork.svelte'
   import { safeTotal, tintOf } from '../lib/artwork'
   import type { Series, Media } from '../lib/types'
-  import { menu } from '../state/dialogs.svelte'
+  import { dialogs, menu } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
+  import { native } from '../state/native'
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import Artwork from './Artwork.svelte'
@@ -86,6 +88,16 @@
       {#if !compact}<button data-series={s.title} class="btn" onclick={() => router.open(s)}>
           <GalleryVerticalEnd />{t('hero.episodes')}
         </button>{/if}
+      {#if compact && native && m.id > 0 && m.season > 0}
+        <button
+          class="btn activity"
+          title={t('dialogs.activity.title')}
+          aria-label={t('dialogs.activity.title')}
+          onclick={() => dialogs.show('activity', { m })}
+        >
+          <ListChecks /><span>{t('dialogs.activity.title')}</span>
+        </button>
+      {/if}
       {#if compact}<button
           class="btn square"
           aria-label={t('menus.of', { title: s.title })}
@@ -98,3 +110,19 @@
     </div>
   </div>
 </section>
+
+<style>
+  .hero.compact .actions .btn.activity {
+    min-width: 0;
+    flex: none;
+  }
+  @media (max-width: 1060px) {
+    .hero .actions .btn.activity {
+      padding: 0;
+      width: 2.78rem;
+    }
+    .activity span {
+      display: none;
+    }
+  }
+</style>

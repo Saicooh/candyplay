@@ -28,7 +28,7 @@ Candyplay groups the videos on your PC by series and season without moving or re
 
 - Browse anime by season, genre or ranking, read the synopsis and open the trailer. You don't need an account.
 - See what airs each day in your time zone, and save anime for later in **Plan to watch**.
-- Connect MyAnimeList or AniList to update your progress when you finish an episode, and show what you're watching on Discord. Both are optional.
+- Connect MyAnimeList or AniList to update your progress when you finish an episode. Open **My lists** to view or change the status of each anime. You can also show what you're watching on Discord.
 
 ### Make it yours
 

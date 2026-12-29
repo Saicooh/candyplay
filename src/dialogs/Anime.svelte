@@ -5,11 +5,15 @@
     ExternalLink,
     FolderPlus,
     GalleryVerticalEnd,
+    ListChecks,
     Play,
     Star,
     X,
   } from '@lucide/svelte'
   import { t } from '../lib/i18n'
+  import { cardIds } from '../lib/activity'
+  import { native } from '../state/native'
+  import ListActivity from '../parts/ListActivity.svelte'
   import { formatLabel, genre } from '../lib/artwork'
   import { tag } from '../lib/format'
   import { playOrLocate } from '../commands/playback.svelte'
@@ -39,6 +43,7 @@
     router.open(local.series, local.episode)
   }
   let saved = $derived(discovery.planned.has(savedKey(original)))
+  let showLists = $state(false)
   let error = $state('')
   let bannerReady = $state(false)
   let bannerFailed = $state(false)
@@ -129,10 +134,20 @@
         {#if saved}<Check />{t('discovery.remove')}{:else}<Bookmark />{t('discovery.add')}{/if}
       </button>
     {/if}
+    {#if native}
+      <button class="btn" aria-expanded={showLists} onclick={() => (showLists = !showLists)}>
+        <ListChecks />{t('dialogs.activity.title')}
+      </button>
+    {/if}
     {#if trailer}<button class="btn reveal" onclick={watch}
         ><ExternalLink size={18} />{t('discovery.trailer')}</button
       >{/if}
   </div>
+  {#if showLists}
+    <div class="lists">
+      <ListActivity ids={cardIds(original, detail)} lookup={feed} />
+    </div>
+  {/if}
   {#if !local}
     <div class="missing">
       <p>{t('discovery.notLocal')}</p>
@@ -253,6 +268,13 @@
   }
   .actions span {
     color: var(--info);
+  }
+  .actions button[aria-expanded='true'] {
+    color: var(--accent);
+    background: var(--active);
+  }
+  .lists {
+    margin-bottom: 1.4rem;
   }
   .missing {
     display: flex;

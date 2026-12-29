@@ -1,4 +1,5 @@
 use super::{
+    activity::{Activity, Change, WatchState},
     auth::{Grant, MAL_REDIRECT},
     Account, Mal, Outcome,
 };
@@ -41,6 +42,51 @@ struct Anime {
 }
 
 impl Anime {
+    fn activity(&self) -> Result<Activity> {
+        let status = match &self.my_list_status {
+            None => None,
+            Some(list) if list.is_rewatching => Some(WatchState::Rewatching),
+            Some(list) => Some(match list.status.as_str() {
+                "plan_to_watch" => WatchState::Pending,
+                "watching" => WatchState::Watching,
+                "on_hold" => WatchState::Paused,
+                "dropped" => WatchState::Dropped,
+                "completed" => WatchState::Finished,
+                _ => return Err(t("mal.response")),
+            }),
+        };
+        Ok(Activity {
+            media_id: self.id,
+            status,
+            progress: self
+                .my_list_status
+                .as_ref()
+                .map_or(0, |l| l.num_episodes_watched),
+            total: (self.num_episodes > 0).then_some(self.num_episodes),
+        })
+    }
+
+    fn status_form(&self, target: WatchState) -> Vec<(&'static str, String)> {
+        let status = match target {
+            WatchState::Pending => "plan_to_watch",
+            WatchState::Watching => "watching",
+            WatchState::Paused => "on_hold",
+            WatchState::Dropped => "dropped",
+            // MAL stores a rewatch as a flag on a completed entry.
+            WatchState::Finished | WatchState::Rewatching => "completed",
+        };
+        let rewatch = target == WatchState::Rewatching;
+        let mut form = vec![
+            ("status", status.to_string()),
+            ("is_rewatching", rewatch.to_string()),
+        ];
+        // MAL only changes the fields it receives and would keep a partial count.
+        if target == WatchState::Finished && self.num_episodes > 0 {
+            form.push(("num_watched_episodes", self.num_episodes.to_string()));
+        }
+        form
+    }
+
     fn update(&self, episode: u32) -> Outcome {
         if episode == 0 || (self.num_episodes > 0 && episode > self.num_episodes) {
             return Outcome::OutOfRange;
@@ -172,13 +218,12 @@ impl Api {
         send(request.bearer_auth(&tokens.access_token))
     }
 
-    pub fn advance(
+    fn anime(
         &self,
         account: &mut Account,
         cache: &mut Option<Tokens>,
         id: u64,
-        episode: u32,
-    ) -> Result<Outcome> {
+    ) -> Result<Option<Anime>> {
         let url = format!("{}/anime/{id}", self.base);
         let response = self.request(
             account,
@@ -188,25 +233,70 @@ impl Api {
                 .query(&[("fields", "num_episodes,my_list_status")]),
         )?;
         if response.status() == StatusCode::NOT_FOUND {
-            return Ok(Outcome::Missing);
+            return Ok(None);
         }
         let anime: Anime = read(response)?;
         if anime.id != id {
             return Err(t("mal.response"));
         }
+        Ok(Some(anime))
+    }
+
+    pub(super) fn activity(
+        &self,
+        account: &mut Account,
+        cache: &mut Option<Tokens>,
+        id: u64,
+        change: Option<Change>,
+    ) -> Result<Activity> {
+        let mut anime = self
+            .anime(account, cache, id)?
+            .ok_or_else(|| t("tracking.missing"))?;
+        let current = anime.activity()?;
+        let Some(target) = current.requested(change)? else {
+            return Ok(current);
+        };
+        let url = format!("{}/anime/{id}/my_list_status", self.base);
+        let updated: ListStatus = read(self.request(
+            account,
+            cache,
+            self.client.patch(url).form(&anime.status_form(target)),
+        )?)?;
+        anime.my_list_status = Some(updated);
+        let result = anime.activity()?;
+        if result.status != Some(target) {
+            return Err(t("mal.response"));
+        }
+        Ok(result)
+    }
+
+    pub fn advance(
+        &self,
+        account: &mut Account,
+        cache: &mut Option<Tokens>,
+        id: u64,
+        episode: u32,
+    ) -> Result<Outcome> {
+        let Some(anime) = self.anime(account, cache, id)? else {
+            return Ok(Outcome::Missing);
+        };
         let update = anime.update(episode);
         let Outcome::Set(status) = update else {
             return Ok(update);
         };
         // MAL uses different field names for reading and writing the watched count.
-        let updated: ListStatus = read(self.request(
-            account,
-            cache,
-            self.client.patch(format!("{url}/my_list_status")).form(&[
-                ("status", status),
-                ("num_watched_episodes", &episode.to_string()),
-            ]),
-        )?)?;
+        let updated: ListStatus = read(
+            self.request(
+                account,
+                cache,
+                self.client
+                    .patch(format!("{}/anime/{id}/my_list_status", self.base))
+                    .form(&[
+                        ("status", status),
+                        ("num_watched_episodes", &episode.to_string()),
+                    ]),
+            )?,
+        )?;
         if updated.num_episodes_watched < episode {
             return Err(t("mal.response"));
         }
@@ -217,6 +307,64 @@ impl Api {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn list_activity_keeps_rewatching_separate_from_the_watch_status() {
+        let mut anime = Anime {
+            id: 901,
+            num_episodes: 0,
+            my_list_status: None,
+        };
+        let empty = anime.activity().unwrap();
+        assert_eq!((empty.status, empty.progress, empty.total), (None, 0, None));
+        for (state, value) in [
+            (WatchState::Pending, "plan_to_watch"),
+            (WatchState::Watching, "watching"),
+            (WatchState::Paused, "on_hold"),
+            (WatchState::Dropped, "dropped"),
+            (WatchState::Finished, "completed"),
+        ] {
+            anime.my_list_status = Some(ListStatus {
+                status: value.into(),
+                num_episodes_watched: 4,
+                is_rewatching: false,
+            });
+            let current = anime.activity().unwrap();
+            assert_eq!((current.status, current.progress), (Some(state), 4));
+            assert_eq!(
+                anime.status_form(state),
+                [
+                    ("status", value.to_string()),
+                    ("is_rewatching", "false".into())
+                ]
+            );
+        }
+        for value in ["on_hold", "completed"] {
+            anime.my_list_status.as_mut().unwrap().status = value.into();
+            assert_eq!(
+                anime.status_form(WatchState::Rewatching),
+                [
+                    ("status", "completed".to_string()),
+                    ("is_rewatching", "true".into())
+                ]
+            );
+        }
+        anime.num_episodes = 12;
+        assert_eq!(anime.status_form(WatchState::Rewatching).len(), 2);
+        assert_eq!(
+            anime.status_form(WatchState::Finished)[2],
+            ("num_watched_episodes", "12".to_string())
+        );
+        anime.my_list_status.as_mut().unwrap().is_rewatching = true;
+        assert_eq!(
+            anime.activity().unwrap().status,
+            Some(WatchState::Rewatching)
+        );
+        assert_eq!(anime.update(6), Outcome::Unchanged);
+        anime.my_list_status.as_mut().unwrap().is_rewatching = false;
+        anime.my_list_status.as_mut().unwrap().status = "unknown".into();
+        assert!(anime.activity().is_err());
+    }
 
     #[test]
     fn progress_is_monotonic_and_uses_the_remote_total() {
@@ -279,6 +427,23 @@ mod tests {
                     200,
                     r#"{"id":901,"num_episodes":12,"my_list_status":{"status":"completed","num_episodes_watched":12}}"#,
                 ),
+                (
+                    200,
+                    r#"{"id":901,"num_episodes":12,"my_list_status":{"status":"watching","num_episodes_watched":5}}"#,
+                ),
+                (
+                    200,
+                    r#"{"id":901,"num_episodes":12,"my_list_status":{"status":"watching","num_episodes_watched":5}}"#,
+                ),
+                (
+                    200,
+                    r#"{"status":"on_hold","num_episodes_watched":5,"is_rewatching":false}"#,
+                ),
+                (
+                    200,
+                    r#"{"id":901,"num_episodes":12,"my_list_status":{"status":"on_hold","num_episodes_watched":6}}"#,
+                ),
+                (404, "{}"),
             ] {
                 let (mut stream, _) = listener.accept().unwrap();
                 let mut reader = BufReader::new(&stream);
@@ -318,7 +483,34 @@ mod tests {
             api.advance(&mut account, &mut cache, 901, 5).unwrap(),
             Outcome::Unchanged
         );
+        let before = api.activity(&mut account, &mut cache, 901, None).unwrap();
+        assert_eq!(before.status, Some(WatchState::Watching));
+        let change = Change {
+            before,
+            status: WatchState::Paused,
+        };
+        let saved = api
+            .activity(&mut account, &mut cache, 901, Some(change))
+            .unwrap();
+        assert_eq!(
+            (saved.status, saved.progress),
+            (Some(WatchState::Paused), 5)
+        );
+        let stale = Change {
+            before: saved,
+            status: WatchState::Dropped,
+        };
+        assert!(api
+            .activity(&mut account, &mut cache, 901, Some(stale))
+            .is_err());
+        assert!(api.activity(&mut account, &mut cache, 902, None).is_err());
         let requests = server.join().unwrap();
+        assert!(requests[9]
+            .0
+            .starts_with("PATCH /anime/901/my_list_status "));
+        assert_eq!(requests[9].1, "status=on_hold&is_rewatching=false");
+        assert!(requests[10].0.starts_with("GET /anime/901?"));
+        assert!(requests[11].0.starts_with("GET /anime/902?"));
         assert!(requests[0].1.contains("code=a%2Bb"));
         assert!(requests[0].1.contains("code_verifier=proof"));
         assert!(requests[1].0.starts_with("GET /users/@me "));

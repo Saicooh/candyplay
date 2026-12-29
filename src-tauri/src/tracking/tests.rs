@@ -194,13 +194,17 @@ fn anilist_session_renewal_and_disconnect_only_affect_its_own_queue() {
     assert!(AniList.record(&db, episode).unwrap());
     let status = AniList.connect(&db, account(7)).unwrap();
     assert_eq!(status.pending.len(), 1);
+    assert_eq!(serde_json::to_value(&status).unwrap()["accountId"], 7);
+    assert_eq!(AniList.activity_account(7).unwrap().id, 7);
     assert!(!serde_json::to_string(&status)
         .unwrap()
         .contains("test-credential"));
     assert!(AniList.connect(&db, account(8)).unwrap().pending.is_empty());
+    assert!(AniList.activity_account(7).is_err());
     assert!(AniList.pending(&db, 7).unwrap().is_empty());
     assert!(AniList.record(&db, episode).unwrap());
     assert!(AniList.disconnect(&db).unwrap().user.is_none());
+    assert!(AniList.activity_account(8).is_err());
     assert!(AniList.pending(&db, 8).unwrap().is_empty());
     assert_eq!(Mal.pending(&db, 7).unwrap().len(), 1);
     assert!(!AniList.record(&db, episode).unwrap());

@@ -17,6 +17,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         startup,
         open_resource,
         crate::tracking::tracking_status,
+        crate::tracking::activity::tracking_activity,
         crate::tracking::tracking_connect,
         crate::tracking::tracking_disconnect,
         crate::tracking::tracking_sync,

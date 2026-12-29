@@ -1,9 +1,16 @@
 import { invoke } from '@tauri-apps/api/core'
+import type { Activity, WatchState } from '../lib/activity'
 
 export type Provider = 'mal' | 'anilist'
 type Command = 'status' | 'connect' | 'disconnect' | 'sync'
 type Pending = { title: string; season: number; episode: number }
-type Status = { user: string | null; configured: boolean; pending: Pending[]; issue: string | null }
+type Status = {
+  accountId: number | null
+  user: string | null
+  configured: boolean
+  pending: Pending[]
+  issue: string | null
+}
 
 export class ListSync {
   constructor(
@@ -11,12 +18,22 @@ export class ListSync {
     readonly name: string,
   ) {}
 
+  accountId = $state<number | null>(null)
   user = $state<string | null>(null)
   configured = $state(false)
   pending = $state.raw<Pending[]>([])
   issue = $state<string | null>(null)
   busy = $state<Command | null>(null)
   private again = false
+
+  activity(mediaId: number, change?: { before: Activity; status: WatchState }) {
+    return invoke<Activity>('tracking_activity', {
+      provider: this.provider,
+      accountId: this.accountId,
+      mediaId,
+      change,
+    })
+  }
 
   // Check the queue again if another episode finishes during a sync.
   sync() {

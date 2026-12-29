@@ -77,6 +77,11 @@
     {:else if list.user && !list.pending.length && !connecting}
       <small class="settled">{t('tracking.settled')}</small>{/if}
   </div>
+  {#if list.user && !list.pending.length && list.configured && !connecting && !confirming}
+    <button class="renew" disabled={!!list.busy} onclick={() => list.run('connect')}>
+      <RefreshCw size={15} />{t('tracking.renew')}
+    </button>
+  {/if}
   {#if list.user && list.pending.length && !connecting}
     <small>{t('tracking.pending', { n: list.pending.length })}</small>
     {#if !confirming}
@@ -167,6 +172,11 @@
     margin-top: 0.85rem;
     padding-top: 0.7rem;
     border-top: 1px solid var(--line);
+  }
+  .renew {
+    margin-top: 0.65rem;
+    color: var(--accent);
+    font-size: 0.92rem;
   }
   .error {
     color: var(--alert);

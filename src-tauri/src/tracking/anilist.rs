@@ -1,5 +1,13 @@
-use super::{auth::Grant, Account, Outcome};
-use crate::{artwork::authenticated_graphql, catalog::Result, texts::t};
+use super::{
+    activity::{Activity, Change, WatchState},
+    auth::Grant,
+    Account, Outcome,
+};
+use crate::{
+    artwork::{authenticated_graphql, interactive_graphql},
+    catalog::Result,
+    texts::t,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -12,6 +20,11 @@ const MEDIA: &str = "query($id: Int!) {
 }";
 const SAVE: &str = "mutation($entry: Int, $id: Int!, $progress: Int!, $status: MediaListStatus!) {
     SaveMediaListEntry(id: $entry, mediaId: $id, progress: $progress, status: $status) {
+        mediaId status progress
+    }
+}";
+const SAVE_STATUS: &str = "mutation($entry: Int, $id: Int!, $status: MediaListStatus!) {
+    SaveMediaListEntry(id: $entry, mediaId: $id, status: $status) {
         mediaId status progress
     }
 }";
@@ -46,6 +59,112 @@ struct Entry {
     progress: u32,
 }
 
+struct Media {
+    total: u32,
+    next: Option<u64>,
+    entry: Option<Entry>,
+}
+
+fn read_media(user: u64, id: u64, result: Value) -> Result<Option<Media>> {
+    if result.is_null() {
+        return Ok(None);
+    }
+    let data = &result["data"];
+    if data["Viewer"]["id"] != user {
+        return Err(t("anilist.expired"));
+    }
+    let media = &data["Media"];
+    if media["id"] != id {
+        return Err(invalid());
+    }
+    // A null total is valid for an ongoing series. Missing fields indicate a partial response.
+    let total =
+        serde_json::from_value::<Option<u32>>(media.get("episodes").ok_or_else(invalid)?.clone())
+            .map_err(|_| invalid())?
+            .unwrap_or(0);
+    let next = media["nextAiringEpisode"]["episode"]
+        .as_u64()
+        .filter(|_| total == 0);
+    let entry: Option<Entry> =
+        serde_json::from_value(media.get("mediaListEntry").ok_or_else(invalid)?.clone())
+            .map_err(|_| invalid())?;
+    if entry.as_ref().is_some_and(|entry| entry.id == 0) {
+        return Err(invalid());
+    }
+    Ok(Some(Media { total, next, entry }))
+}
+
+const STATES: [(WatchState, &str); 6] = [
+    (WatchState::Pending, "PLANNING"),
+    (WatchState::Watching, "CURRENT"),
+    (WatchState::Paused, "PAUSED"),
+    (WatchState::Dropped, "DROPPED"),
+    (WatchState::Finished, "COMPLETED"),
+    (WatchState::Rewatching, "REPEATING"),
+];
+
+pub(super) fn activity(account: &Account, id: u64, change: Option<Change>) -> Result<Activity> {
+    edit(account.id, id, change, |body| {
+        interactive_graphql(&account.token, body)
+    })
+}
+
+fn edit(
+    user: u64,
+    id: u64,
+    change: Option<Change>,
+    mut request: impl FnMut(Value) -> Result<Value>,
+) -> Result<Activity> {
+    let result = request(json!({"query": MEDIA, "variables": {"id": id}}))?;
+    let media = read_media(user, id, result)?.ok_or_else(|| t("tracking.missing"))?;
+    let status = media
+        .entry
+        .as_ref()
+        .map(|e| {
+            STATES
+                .iter()
+                .find(|(_, value)| *value == e.status)
+                .map(|&(state, _)| state)
+                .ok_or_else(invalid)
+        })
+        .transpose()?;
+    let current = Activity {
+        media_id: id,
+        status,
+        progress: media.entry.as_ref().map_or(0, |e| e.progress),
+        total: (media.total > 0).then_some(media.total),
+    };
+    let Some(target) = current.requested(change)? else {
+        return Ok(current);
+    };
+    let (_, value) = STATES
+        .iter()
+        .find(|(state, _)| *state == target)
+        .ok_or_else(invalid)?;
+    // Leave score, dates and repeat count to the service.
+    // Finishing an anime sends its total so the entry does not keep a partial count.
+    let mut variables = json!({
+        "entry": media.entry.map(|e| e.id), "id": id, "status": value
+    });
+    let query = if target == WatchState::Finished && media.total > 0 {
+        variables["progress"] = json!(media.total);
+        SAVE
+    } else {
+        SAVE_STATUS
+    };
+    let saved = request(json!({"query": query, "variables": variables}))?;
+    let list = &saved["data"]["SaveMediaListEntry"];
+    if list["mediaId"] != id || list["status"] != *value {
+        return Err(invalid());
+    }
+    let progress = serde_json::from_value(list["progress"].clone()).map_err(|_| invalid())?;
+    Ok(Activity {
+        status: Some(target),
+        progress,
+        ..current
+    })
+}
+
 pub fn advance(account: &Account, id: u64, episode: u32) -> Result<Outcome> {
     update(account.id, id, episode, |body| {
         authenticated_graphql(&account.token, body)
@@ -59,51 +178,28 @@ fn update(
     mut request: impl FnMut(Value) -> Result<Value>,
 ) -> Result<Outcome> {
     let result = request(json!({"query": MEDIA, "variables": {"id": id}}))?;
-    if result.is_null() {
+    let Some(Media { total, next, entry }) = read_media(user, id, result)? else {
         return Ok(Outcome::Missing);
-    }
-    let data = &result["data"];
-    if data["Viewer"]["id"] != user {
-        return Err(t("anilist.expired"));
-    }
-    let media = &data["Media"];
-    if media["id"] != id {
-        return Err(invalid());
-    }
-    // A null episode count is valid for an ongoing series. A missing field indicates a bad response.
-    let total = media.get("episodes").ok_or_else(invalid)?;
-    let total = if total.is_null() {
-        0
-    } else {
-        total.as_u64().ok_or_else(invalid)?
     };
     // Without a total, a wrong number in a file name could mark episodes that have not aired.
-    let next = media["nextAiringEpisode"]["episode"]
-        .as_u64()
-        .filter(|_| total == 0);
     let last = next
         .map(|n| n.saturating_sub(1))
-        .or((total > 0).then_some(total));
+        .or((total > 0).then_some(u64::from(total)));
     if episode == 0 || last.is_some_and(|last| u64::from(episode) > last) {
         return Ok(Outcome::OutOfRange);
     }
-    let entry: Option<Entry> =
-        serde_json::from_value(media.get("mediaListEntry").ok_or_else(invalid)?.clone())
-            .map_err(|_| invalid())?;
     if let Some(list) = &entry {
         if list.progress >= episode || matches!(list.status.as_str(), "COMPLETED" | "REPEATING") {
             return Ok(Outcome::Unchanged);
         }
-        if list.id == 0
-            || !matches!(
-                list.status.as_str(),
-                "CURRENT" | "PAUSED" | "DROPPED" | "PLANNING"
-            )
-        {
+        if !matches!(
+            list.status.as_str(),
+            "CURRENT" | "PAUSED" | "DROPPED" | "PLANNING"
+        ) {
             return Err(invalid());
         }
     }
-    let status = if total == u64::from(episode) {
+    let status = if total == episode {
         "COMPLETED"
     } else {
         "CURRENT"
@@ -126,6 +222,126 @@ mod tests {
         json!({"data": {"Viewer":{"id":7}, "Media": {
             "id":17, "episodes":episodes, "mediaListEntry":entry
         }}})
+    }
+
+    #[test]
+    fn list_activity_reads_and_writes_status_without_sending_progress() {
+        for (target, value) in [
+            (WatchState::Pending, "PLANNING"),
+            (WatchState::Watching, "CURRENT"),
+            (WatchState::Paused, "PAUSED"),
+            (WatchState::Dropped, "DROPPED"),
+            (WatchState::Finished, "COMPLETED"),
+            (WatchState::Rewatching, "REPEATING"),
+        ] {
+            let entry = json!({"id":99,"status":value,"progress":3});
+            let current = edit(7, 17, None, |body| {
+                assert_eq!(body["query"], MEDIA);
+                Ok(response(json!(12), entry.clone()))
+            })
+            .unwrap();
+            assert_eq!(current.status, Some(target));
+            assert_eq!(current.progress, 3);
+            let empty = edit(7, 17, None, |_| Ok(response(Value::Null, Value::Null))).unwrap();
+            assert_eq!((empty.status, empty.total, empty.progress), (None, None, 0));
+            let change = Some(Change {
+                before: empty,
+                status: target,
+            });
+            let mut calls = Vec::new();
+            let saved = edit(7, 17, change, |body| {
+                calls.push(body);
+                Ok(if calls.len() == 1 {
+                    response(Value::Null, Value::Null)
+                } else {
+                    json!({"data":{"SaveMediaListEntry":{"mediaId":17,"status":value,"progress":0}}})
+                })
+            }).unwrap();
+            assert_eq!(saved.status, Some(target));
+            assert_eq!(
+                calls,
+                [
+                    json!({"query":MEDIA, "variables":{"id":17}}),
+                    json!({"query":SAVE_STATUS, "variables":{"entry":null, "id":17, "status":value}})
+                ]
+            );
+            assert!(!SAVE_STATUS.contains("progress:"));
+        }
+    }
+
+    #[test]
+    fn finishing_an_anime_sends_its_known_total() {
+        let entry = json!({"id":99,"status":"CURRENT","progress":5});
+        let read = || response(json!(12), entry.clone());
+        let change = Some(Change {
+            before: edit(7, 17, None, |_| Ok(read())).unwrap(),
+            status: WatchState::Finished,
+        });
+        let saved = edit(7, 17, change, |body| {
+            if body["query"] == MEDIA {
+                return Ok(read());
+            }
+            assert_eq!(
+                body,
+                json!({"query":SAVE, "variables":{"entry":99, "id":17, "status":"COMPLETED", "progress":12}})
+            );
+            Ok(json!({"data":{"SaveMediaListEntry":{"mediaId":17,"status":"COMPLETED","progress":12}}}))
+        })
+        .unwrap();
+        assert_eq!(
+            (saved.status, saved.progress),
+            (Some(WatchState::Finished), 12)
+        );
+    }
+
+    #[test]
+    fn editing_rechecks_progress_and_rejects_wrong_or_incomplete_entries() {
+        let reading = |n| response(json!(12), json!({"id":99,"status":"CURRENT","progress":n}));
+        let change = || {
+            Some(Change {
+                before: Activity {
+                    media_id: 17,
+                    status: Some(WatchState::Watching),
+                    progress: 5,
+                    total: Some(12),
+                },
+                status: WatchState::Paused,
+            })
+        };
+        for result in [
+            reading(6),
+            response(json!(12), Value::Null),
+            response(json!(12), json!({"id":99,"status":"UNKNOWN","progress":5})),
+            response(json!(12), json!({"id":99,"status":"DROPPED","progress":5})),
+            response(json!(12), json!({"id":0,"status":"CURRENT","progress":5})),
+            Value::Null,
+        ] {
+            assert!(edit(7, 17, change(), |body| {
+                assert_eq!(body["query"], MEDIA);
+                Ok(result.clone())
+            })
+            .is_err());
+        }
+        for (media_id, status, progress, ok) in [
+            (17, "PAUSED", json!(5), true),
+            (17, "PAUSED", Value::Null, false),
+            (17, "CURRENT", json!(5), false),
+            (18, "PAUSED", json!(5), false),
+        ] {
+            let result = edit(7, 17, change(), |body| {
+                if body["query"] == MEDIA {
+                    return Ok(reading(5));
+                }
+                assert_eq!(
+                    body["variables"],
+                    json!({"id":17,"entry":99,"status":"PAUSED"})
+                );
+                Ok(
+                    json!({"data":{"SaveMediaListEntry":{"mediaId":media_id,"status":status,"progress":progress}}}),
+                )
+            });
+            assert_eq!(result.is_ok(), ok);
+        }
     }
 
     #[test]

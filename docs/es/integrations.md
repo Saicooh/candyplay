@@ -8,7 +8,17 @@ En **Ajustes → Integraciones → Sincronizar progreso**, pulsa **Iniciar sesi�
 
 Candyplay actualiza las listas que conectes cuando terminas un episodio nuevo. Si la plataforma conoce el total de episodios, Candyplay marca la serie como completada al terminar el último.
 
-### Qué se sincroniza
+### Consultar y cambiar el estado de un anime
+
+Abre la ficha del anime en **Explorar** o **Calendario**, o elige una temporada en **Biblioteca**. Pulsa **Mis listas** para consultar el estado y los episodios vistos en cada cuenta conectada.
+
+Elige **Pendiente**, **En curso**, **En pausa**, **Abandonada**, **Terminada** o **Volviendo a ver**. Pulsa **Guardar** en la fila de la cuenta que quieras actualizar. Si aparece **Fuera de la lista**, guardar un estado añadirá el anime a esa cuenta. Al guardar **Terminada**, todos los episodios quedan como vistos en esa cuenta si la plataforma conoce el total. El cambio manual no modifica tu historial ni la lista local de **Pendientes**.
+
+Si aparece **Sin ficha vinculada** en una temporada, pulsa **Ficha e imágenes** y elige la entrada de AniList que corresponda. Algunas fichas de AniList no tienen equivalente en MyAnimeList.
+
+Para cambiar el estado necesitas conexión. Si el progreso o el estado cambian mientras editas, pulsa **Reintentar** para leer los datos actuales y vuelve a elegir el estado.
+
+### Qué se sincroniza automáticamente
 
 Si te saltas el episodio 6 y terminas el 7, la lista mostrará 7 episodios vistos. Si ya ibas por el 8, conservarás ese avance.
 
@@ -22,7 +32,7 @@ En **Ajustes → Integraciones**, selecciona la temporada pendiente y elige la f
 
 Candyplay omite los especiales de la temporada 0, los vídeos sin identificar y las temporadas con **Solo archivos locales**.
 
-Si caduca el permiso de AniList, pulsa **Renovar permiso** y autoriza de nuevo la misma cuenta para conservar los envíos pendientes.
+Si caduca el permiso de una cuenta, pulsa **Renovar permiso** en **Ajustes → Integraciones** y autoriza de nuevo la misma cuenta para conservar los envíos pendientes.
 
 ### Desconectar una cuenta
 

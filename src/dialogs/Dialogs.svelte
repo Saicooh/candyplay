@@ -7,6 +7,7 @@
   import { dialogs, type DialogName } from '../state/dialogs.svelte'
   import AddFolder from './AddFolder.svelte'
   import Anime from './Anime.svelte'
+  import Activity from './Activity.svelte'
   import Details from './Details.svelte'
   import MatchAnime from './MatchAnime.svelte'
   import EditEpisode from './EditEpisode.svelte'
@@ -31,6 +32,7 @@
   const views: Record<DialogName, Component> = {
     guide: Guide,
     anime: Anime,
+    activity: Activity,
     forgetFolder: ForgetFolder,
     saveSettings: SaveSettings,
     addFolder: AddFolder,
@@ -62,11 +64,15 @@
 <dialog
   bind:this={dialogs.element}
   onclose={() => {
-    if (!dialogs.element.open && (dialogs.name === 'guide' || dialogs.name === 'anime'))
+    if (
+      !dialogs.element.open &&
+      (dialogs.name === 'guide' || dialogs.name === 'anime' || dialogs.name === 'activity')
+    )
       dialogs.name = undefined
   }}
   aria-label={name && t(`dialogs.${name}.title`)}
   class={{
+    activity: name === 'activity',
     large: name === 'tracks' || name === 'match',
     anime: name === 'anime',
     guide: name === 'guide',

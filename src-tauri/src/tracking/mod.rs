@@ -1,3 +1,4 @@
+pub(crate) mod activity;
 mod anilist;
 mod auth;
 pub(crate) use auth::browse;
@@ -53,6 +54,8 @@ struct Pending {
 
 #[derive(Serialize)]
 pub struct Status {
+    #[serde(rename = "accountId")]
+    account_id: Option<u64>,
     user: Option<String>,
     configured: bool,
     pending: Vec<Pending>,
@@ -138,6 +141,7 @@ impl Provider {
             None => Vec::new(),
         };
         Ok(Status {
+            account_id: account.as_ref().map(|a| a.id),
             user: account.map(|a| a.name),
             configured: self.client_id().is_some(),
             pending,

@@ -29,13 +29,17 @@ class Artwork {
   matching = $state('')
   of = (m: Media) => (m.id > 0 ? this.data.get(identity(m)) : undefined)
   detail = (m: Media) => m.sample?.detail ?? this.of(m)?.details[m.episode]
-  // Older entries have only a local filename. Discord needs the poster URL.
-  async refreshPoster(m: Media) {
+  // Look up an entry again if it was saved before a field existed.
+  private async refresh(m: Media, incomplete: (anime: Anime) => boolean) {
     await this.init
     const anime = this.of(m)
-    if (!anime?.poster || anime.posterUrl !== undefined || this.matching === identity(m)) return
+    if (!anime || !incomplete(anime) || this.matching === identity(m)) return
     await this.resolve(m, this.pins.get(identity(m)), true)
   }
+  // Older entries have only a local filename. Discord needs the poster URL.
+  refreshPoster = (m: Media) => this.refresh(m, (a) => !!a.poster && a.posterUrl === undefined)
+  // A null ID means the season is not on MyAnimeList. Older entries have no value.
+  refreshMalId = (m: Media) => this.refresh(m, (a) => !!a.linkedId && a.malId === undefined)
 
   rename(from: string, to: string) {
     const prefix = from.toLowerCase() + '\0'

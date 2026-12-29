@@ -8,7 +8,17 @@ In **Settings → Integrations → Sync progress**, choose **Sign in with MyAnim
 
 Candyplay updates each connected list when you finish a new episode. If the service knows the episode count, Candyplay marks the series as completed when you finish the last one.
 
-### What gets synced
+### View and change the status of an anime
+
+Open an anime in **Explore** or **Calendar**, or select a season in **Library**. Choose **My lists** to check the status and episode count on each connected account.
+
+Choose **Plan to watch**, **Watching**, **Paused**, **Dropped**, **Completed** or **Rewatching**. Select **Save** in the row for the account you want to update. If you see **Not on list**, saving a status adds the anime to that account. Saving **Completed** also marks every episode as watched on that account if the service knows the episode count. Manual changes leave your local history and **Plan to watch** list untouched.
+
+If a season shows **No matching entry**, choose **Series info and artwork** and select the correct AniList entry. Some AniList entries have no MyAnimeList equivalent.
+
+Status changes require an internet connection. If your progress or status changes while you edit, select **Retry** to reload the current entry and choose your status again.
+
+### What gets synced automatically
 
 If you skip episode 6 and finish episode 7, your list will show 7 episodes watched. If you've already reached episode 8, your progress will stay at 8.
 
@@ -22,7 +32,7 @@ In **Settings → Integrations**, select the pending season and choose the corre
 
 Candyplay skips season 0 specials, unidentified videos and seasons set to **Local files only**.
 
-If AniList access expires, choose **Renew access** and authorize the same account again to keep your pending updates.
+If access expires, choose **Renew access** in **Settings → Integrations** and authorize the same account again to keep your pending updates.
 
 ### Disconnect an account
 

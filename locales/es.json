@@ -321,6 +321,25 @@
     }
   },
   "dialogs": {
+    "activity": {
+      "title": "Mis listas",
+      "connect": "Conecta MyAnimeList o AniList para ver y cambiar el estado de este anime.",
+      "note": "Cada cambio se guarda solo en la cuenta elegida. Tu historial local se conserva.",
+      "loading": "Consultando tu lista…",
+      "label": "Estado en {service}",
+      "refresh": "Actualizar estado",
+      "missing": "Sin ficha vinculada",
+      "unlisted": "Fuera de la lista",
+      "count": "{watched} de {total} ep.",
+      "states": {
+        "pending": "Pendiente",
+        "watching": "En curso",
+        "paused": "En pausa",
+        "dropped": "Abandonada",
+        "finished": "Terminada",
+        "rewatching": "Volviendo a ver"
+      }
+    },
     "anime": {
       "title": "Ficha del anime"
     },
@@ -1393,7 +1412,7 @@
   },
   "tracking": {
     "title": "Sincronizar progreso",
-    "note": "Conecta una o ambas listas. Solo se envían los episodios nuevos que terminas con el historial activado.",
+    "note": "Conecta una o ambas listas para sincronizar los episodios nuevos que termines con el historial activado. En Mis listas puedes consultar y cambiar el estado de cada anime.",
     "connect": "Iniciar sesión con {service}",
     "disconnect": "Desconectar",
     "renew": "Renovar permiso",
@@ -1410,6 +1429,9 @@
   },
   "native": {
     "tracking": {
+      "changed": "El estado o el progreso cambió. Vuelve a consultar la lista antes de guardar.",
+      "accountChanged": "La cuenta cambió. Revisa la conexión en Ajustes → Integraciones.",
+      "missing": "No se encontró este anime en el servicio.",
       "browser": "No se pudo abrir el navegador.",
       "cancelled": "Conexión cancelada.",
       "denied": "No se concedió el permiso de {service}.",

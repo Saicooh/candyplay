@@ -5,6 +5,7 @@ import { library } from './library.svelte'
 export type DialogName =
   | 'guide'
   | 'anime'
+  | 'activity'
   | 'forgetFolder'
   | 'saveSettings'
   | 'addFolder'
@@ -28,6 +29,7 @@ export type DialogName =
   | 'update'
 const focus: Partial<Record<DialogName, string>> = {
   anime: '.cover .icon',
+  activity: '.dialog-title .icon',
   edit: 'form input',
   match: 'form input',
   rename: 'form input',

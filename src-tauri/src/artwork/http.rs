@@ -128,6 +128,9 @@ pub fn graphql(body: Value) -> Result<Value> {
 pub(crate) fn authenticated_graphql(token: &str, body: Value) -> Result<Value> {
     anilist(body, Some(token), false)
 }
+pub(crate) fn interactive_graphql(token: &str, body: Value) -> Result<Value> {
+    anilist(body, Some(token), true)
+}
 fn anilist(body: Value, token: Option<&str>, interactive: bool) -> Result<Value> {
     // Search, metadata and list updates share AniList's rate limit.
     let mut next = slot(&NEXT, interactive)?;

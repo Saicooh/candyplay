@@ -318,6 +318,25 @@
     }
   },
   "dialogs": {
+    "activity": {
+      "title": "My lists",
+      "connect": "Connect MyAnimeList or AniList to view and change the status of this anime.",
+      "note": "Each change applies only to the selected account. Your local history stays the same.",
+      "loading": "Checking your list…",
+      "label": "Status on {service}",
+      "refresh": "Refresh status",
+      "missing": "No matching entry",
+      "unlisted": "Not on list",
+      "count": "{watched} of {total} eps",
+      "states": {
+        "pending": "Plan to watch",
+        "watching": "Watching",
+        "paused": "Paused",
+        "dropped": "Dropped",
+        "finished": "Completed",
+        "rewatching": "Rewatching"
+      }
+    },
     "anime": {
       "title": "Anime details"
     },
@@ -1390,7 +1409,7 @@
   },
   "tracking": {
     "title": "Sync progress",
-    "note": "Connect either list or both. Only new episodes you finish with history enabled are synced.",
+    "note": "Connect one or both lists to sync new episodes you finish with history enabled. Open My lists to view or change the status of an anime.",
     "connect": "Sign in with {service}",
     "disconnect": "Disconnect",
     "renew": "Renew access",
@@ -1407,6 +1426,9 @@
   },
   "native": {
     "tracking": {
+      "changed": "Status or progress has changed. Refresh your list before saving.",
+      "accountChanged": "Your account changed. Check Settings → Integrations.",
+      "missing": "This service could not find the anime.",
       "browser": "Could not open the browser.",
       "cancelled": "Connection cancelled.",
       "denied": "{service} access was denied.",
