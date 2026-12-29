@@ -3,7 +3,18 @@ import type { Anime } from './artwork.ts'
 
 export const states = ['pending', 'watching', 'paused', 'dropped', 'finished', 'rewatching'] as const
 export type WatchState = (typeof states)[number]
+export type Details = {
+  score: number
+  format: string
+  start: string
+  finish: string
+  repeat: number
+  notes: string
+}
+export type Fields = Partial<Omit<Details, 'format'> & { progress: number }>
+export type Change = { before: Activity; status: WatchState; fields: Fields }
 export type Activity = {
+  details: Details
   mediaId: number
   status: WatchState | null
   progress: number

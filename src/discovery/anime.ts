@@ -18,7 +18,10 @@ export type Card = {
   startDate: { year: number | null; month: number | null; day: number | null }
   nextAiringEpisode: Airing | null
 }
+export type Related = Card & { type: string }
 export type Detail = Card & {
+  relations?: { edges: ({ relationType: string; node: Related | null } | null)[] }
+  recommendations?: { nodes: ({ mediaRecommendation: Related | null } | null)[] }
   description: string | null
   bannerImage: string | null
   genres: string[]

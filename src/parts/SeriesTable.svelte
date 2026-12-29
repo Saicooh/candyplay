@@ -25,7 +25,11 @@
     {const started = $derived(m.position > 0 && !m.watched && s.status !== 'paused')}
     {const action = $derived(library.offline(m) ? 'retry' : m.missing ? 'locate' : started ? 'resume' : 'play')}
     <div class="table-row">
-      <button data-series={s.title} onclick={() => router.open(s)}>
+      <button
+        data-series={s.title}
+        onclick={() => router.open(s)}
+        oncontextmenu={(e) => menu.open(e, { series: s })}
+      >
         <div class="poster"><Artwork item={m} /></div>
         <h3>{s.title}</h3>
       </button>

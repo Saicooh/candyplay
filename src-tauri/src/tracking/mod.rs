@@ -1,6 +1,7 @@
 pub(crate) mod activity;
 mod anilist;
 mod auth;
+pub(crate) mod collection;
 pub(crate) use auth::browse;
 mod mal;
 
@@ -53,6 +54,7 @@ struct Account {
 #[derive(Debug, PartialEq)]
 enum Outcome {
     Unchanged,
+    Rated,
     Missing,
     OutOfRange,
     Set(&'static str),
@@ -66,7 +68,21 @@ struct Pending {
 }
 
 #[derive(Serialize)]
+struct Completion {
+    title: String,
+    season: u32,
+    id: u64,
+}
+
+#[derive(Serialize, Default)]
+struct Changes {
+    updated: bool,
+    completed: Vec<Completion>,
+}
+
+#[derive(Serialize)]
 pub struct Status {
+    changes: Changes,
     #[serde(rename = "accountId")]
     account_id: Option<u64>,
     user: Option<String>,
@@ -154,6 +170,7 @@ impl Provider {
             None => Vec::new(),
         };
         Ok(Status {
+            changes: Changes::default(),
             account_id: account.as_ref().map(|a| a.id),
             user: account.map(|a| a.name),
             configured: self.client_id().is_some(),
@@ -186,10 +203,11 @@ impl Provider {
         }
     }
 
-    fn drain(
+    fn send_pending(
         self,
         db: &Connection,
         account: u64,
+        changes: &mut Changes,
         mut advance: impl FnMut(u64, u32) -> Result<Outcome>,
     ) -> Result<Option<String>> {
         // Recheck queued items because progress or artwork preferences may have changed.
@@ -217,15 +235,20 @@ impl Provider {
                 Mal => artwork::mal_id(db, &title, season),
                 AniList => artwork::anilist_id(db, &title, season),
             };
-            let outcome = match matched {
-                Ok(Some(id)) => advance(id, episode)?,
-                Ok(None) => Outcome::Missing,
+            let id = match matched {
+                Ok(Some(id)) => id,
+                Ok(None) => {
+                    issue.get_or_insert_with(|| {
+                        t_with("tracking.unmatched", "service", self.name())
+                    });
+                    continue;
+                }
                 Err(error) => {
                     issue = Some(error);
                     continue;
                 }
             };
-            match outcome {
+            match advance(id, episode)? {
                 Outcome::Missing => {
                     issue.get_or_insert_with(|| {
                         t_with("tracking.unmatched", "service", self.name())
@@ -236,7 +259,16 @@ impl Provider {
                     issue = Some(t_with("tracking.number", "service", self.name()));
                     continue;
                 }
-                Outcome::Set(_) | Outcome::Unchanged => (),
+                Outcome::Set("completed" | "COMPLETED") => {
+                    changes.updated = true;
+                    changes.completed.push(Completion {
+                        title: title.clone(),
+                        season,
+                        id,
+                    });
+                }
+                Outcome::Rated | Outcome::Set(_) => changes.updated = true,
+                Outcome::Unchanged => (),
             }
             // A later episode may have been queued while the request was in flight.
             db.execute(
@@ -269,6 +301,8 @@ impl Provider {
     }
 
     fn sync(self, db: &Connection) -> Result<Status> {
+        let mut changes = Changes::default();
+        let account_id;
         let result = match self {
             Mal => {
                 let mut cache = MAL_SESSION.lock().map_err(err)?;
@@ -276,7 +310,8 @@ impl Provider {
                     return self.status(db, None);
                 };
                 let api = mal::Api::new()?;
-                self.drain(db, account.id, |id, n| {
+                account_id = account.id;
+                self.send_pending(db, account_id, &mut changes, |id, n| {
                     api.advance(&mut account, &mut cache, id, n)
                 })
             }
@@ -285,10 +320,17 @@ impl Provider {
                 let Some(account) = self.load()? else {
                     return self.status(db, None);
                 };
-                self.drain(db, account.id, |id, n| anilist::advance(&account, id, n))
+                account_id = account.id;
+                self.send_pending(db, account_id, &mut changes, |id, n| {
+                    anilist::advance(&account, id, n)
+                })
             }
         };
-        self.status(db, result.unwrap_or_else(Some))
+        let mut status = self.status(db, result.unwrap_or_else(Some))?;
+        if status.account_id == Some(account_id) {
+            status.changes = changes;
+        }
+        Ok(status)
     }
 }
 
@@ -347,6 +389,16 @@ pub async fn tracking_sync(state: State<'_, Library>, provider: Provider) -> Res
 }
 
 impl Provider {
+    #[cfg(test)]
+    fn drain(
+        self,
+        db: &Connection,
+        account: u64,
+        advance: impl FnMut(u64, u32) -> Result<Outcome>,
+    ) -> Result<Option<String>> {
+        self.send_pending(db, account, &mut Changes::default(), advance)
+    }
+
     #[cfg(test)]
     fn target(self) -> String {
         format!("Candyplay/Tests/{}/{}", self.name(), std::process::id())

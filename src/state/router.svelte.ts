@@ -5,7 +5,8 @@ import { dialogs } from './dialogs.svelte'
 import { started } from '../lib/series'
 import { library } from './library.svelte'
 import { preferences, type Later } from './preferences.svelte'
-export type View = 'home' | 'library' | 'explore' | 'calendar' | 'folders' | 'history' | 'settings'
+export type View =
+  'home' | 'library' | 'lists' | 'explore' | 'calendar' | 'folders' | 'history' | 'settings'
 export type Tab = Status | 'all'
 export const PAGE = 60
 const narrow = matchMedia('(max-width: 900px)')
@@ -17,6 +18,8 @@ class Router {
   selected = $state('')
   season = $state(1)
   query = $state('')
+  listQuery = $state('')
+  stats = $state(false)
   searchTab = $state<Tab>('all')
   tab = $state<Tab | 'hidden'>('all')
   sort = $state<'recent' | 'name'>('recent')
@@ -103,6 +106,8 @@ class Router {
     this.selected = ''
     this.identifying = undefined
     this.within = 0
+    this.listQuery = ''
+    this.stats = false
     this.rows = PAGE
     this.view = view
     this.body.scrollTop = 0

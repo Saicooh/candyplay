@@ -13,14 +13,18 @@
   import { router } from '../state/router.svelte'
   let welcome = $derived(router.page === 'home' && !library.db.items.length)
   let exploring = $derived(router.page === 'explore')
-  let placeholder = $derived(t(exploring ? 'discovery.search' : 'header.search'))
+  let personal = $derived(router.page === 'lists' && !router.stats)
+  let placeholder = $derived(
+    t(personal ? 'lists.search' : exploring ? 'discovery.search' : 'header.search'),
+  )
   function submit() {
     const q = discovery.input.trim()
     discovery.choose(q ? 'search' : 'trending', q)
     router.body.scrollTop = 0
   }
   function clear() {
-    if (exploring) discovery.choose('trending')
+    if (personal) router.listQuery = ''
+    else if (exploring) discovery.choose('trending')
     else router.clearSearch()
     router.searchbox.focus()
   }
@@ -31,6 +35,11 @@
   }
   function searchKeys(e: KeyboardEvent) {
     if (e.isComposing) return
+    if (personal && e.key === 'Escape' && router.listQuery) {
+      e.preventDefault()
+      clear()
+      return
+    }
     if (exploring && e.key === 'Enter') {
       e.preventDefault()
       submit()
@@ -76,11 +85,12 @@
       {placeholder}
       maxlength={exploring ? 180 : undefined}
       bind:this={router.searchbox}
-      value={exploring ? discovery.input : router.query}
+      value={personal ? router.listQuery : exploring ? discovery.input : router.query}
       onfocus={() => (router.drawer = false)}
       oninput={(event) => {
         const value = event.currentTarget.value
-        if (!exploring) router.search(value)
+        if (personal) router.listQuery = value
+        else if (!exploring) router.search(value)
         else {
           discovery.input = value
           if (!value && discovery.mode === 'search') discovery.choose('trending')
@@ -88,7 +98,7 @@
       }}
       onkeydown={searchKeys}
     />
-    {#if exploring ? discovery.input : router.query}<button
+    {#if personal ? router.listQuery : exploring ? discovery.input : router.query}<button
         aria-label={t('header.clearSearch')}
         onclick={clear}
       >

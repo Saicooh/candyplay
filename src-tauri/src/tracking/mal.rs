@@ -1,6 +1,7 @@
 use super::{
-    activity::{Activity, Change, WatchState},
+    activity::{Activity, Change, Details, WatchState},
     auth::{Grant, MAL_REDIRECT},
+    collection::{Item, Page},
     Account, Mal, Outcome,
 };
 use crate::{
@@ -26,12 +27,20 @@ struct User {
     name: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 struct ListStatus {
     status: String,
     num_episodes_watched: u32,
     #[serde(default)]
     is_rewatching: bool,
+    #[serde(default)]
+    score: u32,
+    start_date: Option<String>,
+    finish_date: Option<String>,
+    comments: Option<String>,
+    #[serde(default)]
+    num_times_rewatched: u32,
+    updated_at: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -43,6 +52,7 @@ struct Anime {
 
 impl Anime {
     fn activity(&self) -> Result<Activity> {
+        let list = self.my_list_status.as_ref();
         let status = match &self.my_list_status {
             None => None,
             Some(list) if list.is_rewatching => Some(WatchState::Rewatching),
@@ -57,6 +67,14 @@ impl Anime {
         };
         Ok(Activity {
             media_id: self.id,
+            details: Details {
+                format: "POINT_10".into(),
+                score: list.map_or(0, |l| l.score) as f64,
+                start: list.and_then(|l| l.start_date.clone()).unwrap_or_default(),
+                finish: list.and_then(|l| l.finish_date.clone()).unwrap_or_default(),
+                notes: list.and_then(|l| l.comments.clone()).unwrap_or_default(),
+                repeat: list.map_or(0, |l| l.num_times_rewatched),
+            },
             status,
             progress: self
                 .my_list_status
@@ -218,20 +236,113 @@ impl Api {
         send(request.bearer_auth(&tokens.access_token))
     }
 
+    pub(super) fn page(
+        &self,
+        account: &mut Account,
+        cache: &mut Option<Tokens>,
+        page: u32,
+    ) -> Result<Page> {
+        #[derive(Deserialize)]
+        struct Row {
+            node: serde_json::Value,
+            list_status: ListStatus,
+        }
+        #[derive(Deserialize)]
+        struct Paging {
+            next: Option<String>,
+        }
+        #[derive(Deserialize)]
+        struct Response {
+            data: Vec<Row>,
+            paging: Paging,
+        }
+        let url = format!("{}/users/@me/animelist", self.base);
+        let fields = concat!(
+            "list_status{status,score,num_episodes_watched,is_rewatching,updated_at},",
+            "num_episodes,alternative_titles,start_date,media_type,nsfw,rating,average_episode_duration"
+        );
+        let request = self.client.get(url).query(&[
+            ("limit", "100"),
+            ("offset", &((page - 1) * 100).to_string()),
+            ("nsfw", "false"),
+            ("sort", "list_updated_at"),
+            ("fields", fields),
+        ]);
+        let response: Response = read(self.request(account, cache, request)?)?;
+        let mut items = Vec::new();
+        let more = !response.data.is_empty() && response.paging.next.is_some();
+        for Row { node, list_status } in response.data {
+            if !matches!(node["nsfw"].as_str(), Some("white" | "gray")) || node["rating"] == "rx" {
+                continue;
+            }
+            let id = node["id"]
+                .as_u64()
+                .filter(|&n| n > 0)
+                .ok_or_else(|| t("mal.response"))?;
+            let updated = list_status.updated_at.clone().unwrap_or_default();
+            let a = Anime {
+                id,
+                num_episodes: node["num_episodes"].as_u64().unwrap_or(0) as u32,
+                my_list_status: Some(list_status),
+            }
+            .activity()?;
+            let titles = &node["alternative_titles"];
+            items.push(Item {
+                id,
+                mal_id: Some(id),
+                title: node["title"]
+                    .as_str()
+                    .ok_or_else(|| t("mal.response"))?
+                    .into(),
+                english: titles["en"].as_str().map(String::from),
+                native: titles["ja"].as_str().map(String::from),
+                cover: node["main_picture"]["large"]
+                    .as_str()
+                    .or_else(|| node["main_picture"]["medium"].as_str())
+                    .filter(|v| v.starts_with("https://cdn.myanimelist.net/images/anime/"))
+                    .map(String::from),
+                year: node["start_date"]
+                    .as_str()
+                    .and_then(|v| v.get(..4)?.parse().ok()),
+                format: node["media_type"]
+                    .as_str()
+                    .filter(|&s| s != "unknown")
+                    .map(str::to_uppercase),
+                total: a.total,
+                status: a.status.ok_or_else(|| t("mal.response"))?,
+                progress: a.progress,
+                score: a.details.score,
+                updated,
+                minutes: node["average_episode_duration"]
+                    .as_u64()
+                    .map(|v| (v / 60) as u32),
+            });
+        }
+        Ok(Page {
+            items,
+            more,
+            format: "POINT_10".into(),
+        })
+    }
+
     fn anime(
         &self,
         account: &mut Account,
         cache: &mut Option<Tokens>,
         id: u64,
+        extended: bool,
     ) -> Result<Option<Anime>> {
         let url = format!("{}/anime/{id}", self.base);
-        let response = self.request(
-            account,
-            cache,
-            self.client
-                .get(&url)
-                .query(&[("fields", "num_episodes,my_list_status")]),
-        )?;
+        let fields = if extended {
+            concat!(
+                "num_episodes,my_list_status{status,score,num_episodes_watched,is_rewatching,",
+                "start_date,finish_date,num_times_rewatched,comments}"
+            )
+        } else {
+            "num_episodes,my_list_status"
+        };
+        let request = self.client.get(url).query(&[("fields", fields)]);
+        let response = self.request(account, cache, request)?;
         if response.status() == StatusCode::NOT_FOUND {
             return Ok(None);
         }
@@ -250,21 +361,58 @@ impl Api {
         change: Option<Change>,
     ) -> Result<Activity> {
         let mut anime = self
-            .anime(account, cache, id)?
+            .anime(account, cache, id, true)?
             .ok_or_else(|| t("tracking.missing"))?;
         let current = anime.activity()?;
-        let Some(target) = current.requested(change)? else {
+        let Some(change) = current.requested(change)? else {
             return Ok(current);
         };
+        let target = change.status;
+        let mut form = if current.status == Some(target) {
+            vec![]
+        } else {
+            anime.status_form(target)
+        };
+        let fields = change.fields;
+        if let Some(n) = fields.progress {
+            if !form.iter().any(|(key, _)| *key == "num_watched_episodes") {
+                form.push(("num_watched_episodes", n.to_string()));
+            }
+        }
+        if let Some(n) = fields.score {
+            form.push(("score", n.to_string()));
+        }
+        if let Some(n) = fields.repeat {
+            form.push(("num_times_rewatched", n.to_string()));
+        }
+        for (key, value) in [
+            ("start_date", &fields.start),
+            ("finish_date", &fields.finish),
+            ("comments", &fields.notes),
+        ] {
+            if let Some(s) = value {
+                form.push((key, s.clone()));
+            }
+        }
         let url = format!("{}/anime/{id}/my_list_status", self.base);
-        let updated: ListStatus = read(self.request(
-            account,
-            cache,
-            self.client.patch(url).form(&anime.status_form(target)),
-        )?)?;
+        let updated: ListStatus =
+            read(self.request(account, cache, self.client.patch(url).form(&form))?)?;
         anime.my_list_status = Some(updated);
-        let result = anime.activity()?;
-        if result.status != Some(target) {
+        let mut result = anime.activity()?;
+        // Some PATCH responses omit optional fields. Re-read if any expected value is missing.
+        let details = &current.details;
+        if result.details.score != fields.score.unwrap_or(details.score)
+            || result.details.repeat != fields.repeat.unwrap_or(details.repeat)
+            || result.details.start != fields.start.as_deref().unwrap_or(&details.start)
+            || result.details.finish != fields.finish.as_deref().unwrap_or(&details.finish)
+            || result.details.notes != fields.notes.as_deref().unwrap_or(&details.notes)
+        {
+            result = self
+                .anime(account, cache, id, true)?
+                .ok_or_else(|| t("tracking.missing"))?
+                .activity()?;
+        }
+        if result.status != Some(target) || !fields.matches(&result) {
             return Err(t("mal.response"));
         }
         Ok(result)
@@ -277,7 +425,7 @@ impl Api {
         id: u64,
         episode: u32,
     ) -> Result<Outcome> {
-        let Some(anime) = self.anime(account, cache, id)? else {
+        let Some(anime) = self.anime(account, cache, id, false)? else {
             return Ok(Outcome::Missing);
         };
         let update = anime.update(episode);
@@ -300,7 +448,15 @@ impl Api {
         if updated.num_episodes_watched < episode {
             return Err(t("mal.response"));
         }
-        Ok(update)
+        Ok(
+            if status == "completed"
+                && (updated.score > 0 || anime.my_list_status.is_some_and(|e| e.score > 0))
+            {
+                Outcome::Rated
+            } else {
+                update
+            },
+        )
     }
 }
 
@@ -328,6 +484,7 @@ mod tests {
                 status: value.into(),
                 num_episodes_watched: 4,
                 is_rewatching: false,
+                ..Default::default()
             });
             let current = anime.activity().unwrap();
             assert_eq!((current.status, current.progress), (Some(state), 4));
@@ -388,6 +545,7 @@ mod tests {
                 status: status.into(),
                 num_episodes_watched: n,
                 is_rewatching: rewatch,
+                ..Default::default()
             });
             assert_eq!(anime.update(5), Outcome::Unchanged);
         }
@@ -444,6 +602,18 @@ mod tests {
                     r#"{"id":901,"num_episodes":12,"my_list_status":{"status":"on_hold","num_episodes_watched":6}}"#,
                 ),
                 (404, "{}"),
+                (
+                    200,
+                    r#"{"data":[{"node":{"id":901,"title":"Serie","nsfw":"white","num_episodes":12,"average_episode_duration":1440},"list_status":{"status":"watching","num_episodes_watched":5}}],"paging":{"next":"ignored"}}"#,
+                ),
+                (
+                    200,
+                    r#"{"id":901,"num_episodes":12,"my_list_status":{"status":"watching","num_episodes_watched":5,"comments":"keep"}}"#,
+                ),
+                (
+                    200,
+                    r#"{"status":"watching","num_episodes_watched":6,"score":8,"comments":"keep"}"#,
+                ),
             ] {
                 let (mut stream, _) = listener.accept().unwrap();
                 let mut reader = BufReader::new(&stream);
@@ -488,6 +658,7 @@ mod tests {
         let change = Change {
             before,
             status: WatchState::Paused,
+            fields: Default::default(),
         };
         let saved = api
             .activity(&mut account, &mut cache, 901, Some(change))
@@ -499,12 +670,31 @@ mod tests {
         let stale = Change {
             before: saved,
             status: WatchState::Dropped,
+            fields: Default::default(),
         };
         assert!(api
             .activity(&mut account, &mut cache, 901, Some(stale))
             .is_err());
         assert!(api.activity(&mut account, &mut cache, 902, None).is_err());
+        let page = api.page(&mut account, &mut cache, 2).unwrap();
+        assert!(page.more);
+        assert_eq!(page.items[0].mal_id, Some(901));
+        assert_eq!(page.items[0].minutes, Some(24));
+        let change = serde_json::from_value(serde_json::json!({
+            "before":{"mediaId":901, "status":"watching","progress":5,"total":12,
+                "details":{"notes":"keep","format":"POINT_10"}},
+            "status":"watching","fields":{"score":8,"progress":6}
+        }))
+        .unwrap();
+        let saved = api
+            .activity(&mut account, &mut cache, 901, Some(change))
+            .unwrap();
+        assert_eq!(saved.details.notes, "keep");
         let requests = server.join().unwrap();
+        assert!(requests[12]
+            .0
+            .starts_with("GET /users/@me/animelist?limit=100&offset=100"));
+        assert_eq!(requests[14].1, "num_watched_episodes=6&score=8");
         assert!(requests[9]
             .0
             .starts_with("PATCH /anime/901/my_list_status "));

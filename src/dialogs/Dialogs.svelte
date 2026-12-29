@@ -8,6 +8,7 @@
   import AddFolder from './AddFolder.svelte'
   import Anime from './Anime.svelte'
   import Activity from './Activity.svelte'
+  import Roulette from './Roulette.svelte'
   import Details from './Details.svelte'
   import MatchAnime from './MatchAnime.svelte'
   import EditEpisode from './EditEpisode.svelte'
@@ -33,6 +34,7 @@
     guide: Guide,
     anime: Anime,
     activity: Activity,
+    roulette: Roulette,
     forgetFolder: ForgetFolder,
     saveSettings: SaveSettings,
     addFolder: AddFolder,
@@ -66,7 +68,10 @@
   onclose={() => {
     if (
       !dialogs.element.open &&
-      (dialogs.name === 'guide' || dialogs.name === 'anime' || dialogs.name === 'activity')
+      (dialogs.name === 'guide' ||
+        dialogs.name === 'anime' ||
+        dialogs.name === 'activity' ||
+        dialogs.name === 'roulette')
     )
       dialogs.name = undefined
   }}

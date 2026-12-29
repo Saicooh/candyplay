@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { File, FolderOpen, FolderPlus, Library, X } from '@lucide/svelte'
+  import { Dices, File, FolderOpen, FolderPlus, Library, X } from '@lucide/svelte'
+  import { dialogs } from '../state/dialogs.svelte'
   import { addFolder } from '../commands/folders.svelte'
   import { arrows } from '../commands/keys'
   import { basename } from '../lib/format'
@@ -47,6 +48,12 @@
       <option value="recent">{t('library.recent')}</option>
       <option value="name">{t('library.name')}</option>
     </select>
+    <button
+      class="icon"
+      aria-label={t('dialogs.roulette.title')}
+      title={t('dialogs.roulette.title')}
+      onclick={() => dialogs.show('roulette')}><Dices /></button
+    >
     <Layouts listing={router.listing} choose={(listing) => (router.listing = listing)} />
     <button
       class="icon add"
@@ -112,6 +119,9 @@
 {/if}
 
 <style>
+  .heading {
+    flex-wrap: wrap;
+  }
   .folder-filter {
     max-width: 100%;
     margin-bottom: 1rem;

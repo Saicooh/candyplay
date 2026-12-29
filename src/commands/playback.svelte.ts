@@ -39,7 +39,7 @@ type Start = Privacy & {
 }
 
 export const interrupted = $state({ at: 0, privacy: {} as Privacy })
-export const playback = $state({ active: false })
+export const playback = $state<{ active: boolean; finished?: Media }>({ active: false })
 export const elsewhere = $state({ at: 0, apart: 0, privacy: {} as Privacy })
 
 const video = shortcuts.filter((s) => s.where === 'video')
@@ -106,6 +106,7 @@ export async function play(media: Media, start: Start = {}) {
     dialogs.show('sample', { m: media })
     return
   }
+  playback.finished = undefined
   let m: Media | undefined = media
   let carried: Partial<Outcome> = {}
   let last = media
@@ -139,6 +140,16 @@ export async function play(media: Media, start: Start = {}) {
       }
       const result: Outcome = await invoke('play', { id: m.id, options: opts })
       await library.reload()
+      if (
+        !start.hidden &&
+        !m.watched &&
+        m.season &&
+        !library.isHidden(m.title) &&
+        library.find(m.id)?.watched
+      ) {
+        const total = library.totalOf(m.title, m.season) || artwork.of(m)?.episodes
+        if (total === m.episode) playback.finished = m
+      }
       // Playback may have added external subtitles.
       files.forget(m.id)
       queue.ids = result.queue

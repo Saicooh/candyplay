@@ -40,6 +40,7 @@ export type Media = {
   position: number
   played: number
   reviewed: number
+  seconds?: number
   watched: boolean
   missing: boolean
   unsure: boolean

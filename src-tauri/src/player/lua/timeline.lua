@@ -16,8 +16,13 @@ if B.session.remote then
     end)
 end
 local seeking
-mp.observe_property('paused-for-cache', 'bool', function(_, on) S.starved = on; S.dirty = true end)
-mp.observe_property('seeking', 'bool', function(_, on) seeking = on and B.now() or nil; S.dirty = true end)
+mp.observe_property('paused-for-cache', 'bool', function(_, on) S.starved = on; S.measure(); S.dirty = true end)
+mp.observe_property('seeking', 'bool', function(_, on)
+    seeking = on and B.now() or nil
+    S.seeking = on
+    S.measure()
+    S.dirty = true
+end)
 -- Avoid flashing the buffering indicator on short seeks.
 function M.waiting()
     return S.ready and not S.card and (S.starved or (seeking and B.now()-seeking > 0.6)) or false

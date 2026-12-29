@@ -42,6 +42,7 @@ pub fn init(db: &Connection) -> Result<()> {
     ").map_err(err)?;
     for (table, column, kind) in [
         ("media", "reviewed", "INTEGER NOT NULL DEFAULT 0"),
+        ("media", "seconds", "REAL NOT NULL DEFAULT 0"),
         ("media", "unsure", "INTEGER NOT NULL DEFAULT 0"),
         ("media", "choice", "TEXT"),
         ("media", "sub", "TEXT"),
@@ -106,6 +107,7 @@ pub struct Media {
     pub played: i64,
     pub missing: bool,
     pub reviewed: i64,
+    seconds: f64,
     pub unsure: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     choice: Option<Value>,
@@ -142,7 +144,7 @@ pub fn snapshot(db: &Connection) -> Result<Snapshot> {
     Ok(Snapshot {
         items: rows(
             db,
-            "SELECT id,path,folder,title,season,episode,position,duration,watched,played,missing,reviewed,unsure,choice,sub
+            "SELECT id,path,folder,title,season,episode,position,duration,watched,played,missing,reviewed,unsure,choice,sub,seconds
              FROM media ORDER BY id",
             [],
             |r| {
@@ -162,6 +164,7 @@ pub fn snapshot(db: &Connection) -> Result<Snapshot> {
                     unsure: r.get(12)?,
                     choice: json(r.get(13)?),
                     sub: r.get(14)?,
+                    seconds: r.get(15)?,
                 })
             },
         )?,

@@ -369,14 +369,18 @@ fn identify_in(
 }
 
 /// Returns true if no version of this episode was marked watched before this update.
-pub fn progress(
+pub fn record_progress(
     db: &Connection,
     id: i64,
     position: f64,
     duration: f64,
     complete: bool,
+    elapsed: f64,
 ) -> Result<bool> {
-    if !position.is_finite() || position < 0.0 || !duration.is_finite() || duration < 0.0 {
+    if [position, duration, elapsed]
+        .iter()
+        .any(|s| !s.is_finite() || *s < 0.)
+    {
         return Err(t("episode.badTime"));
     }
     let first = !db
@@ -392,8 +396,8 @@ pub fn progress(
          position=CASE WHEN watched THEN position ELSE ?1 END,
          played=CASE WHEN watched THEN played ELSE CAST(unixepoch('subsec')*1000 AS INTEGER) END,
          reviewed=CASE WHEN watched THEN CAST(unixepoch('subsec')*1000 AS INTEGER) ELSE reviewed END,
-         watched=MAX(watched,?3) WHERE id=?4",
-        params![position, duration, complete, id],
+         watched=MAX(watched,?3), seconds=seconds+?5 WHERE id=?4",
+        params![position, duration, complete, id, elapsed],
     )
     .map_err(err)?;
     db.execute(
@@ -402,6 +406,17 @@ pub fn progress(
     )
     .map_err(err)?;
     Ok(first)
+}
+
+#[cfg(test)]
+pub fn progress(
+    db: &Connection,
+    id: i64,
+    position: f64,
+    duration: f64,
+    complete: bool,
+) -> Result<bool> {
+    record_progress(db, id, position, duration, complete, 0.)
 }
 
 #[cfg(test)]

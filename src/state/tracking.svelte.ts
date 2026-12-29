@@ -1,12 +1,16 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { Activity, WatchState } from '../lib/activity'
-
-export type Provider = 'mal' | 'anilist'
+import { untrack } from 'svelte'
+import type { Activity, Change } from '../lib/activity'
+import type { Entry, Page, Provider } from '../lib/lists'
+import type { Card } from '../discovery/anime'
+export type { Provider }
+type Completion = { title: string; season: number; id: number }
 type Command = 'status' | 'connect' | 'disconnect' | 'sync'
 type Pending = { title: string; season: number; episode: number }
 type Status = {
   accountId: number | null
   user: string | null
+  changes?: { updated: boolean; completed: Completion[] }
   configured: boolean
   pending: Pending[]
   issue: string | null
@@ -26,13 +30,102 @@ export class ListSync {
   busy = $state<Command | null>(null)
   private again = false
 
-  activity(mediaId: number, change?: { before: Activity; status: WatchState }) {
-    return invoke<Activity>('tracking_activity', {
+  entries = $state.raw<Entry[]>([])
+  scale = $state('POINT_10')
+  loading = $state(false)
+  error = $state('')
+  completed = $state.raw<Completion[]>([])
+  private generation = 0
+  private observers = 0
+  private loaded = 0
+  private ids = $derived(new Set(this.entries.map((e) => e.id)))
+  private malIds = $derived(new Set(this.entries.map((e) => e.malId)))
+
+  includes(card: Card) {
+    if (this.provider === 'mal') return !!card.idMal && this.ids.has(card.idMal)
+    if (typeof card.id === 'number') return this.ids.has(card.id)
+    return !!card.idMal && this.malIds.has(card.idMal)
+  }
+
+  observe() {
+    this.observers++
+    void this.read()
+    return () => {
+      if (!--this.observers && this.loading) {
+        this.generation++
+        this.loading = false
+      }
+    }
+  }
+
+  refresh(clear = false) {
+    this.generation++
+    this.loaded = 0
+    this.loading = false
+    this.error = ''
+    if (clear) {
+      this.entries = []
+      this.completed = []
+    }
+    if (this.observers) void this.read()
+  }
+
+  private async read() {
+    const accountId = this.accountId
+    if (!accountId || this.loading || Date.now() - this.loaded < 300000) return
+    const turn = ++this.generation
+    this.loading = true
+    this.error = ''
+    const items = new Map<number, Entry>()
+    try {
+      for (let page = 1; ; page++) {
+        const result = await invoke<Page>('tracking_page', { provider: this.provider, accountId, page })
+        if (turn !== this.generation || this.accountId !== accountId) return
+        const previous = items.size
+        for (const item of result.items) items.set(item.id, item)
+        this.scale = result.format
+        this.entries = [...items.values()]
+        if (!result.more) {
+          this.loaded = Date.now()
+          break
+        }
+        if (items.size === previous && result.items.length) throw new Error(this.name)
+      }
+    } catch (e) {
+      if (turn === this.generation) this.error = String(e)
+    } finally {
+      if (turn === this.generation) this.loading = false
+    }
+  }
+
+  async activity(mediaId: number, change?: Change) {
+    const accountId = this.accountId
+    const result = await invoke<Activity>('tracking_activity', {
       provider: this.provider,
-      accountId: this.accountId,
+      accountId,
       mediaId,
       change,
     })
+    if (change && this.accountId === accountId) {
+      if (!change.before.status || this.loading) this.refresh()
+      else if (result.status) {
+        const status = result.status
+        this.entries = this.entries.map((item) =>
+          item.id !== mediaId
+            ? item
+            : {
+                ...item,
+                status,
+                progress: result.progress,
+                score: result.details.score,
+                updated: this.provider === 'mal' ? new Date().toISOString() : String(Date.now() / 1000),
+              },
+        )
+      }
+      if (result.details.score || result.status !== 'finished')
+        this.completed = this.completed.filter((c) => c.id !== mediaId)
+    }
+    return result
   }
 
   // Check the queue again if another episode finishes during a sync.
@@ -47,7 +140,12 @@ export class ListSync {
     this.issue = null
     try {
       const status = await invoke<Status>(`tracking_${command}`, { provider: this.provider })
-      Object.assign(this, status)
+      const { changes, ...info } = status
+      const previous = this.accountId
+      Object.assign(this, info)
+      if (previous !== this.accountId || command === 'disconnect') this.refresh(true)
+      else if (command === 'connect' || changes?.updated) this.refresh()
+      if (changes?.completed.length && this.accountId === previous) this.completed = [...this.completed, ...changes.completed]
       if (this.pending.length && command !== 'sync') this.again = true
     } catch (e) {
       this.issue = String(e)
@@ -66,3 +164,12 @@ export const trackers = {
   anilist: new ListSync('anilist', 'AniList'),
 }
 export const lists = Object.values(trackers)
+
+export function observeLists() {
+  const release = untrack(() => lists.map((l) => l.observe()))
+  return () => release.forEach((stop) => stop())
+}
+
+export function onList(card: Card) {
+  return lists.some((l) => l.accountId && l.includes(card))
+}

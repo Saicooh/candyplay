@@ -10,21 +10,35 @@ Candyplay actualiza las listas que conectes cuando llegas al 80 % de un episodio
 
 En tu biblioteca, el episodio se marca como visto cuando termina. Si lo cierras antes, puedes continuar donde lo dejaste.
 
-### Consultar y cambiar el estado de un anime
+### Elegir qué ver
 
-Abre la ficha del anime en **Explorar** o **Calendario**, o elige una temporada en **Biblioteca**. Pulsa **Mis listas** para consultar el estado y los episodios vistos en cada cuenta conectada.
+**Mis listas** se abre en **En curso**. Puedes buscar una serie, elegir una cuenta y cambiar entre lista y cuadrícula. Si las dos cuentas tienen la misma serie, verás el avance de cada una. El botón de reproducción principal continúa desde tu historial local. Si una cuenta va por otro episodio y tienes el archivo, puedes reproducirlo desde su fila.
+
+En **Explorar** y **Calendario**, **En mis listas** busca coincidencias con cualquiera de las cuentas. El filtro se aplica a la página o al día que estás viendo. En el calendario, **En mi PC** comprueba que puedas reproducir ese episodio de esa temporada.
+
+Abre **Sorpréndeme** desde **Biblioteca** o **Mis listas**. Elige series pendientes, en curso o ambas y gira la ruleta. En cada ronda aparecen hasta ocho series con archivos disponibles. Las pendientes necesitan el primer episodio. Puedes volver a girar o reproducir el resultado.
+
+### Editar un anime
+
+Haz clic derecho en una portada de **Mis listas**, **Explorar** o **Calendario**. En **Biblioteca**, abre el menú de la serie y elige **Mis listas**. Usa **+1** para sumar un episodio o escribe el total que has visto. Puedes puntuar con la escala de cada cuenta y desplegar **Más opciones** para editar las fechas, las repeticiones y los comentarios.
 
 Elige **Pendiente**, **En curso**, **En pausa**, **Abandonada**, **Terminada** o **Volviendo a ver**. Pulsa **Guardar** en la fila de la cuenta que quieras actualizar. Si aparece **Fuera de la lista**, guardar un estado añadirá el anime a esa cuenta. Al guardar **Terminada**, todos los episodios quedan como vistos en esa cuenta si la plataforma conoce el total. El cambio manual no modifica tu historial ni la lista local de **Pendientes**.
 
 Si aparece **Sin ficha vinculada** en una temporada, pulsa **Ficha e imágenes** y elige la entrada de AniList que corresponda. Algunas fichas de AniList no tienen equivalente en MyAnimeList.
 
-Para cambiar el estado necesitas conexión. Si el progreso o el estado cambian mientras editas, pulsa **Reintentar** para leer los datos actuales y vuelve a elegir el estado.
+Para guardar necesitas conexión. Si la entrada cambia mientras editas, pulsa **Reintentar** para leer los datos actuales antes de volver a editar.
+
+### Al terminar una serie
+
+Si la sincronización completa una serie sin nota, al volver del reproductor puedes **Puntuar** u omitir el aviso. **Qué ver después** abre la ficha con las secuelas y recomendaciones disponibles en AniList. Si te interesa una serie que aún no tienes, puedes guardarla en **Pendientes**.
+
+En **Mis listas → Estadísticas**, el tiempo local se mide desde esta actualización y excluye las pausas, las esperas de red y la reproducción sin historial. Cada cuenta muestra por separado una estimación basada en la duración conocida y los episodios vistos.
 
 ### Qué se sincroniza automáticamente
 
 Si te saltas el episodio 6 y ves el 7, la lista mostrará 7 episodios vistos. Si ya ibas por el 8, conservarás ese avance.
 
-Candyplay no importa tu lista ni sube tu historial anterior. Las repeticiones y los episodios que marcas manualmente como vistos no cuentan.
+Candyplay consulta tus listas al abrirlas o filtrar por ellas y las mantiene en memoria. Tu historial anterior se queda en el equipo. Volver a ver un episodio o marcarlo manualmente como visto en la biblioteca no cambia tus listas.
 
 Si ves un episodio sin conexión, Candyplay vuelve a intentarlo cuando recuperas la conexión. Cada cuenta tiene sus propios envíos pendientes.
 

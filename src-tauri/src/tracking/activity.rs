@@ -16,31 +16,137 @@ pub(super) enum WatchState {
     Rewatching,
 }
 
-#[derive(Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[derive(Debug, Default, Deserialize, Serialize, PartialEq)]
+#[serde(default)]
+pub(super) struct Details {
+    pub score: f64,
+    pub format: String,
+    pub start: String,
+    pub finish: String,
+    pub notes: String,
+    pub repeat: u32,
+}
+
+#[derive(Debug, Deserialize, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Activity {
     pub(super) media_id: u64,
     pub(super) status: Option<WatchState>,
     pub(super) progress: u32,
     pub(super) total: Option<u32>,
+    #[serde(default)]
+    pub(super) details: Details,
 }
 
 #[derive(Deserialize)]
 pub struct Change {
     pub(super) before: Activity,
     pub(super) status: WatchState,
+    #[serde(default)]
+    pub(super) fields: Fields,
+}
+
+#[derive(Default, Deserialize)]
+pub(super) struct Fields {
+    pub progress: Option<u32>,
+    pub score: Option<f64>,
+    pub start: Option<String>,
+    pub finish: Option<String>,
+    pub notes: Option<String>,
+    pub repeat: Option<u32>,
+}
+
+impl Fields {
+    pub fn matches(&self, saved: &Activity) -> bool {
+        let details = &saved.details;
+        self.progress.is_none_or(|p| p == saved.progress)
+            && self.score.is_none_or(|s| s == details.score)
+            && self.repeat.is_none_or(|n| n == details.repeat)
+            && self.start.as_ref().is_none_or(|s| s == &details.start)
+            && self.finish.as_ref().is_none_or(|s| s == &details.finish)
+            && self.notes.as_ref().is_none_or(|s| s == &details.notes)
+    }
+
+    pub fn empty(&self) -> bool {
+        self.progress.is_none()
+            && self.score.is_none()
+            && self.start.is_none()
+            && self.finish.is_none()
+            && self.notes.is_none()
+            && self.repeat.is_none()
+    }
+}
+
+pub(super) fn date(value: &str) -> Option<[u32; 3]> {
+    if value.len() != 10 || !value.is_ascii() || &value[4..5] != "-" || &value[7..8] != "-" {
+        return None;
+    }
+    let year: u32 = value[..4].parse().ok()?;
+    let month: u32 = value[5..7].parse().ok()?;
+    let day: u32 = value[8..].parse().ok()?;
+    let limit = match month {
+        2 if year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) => 29,
+        2 => 28,
+        4 | 6 | 9 | 11 => 30,
+        1..=12 => 31,
+        _ => return None,
+    };
+    (year > 0 && (1..=limit).contains(&day)).then_some([year, month, day])
 }
 
 impl Activity {
     // A player sync or an edit on the service can happen while the form is open.
-    pub(super) fn requested(&self, change: Option<Change>) -> Result<Option<WatchState>> {
-        let Some(change) = change else {
+    pub(super) fn requested(&self, change: Option<Change>) -> Result<Option<Change>> {
+        let Some(mut change) = change else {
             return Ok(None);
         };
         if change.before != *self {
             return Err(t("tracking.changed"));
         }
-        Ok((self.status != Some(change.status)).then_some(change.status))
+        let fields = &mut change.fields;
+        let status_changed = self.status != Some(change.status);
+        if !status_changed && fields.empty() {
+            return Ok(None);
+        }
+        if change.status == WatchState::Finished
+            && (status_changed || fields.progress.is_some())
+            && self.total.is_some()
+        {
+            fields.progress = self.total;
+        }
+        let (max, step) = match self.details.format.as_str() {
+            "POINT_100" => (100., 1.),
+            "POINT_10_DECIMAL" => (10., 10.),
+            "POINT_5" => (5., 1.),
+            "POINT_3" => (3., 1.),
+            _ => (10., 1.),
+        };
+        let invalid = fields
+            .progress
+            .is_some_and(|p| p > self.total.unwrap_or(i32::MAX as u32))
+            || fields
+                .score
+                .is_some_and(|v| !(0.0..=max).contains(&v) || (v * step).fract() != 0.)
+            || fields.repeat.is_some_and(|n| n > 9999)
+            || fields
+                .notes
+                .as_ref()
+                .is_some_and(|s| s.chars().count() > 10000)
+            || [&fields.start, &fields.finish]
+                .into_iter()
+                .flatten()
+                .any(|s| date(s).is_none());
+        let start = fields.start.as_ref().unwrap_or(&self.details.start);
+        let end = fields.finish.as_ref().unwrap_or(&self.details.finish);
+        if invalid
+            || ((fields.start.is_some() || fields.finish.is_some())
+                && date(start).is_some()
+                && date(end).is_some()
+                && start > end)
+        {
+            return Err(t("tracking.invalidEdit"));
+        }
+        Ok(Some(change))
     }
 }
 
@@ -87,21 +193,38 @@ mod tests {
 
     #[test]
     fn validates_changes_against_the_selected_anime_before_writing() {
-        let before = json!({"mediaId":42, "status":"paused", "progress":3, "total":12});
+        let before = json!({"mediaId":42, "status":"paused", "progress":3, "total":12, "details":Details::default()});
         let current: Activity = serde_json::from_value(before.clone()).unwrap();
         assert_eq!(serde_json::to_value(&current).unwrap(), before);
         let edit = |value: &serde_json::Value, state: &str| {
             serde_json::from_value::<Change>(json!({"before":value, "status":state})).unwrap()
         };
-        assert_eq!(current.requested(None).unwrap(), None);
+        assert!(current.requested(None).unwrap().is_none());
+        assert!(current
+            .requested(Some(edit(&before, "paused")))
+            .unwrap()
+            .is_none());
         assert_eq!(
-            current.requested(Some(edit(&before, "paused"))).unwrap(),
-            None
+            current
+                .requested(Some(edit(&before, "dropped")))
+                .unwrap()
+                .unwrap()
+                .status,
+            WatchState::Dropped
         );
-        assert_eq!(
-            current.requested(Some(edit(&before, "dropped"))).unwrap(),
-            Some(WatchState::Dropped)
-        );
+        for (fields, ok) in [
+            (json!({"progress":4}), true),
+            (json!({"progress":13}), false),
+            (json!({"score":9.5}), false),
+            (json!({"start":"2024-02-29"}), true),
+            (json!({"start":"2025-02-29"}), false),
+            (json!({"start":"2026-10-12","finish":"2026-09-01"}), false),
+        ] {
+            let change =
+                serde_json::from_value(json!({"before":before,"status":"paused","fields":fields}))
+                    .unwrap();
+            assert_eq!(current.requested(Some(change)).is_ok(), ok);
+        }
         for (key, new) in [("mediaId", 43), ("total", 24), ("progress", 4)] {
             let mut stale = before.clone();
             stale[key] = json!(new);

@@ -2,6 +2,7 @@
   import { LoaderCircle, X } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { notices } from '../state/notices.svelte'
+  import FinishOffer from './FinishOffer.svelte'
 </script>
 
 {#if notices.text || notices.busy}
@@ -13,4 +14,6 @@
         <X />
       </button>{/if}
   </div>
+{:else}
+  <FinishOffer />
 {/if}

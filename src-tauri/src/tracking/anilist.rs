@@ -1,6 +1,7 @@
 use super::{
-    activity::{Activity, Change, WatchState},
+    activity::{date, Activity, Change, Details, WatchState},
     auth::Grant,
+    collection::{Item, Page},
     Account, Outcome,
 };
 use crate::{
@@ -15,7 +16,32 @@ const VIEWER: &str = "query { Viewer { id name } }";
 const MEDIA: &str = "query($id: Int!) {
     Viewer { id }
     Media(id: $id, type: ANIME, isAdult: false) {
-        id episodes nextAiringEpisode { episode } mediaListEntry { id status progress }
+        id episodes nextAiringEpisode { episode } mediaListEntry { id status progress score }
+    }
+}";
+const READ: &str = "query($id: Int!) {
+    Viewer { id mediaListOptions { scoreFormat } }
+    Media(id: $id, type: ANIME, isAdult: false) {
+        id episodes nextAiringEpisode { episode }
+        mediaListEntry { id status progress score repeat notes startedAt { year month day } completedAt { year month day } }
+    }
+}";
+const PAGE: &str = "query($user: Int!, $page: Int!) {
+    Viewer { id mediaListOptions { scoreFormat } }
+    Page(page: $page, perPage: 50) {
+        pageInfo { hasNextPage }
+        mediaList(userId: $user, type: ANIME, sort: UPDATED_TIME_DESC) {
+            mediaId status progress score updatedAt
+            media { id idMal isAdult title { romaji english native } format episodes duration
+                startDate { year } coverImage { large } }
+        }
+    }
+}";
+const EDIT: &str = "mutation($entry: Int, $id: Int!, $status: MediaListStatus, $progress: Int, $score: Float,
+    $repeat: Int, $notes: String, $start: FuzzyDateInput, $finish: FuzzyDateInput) {
+    SaveMediaListEntry(id: $entry, mediaId: $id, status: $status, progress: $progress, score: $score,
+        repeat: $repeat, notes: $notes, startedAt: $start, completedAt: $finish) {
+        mediaId status progress score repeat notes startedAt { year month day } completedAt { year month day }
     }
 }";
 const SAVE: &str = "mutation($entry: Int, $id: Int!, $progress: Int!, $status: MediaListStatus!) {
@@ -57,6 +83,7 @@ struct Entry {
     id: u64,
     status: String,
     progress: u32,
+    score: Option<f64>,
 }
 
 struct Media {
@@ -120,6 +147,97 @@ const STATES: [(WatchState, &str); 6] = [
     (WatchState::Rewatching, "REPEATING"),
 ];
 
+fn state(value: &str) -> Result<WatchState> {
+    STATES
+        .iter()
+        .find(|(_, code)| *code == value)
+        .map(|&(s, _)| s)
+        .ok_or_else(invalid)
+}
+
+pub(super) fn page(account: &Account, page: u32) -> Result<Page> {
+    let result = interactive_graphql(
+        &account.token,
+        json!({"query":PAGE,"variables":{"user":account.id,"page":page}}),
+    )?;
+    let data = &result["data"];
+    if data["Viewer"]["id"] != account.id {
+        return Err(t("anilist.expired"));
+    }
+    let format = data["Viewer"]["mediaListOptions"]["scoreFormat"]
+        .as_str()
+        .ok_or_else(invalid)?
+        .to_string();
+    let rows = data["Page"]["mediaList"].as_array().ok_or_else(invalid)?;
+    let more = !rows.is_empty()
+        && data["Page"]["pageInfo"]["hasNextPage"]
+            .as_bool()
+            .ok_or_else(invalid)?;
+    let mut items = Vec::new();
+    for row in rows {
+        let m = &row["media"];
+        if m["isAdult"] != false {
+            continue;
+        }
+        let id = m["id"]
+            .as_u64()
+            .filter(|&n| n > 0 && row["mediaId"] == n)
+            .ok_or_else(invalid)?;
+        let titles = &m["title"];
+        items.push(Item {
+            id,
+            mal_id: m["idMal"].as_u64().filter(|&n| n > 0),
+            title: titles["romaji"]
+                .as_str()
+                .or_else(|| titles["english"].as_str())
+                .ok_or_else(invalid)?
+                .into(),
+            english: titles["english"].as_str().map(String::from),
+            native: titles["native"].as_str().map(String::from),
+            cover: m["coverImage"]["large"]
+                .as_str()
+                .filter(|v| {
+                    v.starts_with("https://s4.anilist.co/")
+                        || v.starts_with("https://s.anilist.co/")
+                })
+                .map(String::from),
+            format: m["format"].as_str().map(String::from),
+            year: m["startDate"]["year"].as_u64().map(|v| v as u32),
+            total: m["episodes"].as_u64().filter(|&n| n > 0).map(|v| v as u32),
+            minutes: m["duration"].as_u64().map(|v| v as u32),
+            status: state(row["status"].as_str().ok_or_else(invalid)?)?,
+            score: row["score"].as_f64().unwrap_or_default(),
+            progress: row["progress"].as_u64().ok_or_else(invalid)? as u32,
+            updated: row["updatedAt"].as_u64().unwrap_or(0).to_string(),
+        });
+    }
+    Ok(Page {
+        items,
+        more,
+        format,
+    })
+}
+
+fn details(entry: &Value, format: String) -> Details {
+    let iso = |v: &Value| {
+        let parts = ["year", "month", "day"].map(|k| v[k].as_u64().unwrap_or(0));
+        let [year, month, day] = parts;
+        if parts == [0; 3] {
+            String::new()
+        } else {
+            format!("{year:04}-{month:02}-{day:02}")
+        }
+    };
+    Details {
+        format,
+        score: entry["score"].as_f64().unwrap_or_default(),
+        repeat: entry["repeat"].as_u64().unwrap_or_default() as u32,
+        notes: entry["notes"].as_str().unwrap_or_default().into(),
+        start: iso(&entry["startedAt"]),
+        finish: iso(&entry["completedAt"]),
+    }
+}
+
 pub(super) fn activity(account: &Account, id: u64, change: Option<Change>) -> Result<Activity> {
     edit(account.id, id, change, |body| {
         interactive_graphql(&account.token, body)
@@ -132,48 +250,78 @@ fn edit(
     change: Option<Change>,
     mut request: impl FnMut(Value) -> Result<Value>,
 ) -> Result<Activity> {
-    let result = request(json!({"query": MEDIA, "variables": {"id": id}}))?;
+    let result = request(json!({"query": READ, "variables": {"id": id}}))?;
+    let format = result["data"]["Viewer"]["mediaListOptions"]["scoreFormat"]
+        .as_str()
+        .unwrap_or_default()
+        .to_string();
+    let extra = details(&result["data"]["Media"]["mediaListEntry"], format);
     let media = read_media(user, id, result)?.ok_or_else(|| t("tracking.missing"))?;
-    let status = media
-        .entry
-        .as_ref()
-        .map(|e| {
-            STATES
-                .iter()
-                .find(|(_, value)| *value == e.status)
-                .map(|&(state, _)| state)
-                .ok_or_else(invalid)
-        })
-        .transpose()?;
+    let status = media.entry.as_ref().map(|e| state(&e.status)).transpose()?;
     let current = Activity {
         media_id: id,
+        details: extra,
         status,
         progress: media.entry.as_ref().map_or(0, |e| e.progress),
         total: (media.total > 0).then_some(media.total),
     };
-    let Some(target) = current.requested(change)? else {
+    let Some(change) = current.requested(change)? else {
         return Ok(current);
     };
+    let target = change.status;
     let (_, value) = STATES
         .iter()
         .find(|(state, _)| *state == target)
         .ok_or_else(invalid)?;
-    // Leave score, dates and repeat count to the service.
-    // Finishing an anime sends its total so the entry does not keep a partial count.
-    let total = (target == WatchState::Finished)
-        .then_some(current.total)
-        .flatten();
-    let saved = request(save(media.entry.as_ref(), id, value, total))?;
+    let fields = change.fields;
+    let mut body = save(media.entry.as_ref(), id, value, fields.progress);
+    // Keep omitted fields absent. Sending null can clear data maintained in another client.
+    let extended = fields.score.is_some()
+        || fields.notes.is_some()
+        || fields.repeat.is_some()
+        || fields.start.is_some()
+        || fields.finish.is_some()
+        || status == Some(target);
+    if extended {
+        body["query"] = json!(EDIT);
+        let vars = &mut body["variables"];
+        if status == Some(target) {
+            vars.as_object_mut().ok_or_else(invalid)?.remove("status");
+        }
+        if let Some(n) = fields.score {
+            vars["score"] = json!(n);
+        }
+        if let Some(n) = fields.repeat {
+            vars["repeat"] = json!(n);
+        }
+        if let Some(s) = &fields.notes {
+            vars["notes"] = json!(s);
+        }
+        for (key, v) in [("start", &fields.start), ("finish", &fields.finish)] {
+            if let Some(s) = v {
+                let [year, month, day] = date(s).ok_or_else(invalid)?;
+                vars[key] = json!({"year":year,"month":month,"day":day});
+            }
+        }
+    }
+    let saved = request(body)?;
     let list = &saved["data"]["SaveMediaListEntry"];
     if list["mediaId"] != id || list["status"] != *value {
         return Err(invalid());
     }
     let progress = serde_json::from_value(list["progress"].clone()).map_err(|_| invalid())?;
-    Ok(Activity {
+    let mut result = Activity {
         status: Some(target),
         progress,
         ..current
-    })
+    };
+    if extended {
+        result.details = details(list, result.details.format);
+    }
+    if !fields.matches(&result) {
+        return Err(invalid());
+    }
+    Ok(result)
 }
 
 pub fn advance(account: &Account, id: u64, episode: u32) -> Result<Outcome> {
@@ -220,7 +368,13 @@ fn update(
     if list["mediaId"] != id || list["progress"] != episode || list["status"] != status {
         return Err(invalid());
     }
-    Ok(Outcome::Set(status))
+    Ok(
+        if status == "COMPLETED" && entry.is_some_and(|e| e.score.unwrap_or_default() > 0.) {
+            Outcome::Rated
+        } else {
+            Outcome::Set(status)
+        },
+    )
 }
 
 #[cfg(test)]
@@ -245,7 +399,7 @@ mod tests {
         ] {
             let entry = json!({"id":99,"status":value,"progress":3});
             let current = edit(7, 17, None, |body| {
-                assert_eq!(body["query"], MEDIA);
+                assert_eq!(body["query"], READ);
                 Ok(response(json!(12), entry.clone()))
             })
             .unwrap();
@@ -256,6 +410,7 @@ mod tests {
             let change = Some(Change {
                 before: empty,
                 status: target,
+                fields: Default::default(),
             });
             let mut calls = Vec::new();
             let saved = edit(7, 17, change, |body| {
@@ -270,12 +425,47 @@ mod tests {
             assert_eq!(
                 calls,
                 [
-                    json!({"query":MEDIA, "variables":{"id":17}}),
+                    json!({"query":READ, "variables":{"id":17}}),
                     json!({"query":SAVE_STATUS, "variables":{"id":17, "status":value}})
                 ]
             );
             assert!(!SAVE_STATUS.contains("progress:"));
         }
+    }
+
+    #[test]
+    fn editing_details_respects_the_viewer_scale_and_omits_unchanged_fields() {
+        let mut read = response(
+            json!(12),
+            json!({
+                "id":99,"status":"CURRENT","progress":5,"notes":"old","score":0
+            }),
+        );
+        read["data"]["Viewer"]["mediaListOptions"] = json!({"scoreFormat":"POINT_10_DECIMAL"});
+        let before = edit(7, 17, None, |_| Ok(read.clone())).unwrap();
+        let change = serde_json::from_value(json!({
+            "before":before, "status":"watching",
+            "fields":{"score":8.5, "notes":"new", "repeat":2, "start":"2026-04-06"}
+        }))
+        .unwrap();
+        let saved = edit(7, 17, Some(change), |body| {
+            if body["query"] == READ {
+                return Ok(read.clone());
+            }
+            let date = json!({"year":2026,"month":4,"day":6});
+            assert_eq!(body["query"], EDIT);
+            assert_eq!(
+                body["variables"],
+                json!({"entry":99,"id":17,"score":8.5,"repeat":2,"notes":"new","start":date})
+            );
+            Ok(json!({"data":{"SaveMediaListEntry":{
+                "mediaId":17,"status":"CURRENT","progress":5,"score":8.5,
+                "notes":"new","repeat":2,"startedAt":date
+            }}}))
+        })
+        .unwrap();
+        assert_eq!(saved.details.start, "2026-04-06");
+        assert_eq!(saved.details.score, 8.5);
     }
 
     #[test]
@@ -285,9 +475,10 @@ mod tests {
         let change = Some(Change {
             before: edit(7, 17, None, |_| Ok(read())).unwrap(),
             status: WatchState::Finished,
+            fields: Default::default(),
         });
         let saved = edit(7, 17, change, |body| {
-            if body["query"] == MEDIA {
+            if body["query"] == READ {
                 return Ok(read());
             }
             assert_eq!(
@@ -313,8 +504,10 @@ mod tests {
                     status: Some(WatchState::Watching),
                     progress: 5,
                     total: Some(12),
+                    details: Default::default(),
                 },
                 status: WatchState::Paused,
+                fields: Default::default(),
             })
         };
         for result in [
@@ -326,7 +519,7 @@ mod tests {
             Value::Null,
         ] {
             assert!(edit(7, 17, change(), |body| {
-                assert_eq!(body["query"], MEDIA);
+                assert_eq!(body["query"], READ);
                 Ok(result.clone())
             })
             .is_err());
@@ -338,7 +531,7 @@ mod tests {
             (18, "PAUSED", json!(5), false),
         ] {
             let result = edit(7, 17, change(), |body| {
-                if body["query"] == MEDIA {
+                if body["query"] == READ {
                     return Ok(reading(5));
                 }
                 assert_eq!(

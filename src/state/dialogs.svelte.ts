@@ -6,6 +6,7 @@ export type DialogName =
   | 'guide'
   | 'anime'
   | 'activity'
+  | 'roulette'
   | 'forgetFolder'
   | 'saveSettings'
   | 'addFolder'
@@ -42,6 +43,7 @@ class Dialogs {
   name = $state<DialogName>()
   folder = $state.raw<Folder>()
   anime = $state.raw<Card>()
+  airing = $state<number>()
   copy = $state.raw<Comparison>()
   /** A new key resets the form even when reopening the same dialog. */
   turn = $state(0)
@@ -49,7 +51,13 @@ class Dialogs {
   media = $derived(this.#media && (library.find(this.#media.id) ?? this.#media))
   async show(
     name: DialogName,
-    about: { m?: Media; folder?: Folder; copy?: Comparison; anime?: Card } = {},
+    about: {
+      m?: Media
+      folder?: Folder
+      copy?: Comparison
+      anime?: Card
+      airing?: number
+    } = {},
   ) {
     menu.close()
     this.name = name
@@ -57,6 +65,7 @@ class Dialogs {
     this.#media = about.m
     this.folder = about.folder
     this.anime = about.anime
+    this.airing = about.airing
     this.copy = about.copy
     if (!this.element.open) this.element.showModal()
     await tick()
@@ -82,13 +91,16 @@ class Menu {
     const box = this.#from.getBoundingClientRect()
     this.media = about.m
     this.series = about.series
+    const point = e.type === 'contextmenu' && (e.clientX || e.clientY)
+    const top = point ? e.clientY : box.bottom + 6
     this.right = Math.max(8, innerWidth - box.right)
-    this.top = box.bottom + 6
+    this.top = top
     await tick()
     const popup = document.querySelector<HTMLElement>('.popup')
     if (!popup) return
+    if (point) this.right = Math.max(8, innerWidth - e.clientX - popup.offsetWidth)
     this.right = Math.min(this.right, innerWidth - popup.offsetWidth - 8)
-    this.top = Math.max(8, Math.min(box.bottom + 6, innerHeight - this.height - 12))
+    this.top = Math.max(8, Math.min(top, innerHeight - this.height - 12))
     popup.querySelector<HTMLElement>('button:enabled')?.focus({ preventScroll: true })
   }
   close = () => {

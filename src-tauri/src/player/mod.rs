@@ -19,7 +19,7 @@ pub use store::{defects, remember, Defect};
 pub use system::{remote, subtitle_dialog};
 
 use crate::{
-    catalog::{absent, err, path_of, progress, upsert, Result},
+    catalog::{absent, err, path_of, record_progress, upsert, Result},
     child::Worker,
     texts::{self, t, t_with},
 };
@@ -89,6 +89,8 @@ struct Report {
     live: bool,
     #[serde(default)]
     paused: bool,
+    #[serde(default)]
+    elapsed: f64,
     #[serde(default)]
     buffering: bool,
     #[serde(default, rename = "hideDiscord")]
@@ -258,11 +260,18 @@ fn hex(color: &str) -> &str {
 }
 
 /// Returns true while a first viewing is past the point where lists count the episode.
-fn save_progress(db: &Connection, id: i64, r: &Report, private: bool) -> Result<bool> {
+fn save_progress(
+    db: &Connection,
+    id: i64,
+    r: &Report,
+    private: bool,
+    previous: f64,
+) -> Result<bool> {
     if private || (r.pos <= 0. && !r.ended) {
         return Ok(false);
     }
-    let first = progress(db, id, r.pos.max(0.), r.dur, r.ended)?;
+    let elapsed = (r.elapsed - previous).max(0.);
+    let first = record_progress(db, id, r.pos.max(0.), r.dur, r.ended, elapsed)?;
     Ok(first && (r.ended || crate::tracking::counts(r.pos, r.dur)))
 }
 
@@ -318,7 +327,8 @@ fn watch(
                     }
                 }
                 // Queue the episode once, or again if the user goes back and returns.
-                let counts = save_progress(db, id, &r, opts.private)?;
+                let previous = report.as_ref().map_or(0., |r| r.elapsed);
+                let counts = save_progress(db, id, &r, opts.private, previous)?;
                 if counts && !counted && !e.unsure {
                     for provider in crate::tracking::PROVIDERS {
                         match provider.record(db, id) {
@@ -465,20 +475,28 @@ mod tests {
             "remember":false,"forget":false,"info":{},"fullscreen":false,"volume":80,"speed":1
         }))
         .unwrap();
-        assert!(!save_progress(&db, a, &r, false).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 0.).unwrap());
         r.pos = 960.;
-        assert!(!save_progress(&db, a, &r, true).unwrap());
-        assert!(save_progress(&db, a, &r, false).unwrap());
+        r.elapsed = 3.5;
+        assert!(!save_progress(&db, a, &r, true, 0.).unwrap());
+        assert!(save_progress(&db, a, &r, false, 1.5).unwrap());
+        let seconds: f64 = db
+            .query_row("SELECT seconds FROM media WHERE id=?", [a], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        assert_eq!(seconds, 2.);
+        r.elapsed = 0.;
         let saved = store::load(&db, a, false).unwrap();
         assert_eq!((saved.watched, saved.position), (false, 960.));
         (r.pos, r.ended) = (1199., true);
-        assert!(!save_progress(&db, a, &r, true).unwrap());
+        assert!(!save_progress(&db, a, &r, true, 0.).unwrap());
         assert!(!store::load(&db, a, false).unwrap().watched);
-        assert!(save_progress(&db, a, &r, false).unwrap());
-        assert!(!save_progress(&db, a, &r, false).unwrap());
-        assert!(!save_progress(&db, b, &r, false).unwrap());
+        assert!(save_progress(&db, a, &r, false, 0.).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 0.).unwrap());
+        assert!(!save_progress(&db, b, &r, false, 0.).unwrap());
         change(&mut db, a, Change::Reset).unwrap();
         change(&mut db, a, Change::Watched).unwrap();
-        assert!(!save_progress(&db, b, &r, false).unwrap());
+        assert!(!save_progress(&db, b, &r, false, 0.).unwrap());
     }
 }

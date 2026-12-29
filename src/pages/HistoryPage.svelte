@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CheckCircle2, Download, Ellipsis, History, Upload } from '@lucide/svelte'
+  import { ChartNoAxesColumn, CheckCircle2, Download, Ellipsis, History, Upload } from '@lucide/svelte'
   import { readCopy, saveCopy } from '../commands/history'
   import { chooseFile } from '../commands/open'
   import { dayName, hour, place, progress, reached, seen } from '../lib/format'
@@ -20,6 +20,15 @@
 
 <div class="heading">
   <h1>{t('places.history')}</h1>
+  <button
+    class="icon"
+    aria-label={t('lists.stats')}
+    title={t('lists.stats')}
+    onclick={() => {
+      router.go('lists')
+      router.stats = true
+    }}><ChartNoAxesColumn /></button
+  >
   {#if history.length}<select
       class="sort"
       aria-label={t('history.period')}
