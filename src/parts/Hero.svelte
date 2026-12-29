@@ -21,8 +21,10 @@
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import Artwork from './Artwork.svelte'
+  import SeriesFacts from './SeriesFacts.svelte'
   let { s, compact = false, featured }: { s: Series; compact?: boolean; featured?: Media } = $props()
   let m = $derived(featured ?? s.current)
+  let open = $state(false)
   let next = $derived(!compact && suggestion(s, library.unavailable))
   let nextLabel = $derived(next ? `${t('library.nextEpisode')} (${tag(next)})` : '')
   let meta = $derived(artwork.of(m))
@@ -38,7 +40,10 @@
   )
 </script>
 
-<section class={['hero banner', { compact }]} style:--art-color={tintOf(m.title, meta?.color)}>
+<section
+  class={['hero banner', { compact, told: compact && meta?.synopsis, expanded: compact && open }]}
+  style:--art-color={tintOf(m.title, meta?.color)}
+>
   <Artwork item={m} hero light={preferences.light} />
   <div class="copy">
     <div class="head">
@@ -54,7 +59,8 @@
         ? t('hero.episodeOf', { episode: episodeName(m), total: last })
         : episodeName(m)}
     </h3>
-    {#if !compact}
+    {#if compact}<SeriesFacts {m} bind:open />
+    {:else}
       <div class="timeline">
         {#if m.duration && !m.watched && m.position}
           <div class="bar"><i style:width={progress(m) + '%'}></i></div>

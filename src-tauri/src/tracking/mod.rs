@@ -8,7 +8,7 @@ mod undo;
 
 use crate::{
     artwork,
-    catalog::{err, rows, Result},
+    catalog::{self, err, rows, Result, Snapshot},
     texts::{t, t_with},
     vault, with_db, Library,
 };
@@ -213,18 +213,31 @@ impl Provider {
 
     // Keep the original threshold and local viewing date across offline retries.
     fn enqueue(self, db: &Connection, account: u64, id: i64, percent: u8) -> Result<bool> {
+        self.queue(db, account, id, percent, true)
+    }
+
+    /// Without a date, the list keeps its own start and finish dates.
+    fn queue(
+        self,
+        db: &Connection,
+        account: u64,
+        id: i64,
+        percent: u8,
+        dated: bool,
+    ) -> Result<bool> {
         db.execute(
             &format!(
                 "INSERT OR IGNORE INTO {}(account,title,season,episode,threshold,watched_on)
              SELECT ?1,m.title,m.season,m.episode,?3,
-                    date(NULLIF(m.played,0)/1000,'unixepoch','localtime') FROM media m
+                    CASE WHEN ?4 THEN date(NULLIF(m.played,0)/1000,'unixepoch','localtime') END
+             FROM media m
              WHERE m.id=?2 AND (m.watched OR (m.duration>0 AND m.position*100>=m.duration*?3))
                AND NOT m.unsure AND m.season>0 AND m.episode>0
                AND NOT EXISTS (SELECT 1 FROM artwork a WHERE a.title=m.title AND a.season=m.season
                  AND a.pinned AND a.data='null')",
                 self.table()
             ),
-            params![account, id, percent],
+            params![account, id, percent, dated],
         )
         .map(|n| n > 0)
         .map_err(err)
@@ -425,6 +438,31 @@ pub async fn tracking_disconnect(state: State<'_, Library>, provider: Provider) 
             let _guard = ANILIST_SESSION.lock().map_err(err)?;
             provider.disconnect(db)
         }
+    })
+    .await
+}
+
+/// Marks a season as watched up to an episode and queues it for the chosen accounts.
+#[tauri::command]
+pub async fn watched_through(
+    state: State<'_, Library>,
+    id: i64,
+    providers: Vec<Provider>,
+) -> Result<Snapshot> {
+    with_db(&state, move |db| {
+        catalog::watched_through(db, id)?;
+        let mut warnings = Vec::new();
+        for provider in providers {
+            // The library is already saved, so a list that fails is only a warning.
+            let queued = provider.load().and_then(|account| match account {
+                Some(a) => provider.queue(db, a.id, id, 100, false),
+                None => Ok(false),
+            });
+            warnings.extend(queued.err());
+        }
+        let mut res = catalog::snapshot(db)?;
+        res.warnings.extend(warnings);
+        Ok(res)
     })
     .await
 }

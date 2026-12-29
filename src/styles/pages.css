@@ -108,10 +108,22 @@
   margin-top: 0.8rem;
 }
 .unsure-title {
-  scroll-margin-block-start: 0.4rem;
-  margin: 0;
-  padding: 2.4rem 0 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.2rem;
+  min-height: 6.6rem;
+  padding: 1.6rem 0 1rem;
   border-top: 1px solid var(--line);
+  /* Keep the action in view while choosing files from a long list. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg);
+}
+.unsure-title h2 {
+  scroll-margin-block-start: 0.4rem;
 }
 .unsure {
   border: 0;

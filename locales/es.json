@@ -40,7 +40,6 @@
     "noFile": "Sin archivo local",
     "mine": "En mis listas",
     "outside": "Fuera de mis listas",
-    "noPage": "No hay coincidencias en esta página",
     "stats": "Estadísticas",
     "time": "{hours} h {minutes} min",
     "actual": "Tiempo de reproducción",
@@ -65,7 +64,9 @@
     "discover": "Secuelas y recomendaciones",
     "rate": "Puntuar",
     "nextUp": "Qué ver después",
-    "skip": "Omitir"
+    "skip": "Omitir",
+    "noPages": "No hay coincidencias entre las páginas {from} y {to}",
+    "keepLooking": "Seguir buscando"
   },
   "places": {
     "lists": "Mis listas",
@@ -708,6 +709,15 @@
       "text": "Guarda este informe y adjúntalo a una incidencia de GitHub. Candyplay quita los títulos, las rutas y los datos de tus cuentas, y no lo envía a ningún sitio. Revísalo antes de compartirlo.",
       "issue": "Abrir una incidencia",
       "save": "Guardar informe"
+    },
+    "watched": {
+      "title": "Marcar como vistos",
+      "count": {
+        "one": "Se marcará un episodio como visto, hasta el {episode} incluido.",
+        "other": "Se marcarán {n} episodios como vistos, hasta el {episode} incluido."
+      },
+      "lists": "Actualizar también {services}",
+      "note": "Tu lista pasará al episodio {episode}, salvo que ya tenga un avance mayor."
     }
   },
   "format": {
@@ -1389,7 +1399,9 @@
     "pause": "Poner en pausa",
     "unpause": "Retomar la serie",
     "cover": "Elegir portada",
-    "clearCover": "Quitar portada elegida"
+    "clearCover": "Quitar portada elegida",
+    "watchedThrough": "Marcar vistos hasta aquí",
+    "seasonWatched": "Marcar toda la temporada"
   },
   "welcome": {
     "title": "Tu biblioteca\nempieza aquí",
@@ -1458,7 +1470,8 @@
     "clearFilters": "Quitar filtros",
     "emptyLibrary": "Tu biblioteca está vacía",
     "noneFor": "Sin resultados para «{query}»",
-    "tryAnother": "Prueba otro título, archivo o carpeta."
+    "tryAnother": "Prueba otro título, archivo o carpeta.",
+    "explore": "Buscar «{query}» en Explorar"
   },
   "series": {
     "watched": "{watched} de {total} vistos",
@@ -1468,7 +1481,8 @@
     },
     "hideSpoilers": "Ocultar spoilers",
     "beyond": "{episode} está por encima de los {total} de esta temporada.",
-    "renumber": "Corregir la numeración"
+    "renumber": "Corregir la numeración",
+    "synopsis": "Sinopsis"
   },
   "history": {
     "period": "Periodo",
@@ -1499,7 +1513,10 @@
     "explorer": "Abrir en el Explorador",
     "move": "Cambiar ubicación",
     "empty": "¿Dónde guardas tus series?",
-    "choose": "Elige una carpeta de tu equipo o de la red."
+    "choose": "Elige una carpeta de tu equipo o de la red.",
+    "select": "Selecciona varios para identificarlos juntos.",
+    "pick": "Seleccionar {file}",
+    "together": "Identificar {n} juntos"
   },
   "identify": {
     "title": "Identificar archivo",
@@ -1524,7 +1541,18 @@
     },
     "unchanged": "El archivo no cambia.",
     "seasonZero": "La temporada 0 aparece como {name}.",
-    "link": "Vincular episodio"
+    "link": "Vincular episodio",
+    "many": {
+      "title": "Identificar {n} archivos",
+      "numbers": "Número de episodio",
+      "order": "Numerar en orden",
+      "episodeOf": "Episodio de {file}",
+      "version": "Será otra versión del mismo episodio",
+      "ownSeason": "La de cada archivo",
+      "unchanged": "Los archivos no cambian.",
+      "link": "Vincular {n} episodios",
+      "done": "{n} episodios añadidos a {title}"
+    }
   },
   "tracking": {
     "title": "Sincronizar progreso",

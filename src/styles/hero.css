@@ -242,6 +242,28 @@
 .compact .show-logo {
   height: 37%;
 }
+/* Leave room for the synopsis. */
+.hero.compact.told {
+  height: clamp(16.5rem, 19.6vw, 19.5rem);
+}
+.hero.compact.told .copy {
+  height: 84%;
+}
+.hero.compact.told .head:has(.show-logo) {
+  height: 26%;
+}
+.hero.compact.expanded {
+  height: auto;
+  min-height: clamp(16.5rem, 19.6vw, 19.5rem);
+}
+.hero.compact.expanded .copy {
+  height: auto;
+  gap: 0.9rem;
+  margin-block: 1.6rem;
+}
+.hero.compact.expanded .head:has(.show-logo) {
+  height: 4.2rem;
+}
 .head {
   display: flex;
   align-items: center;

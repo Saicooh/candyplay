@@ -4,6 +4,8 @@
   import ListStatus from '../parts/ListStatus.svelte'
   import ListFilter from '../parts/ListFilter.svelte'
   import { matches, type Filter } from '../discovery/filter'
+  import { listed, scan, type Ids } from '../discovery/listing'
+  import { library } from '../state/library.svelte'
   import { lists } from '../state/tracking.svelte'
   import { genre } from '../lib/artwork'
   import { router } from '../state/router.svelte'
@@ -11,7 +13,7 @@
   import CardPlaceholders from '../discovery/CardPlaceholders.svelte'
   import FeedStatus from '../discovery/FeedStatus.svelte'
   import { load } from '../discovery/api'
-  import { dateKey, dayAt, seasons } from '../discovery/anime'
+  import { dateKey, dayAt, seasons, type Card } from '../discovery/anime'
   import { categories } from '../discovery/mal'
   import { discovery as d, Resource } from '../discovery/state.svelte'
 
@@ -47,10 +49,31 @@
     d.ranking = value
     go(1)
   }
+  let connected = $derived(lists.filter((l) => l.accountId))
+  let waiting = $derived(privateFilter && connected.some((l) => l.loading))
+  // AniList can filter by ID, so a match on a distant page appears on the first one.
+  // As text, an update that leaves the same IDs does not repeat the request.
+  let chosen = $derived.by(() => {
+    let ids: Ids = {}
+    if (filter === 'mine') ids = listed(connected)
+    else if (filter === 'outside')
+      ids = { notIds: connected.find((l) => l.provider === 'anilist')?.entries.map((e) => e.id) }
+    else if (filter === 'available')
+      ids = {
+        ids: [...d.local].flatMap(([id, { episode }]) =>
+          typeof id === 'number' && !library.unavailable(episode) ? id : [],
+        ),
+      }
+    return JSON.stringify(ids)
+  })
   const feed = new Resource((signal) => {
     const mode = d.mode
-    if (mode === 'saved') return
-    if (mal) return load('mal', { page: d.page, category: d.category }, signal)
+    if (mode === 'saved' || waiting) return
+    const { page: from, category } = d
+    const kind = filter
+    const keep = (a: Card) => matches(a, kind)
+    if (mal)
+      return scan(async (page) => (await load('mal', { page, category }, signal)).Page, from, keep)
     const order = {
       trending: 'TRENDING_DESC',
       ranking: 'SCORE_DESC',
@@ -58,28 +81,42 @@
       upcoming: 'POPULARITY_DESC',
       search: 'SEARCH_MATCH',
     }
-    return load(
-      'browse',
-      {
-        page: d.page,
-        sort: [order[mode]],
-        genre: d.genre || undefined,
-        ...(mode === 'current' ? { ...d.period } : {}),
-        ...(mode === 'search' ? { search: d.term } : {}),
-        ...(mode === 'upcoming'
-          ? { status: 'NOT_YET_RELEASED', after: dateKey(dayAt(d.today, -1)) }
-          : {}),
+    const { rest, ...ids }: Ids = JSON.parse(chosen)
+    const variables = {
+      sort: [order[mode]],
+      genre: d.genre || undefined,
+      ...(mode === 'current' ? { ...d.period } : {}),
+      ...(mode === 'search' ? { search: d.term } : {}),
+      ...(mode === 'upcoming' ? { status: 'NOT_YET_RELEASED', after: dateKey(dayAt(d.today, -1)) } : {}),
+    }
+    const read = async (page: number, ids: Ids) =>
+      (await load('browse', { page, ...variables, ...ids }, signal)).Page
+    return scan(
+      async (page) => {
+        const found = await read(page, ids)
+        if (page > 1 || !rest?.length) return found
+        return { ...found, media: [...found.media, ...(await read(1, { ids: rest })).media] }
       },
-      signal,
+      from,
+      keep,
     )
   })
   let cards = $derived(
-    (d.mode === 'saved' ? d.saved : feed.data?.Page.media)?.filter((a) => matches(a, filter)),
+    (d.mode === 'saved' ? d.saved : feed.data?.media)?.filter((a) => matches(a, filter)),
   )
+  // Empty pages are skipped, so the previous page is not always the one before.
+  let trail: number[] = []
   function go(page: number) {
+    if (page === 1) trail = []
     d.page = page
     router.body.scrollTop = 0
   }
+  function forward() {
+    trail.push(d.page)
+    go((feed.data?.page ?? d.page) + 1)
+  }
+  const back = () => go(trail.pop() ?? Math.max(1, d.page - 1))
+  let more = $derived(!!feed.data?.pageInfo.hasNextPage)
 </script>
 
 <div class="heading">
@@ -143,7 +180,8 @@
       <AnimeCard
         {anime}
         rank={d.mode === 'ranking'
-          ? (anime.mal?.rank ?? (d.page - 1) * 30 + feed.data!.Page.media.indexOf(anime) + 1)
+          ? (anime.mal?.rank ??
+            (filter === 'all' ? (d.page - 1) * 30 + feed.data!.media.indexOf(anime) + 1 : undefined))
           : undefined}
         upcoming={d.mode === 'upcoming'}
       />
@@ -151,31 +189,24 @@
   </div>
 {:else if cards && !(privateFilter && lists.some((l) => l.loading || l.error))}
   <div class="empty reveal">
-    <h2>
-      {t(
-        filter !== 'all' && d.mode !== 'saved'
-          ? 'lists.noPage'
-          : d.mode === 'saved' && !d.saved.length
-            ? 'discovery.noSaved'
-            : 'discovery.noResults',
-      )}
-    </h2>
+    {#if more}
+      <h2>{t('lists.noPages', { from: d.page, to: feed.data!.page })}</h2>
+      <button class="btn" onclick={forward}>{t('lists.keepLooking')}</button>
+    {:else}
+      <h2>
+        {t(d.mode === 'saved' && !d.saved.length ? 'discovery.noSaved' : 'discovery.noResults')}
+      </h2>
+    {/if}
   </div>
 {/if}
-{#if d.mode !== 'saved' && (d.page > 1 || feed.data?.Page.pageInfo.hasNextPage)}
+{#if d.mode !== 'saved' && (d.page > 1 || more)}
   <div class="actions pages">
-    <button
-      class="icon"
-      aria-label={t('discovery.previous')}
-      disabled={d.page <= 1}
-      onclick={() => go(d.page - 1)}><ChevronLeft /></button
+    <button class="icon" aria-label={t('discovery.previous')} disabled={d.page <= 1} onclick={back}
+      ><ChevronLeft /></button
     >
-    {d.page}
-    <button
-      class="icon"
-      aria-label={t('discovery.next')}
-      disabled={!feed.data?.Page.pageInfo.hasNextPage}
-      onclick={() => go(d.page + 1)}><ChevronRight /></button
+    {feed.data?.page ?? d.page}
+    <button class="icon" aria-label={t('discovery.next')} disabled={!more} onclick={forward}
+      ><ChevronRight /></button
     >
   </div>
 {/if}

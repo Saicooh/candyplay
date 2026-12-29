@@ -11,6 +11,7 @@
   import ExplorePage from './pages/ExplorePage.svelte'
   import CalendarPage from './pages/CalendarPage.svelte'
   import { discovery } from './discovery/state.svelte'
+  import IdentifyManyPage from './pages/IdentifyManyPage.svelte'
   import IdentifyPage from './pages/IdentifyPage.svelte'
   import LibraryPage from './pages/LibraryPage.svelte'
   import ListsPage from './pages/ListsPage.svelte'
@@ -86,7 +87,10 @@
     onscroll={menu.close}
   >
     {#if router.identifying}
-      {#key router.identifying}<IdentifyPage {...router.identifying} />{/key}
+      {#key router.identifying}
+        {#if router.identifying.many}<IdentifyManyPage many={router.identifying.many} />
+        {:else}<IdentifyPage {...router.identifying} />{/if}
+      {/key}
     {:else if router.active}
       <SeriesPage series={router.active} />
     {:else if router.page === 'results'}

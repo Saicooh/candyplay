@@ -40,6 +40,9 @@ export function nextEpisode(
   else if (media.episode !== m.episode + 1) gap = absent(1, media.episode - 1)
   return gap ? { media, gap } : { media }
 }
+/** Episodes of the season still to be marked, up to and including this one. */
+export const unwatched = (episodes: Media[], m: Media) =>
+  episodes.filter((e) => e.season === m.season && e.episode <= m.episode && !e.watched)
 export const started = (m: Media) => m.watched || m.played > 0 || m.position > 0
 const usableFile = (m: Media) => !m.missing
 /** Carry the resume position across versions when the last file is unavailable. */

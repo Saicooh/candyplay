@@ -12,6 +12,10 @@ After an update with new features, Candyplay shows them once when it opens. To s
 
 In **Library** you can filter your series by status. Open one to see your progress by season, and show its episodes as a grid or a list. If you have several versions of an episode, you can switch between them without losing your place.
 
+Above the episodes you'll see the score, genres and synopsis. Select **Synopsis** to read all of it. If the series is still airing, you'll also see how long until the next episode.
+
+If you've already watched part of a series, open the menu of the last episode you watched and choose **Mark watched up to here**. To complete the season, use **Mark the whole season** in the series menu. Before you confirm, you'll see how many episodes will be marked and can choose whether to update your AniList and MyAnimeList accounts too.
+
 To use your own images, save `poster.jpg`, `banner.jpg` or `logo.png` in the folder with your videos. Candyplay shows them instead of the ones it downloads.
 
 **History** lists what you've watched. You can back up or restore your progress there.
@@ -39,7 +43,9 @@ These options are in the series menu:
 - **Episodes in this season** sets the total when it's wrong.
 - **Choose cover** uses an image of your own.
 
-To fix the numbering, open the episode menu and choose **Edit series and number**. You can apply the change to the episodes after it too. Videos that Candyplay couldn't place are in **Folders**, under **Files to identify**.
+To fix the numbering, open the episode menu and choose **Edit series and number**. You can apply the change to the episodes after it too.
+
+Videos that Candyplay couldn't place are in **Folders**, under **Files to identify**. If several belong to the same series, select them to identify them together. Choose the series once and check each episode number. **Number in order** counts up from the first one.
 
 None of this changes your files. **Hide from library** hides a series without losing its progress, and you can bring it back under **Library → Hidden**.
 
@@ -52,6 +58,8 @@ If you turn off **Find series info automatically** in the same section, Home sto
 ## Explore and Calendar
 
 **Explore** searches AniList by title and lets you browse by season, genre or rating, or see what is trending and coming soon. Open an anime to see your episodes, or select **Add folder** if Candyplay hasn't found any. **Plan to watch** saves it to a local list that is separate from your connected accounts.
+
+If a search in your library finds nothing, you can run it again in Explore from the same screen.
 
 Under **Top rated** you can switch between the AniList and MyAnimeList rankings without signing in. Each has its own ranks and scores. AniList can be filtered by genre and MyAnimeList by format (TV series, movies, OVAs or specials).
 

@@ -12,6 +12,10 @@ En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne la
 
 En **Biblioteca** puedes filtrar las series por estado. Abre una para ver tu progreso por temporada y elige si quieres los episodios en cuadrícula o en lista. Si tienes varias versiones del mismo episodio, puedes cambiar de una a otra sin perder el progreso.
 
+Encima de los episodios verás la nota, los géneros y la sinopsis. Pulsa **Sinopsis** para leerla entera. Si la serie está en emisión, también aparece cuánto falta para el próximo episodio.
+
+Si ya viste parte de una serie, abre el menú del último episodio que viste y elige **Marcar vistos hasta aquí**. Para completar la temporada, usa **Marcar toda la temporada** en el menú de la serie. Antes de confirmar verás cuántos episodios se marcan y podrás elegir si también se actualizan tus cuentas de AniList y MyAnimeList.
+
 Para usar tus propias imágenes, guarda `poster.jpg`, `banner.jpg` o `logo.png` en la carpeta de los vídeos. Candyplay las mostrará en lugar de las descargadas.
 
 En **Historial** puedes consultar lo que viste y guardar o restaurar una copia de tu progreso.
@@ -39,7 +43,9 @@ Estas opciones están en el menú de la serie:
 - **Episodios de la temporada** fija el total cuando no es correcto.
 - **Elegir portada** usa una imagen tuya.
 
-Para corregir la numeración, abre el menú del episodio y elige **Editar serie y número**. También puedes aplicar el cambio a los episodios siguientes. Los vídeos que Candyplay no supo colocar están en **Carpetas**, en el apartado **Por identificar**.
+Para corregir la numeración, abre el menú del episodio y elige **Editar serie y número**. También puedes aplicar el cambio a los episodios siguientes.
+
+Los vídeos que Candyplay no supo colocar están en **Carpetas**, en el apartado **Por identificar**. Si varios son de la misma serie, selecciónalos para identificarlos juntos. Elige la serie una sola vez y revisa el número de cada episodio. **Numerar en orden** los numera seguidos a partir del primero.
 
 Nada de esto cambia tus archivos. **Ocultar de la biblioteca** esconde una serie sin perder su progreso y puedes recuperarla en **Biblioteca → Ocultas**.
 
@@ -52,6 +58,8 @@ Si desactivas **Buscar fichas automáticamente** en esa misma sección, Inicio t
 ## Explorar y Calendario
 
 **Explorar** busca por título en AniList y permite ver el anime por temporada, género o ranking, además de las tendencias y los próximos estrenos. Abre una ficha para ver tus episodios o pulsa **Añadir carpeta** si Candyplay no ha encontrado ninguno. **Pendientes** guarda el anime en una lista local, independiente de las cuentas conectadas.
+
+Si buscas en tu biblioteca y no hay resultados, puedes repetir la búsqueda en Explorar desde esa misma pantalla.
 
 En **Ranking** puedes cambiar entre AniList y MyAnimeList sin iniciar sesión. Cada fuente tiene sus propios puestos y notas. AniList permite filtrar por género y MyAnimeList por formato (series de TV, películas, OVA o especiales).
 

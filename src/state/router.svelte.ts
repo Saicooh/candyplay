@@ -1,5 +1,6 @@
 import { tick } from 'svelte'
 import type { Section } from '../lib/settings'
+import type { Placed } from '../lib/placing'
 import type { Media, Series, Status } from '../lib/types'
 import { dialogs } from './dialogs.svelte'
 import { started } from '../lib/series'
@@ -36,6 +37,9 @@ class Router {
     m: Media
     as?: Media
     draft?: { query: string; title: string; season: number; episode: number }
+    /** Several files to identify together, and what the user has chosen for them so far. */
+    many?: Media[]
+    placing?: { files: Placed[]; query: string; title: string; season?: number | null }
   }>()
   revealed = $state<number[]>([])
   active = $derived(library.series.find((s) => s.title === this.selected))

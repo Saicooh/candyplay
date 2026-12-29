@@ -165,6 +165,13 @@
   .details .hero.compact .head {
     max-height: 3.5rem;
   }
+  .details .hero.compact.expanded {
+    height: auto;
+  }
+  .details .hero.compact.expanded .copy {
+    height: auto;
+    margin-block: 1rem;
+  }
   .details .hero.compact h1 {
     font-size: 1.55rem;
   }

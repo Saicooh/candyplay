@@ -8,6 +8,14 @@ use rusqlite::{params, Connection, Transaction, TransactionBehavior};
 use serde::Deserialize;
 use std::{collections::HashMap, path::Path};
 
+/// A file and the place chosen for it when several are identified together.
+#[derive(Deserialize)]
+pub struct Placed {
+    id: i64,
+    season: u32,
+    episode: u32,
+}
+
 #[derive(Deserialize)]
 #[serde(tag = "action", rename_all = "camelCase")]
 pub enum Change {
@@ -58,13 +66,7 @@ fn title_of(db: &Connection, id: i64) -> Result<String> {
 }
 pub fn change(db: &mut Connection, id: i64, change: Change) -> Result<()> {
     match change {
-        Change::Watched => db.execute(
-            &format!(
-                "UPDATE media SET watched=1,position=duration,
-                 played=CAST(unixepoch('subsec')*1000 AS INTEGER)-(id<>?1) WHERE {SAME}"
-            ),
-            [id],
-        ),
+        Change::Watched => mark_watched(db, id),
         Change::Reset => db.execute(
             &format!("UPDATE media SET watched=0,position=0,played=0,reviewed=0 WHERE {SAME}"),
             [id],
@@ -104,6 +106,40 @@ pub fn change(db: &mut Connection, id: i64, change: Change) -> Result<()> {
     }
     .map_err(err)?;
     Ok(())
+}
+
+/// Mark the episode and the earlier ones in its season as watched.
+/// Only the chosen episode gets a date. Nobody knows when the others were watched.
+pub fn watched_through(db: &mut Connection, id: i64) -> Result<()> {
+    let tx = begin_edit(db)?;
+    tx.execute(
+        "UPDATE media SET watched=1,position=duration
+         WHERE NOT unsure AND NOT watched AND (title COLLATE NOCASE,season)=
+            (SELECT title,season FROM media WHERE id=?1 AND NOT unsure)
+         AND episode<(SELECT episode FROM media WHERE id=?1)",
+        [id],
+    )
+    .map_err(err)?;
+    let done: bool = tx
+        .query_row(
+            &format!("SELECT EXISTS(SELECT 1 FROM media WHERE watched AND {SAME})"),
+            [id],
+            |r| r.get(0),
+        )
+        .map_err(err)?;
+    if !done {
+        mark_watched(&tx, id).map_err(err)?;
+    }
+    tx.commit().map_err(err)
+}
+fn mark_watched(db: &Connection, id: i64) -> rusqlite::Result<usize> {
+    db.execute(
+        &format!(
+            "UPDATE media SET watched=1,position=duration,
+             played=CAST(unixepoch('subsec')*1000 AS INTEGER)-(id<>?1) WHERE {SAME}"
+        ),
+        [id],
+    )
 }
 
 pub struct Corrections {
@@ -343,6 +379,32 @@ pub fn identify(
     identify_in(&tx, id, title, season, episode)?;
     tx.commit().map_err(err)
 }
+/// Identify several files at once. If one fails, none of them change.
+pub fn identify_all(db: &mut Connection, title: &str, files: &[Placed]) -> Result<()> {
+    let title = named(title)?;
+    let tx = begin_edit(db)?;
+    for &Placed {
+        id,
+        season,
+        episode,
+    } in files
+    {
+        // A missing entry keeps its own history when it gets its file back.
+        let lost: Option<i64> = tx
+            .query_row(
+                "SELECT (SELECT id FROM media WHERE id<>?1 AND missing=1 AND unsure=0 AND season=?3
+                 AND episode=?4 AND title=?2 COLLATE NOCASE ORDER BY played DESC LIMIT 1)",
+                params![id, title, season, episode],
+                |r| r.get(0),
+            )
+            .map_err(err)?;
+        match lost {
+            Some(to) => link_in(&tx, id, to)?,
+            None => identify_in(&tx, id, title, season, episode)?,
+        }
+    }
+    tx.commit().map_err(err)
+}
 fn identify_in(
     db: &Transaction<'_>,
     id: i64,
@@ -455,6 +517,71 @@ mod tests {
         identify(&mut db, old, "Otra", 1, 4).unwrap();
         add(&db, "D:/Sin clasificar/T02E09.mkv");
         assert_eq!(snapshot(&db).unwrap().items[0].title, "Otra");
+    }
+    #[test]
+    fn identifying_several_files_keeps_history_and_changes_all_or_none() {
+        let mut db = memory();
+        let old = add(&db, "D:/Frieren S02E02.mkv");
+        progress(&db, old, 80., 1400., false).unwrap();
+        db.execute("UPDATE media SET missing=1", []).unwrap();
+        let files: Vec<_> = (1..=3)
+            .map(|n| Placed {
+                id: add(&db, &format!("D:/Sin clasificar/{n:02}.mkv")),
+                season: 2,
+                episode: n,
+            })
+            .collect();
+        assert!(identify_all(&mut db, "  ", &files).is_err());
+        let bad = [
+            Placed { ..files[0] },
+            Placed {
+                id: -5,
+                season: 2,
+                episode: 2,
+            },
+        ];
+        assert!(identify_all(&mut db, "Frieren", &bad).is_err());
+        assert!(snapshot(&db)
+            .unwrap()
+            .items
+            .iter()
+            .any(|m| m.unsure && m.id == files[0].id));
+        identify_all(&mut db, "Frieren", &files).unwrap();
+        assert_eq!(list(&db), [1, 2, 3].map(|n| ("Frieren".to_string(), 2, n)));
+        let snap = snapshot(&db).unwrap();
+        let back = snap.items.iter().find(|m| m.id == old).unwrap();
+        assert_eq!((back.position, back.missing), (80., false));
+        assert!(back.path.ends_with("02.mkv"));
+    }
+
+    #[test]
+    fn marking_through_an_episode_does_not_invent_dates_or_reach_other_seasons() {
+        let mut db = memory();
+        let ids: Vec<_> = (1..=4)
+            .map(|n| add(&db, &format!("D:/Serie S02E{n:02}.mkv")))
+            .collect();
+        for path in ["D:/Serie S01E01.mkv", "D:/Otra S02E01.mkv"] {
+            add(&db, path);
+        }
+        progress(&db, ids[0], 30., 100., false).unwrap();
+        db.execute("UPDATE media SET played=5 WHERE id=?", [ids[0]])
+            .unwrap();
+        watched_through(&mut db, ids[2]).unwrap();
+        let state = |db: &Connection| {
+            rows(
+                db,
+                "SELECT id,played FROM media WHERE watched ORDER BY episode",
+                [],
+                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
+            )
+            .unwrap()
+        };
+        let first = state(&db);
+        assert_eq!(first[..2], [(ids[0], 5), (ids[1], 0)]);
+        assert!(first.len() == 3 && first[2].0 == ids[2] && first[2].1 > 5);
+        // An episode that was already watched keeps its date.
+        watched_through(&mut db, ids[2]).unwrap();
+        assert_eq!(state(&db), first);
     }
     fn list(db: &Connection) -> Vec<(String, i64, i64)> {
         let mut l: Vec<_> = snapshot(db)

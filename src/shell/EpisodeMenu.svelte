@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     Captions,
+    CheckCheck,
     CheckCircle2,
     Eye,
     Files,
@@ -19,6 +20,7 @@
   import { play } from '../commands/playback.svelte'
   import { basename, episodeTitle, seen } from '../lib/format'
   import { t } from '../lib/i18n'
+  import { unwatched } from '../lib/series'
   import type { Media } from '../lib/types'
   import { dialogs, menu } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
@@ -29,6 +31,7 @@
   let { m }: { m: Media } = $props()
   let lost = $derived(library.unavailable(m))
   let queued = $derived(queue.has(m))
+  let earlier = $derived(unwatched(library.ownerOf(m)?.items ?? [], m).some((e) => e.id !== m.id))
   function toggleQueue() {
     if (queued) queue.remove(m.id)
     else queue.add(m)
@@ -65,6 +68,11 @@
     <button role="menuitem" onclick={() => change(m.id, { action: m.watched ? 'reset' : 'watched' })}>
       <CheckCircle2 />{m.watched ? t('menus.markPending') : t('menus.markWatched')}
     </button>
+    {#if earlier}
+      <button role="menuitem" onclick={() => dialogs.show('watched', { m })}>
+        <CheckCheck />{t('menus.watchedThrough')}
+      </button>
+    {/if}
   {/if}
   {#if router.page === 'history' && seen(m)}
     <button role="menuitem" onclick={() => change(m.id, { action: 'unlist' })}>

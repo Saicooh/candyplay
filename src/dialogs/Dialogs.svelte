@@ -35,6 +35,7 @@
   import SeasonTotal from './SeasonTotal.svelte'
   import Tracks from './Tracks.svelte'
   import Versions from './Versions.svelte'
+  import Watched from './Watched.svelte'
   const views: Record<DialogName, Component> = {
     guide: Guide,
     news: News,
@@ -65,9 +66,18 @@
     otherVersion: OtherVersion,
     measure: Measure,
     update: InstallUpdate,
+    watched: Watched,
   }
 
-  const located: DialogName[] = ['tracks', 'locate', 'edit', 'remove', 'versions', 'otherVersion']
+  const located: DialogName[] = [
+    'tracks',
+    'locate',
+    'edit',
+    'remove',
+    'versions',
+    'otherVersion',
+    'watched',
+  ]
   let { name, media } = $derived(dialogs)
   let View = $derived(name && views[name])
 </script>

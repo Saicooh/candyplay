@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     AudioLines,
+    CheckCheck,
     Hash,
     Image,
     ImageOff,
@@ -12,6 +13,7 @@
   } from '@lucide/svelte'
   import { change, setCover } from '../commands/episodes'
   import { t } from '../lib/i18n'
+  import { unwatched } from '../lib/series'
   import type { Series } from '../lib/types'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
@@ -20,6 +22,7 @@
   let { s }: { s: Series } = $props()
   let m = $derived(s.current)
   let paused = $derived(s.status === 'paused')
+  let last = $derived(s.items.filter((e) => e.season === m.season).at(-1) ?? m)
 </script>
 
 <Popup title={s.title}>
@@ -31,6 +34,11 @@
     {/if}
     <button role="menuitem" onclick={() => dialogs.show('match', { m })}>
       <ScanSearch />{t('dialogs.match.title')}
+    </button>
+  {/if}
+  {#if unwatched(s.items, last).length}
+    <button role="menuitem" onclick={() => dialogs.show('watched', { m: last })}>
+      <CheckCheck />{t('menus.seasonWatched')}
     </button>
   {/if}
   {#if s.status !== 'finished'}

@@ -32,6 +32,7 @@ export type DialogName =
   | 'marks'
   | 'otherVersion'
   | 'measure'
+  | 'watched'
   | 'update'
 const focus: Partial<Record<DialogName, string>> = {
   anime: '.cover .icon',

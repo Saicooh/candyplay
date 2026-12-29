@@ -40,7 +40,6 @@
     "noFile": "No local file",
     "mine": "On my lists",
     "outside": "Not on my lists",
-    "noPage": "No matches on this page",
     "stats": "Statistics",
     "time": "{hours} h {minutes} min",
     "actual": "Time spent watching",
@@ -65,7 +64,9 @@
     "discover": "Sequels and recommendations",
     "rate": "Rate",
     "nextUp": "What to watch next",
-    "skip": "Skip"
+    "skip": "Skip",
+    "noPages": "No matches from page {from} to page {to}",
+    "keepLooking": "Keep looking"
   },
   "places": {
     "lists": "My lists",
@@ -699,6 +700,15 @@
       "text": "Save this report and attach it to a GitHub issue. Candyplay removes titles, paths and account details, and does not send it anywhere. Check it before sharing.",
       "issue": "Open an issue",
       "save": "Save report"
+    },
+    "watched": {
+      "title": "Mark as watched",
+      "count": {
+        "one": "One episode will be marked as watched, up to and including {episode}.",
+        "other": "{n} episodes will be marked as watched, up to and including {episode}."
+      },
+      "lists": "Also update {services}",
+      "note": "Your list will move to episode {episode} unless it is already further ahead."
     }
   },
   "format": {
@@ -1383,7 +1393,9 @@
     "pause": "Pause series",
     "unpause": "Resume series",
     "cover": "Choose cover",
-    "clearCover": "Remove chosen cover"
+    "clearCover": "Remove chosen cover",
+    "watchedThrough": "Mark watched up to here",
+    "seasonWatched": "Mark the whole season"
   },
   "welcome": {
     "title": "Your library\nstarts here",
@@ -1452,7 +1464,8 @@
     "clearFilters": "Clear filters",
     "emptyLibrary": "Your library is empty",
     "noneFor": "No results for “{query}”",
-    "tryAnother": "Try another title, file or folder."
+    "tryAnother": "Try another title, file or folder.",
+    "explore": "Search “{query}” in Explore"
   },
   "series": {
     "watched": "{watched} of {total} watched",
@@ -1462,7 +1475,8 @@
     },
     "hideSpoilers": "Hide spoilers",
     "beyond": "{episode} goes beyond the {total} in this season.",
-    "renumber": "Fix numbering"
+    "renumber": "Fix numbering",
+    "synopsis": "Synopsis"
   },
   "history": {
     "period": "Period",
@@ -1493,7 +1507,10 @@
     "explorer": "Open in File Explorer",
     "move": "Change location",
     "empty": "Where do you keep your series?",
-    "choose": "Choose a folder on your PC or network."
+    "choose": "Choose a folder on your PC or network.",
+    "select": "Select several to identify them together.",
+    "pick": "Select {file}",
+    "together": "Identify {n} together"
   },
   "identify": {
     "title": "Identify file",
@@ -1518,7 +1535,18 @@
     },
     "unchanged": "The file won't be changed.",
     "seasonZero": "Season 0 appears as {name}.",
-    "link": "Link episode"
+    "link": "Link episode",
+    "many": {
+      "title": "Identify {n} files",
+      "numbers": "Episode number",
+      "order": "Number in order",
+      "episodeOf": "Episode for {file}",
+      "version": "Will be another version of the same episode",
+      "ownSeason": "From each file",
+      "unchanged": "The files won't be changed.",
+      "link": "Link {n} episodes",
+      "done": "{n} episodes added to {title}"
+    }
   },
   "tracking": {
     "title": "Sync progress",

@@ -13,12 +13,16 @@
     Server,
     FolderX,
     Ellipsis,
+    ListChecks,
   } from '@lucide/svelte'
+  import { SvelteSet } from 'svelte/reactivity'
   import { addFolder, refresh, relocate } from '../commands/folders.svelte'
-  import { identify, reveal } from '../commands/episodes'
+  import { identify, identifyMany, reveal } from '../commands/episodes'
   import { basename, dirname } from '../lib/format'
   import { t } from '../lib/i18n'
+  import { byName } from '../lib/placing'
   import { byFolder, group } from '../lib/series'
+  import type { Media } from '../lib/types'
   import Artwork from '../parts/Artwork.svelte'
   import { dialogs, menu } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
@@ -36,6 +40,25 @@
   })
   let busy = $derived(!!notices.busy)
   let unsure = $derived(db.items.filter((m) => m.unsure && !m.missing))
+  let places = $derived.by(() => {
+    const found = new Map<string, Media[]>()
+    for (const m of unsure) {
+      const path = dirname(m.path)
+      const list = found.get(path)
+      if (list) list.push(m)
+      else found.set(path, [m])
+    }
+    return [...found].map(([path, files]) => ({ path, files: byName(files) }))
+  })
+  const chosen = new SvelteSet<number>()
+  let picked = $derived(unsure.filter((m) => chosen.has(m.id)))
+  function choose(files: Media[], on: boolean) {
+    for (const m of files) {
+      if (on) chosen.add(m.id)
+      else chosen.delete(m.id)
+    }
+  }
+  const short = (path: string) => path.split(/[/\\]/).slice(-2).join(' / ')
   let total = $derived(library.series.length)
   let pendingTitle = $state<HTMLHeadingElement>()
   function showPending() {
@@ -138,24 +161,69 @@
   </div>
 {/if}
 {#if unsure.length}
-  <h2 class="unsure-title" tabindex="-1" bind:this={pendingTitle}>{t('folders.toIdentify')}</h2>
-  {#each unsure as m (m.id)}
-    <div class="row unsure">
-      <File />
-      <div class="grow">
-        <h3>{basename(m.path)}</h3>
-        <p title={m.path}>{dirname(m.path).split(/[/\\]/).slice(-2).join(' / ')}</p>
-      </div>
-      <button class="btn outline" onclick={() => identify(m)}><Search />{t('actions.identify')}</button>
-      <button
-        class="icon"
-        title={t('menus.file')}
-        aria-label={t('menus.of', { title: basename(m.path) })}
-        aria-haspopup="menu"
-        onclick={(e) => menu.open(e, { m })}
-      >
-        <Ellipsis />
+  <div class="unsure-title">
+    <h2 tabindex="-1" bind:this={pendingTitle}>{t('folders.toIdentify')}</h2>
+    {#if picked.length > 1}
+      <button class="btn primary" onclick={() => identifyMany(picked)}>
+        <ListChecks />{t('folders.together', { n: picked.length })}
       </button>
-    </div>
+    {:else if unsure.length > 1}<p>{t('folders.select')}</p>{/if}
+  </div>
+  {#each places as { path, files } (path)}
+    {#if files.length > 1}
+      <label class="place">
+        <input
+          type="checkbox"
+          class="tick"
+          checked={files.every((m) => chosen.has(m.id))}
+          onchange={(e) => choose(files, e.currentTarget.checked)}
+        />
+        <b title={path}>{short(path)}</b>
+        <small>{t('counts.videos', { n: files.length })}</small>
+      </label>
+    {/if}
+    {#each files as m (m.id)}
+      <div class="row unsure">
+        {#if unsure.length > 1}
+          <input
+            type="checkbox"
+            class="tick"
+            aria-label={t('folders.pick', { file: basename(m.path) })}
+            checked={chosen.has(m.id)}
+            onchange={(e) => choose([m], e.currentTarget.checked)}
+          />
+        {/if}
+        <File />
+        <div class="grow">
+          <h3>{basename(m.path)}</h3>
+          <p title={m.path}>{short(path)}</p>
+        </div>
+        <button class="btn outline" onclick={() => identify(m)}><Search />{t('actions.identify')}</button
+        >
+        <button
+          class="icon"
+          title={t('menus.file')}
+          aria-label={t('menus.of', { title: basename(m.path) })}
+          aria-haspopup="menu"
+          onclick={(e) => menu.open(e, { m })}
+        >
+          <Ellipsis />
+        </button>
+      </div>
+    {/each}
   {/each}
 {/if}
+
+<style>
+  .place {
+    justify-content: start;
+    margin: 0;
+    padding: 0 2.2rem;
+  }
+  .row + .place {
+    margin-top: 1rem;
+  }
+  .place small {
+    margin: 0;
+  }
+</style>

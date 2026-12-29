@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { episodeTitle } from '../lib/format'
 import { t } from '../lib/i18n'
+import type { Placed } from '../lib/placing'
 import { key } from '../lib/titles'
 import type { Choice, Info, Media } from '../lib/types'
 import { dialogs, menu } from '../state/dialogs.svelte'
@@ -10,6 +11,7 @@ import { library } from '../state/library.svelte'
 import { native } from '../state/native'
 import { notices } from '../state/notices.svelte'
 import { router } from '../state/router.svelte'
+import { trackers, type Provider } from '../state/tracking.svelte'
 
 export const needsApp = () => {
   if (!native) notices.show(t('notices.needsApp'))
@@ -39,6 +41,11 @@ export async function apply(id: number, command: string, args: Record<string, un
   return done
 }
 export const change = (id: number, change: Change) => apply(id, 'change', { change })
+
+export async function watchThrough(m: Media, providers: Provider[]) {
+  if (!(await apply(m.id, 'watched_through', { providers }))) return
+  for (const provider of providers) trackers[provider].sync()
+}
 
 function follow(title: string, season = router.season) {
   router.selected = library.titles.exact(key(title))?.title ?? ''
@@ -82,6 +89,22 @@ export async function link(title: string, season: number, episode: number) {
     router.identifying = undefined
     notices.show(episodeTitle({ title, season, episode }))
   }
+}
+
+export function identifyMany(many: Media[]) {
+  router.identifying = { m: many[0], many }
+  router.body.scrollTop = 0
+}
+export async function linkMany(title: string, placed: Placed[]) {
+  if (placed[0].id < 0) return notices.show(t('notices.exampleSeries'))
+  // These entries get a new file, so the details read from the old one no longer apply.
+  const lost = (library.titles.exact(key(title))?.items ?? []).filter(
+    (e) => e.missing && placed.some((f) => f.season === e.season && f.episode === e.episode),
+  )
+  if (!(await library.run(t('notices.saving'), 'identify_files', { title, files: placed }))) return
+  for (const e of lost) files.forget(e.id)
+  router.identifying = undefined
+  notices.show(t('identify.many.done', { n: placed.length, title }))
 }
 
 export async function relink(m: Media) {

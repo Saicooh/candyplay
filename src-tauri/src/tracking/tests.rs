@@ -79,6 +79,28 @@ fn upgrading_an_undated_queue_does_not_invent_a_viewing_date() {
 }
 
 #[test]
+fn marking_a_season_queues_its_last_episode_without_dates() {
+    let mut db = memory();
+    match_season(&db);
+    let mut last = 0;
+    for n in 1..=12 {
+        last = upsert(&db, Path::new(&format!("D:/Serie S02E{n:02}.mkv")), None).unwrap();
+    }
+    crate::catalog::watched_through(&mut db, last).unwrap();
+    assert!(AniList.queue(&db, 1, last, 100, false).unwrap());
+    let mut sent = 0;
+    AniList
+        .drain(&db, 1, |_, playback| {
+            sent += 1;
+            assert_eq!(playback.episode, 12);
+            assert!(playback.first_on.is_none() && playback.watched_on.is_none());
+            Ok(Outcome::Unchanged)
+        })
+        .unwrap();
+    assert_eq!(sent, 1);
+}
+
+#[test]
 fn offline_sync_keeps_local_dates_for_the_first_and_final_episodes() {
     let db = memory();
     match_season(&db);

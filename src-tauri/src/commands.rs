@@ -47,6 +47,8 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         relocate,
         forget,
         change,
+        identify_files,
+        crate::tracking::watched_through,
         locate,
         inspect,
         subtitle,
@@ -221,6 +223,18 @@ async fn forget(state: State<'_, Library>, id: i64) -> Result<Snapshot> {
 async fn change(state: State<'_, Library>, id: i64, change: Change) -> Result<Snapshot> {
     with_db(&state, move |db| {
         catalog::change(db, id, change)?;
+        snapshot(db)
+    })
+    .await
+}
+#[tauri::command]
+async fn identify_files(
+    state: State<'_, Library>,
+    title: String,
+    files: Vec<catalog::Placed>,
+) -> Result<Snapshot> {
+    with_db(&state, move |db| {
+        catalog::identify_all(db, &title, &files)?;
         snapshot(db)
     })
     .await

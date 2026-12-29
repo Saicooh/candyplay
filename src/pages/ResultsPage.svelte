@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { SearchX, FunnelX, GalleryVerticalEnd, File, FolderOpen } from '@lucide/svelte'
+  import { Compass, SearchX, FunnelX, GalleryVerticalEnd, File, FolderOpen } from '@lucide/svelte'
   import { reveal } from '../commands/episodes'
   import { addFolder } from '../commands/folders.svelte'
   import { arrows } from '../commands/keys'
@@ -8,6 +8,7 @@
   import { t } from '../lib/i18n'
   import { nextEpisode, search, started } from '../lib/series'
   import { indexTitles } from '../lib/titles'
+  import { discovery } from '../discovery/state.svelte'
   import type { Media } from '../lib/types'
   import Artwork from '../parts/Artwork.svelte'
   import More from '../parts/More.svelte'
@@ -34,11 +35,21 @@
     }),
   )
   let count = $derived(series.length + episodes.length + files.length)
+  function explore() {
+    const term = query.trim()
+    discovery.choose('search', term)
+    router.go('explore')
+  }
   const hidden = (m: Media) => preferences.saved.spoilers && !started(m) && !m.unsure
   // Even an extension search can match filenames containing spoilers.
   const fileName = (m: Media) => (hidden(m) ? episodeTitle(m) : basename(m.path))
 </script>
 
+{#snippet online()}
+  <button class="btn primary" onclick={explore}>
+    <Compass />{t('results.explore', { query: query.trim() })}
+  </button>
+{/snippet}
 {#if raw.series.length || raw.files.length}
   <div class="heading results-title"><h1>{t('places.results')}</h1></div>
   <div class="tabs results-tabs">
@@ -159,21 +170,27 @@
   <div class="empty">
     <FolderOpen />
     <h2 role="status">{t('results.emptyLibrary')}</h2>
-    <button class="btn primary" onclick={addFolder}>{t('common.addFolder')}</button>
+    <div class="actions">
+      {@render online()}
+      <button class="btn" onclick={addFolder}>{t('common.addFolder')}</button>
+    </div>
   </div>
 {:else}
   <div class="empty">
     <SearchX />
     <h2 role="status">{t('results.noneFor', { query: query.trim() })}</h2>
     <p>{t('results.tryAnother')}</p>
-    <button
-      class="btn"
-      onclick={() => {
-        router.clearSearch()
-        router.searchbox.focus()
-      }}
-    >
-      {t('header.clearSearch')}
-    </button>
+    <div class="actions">
+      {@render online()}
+      <button
+        class="btn"
+        onclick={() => {
+          router.clearSearch()
+          router.searchbox.focus()
+        }}
+      >
+        {t('header.clearSearch')}
+      </button>
+    </div>
   </div>
 {/if}
