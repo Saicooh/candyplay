@@ -1,5 +1,6 @@
 import { tick } from 'svelte'
 import type { Card } from '../discovery/anime'
+import type { Review } from '../lib/activity'
 import type { Comparison, Folder, Media, Series } from '../lib/types'
 import { library } from './library.svelte'
 export type DialogName =
@@ -42,6 +43,7 @@ class Dialogs {
   name = $state<DialogName>()
   folder = $state.raw<Folder>()
   anime = $state.raw<Card>()
+  review = $state.raw<Review>()
   copy = $state.raw<Comparison>()
   /** A new key resets the form even when reopening the same dialog. */
   turn = $state(0)
@@ -49,7 +51,7 @@ class Dialogs {
   media = $derived(this.#media && (library.find(this.#media.id) ?? this.#media))
   async show(
     name: DialogName,
-    about: { m?: Media; folder?: Folder; copy?: Comparison; anime?: Card } = {},
+    about: { m?: Media; folder?: Folder; copy?: Comparison; anime?: Card; review?: Review } = {},
   ) {
     menu.close()
     this.name = name
@@ -57,6 +59,7 @@ class Dialogs {
     this.#media = about.m
     this.folder = about.folder
     this.anime = about.anime
+    this.review = about.review
     this.copy = about.copy
     if (!this.element.open) this.element.showModal()
     await tick()

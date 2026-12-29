@@ -3,6 +3,7 @@ mod anilist;
 mod auth;
 pub(crate) use auth::browse;
 mod mal;
+mod undo;
 
 use crate::{
     artwork,
@@ -27,17 +28,8 @@ pub enum Provider {
 use Provider::{AniList, Mal};
 pub const PROVIDERS: [Provider; 2] = [Mal, AniList];
 
-/// Share of the video after which lists count an episode, usually before the credits.
-/// The library still marks it as watched at the end, so the resume point is kept.
-const COUNTED: f64 = 0.8;
-
-pub fn counts(position: f64, duration: f64) -> bool {
-    duration > 0. && position >= duration * COUNTED
-}
-
-/// The same rule in SQL, for the `media m` row of a queued episode.
-fn counted() -> String {
-    format!("(m.watched OR (m.duration>0 AND m.position>=m.duration*{COUNTED}))")
+pub fn threshold(percent: Option<u8>) -> u8 {
+    percent.filter(|p| (10..=100).contains(p)).unwrap_or(80)
 }
 
 #[derive(Serialize, Deserialize)]
@@ -55,7 +47,7 @@ enum Outcome {
     Unchanged,
     Missing,
     OutOfRange,
-    Set(&'static str),
+    Set(undo::Update),
 }
 
 #[derive(Serialize)]
@@ -72,6 +64,7 @@ pub struct Status {
     user: Option<String>,
     configured: bool,
     pending: Vec<Pending>,
+    recent: Vec<undo::Receipt>,
     issue: Option<String>,
 }
 
@@ -154,6 +147,10 @@ impl Provider {
             None => Vec::new(),
         };
         Ok(Status {
+            recent: account
+                .as_ref()
+                .map(|a| undo::recent(self, a.id))
+                .unwrap_or_default(),
             account_id: account.as_ref().map(|a| a.id),
             user: account.map(|a| a.name),
             configured: self.client_id().is_some(),
@@ -162,26 +159,27 @@ impl Provider {
         })
     }
 
-    fn enqueue(self, db: &Connection, account: u64, id: i64) -> Result<bool> {
+    // Keep the original threshold on each queued episode, including during offline retries.
+    fn enqueue(self, db: &Connection, account: u64, id: i64, percent: u8) -> Result<bool> {
         db.execute(
             &format!(
-                "INSERT OR IGNORE INTO {}(account,title,season,episode)
-             SELECT ?1,m.title,m.season,m.episode FROM media m
-             WHERE m.id=?2 AND {} AND NOT m.unsure AND m.season>0 AND m.episode>0
+                "INSERT OR IGNORE INTO {}(account,title,season,episode,threshold)
+             SELECT ?1,m.title,m.season,m.episode,?3 FROM media m
+             WHERE m.id=?2 AND (m.watched OR (m.duration>0 AND m.position*100>=m.duration*?3))
+               AND NOT m.unsure AND m.season>0 AND m.episode>0
                AND NOT EXISTS (SELECT 1 FROM artwork a WHERE a.title=m.title AND a.season=m.season
                  AND a.pinned AND a.data='null')",
-                self.table(),
-                counted()
+                self.table()
             ),
-            params![account, id],
+            params![account, id, percent],
         )
         .map(|n| n > 0)
         .map_err(err)
     }
 
-    pub fn record(self, db: &Connection, id: i64) -> Result<bool> {
+    pub fn record(self, db: &Connection, id: i64, percent: u8) -> Result<bool> {
         match self.load()? {
-            Some(account) => self.enqueue(db, account.id, id),
+            Some(account) => self.enqueue(db, account.id, id, percent),
             None => Ok(false),
         }
     }
@@ -198,10 +196,10 @@ impl Provider {
             &format!(
                 "DELETE FROM {table} AS p WHERE account=? AND (
                 NOT EXISTS (SELECT 1 FROM media m WHERE p.title=m.title AND p.season=m.season AND
-                            p.episode=m.episode AND {} AND NOT m.unsure)
+                            p.episode=m.episode AND NOT m.unsure AND
+                            (m.watched OR (m.duration>0 AND m.position*100>=m.duration*p.threshold)))
                 OR EXISTS (SELECT 1 FROM artwork a WHERE a.title=p.title AND a.season=p.season
-                            AND a.pinned AND a.data='null'))",
-                counted()
+                            AND a.pinned AND a.data='null'))"
             ),
             [account],
         )
@@ -236,7 +234,10 @@ impl Provider {
                     issue = Some(t_with("tracking.number", "service", self.name()));
                     continue;
                 }
-                Outcome::Set(_) | Outcome::Unchanged => (),
+                Outcome::Set(update) => {
+                    undo::remember(self, account, title.clone(), season, update)
+                }
+                Outcome::Unchanged => (),
             }
             // A later episode may have been queued while the request was in flight.
             db.execute(
@@ -252,6 +253,11 @@ impl Provider {
 
     fn connect(self, db: &Connection, account: Account) -> Result<Status> {
         self.check_cancelled()?;
+        if let Ok(Some(old)) = self.load() {
+            if old.id != account.id {
+                undo::forget(self, old.id, None);
+            }
+        }
         self.save(&account)?;
         db.execute(
             &format!("DELETE FROM {} WHERE account<>?", self.table()),
@@ -262,6 +268,9 @@ impl Provider {
     }
 
     fn disconnect(self, db: &Connection) -> Result<Status> {
+        if let Ok(Some(old)) = self.load() {
+            undo::forget(self, old.id, None);
+        }
         self.forget()?;
         db.execute(&format!("DELETE FROM {}", self.table()), [])
             .map_err(err)?;

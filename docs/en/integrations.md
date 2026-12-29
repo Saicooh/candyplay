@@ -6,11 +6,11 @@
 
 In **Settings → Integrations → Sync progress**, choose **Sign in with MyAnimeList** or **Sign in with AniList**. Authorize Candyplay in your browser and return to the app. You can connect both accounts.
 
-Candyplay updates each connected list when you reach 80% of a new episode, even if you skipped ahead. If the service knows the episode count, the series is marked as completed when you reach that point in the last one.
+By default, Candyplay updates your lists when you reach 80% of a new episode, even if you skipped ahead. Set **Video progress** to a value between 10% and 100%. Choose **Save** to apply it to future playback. Pending updates keep the percentage you used when you watched the episode.
 
 Your library marks the episode as watched when it ends. If you close it earlier, you can resume where you left off.
 
-### View and change the status of an anime
+### Change status, progress and score
 
 Open an anime in **Explore** or **Calendar**, or select a season in **Library**. Choose **My lists** to check the status and episode count on each connected account.
 
@@ -18,7 +18,17 @@ Choose **Plan to watch**, **Watching**, **Paused**, **Dropped**, **Completed** o
 
 If a season shows **No matching entry**, choose **Series info and artwork** and select the correct AniList entry. Some AniList entries have no MyAnimeList equivalent.
 
-Status changes require an internet connection. If your progress or status changes while you edit, select **Retry** to reload the current entry and choose your status again.
+Use **Episodes watched** to raise or lower the count. If you reduce it on a completed series with a known episode count, the status changes to **Watching**. You can choose another status before saving.
+
+**Your score** uses each account's rating scale. To clear it, select **No score** or erase the number. If the final episode completes an unrated series on your list, select **Rate** in the notification when you return to Candyplay.
+
+Saving requires an internet connection. If the entry changes while you edit, select **Retry** to reload it before editing again.
+
+### Undo an automatic update
+
+Select **Undo** in the notification or in **My lists**. You can also review the last update for each account in **Settings → Integrations**. Confirm on the account you want to change. If the anime was already on your list, Candyplay restores the previous status and progress. If Candyplay just added it, you'll see **Remove from list** instead. Your local history stays the same.
+
+While Candyplay is open, it remembers the last automatic update for up to 20 anime per account. Undo becomes unavailable if you change the entry, disconnect the account or close Candyplay.
 
 ### What gets synced automatically
 

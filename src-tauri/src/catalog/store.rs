@@ -52,6 +52,8 @@ pub fn init(db: &Connection) -> Result<()> {
         ("media", "found", "TEXT"),
         ("media", "delay", "REAL"),
         ("folders", "deep", "INTEGER NOT NULL DEFAULT 1"),
+        ("mal_pending", "threshold", "INTEGER NOT NULL DEFAULT 80"),
+        ("anilist_pending", "threshold", "INTEGER NOT NULL DEFAULT 80"),
     ] {
         let known: bool = db
             .query_row(

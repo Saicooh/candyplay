@@ -6,11 +6,11 @@
 
 En **Ajustes → Integraciones → Sincronizar progreso**, pulsa **Iniciar sesión con MyAnimeList** o **Iniciar sesión con AniList**. Autoriza a Candyplay en el navegador y vuelve a la aplicación. Puedes conectar ambas cuentas.
 
-Candyplay actualiza las listas que conectes cuando llegas al 80 % de un episodio nuevo, aunque hayas adelantado el vídeo. Si la plataforma conoce el total de episodios, la serie queda como completada al llegar a ese punto del último.
+Por defecto, Candyplay actualiza las listas cuando llegas al 80 % de un episodio nuevo, aunque hayas adelantado el vídeo. En **Porcentaje del vídeo** puedes elegir entre el 10 % y el 100 %. Pulsa **Guardar** para aplicar el ajuste a las próximas reproducciones. Los envíos pendientes conservan el porcentaje que elegiste al ver el episodio.
 
 En tu biblioteca, el episodio se marca como visto cuando termina. Si lo cierras antes, puedes continuar donde lo dejaste.
 
-### Consultar y cambiar el estado de un anime
+### Cambiar el estado, el progreso y la nota
 
 Abre la ficha del anime en **Explorar** o **Calendario**, o elige una temporada en **Biblioteca**. Pulsa **Mis listas** para consultar el estado y los episodios vistos en cada cuenta conectada.
 
@@ -18,7 +18,17 @@ Elige **Pendiente**, **En curso**, **En pausa**, **Abandonada**, **Terminada** o
 
 Si aparece **Sin ficha vinculada** en una temporada, pulsa **Ficha e imágenes** y elige la entrada de AniList que corresponda. Algunas fichas de AniList no tienen equivalente en MyAnimeList.
 
-Para cambiar el estado necesitas conexión. Si el progreso o el estado cambian mientras editas, pulsa **Reintentar** para leer los datos actuales y vuelve a elegir el estado.
+En **Episodios vistos** puedes subir o bajar la cuenta. Si bajas el número de episodios de una serie terminada con un total conocido, el estado cambia a **En curso**. Puedes elegir otro antes de guardar.
+
+**Tu nota** usa la escala de cada cuenta. Para quitar la puntuación, elige **Sin nota** o borra el número. Si el último episodio completa la serie en tu lista y aún no tiene nota, pulsa **Puntuar** en el aviso que aparece al volver a Candyplay.
+
+Para guardar necesitas conexión. Si la ficha cambia mientras editas, pulsa **Reintentar** para leer los datos actuales antes de volver a editar.
+
+### Deshacer un envío automático
+
+Pulsa **Deshacer** en el aviso de sincronización o en **Mis listas**. En **Ajustes → Integraciones** también puedes revisar el último envío de cada cuenta. Confirma en la cuenta que quieras corregir. Si la serie ya estaba en tu lista, se recuperan el estado y el progreso anteriores. Si Candyplay acaba de añadirla, verás **Quitar de la lista**. El historial local se conserva.
+
+Mientras Candyplay está abierto, recuerda el último envío automático de hasta 20 animes por cuenta. La opción deja de estar disponible si cambias la ficha, desconectas la cuenta o cierras la aplicación.
 
 ### Qué se sincroniza automáticamente
 

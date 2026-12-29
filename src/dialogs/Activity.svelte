@@ -9,6 +9,7 @@
   import ListActivity from '../parts/ListActivity.svelte'
 
   let m = $derived(dialogs.media)
+  let review = $derived(dialogs.review)
   let info = $derived(m && artwork.of(m))
   let busy = $state(false)
   let error = $state('')
@@ -32,11 +33,14 @@
   }
 
   $effect(() => {
-    if (trackers.mal.user) untrack(() => void find())
+    if (m && trackers.mal.user) untrack(() => void find())
   })
 </script>
 
-{#if m}
+{#if review}
+  <p class="crumbs">{review.title} / {seasonName(review.season)}</p>
+  <ListActivity ids={review.ids} {lookup} review={review.undo ? 'undo' : 'score'} />
+{:else if m}
   <p class="crumbs">{m.title} / {seasonName(m.season)}</p>
   <ListActivity ids={seasonIds(info)} media={m} {lookup} />
 {/if}

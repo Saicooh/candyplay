@@ -320,14 +320,13 @@
   "dialogs": {
     "activity": {
       "title": "My lists",
-      "connect": "Connect MyAnimeList or AniList to view and change the status of this anime.",
+      "connect": "Connect MyAnimeList or AniList to save your progress and score.",
       "note": "Each change applies only to the selected account. Your local history stays the same.",
       "loading": "Checking your list…",
       "label": "Status on {service}",
-      "refresh": "Refresh status",
+      "refresh": "Refresh entry",
       "missing": "No matching entry",
       "unlisted": "Not on list",
-      "count": "{watched} of {total} eps",
       "states": {
         "pending": "Plan to watch",
         "watching": "Watching",
@@ -335,7 +334,14 @@
         "dropped": "Dropped",
         "finished": "Completed",
         "rewatching": "Rewatching"
-      }
+      },
+      "status": "Status",
+      "watched": "Episodes watched",
+      "score": "Your score",
+      "unrated": "No score",
+      "liked": "Liked it",
+      "neutral": "Average",
+      "disliked": "Disliked it"
     },
     "anime": {
       "title": "Anime details"
@@ -1409,7 +1415,7 @@
   },
   "tracking": {
     "title": "Sync progress",
-    "note": "Connect one or both lists. With history enabled, each new episode is sent when you reach 80% of the video. Open My lists to view or change the status of an anime.",
+    "note": "Connect one or both accounts. Choose when to update your lists during playback. Your library marks an episode as watched when it ends.",
     "connect": "Sign in with {service}",
     "disconnect": "Disconnect",
     "renew": "Renew access",
@@ -1422,11 +1428,19 @@
       "one": "One season pending",
       "other": "{n} seasons pending"
     },
-    "settled": "No episodes waiting to be sent."
+    "settled": "No episodes waiting to be sent.",
+    "threshold": "Video progress",
+    "undo": "Undo",
+    "undoEpisode": "Undo last update",
+    "rate": "Rate",
+    "sent": "{episode} saved to {service}",
+    "restore": "Your episode count will go from {from} back to {to}. The status will return to “{status}”.",
+    "removeNew": "Candyplay added this anime to {service}. Undoing the update will remove it from that list.",
+    "remove": "Remove from list"
   },
   "native": {
     "tracking": {
-      "changed": "Status or progress has changed. Refresh your list before saving.",
+      "changed": "This entry changed. Refresh the list before saving.",
       "accountChanged": "Your account changed. Check Settings → Integrations.",
       "missing": "This service could not find the anime.",
       "browser": "Could not open the browser.",
@@ -1438,7 +1452,8 @@
       "port": "Local port {port} is unavailable. Close any other sign-in attempts and try again.",
       "timeout": "Authorization timed out. Try connecting again.",
       "number": "The episode number exceeds the {service} total. Check the season and episode numbering.",
-      "unmatched": "Choose the AniList entry for this season to sync it with {service}."
+      "unmatched": "Choose the AniList entry for this season to sync it with {service}.",
+      "invalidEdit": "Check the score and the number of episodes that have aired."
     },
     "mal": {
       "unconfigured": "MyAnimeList rankings are not configured in this build of Candyplay.",

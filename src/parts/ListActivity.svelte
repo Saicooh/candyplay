@@ -8,8 +8,15 @@
   import { lists } from '../state/tracking.svelte'
   import ActivityRow from './ActivityRow.svelte'
 
-  let { ids, lookup, media }: { ids: ListIds; lookup: Lookup; media?: Media } = $props()
-  let connected = $derived(lists.filter((list) => list.user && list.accountId))
+  let {
+    ids,
+    lookup,
+    media,
+    review,
+  }: { ids: ListIds; lookup: Lookup; media?: Media; review?: 'undo' | 'score' } = $props()
+  let connected = $derived(
+    lists.filter((list) => list.user && list.accountId && (!review || ids[list.provider])),
+  )
   let issue = $derived(lists.find((list) => list.issue)?.issue)
   function settings() {
     dialogs.close()
@@ -21,7 +28,7 @@
   {#if connected.length}
     {#each connected as list (list.provider)}
       {#key `${list.accountId}-${ids[list.provider]}`}
-        <ActivityRow {list} id={ids[list.provider]} {lookup} />
+        <ActivityRow {list} id={ids[list.provider]} {lookup} {review} />
       {/key}
     {/each}
     {#if media && !lookup.busy && connected.some((list) => !ids[list.provider])}

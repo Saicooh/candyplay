@@ -54,6 +54,7 @@ pub struct Options {
     lossless: bool,
     speed: f64,
     volume: f64,
+    sync_percent: Option<u8>,
     #[serde(default)]
     private: bool,
     #[serde(default)]
@@ -258,12 +259,12 @@ fn hex(color: &str) -> &str {
 }
 
 /// Returns true while a first viewing is past the point where lists count the episode.
-fn save_progress(db: &Connection, id: i64, r: &Report, private: bool) -> Result<bool> {
+fn save_progress(db: &Connection, id: i64, r: &Report, private: bool, percent: u8) -> Result<bool> {
     if private || (r.pos <= 0. && !r.ended) {
         return Ok(false);
     }
     let first = progress(db, id, r.pos.max(0.), r.dur, r.ended)?;
-    Ok(first && (r.ended || crate::tracking::counts(r.pos, r.dur)))
+    Ok(first && (r.ended || (r.dur > 0. && r.pos * 100. >= r.dur * f64::from(percent))))
 }
 
 /// Returns whether mpv exited successfully and leaves the latest status in `report`.
@@ -307,6 +308,7 @@ fn watch(
     let mut presence = discord::Presence::new(e, opts);
     let mut last = Instant::now();
     let mut counted = false;
+    let percent = crate::tracking::threshold(opts.sync_percent);
     loop {
         let exit = player.child.try_wait().map_err(err)?;
         if report.is_none() || last.elapsed() > Duration::from_secs(2) || exit.is_some() {
@@ -318,10 +320,10 @@ fn watch(
                     }
                 }
                 // Queue the episode once, or again if the user goes back and returns.
-                let counts = save_progress(db, id, &r, opts.private)?;
+                let counts = save_progress(db, id, &r, opts.private, percent)?;
                 if counts && !counted && !e.unsure {
                     for provider in crate::tracking::PROVIDERS {
-                        match provider.record(db, id) {
+                        match provider.record(db, id, percent) {
                             Ok(true) => {
                                 let _ = window.emit("tracking-pending", provider);
                             }
@@ -465,20 +467,22 @@ mod tests {
             "remember":false,"forget":false,"info":{},"fullscreen":false,"volume":80,"speed":1
         }))
         .unwrap();
-        assert!(!save_progress(&db, a, &r, false).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 80).unwrap());
+        assert!(save_progress(&db, a, &r, false, 75).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 100).unwrap());
         r.pos = 960.;
-        assert!(!save_progress(&db, a, &r, true).unwrap());
-        assert!(save_progress(&db, a, &r, false).unwrap());
+        assert!(!save_progress(&db, a, &r, true, 80).unwrap());
+        assert!(save_progress(&db, a, &r, false, 80).unwrap());
         let saved = store::load(&db, a, false).unwrap();
         assert_eq!((saved.watched, saved.position), (false, 960.));
         (r.pos, r.ended) = (1199., true);
-        assert!(!save_progress(&db, a, &r, true).unwrap());
+        assert!(!save_progress(&db, a, &r, true, 80).unwrap());
         assert!(!store::load(&db, a, false).unwrap().watched);
-        assert!(save_progress(&db, a, &r, false).unwrap());
-        assert!(!save_progress(&db, a, &r, false).unwrap());
-        assert!(!save_progress(&db, b, &r, false).unwrap());
+        assert!(save_progress(&db, a, &r, false, 100).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 80).unwrap());
+        assert!(!save_progress(&db, b, &r, false, 80).unwrap());
         change(&mut db, a, Change::Reset).unwrap();
         change(&mut db, a, Change::Watched).unwrap();
-        assert!(!save_progress(&db, b, &r, false).unwrap());
+        assert!(!save_progress(&db, b, &r, false, 80).unwrap());
     }
 }

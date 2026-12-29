@@ -128,6 +128,14 @@ dialog.guide .dialog-title h2 {
   font-size: 1.12rem;
 }
 @media (max-height: 560px) {
+  dialog.activity {
+    max-height: calc(100dvh - 1.5rem);
+    padding-block: 0.85rem;
+  }
+  dialog.activity .dialog-title,
+  dialog.activity .crumbs {
+    margin-bottom: 0.7rem;
+  }
   dialog.guide {
     padding-block: 0.75rem;
     max-height: calc(100dvh - 1.5rem);

@@ -1,15 +1,30 @@
 <script lang="ts">
   import { t } from '../lib/i18n'
   import { native } from '../state/native'
+  import { preferences } from '../state/preferences.svelte'
   import { lists } from '../state/tracking.svelte'
   import Discord from './Discord.svelte'
   import ListSync from './ListSync.svelte'
+  let prefs = $derived(preferences.draft!)
 </script>
 
 <div class="settings-layout even">
   <section>
     <h2>{t('tracking.title')}</h2>
     <p>{t('tracking.note')}</p>
+    <label>
+      {t('tracking.threshold')}
+      <span class="range">
+        <input
+          type="range"
+          min="10"
+          max="100"
+          bind:value={prefs.syncPercent}
+          aria-valuetext={t('settings.percent', { n: prefs.syncPercent })}
+        />
+        {t('settings.percent', { n: prefs.syncPercent })}
+      </span>
+    </label>
     {#if native}
       {#each lists as list}<ListSync {list} />{/each}
     {:else}

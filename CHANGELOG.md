@@ -1,5 +1,19 @@
 # Candyplay
 
+## 0.8.0 — Unreleased / En desarrollo
+
+### English
+
+- **My lists.** Edit episode counts and scores on MyAnimeList and AniList. After finishing a series, you can rate it from the notification.
+- **Sync progress.** Choose when to update your lists in **Settings → Integrations**. The default is still 80%.
+- **Undo.** Review and reverse recent automatic updates separately for each account. Your local history stays the same.
+
+### Español
+
+- **Mis listas.** Corrige los episodios vistos y puntúa tus series en MyAnimeList y AniList. Al terminar una serie, puedes puntuarla desde el aviso.
+- **Sincronizar progreso.** Elige cuándo actualizar tus listas en **Ajustes → Integraciones**. El valor inicial sigue siendo el 80 %.
+- **Deshacer.** Revisa y revierte los últimos envíos automáticos de cada cuenta sin cambiar tu historial local.
+
 ## 0.7.0 — 2026-12-29
 
 ### English

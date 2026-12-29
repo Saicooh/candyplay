@@ -1,7 +1,36 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { cardIds, seasonIds, states } from '../src/lib/activity.ts'
+import { cardIds, editActivity, sameEntry, seasonIds, states } from '../src/lib/activity.ts'
+import { readSettings, serializeSettings } from '../src/lib/settings.ts'
 import { locales } from './texts.mjs'
+
+test('Solo se envían el progreso y la nota si cambian, incluido el cero', () => {
+  const before = {
+    mediaId: 8,
+    status: 'watching',
+    progress: 4,
+    total: 12,
+    score: 8.5,
+    scale: 'POINT_10_DECIMAL',
+    revision: 'first',
+  }
+  const status = 'paused'
+  assert.deepEqual(editActivity(before, status, 4, 8.5), { before, status })
+  assert.deepEqual(editActivity(before, status, 0, 8.5), { before, status, progress: 0 })
+  assert.deepEqual(editActivity(before, status, 4, 0), { before, status, score: 0 })
+  assert.equal(sameEntry(before, { ...before }), true)
+  for (const [key, value] of Object.entries(before))
+    assert.equal(sameEntry(before, { ...before, [key]: String(value) + '1' }), false)
+})
+
+test('La sincronización parte del 80 % y conserva el porcentaje elegido', () => {
+  for (const syncPercent of [undefined, null, -1, 9, 101, '60', 75.3])
+    assert.equal(readSettings(JSON.stringify({ syncPercent })).syncPercent, 80)
+  for (const syncPercent of [10, 75, 91, 100]) {
+    const settings = readSettings(JSON.stringify({ syncPercent }))
+    assert.equal(readSettings(serializeSettings(settings)).syncPercent, syncPercent)
+  }
+})
 
 test('Una ficha de MyAnimeList solo permite editar AniList tras verificar la coincidencia', () => {
   const mal = { id: 'mal:320', idMal: 320 }

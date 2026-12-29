@@ -28,7 +28,7 @@ Candyplay agrupa los vídeos de tu PC por serie y temporada sin moverlos ni reno
 
 - Explora anime por temporada, género o ranking, lee la sinopsis y abre el tráiler. No necesitas una cuenta.
 - Consulta qué se emite cada día en tu zona horaria y guarda anime para después en **Pendientes**.
-- Conecta MyAnimeList o AniList para actualizar tu progreso al llegar al 80 % de un episodio. Desde **Mis listas** puedes ver y cambiar el estado de cada anime. También puedes mostrar en Discord lo que estás viendo.
+- Conecta MyAnimeList o AniList y elige en qué momento se actualizan tus listas. En **Mis listas** puedes cambiar el estado, corregir los episodios vistos, puntuar un anime o deshacer el último envío automático. También puedes mostrar en Discord lo que estás viendo.
 
 ### A tu gusto
 
@@ -69,7 +69,7 @@ Si algo no funciona o tienes una idea, [abre una incidencia](https://github.com/
 
 Tus vídeos y las rutas de los archivos se quedan en tu equipo. Para buscar portadas y sinopsis, Candyplay lee el título en el nombre del archivo o de la carpeta y lo envía a AniList y, si lo configuras, a TMDB. También lo hace con los vídeos que no son anime. Puedes desactivarlo en **Ajustes → Biblioteca → Buscar fichas automáticamente**.
 
-Si conectas MyAnimeList o AniList, Candyplay envía a esa plataforma el identificador del anime, el número de episodios vistos y el estado de la serie. Las credenciales se guardan en el Administrador de credenciales de Windows. Por defecto, Candyplay no comparte nada en Discord.
+Si conectas MyAnimeList o AniList, Candyplay envía a esa plataforma el identificador del anime, el número de episodios vistos y el estado de la serie. Solo envía tu nota si la cambias. Las credenciales se guardan en el Administrador de credenciales de Windows. Por defecto, Candyplay no comparte nada en Discord.
 
 Con **Reproducir sin historial**, el episodio no aparece en Discord ni en los controles multimedia de Windows, y tampoco cuenta para MyAnimeList o AniList.
 

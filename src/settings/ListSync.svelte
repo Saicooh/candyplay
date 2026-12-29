@@ -1,6 +1,6 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core'
-  import { CircleCheck, ExternalLink, Unlink, RefreshCw, ScanSearch } from '@lucide/svelte'
+  import { CircleCheck, ExternalLink, Unlink, RefreshCw, ScanSearch, Undo2 } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { episodeTitle } from '../lib/format'
   import { identity } from '../lib/artwork'
@@ -11,6 +11,7 @@
 
   let { list }: { list: ListSync } = $props()
   let confirming = $state(false)
+  let latest = $derived(list.recent[0])
   let connecting = $derived(list.busy === 'connect')
   let jobs = $derived(
     list.pending.map((job) => ({
@@ -77,10 +78,31 @@
     {:else if list.user && !list.pending.length && !connecting}
       <small class="settled">{t('tracking.settled')}</small>{/if}
   </div>
-  {#if list.user && !list.pending.length && list.configured && !connecting && !confirming}
-    <button class="renew" disabled={!!list.busy} onclick={() => list.run('connect')}>
-      <RefreshCw size={15} />{t('tracking.renew')}
-    </button>
+  {#if list.user && !connecting && !confirming}
+    <div class="links">
+      {#if !list.pending.length && list.configured}
+        <button disabled={!!list.busy} onclick={() => list.run('connect')}>
+          <RefreshCw size={15} />{t('tracking.renew')}
+        </button>
+      {/if}
+      {#if latest}
+        <button
+          disabled={!!list.busy}
+          title={episodeTitle({ ...latest, episode: latest.after.progress })}
+          onclick={() =>
+            dialogs.show('activity', {
+              review: {
+                title: latest.title,
+                season: latest.season,
+                ids: { [list.provider]: latest.after.mediaId },
+                undo: true,
+              },
+            })}
+        >
+          <Undo2 size={15} />{t('tracking.undoEpisode')}
+        </button>
+      {/if}
+    </div>
   {/if}
   {#if list.user && list.pending.length && !connecting}
     <small>{t('tracking.pending', { n: list.pending.length })}</small>
@@ -173,10 +195,18 @@
     padding-top: 0.7rem;
     border-top: 1px solid var(--line);
   }
-  .renew {
+  .links:not(:empty) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem 1.25rem;
     margin-top: 0.65rem;
+  }
+  .links button {
     color: var(--accent);
     font-size: 0.92rem;
+  }
+  .links button:hover {
+    color: var(--fg);
   }
   .error {
     color: var(--alert);

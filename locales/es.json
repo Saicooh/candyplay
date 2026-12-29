@@ -323,14 +323,13 @@
   "dialogs": {
     "activity": {
       "title": "Mis listas",
-      "connect": "Conecta MyAnimeList o AniList para ver y cambiar el estado de este anime.",
+      "connect": "Conecta MyAnimeList o AniList para guardar tu progreso y tu nota.",
       "note": "Cada cambio se guarda solo en la cuenta elegida. Tu historial local se conserva.",
       "loading": "Consultando tu lista…",
       "label": "Estado en {service}",
-      "refresh": "Actualizar estado",
+      "refresh": "Actualizar datos",
       "missing": "Sin ficha vinculada",
       "unlisted": "Fuera de la lista",
-      "count": "{watched} de {total} ep.",
       "states": {
         "pending": "Pendiente",
         "watching": "En curso",
@@ -338,7 +337,14 @@
         "dropped": "Abandonada",
         "finished": "Terminada",
         "rewatching": "Volviendo a ver"
-      }
+      },
+      "status": "Estado",
+      "watched": "Episodios vistos",
+      "score": "Tu nota",
+      "unrated": "Sin nota",
+      "liked": "Me gustó",
+      "neutral": "Regular",
+      "disliked": "No me gustó"
     },
     "anime": {
       "title": "Ficha del anime"
@@ -1412,7 +1418,7 @@
   },
   "tracking": {
     "title": "Sincronizar progreso",
-    "note": "Conecta una o ambas listas. Con el historial activado, cada episodio nuevo se envía al llegar al 80 % del vídeo. En Mis listas puedes consultar y cambiar el estado de cada anime.",
+    "note": "Conecta una o ambas cuentas. Elige en qué momento del vídeo se actualizarán tus listas. Tu biblioteca marca el episodio como visto al terminar.",
     "connect": "Iniciar sesión con {service}",
     "disconnect": "Desconectar",
     "renew": "Renovar permiso",
@@ -1425,11 +1431,19 @@
       "one": "Una temporada pendiente",
       "other": "{n} temporadas pendientes"
     },
-    "settled": "No hay episodios pendientes de enviar."
+    "settled": "No hay episodios pendientes de enviar.",
+    "threshold": "Porcentaje del vídeo",
+    "undo": "Deshacer",
+    "undoEpisode": "Deshacer último envío",
+    "rate": "Puntuar",
+    "sent": "{episode} guardado en {service}",
+    "restore": "Los episodios vistos pasarán de {from} a {to} y el estado volverá a «{status}».",
+    "removeNew": "Candyplay añadió este anime a {service}. Si deshaces el envío, se quitará de esa lista.",
+    "remove": "Quitar de la lista"
   },
   "native": {
     "tracking": {
-      "changed": "El estado o el progreso cambió. Vuelve a consultar la lista antes de guardar.",
+      "changed": "Esta ficha cambió. Vuelve a consultar la lista antes de guardar.",
       "accountChanged": "La cuenta cambió. Revisa la conexión en Ajustes → Integraciones.",
       "missing": "No se encontró este anime en el servicio.",
       "browser": "No se pudo abrir el navegador.",
@@ -1441,7 +1455,8 @@
       "port": "El puerto local {port} no está disponible. Cierra cualquier otro intento de conexión y vuelve a probar.",
       "timeout": "Se agotó el tiempo para autorizar a Candyplay. Vuelve a conectar.",
       "number": "El número de episodio supera el total de {service}. Revisa la temporada y la numeración.",
-      "unmatched": "Elige la ficha de AniList de esta temporada para sincronizarla con {service}."
+      "unmatched": "Elige la ficha de AniList de esta temporada para sincronizarla con {service}.",
+      "invalidEdit": "Revisa la nota y el número de episodios emitidos."
     },
     "mal": {
       "unconfigured": "El ranking de MyAnimeList no está configurado en esta versión de Candyplay.",

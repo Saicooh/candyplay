@@ -40,6 +40,7 @@ export const defaults = {
   speed: 1,
   volume: 80,
   spoilers: true,
+  syncPercent: 80,
   discord: false,
   discordHidePaused: false,
   thumbs: 'local',
@@ -91,7 +92,7 @@ export const sections = {
     'subtitleBack',
     'subtitleStyle',
   ],
-  integrations: ['discord', 'discordHidePaused'],
+  integrations: ['syncPercent', 'discord', 'discordHidePaused'],
   shortcuts: ['keys'],
   about: ['updates'],
 } satisfies Record<string, (keyof Settings)[]>
@@ -127,6 +128,8 @@ export function readSettings(text: string | null): Settings {
     if (saved.settingsVersion == null && saved.hide === 3) delete saved.hide
     delete saved.settingsVersion
     saved.speed = playbackSpeed(saved.speed)
+    if (!Number.isInteger(saved.syncPercent) || saved.syncPercent < 10 || saved.syncPercent > 100)
+      saved.syncPercent = base.syncPercent
     saved.discord = saved.discord === true
     saved.discordHidePaused = saved.discordHidePaused === true
     delete saved.discordId

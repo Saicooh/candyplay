@@ -3,11 +3,53 @@ import type { Anime } from './artwork.ts'
 
 export const states = ['pending', 'watching', 'paused', 'dropped', 'finished', 'rewatching'] as const
 export type WatchState = (typeof states)[number]
+export const scales = {
+  POINT_10: { max: 10, step: 1 },
+  POINT_10_DECIMAL: { max: 10, step: 0.1 },
+  POINT_100: { max: 100, step: 1 },
+  POINT_5: { max: 5, step: 1 },
+  POINT_3: { max: 3, step: 1 },
+}
 export type Activity = {
   mediaId: number
   status: WatchState | null
   progress: number
   total: number | null
+  score: number
+  scale: keyof typeof scales
+  revision: string | null
+}
+export type Change = {
+  before: Activity
+  status: WatchState
+  progress?: number
+  score?: number
+}
+export type Receipt = { key: number; title: string; season: number; before: Activity; after: Activity }
+export type Review = {
+  title: string
+  season: number
+  ids: ListIds
+  undo: boolean
+}
+
+export function sameEntry(a: Activity, b: Activity) {
+  return (
+    a.mediaId === b.mediaId &&
+    a.status === b.status &&
+    a.progress === b.progress &&
+    a.total === b.total &&
+    a.score === b.score &&
+    a.scale === b.scale &&
+    a.revision === b.revision
+  )
+}
+
+export function editActivity(before: Activity, status: WatchState, progress: number, score: number) {
+  const change: Change = { before, status }
+  if (progress !== before.progress) change.progress = progress
+  if (score !== before.score) change.score = score
+  return change
 }
 export type ListIds = { mal?: number | null; anilist?: number | null }
 export type Lookup = { busy: boolean; error: string; retry: () => void }
