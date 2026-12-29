@@ -84,7 +84,7 @@ pub(crate) fn safe_query(s: &str) -> Result<&str> {
 
 #[tauri::command]
 pub async fn search_art(query: String) -> Result<Vec<Anime>> {
-    tauri::async_runtime::spawn_blocking(move || {
+    crate::run(move || {
         let q = safe_query(&query)?;
         let mut results = providers::search(q);
         if token::current().is_some() {
@@ -106,7 +106,6 @@ pub async fn search_art(query: String) -> Result<Vec<Anime>> {
         Ok(rows)
     })
     .await
-    .map_err(err)?
 }
 #[derive(Serialize)]
 struct Entry {

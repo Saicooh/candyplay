@@ -78,6 +78,16 @@ export type Marked = {
   failed: boolean
 }
 
+export type Trouble = { kind: 'newer' | 'damaged' | 'missing' | 'failed'; error: string }
+/** A copy that Candyplay made without being asked. */
+export type AutoCopy = {
+  name: string
+  created: number
+  update: boolean
+  version: string
+  episodes: number
+  watched: number
+}
 export type Comparison = {
   path: string
   created: number

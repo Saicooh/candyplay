@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { FolderOpen, ListVideo, Menu, Minus, Search, Square, X } from '@lucide/svelte'
+  import { FolderOpen, ListVideo, Menu, Search, X } from '@lucide/svelte'
   import { tick } from 'svelte'
   import { chooseFile, toggleExample } from '../commands/open'
   import { t } from '../lib/i18n'
@@ -11,6 +11,7 @@
   import { preferences } from '../state/preferences.svelte'
   import { queue } from '../state/queue.svelte'
   import { router } from '../state/router.svelte'
+  import WindowButtons from './WindowButtons.svelte'
   let welcome = $derived(router.page === 'home' && !library.db.items.length)
   let exploring = $derived(router.page === 'explore')
   let personal = $derived(router.page === 'lists' && !router.stats)
@@ -124,18 +125,7 @@
     >
       <FolderOpen /><span>{t('actions.openFile')}</span>
     </button>{/if}
-  {#if win}<div class="window">
-      <button aria-label={t('header.minimize')} onclick={() => win?.minimize()}><Minus /></button><button
-        aria-label={t('header.maximize')}
-        onclick={() => win?.toggleMaximize()}
-      >
-        <Square size={14} />
-      </button><button
-        aria-label={t('common.close')}
-        onclick={() =>
-          preferences.dirty ? router.ask(() => win?.close(), { close: true }) : win?.close()}
-      >
-        <X />
-      </button>
-    </div>{/if}
+  <WindowButtons
+    onclose={() => (preferences.dirty ? router.ask(() => win?.close(), { close: true }) : win?.close())}
+  />
 </header>

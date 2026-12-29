@@ -14,6 +14,16 @@ Para usar tus propias imágenes, guarda `poster.jpg`, `banner.jpg` o `logo.png` 
 
 En **Historial** puedes consultar lo que viste y guardar o restaurar una copia de tu progreso.
 
+### Copias automáticas
+
+Candyplay copia tu biblioteca una vez al día mientras está abierto y la primera vez que la abres con una versión nueva. Conserva las copias de los últimos días y algunas de las semanas anteriores en `%LOCALAPPDATA%\cl.jesscandy.candyplay\backups`. No incluyen las portadas que hayas elegido.
+
+Para recuperar tu progreso, pulsa **Restaurar una copia** en **Historial** y elige una. Antes de confirmar verás cuántos episodios cambian. Si el archivo de la biblioteca se daña o desaparece, Candyplay te muestra las copias al abrirse.
+
+Las copias están en el mismo disco que la biblioteca. Para guardar una en otro sitio, pulsa **Guardar una copia** en **Historial**.
+
+Si una versión nueva cambia la biblioteca de forma que las anteriores no puedan usarla, estas te pedirán que actualices. Las versiones hasta la 0.7.0 no lo comprueban.
+
 ### Carpetas
 
 Añade carpetas de tu PC o de tu red en **Carpetas**. Si una se desconecta, tu progreso sigue guardado. Si la moviste, pulsa **Cambiar ubicación**. Para un solo archivo, abre el menú del episodio y elige **Localizar archivo**.
@@ -96,6 +106,10 @@ Puedes cambiarlos en **Ajustes → Atajos**. Las teclas para comparar los modos 
 ## Personalización
 
 En **Ajustes → Apariencia** puedes elegir el tema claro u oscuro, un color de acento y un estilo para el reproductor: Medianoche, Sakura, Candy Pop o Manga. Con **Personalizar controles** añades, ocultas y ordenas los botones del reproductor.
+
+## Informar de un error
+
+En **Ajustes → Acerca de → Informe de errores** puedes ver y guardar un archivo de texto con los últimos errores, tu versión de Windows, la tarjeta gráfica, el tamaño de tu biblioteca y los ajustes que cambiaste. Candyplay quita los títulos, las rutas y los datos de tus cuentas, y no lo envía a ningún sitio. Revísalo y adjúntalo a una [incidencia de GitHub](https://github.com/Saicooh/candyplay/issues/new).
 
 ## Verificar el instalador
 

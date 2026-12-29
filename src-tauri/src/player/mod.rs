@@ -11,12 +11,12 @@ mod system;
 
 #[cfg(windows)]
 pub use discord::check_discord;
-pub use display::Screen;
+pub use display::{cards, Screen};
 pub use listen::listen;
 pub use lossless::{Engine, Lossless};
 pub use scaler::{measure, Cost};
 pub use store::{defects, remember, Defect};
-pub use system::{remote, subtitle_dialog};
+pub use system::{machine, remote, subtitle_dialog};
 
 use crate::{
     catalog::{absent, err, path_of, record_progress, upsert, Result},
@@ -348,6 +348,10 @@ fn watch(
             }
         }
         if let Some(exit) = exit {
+            if !exit.success() {
+                let mode = if engine.generates() { ", lossless" } else { "" };
+                crate::report::note(&format!("mpv: {exit}{mode}"));
+            }
             return Ok(exit.success());
         }
         player.update(&session)?;

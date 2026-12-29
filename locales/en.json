@@ -364,7 +364,8 @@
       "author": "Created by Saicooh",
       "tech": "Video playback by mpv. Built with Tauri and Svelte.",
       "release": "Release notes",
-      "help": "Help and resources"
+      "help": "Help and resources",
+      "report": "Error report"
     }
   },
   "dialogs": {
@@ -646,6 +647,17 @@
     },
     "guide": {
       "title": "Getting started"
+    },
+    "copies": {
+      "title": "Restore a backup",
+      "text": "Candyplay makes these backups automatically. You will see what changes before restoring one.",
+      "file": "Choose a file"
+    },
+    "report": {
+      "title": "Error report",
+      "text": "Save this report and attach it to a GitHub issue. Candyplay removes titles, paths and account details, and does not send it anywhere. Check it before sharing.",
+      "issue": "Open an issue",
+      "save": "Save report"
     }
   },
   "format": {
@@ -896,7 +908,8 @@
     "restored": "History restored.",
     "openingFile": "Opening file…",
     "opening": "Opening {title}…",
-    "sameMoment": "Finding the same moment…"
+    "sameMoment": "Finding the same moment…",
+    "reportSaved": "Report saved."
   },
   "example": {
     "disk": "D:\\Videos\\Anime",
@@ -1525,14 +1538,17 @@
       "cover": "Choose cover",
       "addSubtitles": "Add subtitles",
       "saveBackup": "Save a backup of your history",
-      "restore": "Restore history"
+      "restore": "Restore history",
+      "saveReport": "Save the error report"
     },
     "files": {
       "videos": "Videos",
       "images": "Images",
       "subtitles": "Subtitles",
       "backup": "Candyplay backup",
-      "backupName": "Candyplay history.json"
+      "backupName": "Candyplay history.json",
+      "text": "Text",
+      "reportName": "Candyplay report.txt"
     },
     "folder": {
       "fullPath": "Enter the full path of the folder.",
@@ -1610,6 +1626,16 @@
       "noScreen": "Couldn't find the display.",
       "unknownScreen": "Windows doesn't report which display Candyplay is on.",
       "needsWindows": "Built-in playback requires Windows."
+    },
+    "library": {
+      "newer": "A newer version of Candyplay changed this library. Close this window and update.",
+      "closed": "The library is closed until the problem is solved.",
+      "inUse": "Another program is using the library. Close any other Candyplay windows and try again.",
+      "copyGone": "That backup is no longer there.",
+      "copyDamaged": "That backup is damaged. Try another one."
+    },
+    "report": {
+      "saveFailed": "Could not save the report."
     }
   },
   "updates": {
@@ -1655,5 +1681,68 @@
       "title": "Save a series for later",
       "text": "In Explore, open an AniList entry and click “Plan to watch”. This saves the title on this PC. You need the video file to watch it."
     }
+  },
+  "copies": {
+    "episodes": {
+      "one": "{n} episode",
+      "other": "{n} episodes"
+    },
+    "watched": {
+      "one": "{n} watched",
+      "other": "{n} watched"
+    },
+    "update": "First backup with version {version}",
+    "restore": "Restore",
+    "restoreFrom": "Restore the backup: {date}"
+  },
+  "recovery": {
+    "damaged": {
+      "title": "Your library is damaged",
+      "text": "Candyplay cannot read the file where it keeps your progress. Your videos have not been touched. The damaged file will be set aside."
+    },
+    "missing": {
+      "title": "Your library is missing",
+      "text": "The file where Candyplay keeps your progress is gone. Your videos have not been touched."
+    },
+    "newer": {
+      "title": "Update Candyplay",
+      "text": "This library was used with a newer version, and {version} could damage it. Update Candyplay to open it."
+    },
+    "failed": {
+      "title": "Your library could not be opened",
+      "text": "Another program may be using the file, or the disk may be full. Your progress is still saved."
+    },
+    "copies": "Automatic backups",
+    "noCopies": "There are no automatic backups. If you saved one from History, start with an empty library and restore it there.",
+    "empty": "Start with an empty library",
+    "retry": "Try again",
+    "update": "Download the latest version",
+    "report": "Save error report"
+  },
+  "report": {
+    "computer": "Computer",
+    "cards": "Graphics card",
+    "screen": "Screen",
+    "noPlayer": "The mpv player is missing",
+    "language": "Language",
+    "library": "Library",
+    "closed": "Cannot be read",
+    "series": "Series",
+    "episodes": "Episodes",
+    "unsure": "Unidentified",
+    "missing": "Not found",
+    "folders": "Folders",
+    "remote": "Network folders",
+    "offline": "Offline folders",
+    "size": "Size",
+    "copies": "Automatic backups",
+    "lists": "Connected accounts",
+    "settings": "Changed settings",
+    "errors": "Recent errors",
+    "times": {
+      "one": "{n} time",
+      "other": "{n} times"
+    },
+    "none": "None"
   }
 }

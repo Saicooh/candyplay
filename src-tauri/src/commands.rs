@@ -3,7 +3,7 @@ use crate::{
     catalog::{
         self, err, import, path_of, snapshot, Change, Info, Preview, Result, Snapshot, FORMATS,
     },
-    covers, player, sound,
+    copies, covers, player, report, run, sound,
     texts::{self, t},
     with_db, Library,
 };
@@ -14,8 +14,13 @@ use tauri::{ipc::Invoke, Emitter, State, WebviewWindow, Wry};
 pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         texts::speak,
+        trouble,
+        recover,
         startup,
         open_resource,
+        report::report,
+        report::save_report,
+        report::note_error,
         crate::tracking::tracking_status,
         crate::tracking::activity::tracking_activity,
         crate::tracking::collection::tracking_page,
@@ -49,6 +54,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         defects,
         forget_defect,
         export,
+        copies,
         read_backup,
         restore,
         sound::saved_marks,
@@ -70,6 +76,7 @@ fn open_resource(app: tauri::AppHandle, target: &str) -> Result<()> {
         "steam" => crate::tracking::browse("https://store.steampowered.com/app/993090/"),
         "project" => crate::tracking::browse("https://github.com/Saicooh/candyplay"),
         "latest" => crate::tracking::browse("https://github.com/Saicooh/candyplay/releases/latest"),
+        "issues" => crate::tracking::browse("https://github.com/Saicooh/candyplay/issues/new"),
         "release" => crate::tracking::browse(concat!(
             "https://github.com/Saicooh/candyplay/releases/tag/v",
             env!("CARGO_PKG_VERSION")
@@ -84,6 +91,30 @@ fn open_resource(app: tauri::AppHandle, target: &str) -> Result<()> {
         }
         _ => Err(t("tracking.browser")),
     }
+}
+
+/// Checks a closed library again, so reloading the window works as a new attempt.
+#[tauri::command]
+fn trouble(state: State<'_, Library>) -> Option<copies::Trouble> {
+    let mut trouble = state.trouble.lock().ok()?;
+    if trouble.is_some() {
+        *trouble = copies::open(&state.file, &state.copies()).err();
+    }
+    trouble.clone()
+}
+#[tauri::command]
+fn recover(state: State<'_, Library>, name: Option<String>) -> Result<()> {
+    let trouble = state.trouble.lock().map_err(err)?;
+    let kind = trouble.as_ref().map(|t| t.kind);
+    if !matches!(kind, Some(copies::Kind::Damaged | copies::Kind::Missing)) {
+        return Err(t("library.closed"));
+    }
+    copies::recover(&state.file, &state.copies(), name.as_deref()).inspect_err(|e| report::note(e))
+}
+#[tauri::command]
+async fn copies(state: State<'_, Library>) -> Result<Vec<copies::Copy>> {
+    let dir = state.copies();
+    run(move || Ok(copies::list(&dir))).await
 }
 
 #[tauri::command]
@@ -136,9 +167,7 @@ async fn browse(window: WebviewWindow) -> Result<Option<PathBuf>> {
 }
 #[tauri::command]
 async fn preview(path: PathBuf, deep: bool) -> Result<Preview> {
-    tauri::async_runtime::spawn_blocking(move || catalog::preview(&path, deep))
-        .await
-        .map_err(err)?
+    run(move || catalog::preview(&path, deep)).await
 }
 #[tauri::command]
 async fn add_folder(state: State<'_, Library>, path: PathBuf, deep: bool) -> Result<Snapshot> {
@@ -364,8 +393,13 @@ async fn export(window: WebviewWindow, state: State<'_, Library>) -> Result<Opti
 async fn read_backup(
     window: WebviewWindow,
     state: State<'_, Library>,
+    copy: Option<String>,
 ) -> Result<Option<backup::Comparison>> {
+    let dir = state.copies();
     with_db(&state, move |db| {
+        if let Some(name) = copy {
+            return backup::compare(db, &copies::find(&dir, &name)?).map(Some);
+        }
         rfd::FileDialog::new()
             .set_parent(&window)
             .set_title(t("picker.restore"))

@@ -60,6 +60,15 @@ enum Outcome {
     Set(&'static str),
 }
 
+/// Services with an account, for the report.
+pub fn connected() -> Vec<&'static str> {
+    PROVIDERS
+        .into_iter()
+        .filter(|p| matches!(p.load(), Ok(Some(_))))
+        .map(Provider::name)
+        .collect()
+}
+
 #[derive(Serialize)]
 struct Pending {
     title: String,
@@ -164,6 +173,10 @@ impl Provider {
     }
 
     fn status(self, db: &Connection, issue: Option<String>) -> Result<Status> {
+        // Updates run in the background, and the message on screen disappears when they succeed.
+        if let Some(issue) = &issue {
+            crate::report::note(issue);
+        }
         let account = self.load()?;
         let pending = match &account {
             Some(a) => self.pending(db, a.id)?,

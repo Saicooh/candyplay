@@ -1,12 +1,12 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { tick } from 'svelte'
-import { section, t } from '../lib/i18n'
+import { t } from '../lib/i18n'
 import type { Snapshot } from '../lib/types'
 import { dialogs } from '../state/dialogs.svelte'
 import { library } from '../state/library.svelte'
 import { lists, trackers, type Provider } from '../state/tracking.svelte'
-import { native } from '../state/native'
+import { native, shareTexts } from '../state/native'
 import { notices } from '../state/notices.svelte'
 import { queue } from '../state/queue.svelte'
 import { preferences } from '../state/preferences.svelte'
@@ -80,7 +80,7 @@ export function start() {
       trackers[provider].issue = issue
     }),
   ]
-  invoke('speak', { texts: { native: section('native'), player: section('player') } })
+  shareTexts()
     .then(async () => {
       for (const list of lists) void list.run('status')
       if (!later) {

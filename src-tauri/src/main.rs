@@ -4,9 +4,11 @@ mod backup;
 mod catalog;
 mod child;
 mod commands;
+mod copies;
 mod covers;
 mod frames;
 mod player;
+mod report;
 mod sound;
 mod texts;
 mod tracking;
@@ -18,8 +20,9 @@ use std::{
     path::PathBuf,
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc,
+        Arc, Mutex,
     },
+    time::Duration,
 };
 use tauri::{DragDropEvent, Emitter, Manager, WebviewWindow, WindowEvent};
 
@@ -27,6 +30,8 @@ pub struct Library {
     pub file: PathBuf,
     pub playing: Arc<AtomicBool>,
     pub stop: Arc<AtomicBool>,
+    /// Why the library is closed. Nothing may touch the file until this is solved.
+    pub trouble: Mutex<Option<copies::Trouble>>,
 }
 impl Library {
     pub fn dir(&self) -> PathBuf {
@@ -35,16 +40,49 @@ impl Library {
     pub fn covers(&self) -> PathBuf {
         self.dir().join("covers")
     }
+    pub fn copies(&self) -> PathBuf {
+        self.dir().join("backups")
+    }
+    pub fn closed(&self) -> bool {
+        self.trouble.lock().is_ok_and(|t| t.is_some())
+    }
+}
+
+/// Runs slow work outside the main thread and records its error for the report.
+pub async fn run<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T> + Send + 'static,
+) -> Result<T> {
+    tauri::async_runtime::spawn_blocking(move || work().inspect_err(|e| report::note(e)))
+        .await
+        .map_err(err)?
 }
 
 pub async fn with_db<T: Send + 'static>(
     library: &Library,
     work: impl FnOnce(&mut Connection) -> Result<T> + Send + 'static,
 ) -> Result<T> {
+    if library.closed() {
+        return Err(texts::t("library.closed"));
+    }
     let file = library.file.clone();
-    tauri::async_runtime::spawn_blocking(move || work(&mut connect(&file)?))
-        .await
-        .map_err(err)?
+    run(move || work(&mut connect(&file)?)).await
+}
+
+/// Candyplay can stay open for days, so startup alone would not be enough for daily copies.
+fn keep_copies(app: tauri::AppHandle) {
+    std::thread::spawn(move || {
+        // Let the first screen load before reading the whole library.
+        std::thread::sleep(Duration::from_secs(20));
+        loop {
+            let library = app.state::<Library>();
+            if !library.closed() {
+                if let Err(error) = copies::daily(&library.file, &library.copies()) {
+                    report::note(&error);
+                }
+            }
+            std::thread::sleep(Duration::from_secs(3600));
+        }
+    });
 }
 
 fn fit(window: &WebviewWindow) {
@@ -116,22 +154,22 @@ fn main() {
                 None => app.path().app_local_data_dir()?,
             };
             fs::create_dir_all(&dir)?;
+            report::start(&dir);
             player::sweep(&dir);
-            let file = dir.join("library.sqlite");
-            // A lock or a full disk also fails here, so leave the file as it is.
-            if let Err(error) = connect(&file).and_then(|db| catalog::init(&db)) {
-                rfd::MessageDialog::new()
-                    .set_level(rfd::MessageLevel::Error)
-                    .set_title("Candyplay")
-                    .set_description(format!("{error}\n\n{}", file.display()))
-                    .show();
-                std::process::exit(1);
-            }
-            app.manage(Library {
-                file,
+            let library = Library {
+                file: dir.join("library.sqlite"),
                 playing: Arc::new(AtomicBool::new(false)),
                 stop: Arc::new(AtomicBool::new(false)),
-            });
+                trouble: Mutex::new(None),
+            };
+            // The window explains the problem, because its texts are not available here yet.
+            let trouble = copies::open(&library.file, &library.copies()).err();
+            if let Some(trouble) = &trouble {
+                report::note(&trouble.to_string());
+            }
+            *library.trouble.lock().unwrap() = trouble;
+            app.manage(library);
+            keep_copies(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {

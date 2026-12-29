@@ -170,7 +170,7 @@ pub async fn tracking_activity(
         return Err(t("tracking.missing"));
     }
     let id = u64::from(media_id);
-    tauri::async_runtime::spawn_blocking(move || match provider {
+    crate::run(move || match provider {
         Provider::Mal => {
             let mut cache = MAL_SESSION.lock().map_err(err)?;
             let mut account = provider.activity_account(account_id)?;
@@ -183,7 +183,6 @@ pub async fn tracking_activity(
         }
     })
     .await
-    .map_err(err)?
 }
 
 #[cfg(test)]

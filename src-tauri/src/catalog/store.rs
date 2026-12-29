@@ -5,13 +5,36 @@ use serde::Serialize;
 use serde_json::Value;
 use std::{collections::HashMap, path::Path};
 
-pub fn connect(file: &Path) -> Result<Connection> {
+/// Raise this only when an older Candyplay could damage or misread the library.
+/// Versions up to 0.7.0 do not check it.
+const SCHEMA: i64 = 1;
+
+fn schema(db: &Connection) -> Result<i64> {
+    db.query_row("PRAGMA user_version", [], |r| r.get(0))
+        .map_err(err)
+}
+pub fn newer(db: &Connection) -> Result<bool> {
+    Ok(schema(db)? > SCHEMA)
+}
+/// Opens the file without checking which version wrote it.
+pub fn open(file: &Path) -> Result<Connection> {
     let db = Connection::open(file).map_err(err)?;
     db.busy_timeout(std::time::Duration::from_secs(10))
         .map_err(err)?;
     Ok(db)
 }
+pub fn connect(file: &Path) -> Result<Connection> {
+    let db = open(file)?;
+    // Another window can update the library while this one stays open.
+    if newer(&db)? {
+        return Err(t("library.newer"));
+    }
+    Ok(db)
+}
 pub fn init(db: &Connection) -> Result<()> {
+    if newer(db)? {
+        return Err(t("library.newer"));
+    }
     db.execute_batch("
     PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS folders(id INTEGER PRIMARY KEY, path TEXT UNIQUE COLLATE NOCASE, online INTEGER NOT NULL DEFAULT 1);
@@ -66,7 +89,12 @@ pub fn init(db: &Connection) -> Result<()> {
                 .map_err(err)?;
         }
     }
-    repair(db)
+    repair(db)?;
+    if schema(db)? < SCHEMA {
+        db.pragma_update(None, "user_version", SCHEMA)
+            .map_err(err)?;
+    }
+    Ok(())
 }
 /// Earlier versions restored backups without checking types, and one bad row blocks the library.
 fn repair(db: &Connection) -> Result<()> {

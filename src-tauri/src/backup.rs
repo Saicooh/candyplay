@@ -1,6 +1,6 @@
 use crate::{
     catalog::{
-        err,
+        err, init,
         names::{filename, infer},
         rows, snapshot, Corrections, Result,
     },
@@ -115,7 +115,11 @@ fn episodes(db: &Connection) -> Result<Vec<(i64, Episode)>> {
     )
 }
 
-pub fn save(db: &Connection, path: &Path) -> Result<usize> {
+fn millis(time: std::time::SystemTime) -> Result<i64> {
+    let since = time.duration_since(std::time::UNIX_EPOCH).map_err(err)?;
+    Ok(since.as_millis() as i64)
+}
+fn gather(db: &Connection, created: i64) -> Result<Copy> {
     let episodes: Vec<_> = episodes(db)?
         .into_iter()
         .map(|(_, e)| e)
@@ -149,22 +153,37 @@ pub fn save(db: &Connection, path: &Path) -> Result<usize> {
         )?;
         tables.insert(table.to_string(), list);
     }
-    let count = episodes.len();
-    let copy = Copy {
+    Ok(Copy {
         app: APP.into(),
         version: 1,
-        created: std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_err(err)?
-            .as_millis() as i64,
+        created,
         episodes,
         tables,
-    };
+    })
+}
+
+pub fn save(db: &Connection, path: &Path) -> Result<usize> {
+    let copy = gather(db, millis(std::time::SystemTime::now())?)?;
     fs::write(path, serde_json::to_vec_pretty(&copy).map_err(err)?)
         .map_err(|_| t("backup.saveFailed"))?;
-    Ok(count)
+    Ok(copy.episodes.len())
+}
+/// Reads an automatic copy in memory, because an earlier version could have made it.
+fn load_library(path: &Path) -> Result<Copy> {
+    let mut db = Connection::open_in_memory().map_err(err)?;
+    let created = fs::metadata(path).and_then(|m| m.modified()).map_err(err)?;
+    db.restore("main", path, None::<fn(rusqlite::backup::Progress)>)
+        .and_then(|_| db.query_row("PRAGMA quick_check(1)", [], |r| r.get::<_, String>(0)))
+        .ok()
+        .filter(|found| found == "ok")
+        .ok_or_else(|| t("library.copyDamaged"))?;
+    init(&db)?;
+    gather(&db, millis(created)?)
 }
 fn load(path: &Path) -> Result<Copy> {
+    if path.extension().is_some_and(|e| e == "sqlite") {
+        return load_library(path);
+    }
     let mut bytes = vec![];
     fs::File::open(path)
         .and_then(|file| file.take(LIMIT + 1).read_to_end(&mut bytes))
@@ -368,7 +387,7 @@ pub fn restore(db: &mut Connection, path: &Path, keep: Keep) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::catalog::{change, import, init, memory, progress, upsert, Change};
+    use crate::catalog::{change, import, memory, progress, upsert, Change};
     fn add(db: &Connection, path: &str) -> i64 {
         upsert(db, Path::new(path), None).unwrap()
     }
@@ -469,6 +488,38 @@ mod tests {
             assert_eq!(count(&db, table), 1, "{table}");
         }
         assert!(snapshot(&db).is_ok() && Corrections::load(&db).is_ok());
+    }
+    #[test]
+    fn automatic_copies_restore_the_history_like_a_saved_one() {
+        let file = std::env::temp_dir().join(format!("{}.sqlite", uuid::Uuid::new_v4()));
+        let source = memory();
+        let one = add(&source, "D:/Serie - 01.mkv");
+        progress(&source, one, 300., 1400., false).unwrap();
+        source
+            .execute_batch("INSERT INTO seasons VALUES('Serie',1,12); PRAGMA user_version=0;")
+            .unwrap();
+        // Earlier versions did not have this column.
+        source
+            .execute_batch("ALTER TABLE media DROP COLUMN ending")
+            .unwrap();
+        source
+            .execute("VACUUM INTO ?", [file.to_string_lossy()])
+            .unwrap();
+        let bytes = fs::read(&file).unwrap();
+
+        let mut db = memory();
+        add(&db, "E:/Serie - 01.mkv");
+        let found = compare(&db, &file).unwrap();
+        assert_eq!((found.total, found.fresh, found.absent), (1, 1, 0));
+        restore(&mut db, &file, Keep::Furthest).unwrap();
+        let snap = snapshot(&db).unwrap();
+        assert_eq!((snap.items.len(), snap.items[0].position), (1, 300.));
+        assert_eq!(snap.items[0].path, "E:/Serie - 01.mkv");
+        assert_eq!(fs::read(&file).unwrap(), bytes);
+
+        fs::write(&file, b"roto").unwrap();
+        assert!(compare(&db, &file).is_err());
+        fs::remove_file(file).unwrap();
     }
     #[test]
     fn copies() {

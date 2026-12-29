@@ -25,6 +25,10 @@ npm.cmd test
 cargo test --release --manifest-path src-tauri/Cargo.toml
 ```
 
+## Cambiar la base de datos
+
+Aumenta `SCHEMA` en `src-tauri/src/catalog/store.rs` solo si una versión anterior podría dañar o leer mal la biblioteca, porque dejará de abrirla. Añadir una tabla o una columna opcional no lo requiere.
+
 ## Traducir
 
 Traduce una copia de [`locales/en.json`](../../locales/en.json) y guárdala con el código del idioma, por ejemplo `locales/fr.json`. `npm.cmd test` te avisa si falta algún texto.

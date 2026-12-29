@@ -9,6 +9,7 @@
   import Anime from './Anime.svelte'
   import Activity from './Activity.svelte'
   import Roulette from './Roulette.svelte'
+  import Copies from './Copies.svelte'
   import Details from './Details.svelte'
   import MatchAnime from './MatchAnime.svelte'
   import EditEpisode from './EditEpisode.svelte'
@@ -24,6 +25,7 @@
   import Queue from './Queue.svelte'
   import RemoveEpisode from './RemoveEpisode.svelte'
   import RenameSeries from './RenameSeries.svelte'
+  import Report from './Report.svelte'
   import RestoreHistory from './RestoreHistory.svelte'
   import SampleEpisode from './SampleEpisode.svelte'
   import SaveSettings from './SaveSettings.svelte'
@@ -51,7 +53,9 @@
     rename: RenameSeries,
     seasonTotal: SeasonTotal,
     queue: Queue,
+    copies: Copies,
     restore: RestoreHistory,
+    report: Report,
     marks: FindMarks,
     otherVersion: OtherVersion,
     measure: Measure,

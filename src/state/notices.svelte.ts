@@ -1,3 +1,5 @@
+import { record } from './errors'
+
 class Notices {
   text = $state('')
   busy = $state('')
@@ -9,6 +11,7 @@ class Notices {
   }
   fail = (e: unknown) => {
     this.busy = ''
+    record(e)
     this.show(String(e))
   }
 }

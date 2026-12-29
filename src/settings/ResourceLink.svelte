@@ -10,6 +10,7 @@
     project,
     release: project + '/releases/tag/v' + version,
     latest: project + '/releases/latest',
+    issues: project + '/issues/new',
     steam: 'https://store.steampowered.com/app/993090/',
   }
   let {

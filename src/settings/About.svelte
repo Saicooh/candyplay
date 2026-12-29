@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { CirclePlay, FileText, FolderGit2, Scale } from '@lucide/svelte'
+  import { Bug, CirclePlay, FileText, FolderGit2, Scale } from '@lucide/svelte'
   import { version } from '../../package.json'
   import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
+  import { native } from '../state/native'
   import ResourceLink from './ResourceLink.svelte'
   import Updates from './Updates.svelte'
 </script>
@@ -28,6 +29,9 @@
       <ResourceLink target="release" title={t('settings.about.release')} icon={FileText} />
       <ResourceLink target="project" title={t('settings.about.project')} icon={FolderGit2} />
       <ResourceLink target="licenses" title={t('settings.about.licenses')} icon={Scale} />
+      {#if native}<button class="box resource" onclick={() => dialogs.show('report')}>
+          <Bug />{t('settings.about.report')}
+        </button>{/if}
     </div>
   </section>
 </div>

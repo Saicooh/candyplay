@@ -148,36 +148,12 @@ fn pairs(text: &str) -> impl Iterator<Item = (String, String)> + '_ {
 }
 
 #[cfg(windows)]
-mod registry {
-    use std::{ffi::c_void, path::PathBuf, ptr::null_mut};
-    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY, RRF_RT_REG_SZ};
-
-    pub fn path(root: HKEY, key: &str, value: &str) -> Option<PathBuf> {
-        let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-        let (key, value) = (wide(key), wide(value));
-        let read = |data: *mut c_void, size: &mut u32| {
-            // Both names are NUL-terminated. RegGetValueW takes the buffer size in bytes.
-            let code = unsafe {
-                RegGetValueW(
-                    root,
-                    key.as_ptr(),
-                    value.as_ptr(),
-                    RRF_RT_REG_SZ,
-                    null_mut(),
-                    data,
-                    size,
-                )
-            };
-            (code == 0).then_some(())
-        };
-        let mut size = 0;
-        read(null_mut(), &mut size)?;
-        let mut text = vec![0u16; size as usize / 2 + 1];
-        size = text.len() as u32 * 2;
-        read(text.as_mut_ptr().cast(), &mut size)?;
-        let end = text.iter().position(|c| *c == 0)?;
-        (end > 0).then(|| PathBuf::from(String::from_utf16_lossy(&text[..end])))
-    }
+fn folder(
+    root: windows_sys::Win32::System::Registry::HKEY,
+    key: &str,
+    value: &str,
+) -> Option<PathBuf> {
+    super::system::registry::text(root, key, value).map(PathBuf::from)
 }
 
 #[cfg(windows)]
@@ -185,13 +161,13 @@ fn steam() -> Vec<PathBuf> {
     use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
     let mut roots = vec![];
     let places = [
-        registry::path(HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
-        registry::path(
+        folder(HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
+        folder(
             HKEY_LOCAL_MACHINE,
             r"SOFTWARE\WOW6432Node\Valve\Steam",
             "InstallPath",
         ),
-        registry::path(HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath"),
+        folder(HKEY_LOCAL_MACHINE, r"SOFTWARE\Valve\Steam", "InstallPath"),
         env::var_os("ProgramFiles(x86)").map(|p| PathBuf::from(p).join("Steam")),
     ];
     for root in places.into_iter().flatten() {
@@ -205,7 +181,7 @@ fn steam() -> Vec<PathBuf> {
 #[cfg(windows)]
 fn uninstaller() -> Option<PathBuf> {
     let key = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Steam App {APP}");
-    registry::path(
+    folder(
         windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE,
         &key,
         "InstallLocation",
