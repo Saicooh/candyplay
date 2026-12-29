@@ -11,6 +11,8 @@
 *.sqlite*
 /output/
 /propuestas-visuales/
-/docs/
+/docs/*
+!/docs/en/
+!/docs/es/
 /public/art/
 .DS_Store
