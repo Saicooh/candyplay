@@ -1,240 +1,317 @@
 <script lang="ts">
-  import { invoke } from '@tauri-apps/api/core'
-  import { Undo2 } from '@lucide/svelte'
-  import { onMount } from 'svelte'
-  import { discovery } from '../discovery/state.svelte'
-  import { artKey, example, names } from '../lib/example'
-  import { tag } from '../lib/format'
+  import { ArrowRight, Check, FileVideo, ListOrdered, Star } from '@lucide/svelte'
+  import { artKey, demoArt, names } from '../lib/example'
   import { t } from '../lib/i18n'
-  import { combine, type Entry } from '../lib/lists'
-  import { edition, type Highlight } from '../lib/news'
-  import { group } from '../lib/series'
-  import type { AutoCopy } from '../lib/types'
-  import AccountItem from '../parts/AccountItem.svelte'
-  import Artwork from '../parts/Artwork.svelte'
-  import CopyList from '../parts/CopyList.svelte'
-  import Wheel from '../parts/Wheel.svelte'
-  import { library } from '../state/library.svelte'
-  import { native } from '../state/native'
+  import type { Highlight } from '../lib/news'
+  import Columns from '../parts/Columns.svelte'
   import { preferences } from '../state/preferences.svelte'
-  import { lists } from '../state/tracking.svelte'
+
   let { name }: { name: Highlight } = $props()
 
-  // Show the viewer's own series and accounts, or the sample ones until there are enough.
-  const samples = group(example().items, [], () => true)
-  let series = $derived((library.visible.length > 3 ? library.visible : samples).slice(0, 8))
-  let latest = $derived(series[0].current)
-
-  const progress = [7, 4, 9, 3]
-  const entries = names.slice(0, 4).map((title, i): Entry => ({
-    id: -1 - i,
-    malId: null,
-    title,
-    english: null,
-    native: null,
-    year: null,
-    cover: `/art/${artKey(title)}.avif`,
-    thumbnail: null,
-    format: 'TV',
-    minutes: 24,
-    total: 10,
-    status: 'watching',
-    progress: progress[i],
-    score: 9 - (i % 3),
-    updated: '',
-  }))
-  let rows = $derived.by(() => {
-    const own = combine(lists.filter((l) => l.accountId)).filter(
-      ({ card, accounts }) =>
-        discovery.visible(card) &&
-        card.coverImage.extraLarge &&
-        accounts.some((a) => a.entry.status === 'watching'),
-    )
-    return own.length > 3
-      ? own.slice(0, 4)
-      : combine([{ provider: 'anilist', entries, scale: 'POINT_10' }])
-  })
-
-  const day = 86_400_000
-  let copies = $state.raw<AutoCopy[]>(
-    [0, 1, 2].map((n) => ({
-      name: String(n),
-      created: Date.now() - n * day,
-      update: !n,
-      version: edition,
-      episodes: 120,
-      watched: 64 - n * 3,
-    })),
-  )
-  onMount(async () => {
-    if (!native || name !== 'copies') return
-    const own = await invoke<AutoCopy[]>('copies').catch(() => [])
-    if (own.length > 2) copies = own.slice(0, 3)
-  })
+  // Use the sample library so opening the preview never needs a connection or an account.
+  const cover = (title: string) => `/art/${artKey(title)}.avif`
+  const changes = [
+    { title: names[0], service: 'AniList', before: 4, after: 7 },
+    { title: names[2], service: 'MyAnimeList', before: 6, after: 9 },
+    { title: names[5], service: 'AniList', before: 3, after: 5 },
+  ]
+  const scores = [0, 0, 1, 2, 4, 8, 16, 23, 14, 6].map((n, i) => ({ value: i + 1, n }))
 </script>
 
-{#if name === 'lists'}
-  <div class="accounts">
-    {#each rows as row (row.card.id)}<AccountItem {row} listing={false} />{/each}
+{#if name === 'merge'}
+  <div class="comparison">
+    {#each changes as { title, service, before, after }}
+      <div class="change">
+        <div class="picture">
+          <img src={cover(title)} alt="" />
+          <strong>{title}</strong>
+        </div>
+        <span class="destination">
+          <img src={service === 'AniList' ? '/anilist.png' : '/myanimelist.svg'} alt="" />
+          {service}
+        </span>
+        <div class="difference">
+          {t('artwork.episodes', { n: before })}
+          <ArrowRight size={16} />
+          <b>{t('artwork.episodes', { n: after })}</b>
+        </div>
+      </div>
+    {/each}
   </div>
-{:else if name === 'roulette'}
-  <div class="wheel"><Wheel options={series.map((s) => s.current)} /></div>
-{:else if name === 'sync'}
-  <div class="video" style:--sent={preferences.saved.syncPercent + '%'}>
-    <Artwork item={latest} hero light={preferences.light} />
-    <div class="sent">
-      <span class="grow">
-        <strong>{latest.title}</strong>
-        <small>{t('tracking.sent', { episode: tag(latest), service: 'AniList' })}</small>
-      </span>
-      <span class="undo"><Undo2 size={16} />{t('tracking.undo')}</span>
+{:else if name === 'stats'}
+  <div class="statistics">
+    <Columns title={t('lists.scores')} bars={scores} numbered />
+    <div class="favorites">
+      {#each [names[1], names[3], names[4]] as title}
+        <img src={cover(title)} alt="" />
+      {/each}
+      <span><Star fill="currentColor" size={16} />10</span>
     </div>
-    <div class="track">
-      <i></i><b>{t('settings.percent', { n: preferences.saved.syncPercent })}</b>
+  </div>
+{:else if name === 'watched'}
+  <div class="banner season-preview">
+    <img class="feature" src={preferences.light ? demoArt.day : demoArt.banner} alt="" />
+    <img class="logo" src={demoArt.logo} alt="" />
+    <strong>{t('format.season', { n: 2 })}</strong>
+    <div class="episodes-preview">
+      {#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as n}
+        <span class={{ seen: n <= 6 }} style:--step={n}>
+          {#if n < 6}<Check size={16} />{:else}{n}{/if}
+          {#if n === 6}<b>{t('menus.watchedThrough')}</b>{/if}
+        </span>
+      {/each}
     </div>
   </div>
 {:else}
-  <div class="copies"><CopyList {copies} onpick={() => {}} /></div>
+  <div class="identify-preview">
+    <div class="picture">
+      <img src={cover(names[8])} alt="" />
+    </div>
+    <div>
+      <h3><ListOrdered />{t('identify.many.order')}</h3>
+      {#each [7, 8, 9] as n}
+        <div class="assignment">
+          <FileVideo size={18} />
+          {t('example.file', { season: '01', episode: '0' + n })}.mkv
+          <ArrowRight size={16} />
+          <b>{t('format.episode', { n })}</b>
+        </div>
+      {/each}
+    </div>
+  </div>
 {/if}
 
 <style>
-  .accounts {
+  .comparison,
+  .statistics,
+  .identify-preview {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.1rem;
-    padding: 1.4rem;
-  }
-  /* Keep each account's progress inside short previews. */
-  .accounts :global(.poster) {
-    width: 100%;
-    height: min(11.5rem, 22dvh);
-    aspect-ratio: auto;
-  }
-  .wheel {
-    /* Leave room for the pointer above the rim. */
     height: 100%;
-    aspect-ratio: 1;
-    margin-inline: auto;
-    padding: 1.5rem 0.7rem 0.6rem 1rem;
+    padding: min(7cqh, 4cqw);
+    gap: 3cqw;
   }
-  .video {
-    position: absolute;
-    inset: 0;
-    background: #101014;
+  .comparison {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .video > :global(.feature) {
+  .change {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    gap: 1.5cqh;
+    min-height: 0;
+  }
+  .picture,
+  .favorites img {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.7rem;
+    box-shadow: 0 0.5rem 1.25rem #0002;
+  }
+  .picture img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    object-position: 50% 30%;
+    object-position: 50% 28%;
   }
-  .video::after {
-    content: '';
+  .picture strong {
     position: absolute;
-    inset: 40% 0 0;
-    background: linear-gradient(transparent, #000c);
-  }
-  .sent,
-  .track {
-    position: absolute;
-    z-index: 1;
-    left: 1.6rem;
-    right: 1.6rem;
-  }
-  .sent {
-    bottom: 4.6rem;
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    max-width: 26rem;
-    margin-inline: auto;
-    padding: 0.8rem 1.1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.9rem;
-    background: var(--panel);
-    box-shadow: 0 0.6rem 2rem #0006;
-  }
-  .grow {
-    flex: 1;
-    min-width: 0;
-  }
-  .sent strong {
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .sent small {
-    color: var(--secondary);
-  }
-  .undo {
-    display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    font-weight: 600;
-    color: var(--accent);
-  }
-  .track {
-    bottom: 2.4rem;
-    height: 0.35rem;
-    border-radius: 1rem;
-    background: #ffffff50;
-  }
-  .track i {
-    display: block;
-    width: var(--sent);
-    height: 100%;
-    border-radius: inherit;
-    background: var(--pink);
-  }
-  .track b {
-    position: absolute;
-    left: var(--sent);
-    top: 0.7rem;
-    transform: translateX(-50%);
+    inset: auto 0 0;
+    padding: 2rem 0.8rem 0.65rem;
     color: white;
-    font-size: 0.88rem;
+    background: linear-gradient(transparent, #05040afb);
+  }
+  .destination,
+  .difference,
+  .assignment,
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+  .destination {
+    margin-top: 1.5cqh;
+    font-weight: 600;
+  }
+  .destination img {
+    width: 1.45rem;
+    border-radius: 0.3rem;
+  }
+  .difference,
+  .assignment {
+    color: var(--secondary);
     font-variant-numeric: tabular-nums;
   }
-  .copies {
-    padding: 0.8rem 1.8rem;
+  .difference b,
+  .assignment b {
+    color: var(--info);
+  }
+  .statistics {
+    grid-template-columns: 55% 1fr;
+    align-items: center;
+    padding-inline: 6cqw;
+  }
+  .statistics :global(section) {
+    height: 100%;
+  }
+  .statistics :global(ul) {
+    min-height: 0;
+    margin-top: 2cqh;
+  }
+  .statistics :global(p) {
+    display: none;
+  }
+  .favorites {
+    position: relative;
+    height: min(60cqh, 31cqw);
+    aspect-ratio: 0.7;
+    justify-self: center;
+  }
+  .favorites img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    box-shadow: 0 0.55rem 1.5rem #0005;
+  }
+  .favorites img:first-child {
+    transform: translate(-25%, -6%) rotate(-14deg);
+  }
+  .favorites img:nth-child(2) {
+    transform: translate(25%, -6%) rotate(14deg);
+  }
+  .favorites span {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    position: absolute;
+    bottom: 0.5rem;
+    right: 0.5rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 0.45rem;
+    background: #101016eb;
+    color: white;
+    font-weight: 600;
+  }
+  .favorites :global(svg) {
+    color: #ffcc65;
+  }
+  .season-preview {
+    display: grid;
+    align-content: end;
+    height: 100%;
+    padding: min(5cqw, 10cqh);
+    border-radius: 0;
+    color: white;
+  }
+  .season-preview .feature {
+    width: 79%;
+    right: -8%;
+    object-position: 50% 22%;
+  }
+  .season-preview::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(transparent 30%, #080713ee);
+  }
+  .logo {
+    position: absolute;
+    top: 15%;
+    left: 5%;
+    width: min(34cqw, 70cqh);
+  }
+  :global(.light) .logo {
+    filter: brightness(0.2);
+  }
+  .episodes-preview {
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 1cqw;
+    margin-top: 0.7rem;
+  }
+  .episodes-preview span {
+    display: grid;
+    place-items: center;
+    position: relative;
+    height: min(2.55rem, 16cqh);
+    border-radius: 0.45rem;
+    background: #ffffff26;
+    font-weight: 600;
+  }
+  .episodes-preview .seen {
+    background: var(--pink);
+    color: #19181f;
+  }
+  .episodes-preview b {
+    position: absolute;
+    bottom: calc(100% + 0.85rem);
+    padding: 0.45rem 0.85rem;
+    border-radius: 0.5rem;
+    white-space: nowrap;
+    color: var(--fg);
+    background: var(--panel);
+    font-size: 0.93rem;
+  }
+  .episodes-preview b::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    border: 0.45rem solid transparent;
+    border-top-color: var(--panel);
+  }
+  .identify-preview {
+    align-items: center;
+    justify-content: center;
+    grid-template-columns: auto minmax(max-content, 52%);
+    gap: 6cqw;
+  }
+  .identify-preview .picture {
+    height: min(75cqh, 40cqw);
+    aspect-ratio: 0.7;
+  }
+  h3 {
+    margin-bottom: 3cqh;
+  }
+  h3 :global(svg) {
+    color: var(--accent);
+  }
+  .assignment {
+    padding-block: min(0.95rem, 3cqh);
+  }
+  .assignment + .assignment {
+    border-top: 1px solid var(--line);
+  }
+  .assignment :global(svg:last-of-type) {
+    margin-inline: auto;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .wheel :global(.wheel) {
-      animation: turn 3.2s cubic-bezier(0.14, 0.66, 0.14, 1) backwards;
+    .change,
+    .assignment {
+      animation: appear 0.35s ease-out backwards;
     }
-    .track i {
-      animation: fill 1.6s ease-out backwards;
+    .change:nth-child(2),
+    .assignment:nth-of-type(2) {
+      animation-delay: 0.08s;
     }
-    .track b,
-    .sent {
-      animation: show 0.3s ease-out 1.5s backwards;
+    .change:nth-child(3),
+    .assignment:nth-of-type(3) {
+      animation-delay: 0.16s;
+    }
+    .statistics :global(.column i),
+    .episodes-preview .seen {
+      animation: grow 0.55s ease-out backwards;
+      transform-origin: bottom;
+    }
+    .episodes-preview .seen {
+      animation-delay: calc(var(--step) * 0.07s);
     }
   }
-  @keyframes turn {
+  @keyframes grow {
     from {
-      transform: rotate(-540deg);
-    }
-  }
-  @keyframes fill {
-    from {
-      width: 0;
-    }
-  }
-  @keyframes show {
-    from {
-      opacity: 0;
-    }
-  }
-  @media (max-width: 760px) {
-    .accounts :global(.poster) {
-      height: min(9rem, 14dvh);
-    }
-    .accounts {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    .accounts > :global(:nth-child(4)) {
-      display: none;
+      transform: scaleY(0);
     }
   }
 </style>

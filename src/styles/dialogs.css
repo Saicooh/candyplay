@@ -146,9 +146,13 @@ dialog.guide .dialog-title h2 {
   dialog.activity .crumbs {
     margin-bottom: 0.7rem;
   }
-  dialog.guide {
+  dialog.guide,
+  dialog.news {
     padding-block: 0.75rem;
     max-height: calc(100dvh - 1.5rem);
+  }
+  dialog.news .dialog-title {
+    margin-bottom: 0.6rem;
   }
 }
 dialog.picture {

@@ -54,4 +54,4 @@ Guarda la clave que firma las actualizaciones como `TAURI_SIGNING_PRIVATE_KEY` e
 
 Actualiza la versión en npm y Cargo, añade las novedades a [CHANGELOG.md](../../CHANGELOG.md) y sube la etiqueta correspondiente, por ejemplo `v0.3.0`. GitHub compila y publica el instalador.
 
-Si la versión trae funciones que quieras destacar, cambia `edition` y `highlights` en `src/lib/news.ts`, los textos de `news` en `locales` y las vistas previas de `src/dialogs/NewsPreview.svelte`. Si no los cambias, la actualización no muestra novedades a quien ya vio las anteriores.
+Antes de etiquetar **cada versión**, incluidas las de corrección, prepara la ventana de **Novedades**. En `src/lib/news.ts`, iguala `edition` al número de versión y actualiza `highlights`. Revisa los textos de `news` en `locales/es.json` y `locales/en.json`, los iconos y accesos directos en `src/dialogs/News.svelte` y las vistas previas en `src/dialogs/NewsPreview.svelte`. Comprueba que la ventana aparece una sola vez al actualizar y que puedes volver a abrirla desde **Ajustes → Acerca de → Ver novedades**.

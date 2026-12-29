@@ -1,5 +1,35 @@
 # Candyplay
 
+## 0.9.0 — 2026-12-29
+
+### English
+
+Download `Candyplay_0.9.0_x64-setup.exe` for 64-bit Windows 10 or 11.
+
+- **Sync lists.** Compare MyAnimeList and AniList in **Settings → Integrations**. Choose which series to add or update. Candyplay copies progress and status from the account with more episodes watched. Each account keeps its own scores and notes.
+- **Statistics.** See your highest-rated series, most watched genres and the shows you've spent the most time on in **My lists → Statistics**. New charts break down your lists by score and release year.
+- **Watched episodes.** Open the menu on the last episode you watched and select **Mark watched up to here**. You can also mark a whole season from the series menu. Choose whether to update your lists before you confirm.
+- **Identify files.** Select several videos from the same series in **Folders → Files to identify**. Choose the series once and use **Number in order** to fill in the episode numbers.
+- **Start and finish dates.** Candyplay fills in missing dates on your lists the first time you start or finish a series. If you watch offline, it saves the date you watched the episode.
+- **Series details.** Read the synopsis and see the score, genres and time until the next episode above the episode list, when available.
+- **Search.** If a title isn't in your library, repeat the search in **Explore** with one click. When you use filters, Candyplay skips pages with no matches.
+- **Appearance.** Covers in **My lists** are sharper, and landscape images now fit in full. The **Update** button is easier to spot in the sidebar.
+
+### Español
+
+Descarga `Candyplay_0.9.0_x64-setup.exe` para Windows 10 u 11 de 64 bits.
+
+- **Sincronizar listas.** Compara MyAnimeList y AniList en **Ajustes → Integraciones**. Elige qué series añadir o actualizar. Candyplay copia el avance y el estado de la cuenta con más episodios vistos. Cada cuenta conserva sus notas y comentarios.
+- **Estadísticas.** En **Mis listas → Estadísticas** verás tus series mejor puntuadas, los géneros que más ves y las series a las que has dedicado más horas. Los nuevos gráficos agrupan las series por nota y año de estreno.
+- **Episodios vistos.** Abre el menú del último episodio que viste y elige **Marcar vistos hasta aquí**. También puedes marcar toda la temporada desde el menú de la serie. Antes de confirmar, decide si quieres actualizar tus listas.
+- **Identificar archivos.** Selecciona varios vídeos de la misma serie en **Carpetas → Por identificar**. Elige la serie una sola vez y pulsa **Numerar en orden** para asignar los números de episodio.
+- **Fechas de inicio y término.** Al empezar o terminar una serie por primera vez, Candyplay completa las fechas que falten en tus listas. Si ves un episodio sin conexión, conserva la fecha en que lo viste.
+- **Ficha de la serie.** Encima de los episodios puedes leer la sinopsis y consultar la nota, los géneros y cuánto falta para el próximo episodio, si hay fecha de emisión.
+- **Búsqueda.** Si un título no aparece en tu biblioteca, repite la búsqueda en **Explorar** con un clic. Al usar filtros, Candyplay salta las páginas sin coincidencias.
+- **Apariencia.** En **Mis listas** las portadas se ven más nítidas y las horizontales se muestran completas. El botón **Actualizar** destaca más en la barra lateral.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v0.8.0...v0.9.0)
+
 ## 0.8.0 — 2026-12-29
 
 ### English

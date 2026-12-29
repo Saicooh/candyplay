@@ -54,4 +54,4 @@ Save the update signing key as `TAURI_SIGNING_PRIVATE_KEY` in a `release` enviro
 
 Update the version in npm and Cargo, add the release notes to [CHANGELOG.md](../../CHANGELOG.md) and push a matching tag, such as `v0.3.0`. GitHub builds and publishes the installer.
 
-To highlight new features in a release, change `edition` and `highlights` in `src/lib/news.ts`, the `news` texts in `locales` and the previews in `src/dialogs/NewsPreview.svelte`. If you leave them as they are, the update shows nothing to people who already saw the previous highlights.
+Before tagging **every release**, including bug fixes, prepare the **What's new** dialog. In `src/lib/news.ts`, set `edition` to the release version and update `highlights`. Review the `news` text in `locales/es.json` and `locales/en.json`, the icons and shortcuts in `src/dialogs/News.svelte` and the previews in `src/dialogs/NewsPreview.svelte`. Check that the dialog appears once after updating and that you can reopen it from **Settings → About → See what's new**.

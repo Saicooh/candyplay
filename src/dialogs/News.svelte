@@ -1,24 +1,27 @@
 <script lang="ts">
-  import { CloudUpload, Dices, History, ListChecks } from '@lucide/svelte'
+  import { ArrowLeftRight, ChartColumn, Files, ListChecks } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { highlights, type Highlight } from '../lib/news'
   import ResourceLink from '../settings/ResourceLink.svelte'
   import { dialogs } from '../state/dialogs.svelte'
-  import { library } from '../state/library.svelte'
+  import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import NewsPreview from './NewsPreview.svelte'
 
-  const icons = { lists: ListChecks, roulette: Dices, sync: CloudUpload, copies: History }
+  const icons = { merge: ArrowLeftRight, stats: ChartColumn, watched: ListChecks, identify: Files }
   const entries = highlights.map((name) => ({ name, icon: icons[name] }))
   let chosen = $state<Highlight>(highlights[0])
-  // The wheel needs a library to choose from.
-  let usable = $derived(chosen !== 'roulette' || library.visible.length > 0)
+  function statistics() {
+    router.go('lists')
+    router.stats = true
+  }
   function visit() {
-    if (chosen === 'roulette') return void dialogs.show('roulette')
     dialogs.close()
-    if (chosen === 'lists') router.go('lists')
-    else if (chosen === 'sync') router.go('settings', 'integrations')
-    else router.go('history')
+    if (chosen === 'merge') router.go('settings', 'integrations')
+    else if (chosen === 'stats') {
+      if (preferences.dirty) router.ask(statistics, { view: 'lists' })
+      else statistics()
+    } else router.go(chosen === 'watched' ? 'library' : 'folders')
   }
 </script>
 
@@ -43,9 +46,7 @@
 <div class="actions">
   <ResourceLink target="release" title={t('settings.about.release')} />
   <button class="btn plain" onclick={dialogs.close}>{t('settings.footer.done')}</button>
-  {#if usable}
-    <button class="btn primary" onclick={visit}>{t(`news.${chosen}.open`)}</button>
-  {/if}
+  <button class="btn primary" onclick={visit}>{t(`news.${chosen}.open`)}</button>
 </div>
 
 <style>
@@ -82,6 +83,7 @@
   }
   .stage {
     position: relative;
+    container-type: size;
     height: min(21rem, 44dvh);
     border: 1px solid var(--line);
     border-radius: 0.85rem;
@@ -122,6 +124,21 @@
     }
     h2 {
       margin-top: 0.9rem;
+    }
+  }
+  @media (max-height: 560px) {
+    .news {
+      row-gap: 0.65rem;
+    }
+    .highlights button {
+      min-height: 2.35rem;
+      padding-block: 0.3rem;
+    }
+    h2 {
+      margin-top: 0.55rem;
+    }
+    p {
+      margin-bottom: 0.7rem;
     }
   }
 </style>
