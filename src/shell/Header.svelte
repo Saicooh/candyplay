@@ -3,6 +3,7 @@
   import { tick } from 'svelte'
   import { chooseFile, toggleExample } from '../commands/open'
   import { t } from '../lib/i18n'
+  import { discovery } from '../discovery/state.svelte'
   import { keyCaps } from '../lib/shortcuts'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
@@ -11,6 +12,18 @@
   import { queue } from '../state/queue.svelte'
   import { router } from '../state/router.svelte'
   let welcome = $derived(router.page === 'home' && !library.db.items.length)
+  let exploring = $derived(router.page === 'explore')
+  let placeholder = $derived(t(exploring ? 'discovery.search' : 'header.search'))
+  function submit() {
+    const q = discovery.input.trim()
+    discovery.choose(q ? 'search' : 'trending', q)
+    router.body.scrollTop = 0
+  }
+  function clear() {
+    if (exploring) discovery.choose('trending')
+    else router.clearSearch()
+    router.searchbox.focus()
+  }
   async function toggleDrawer() {
     router.drawer = !router.drawer
     await tick()
@@ -18,6 +31,16 @@
   }
   function searchKeys(e: KeyboardEvent) {
     if (e.isComposing) return
+    if (exploring && e.key === 'Enter') {
+      e.preventDefault()
+      submit()
+      return
+    }
+    if (exploring && e.key === 'Escape' && discovery.input) {
+      e.preventDefault()
+      clear()
+      return
+    }
     const first = (selector: string) => router.body.querySelector<HTMLElement>(selector)
     if (e.key === 'Enter' && router.page === 'results') {
       // Opening a series moves focus to Back, which the same Enter key could activate.
@@ -25,7 +48,7 @@
       first('.results button')?.click()
     } else if (e.key === 'ArrowDown') {
       e.preventDefault()
-      first('.results button, [data-series]')?.focus()
+      first('.results button, [data-series], .card')?.focus()
     }
   }
 </script>
@@ -47,24 +70,31 @@
       <X size={15} />
     </button>{/if}
   <div class="search" hidden={welcome}>
-    <Search size={19} /><input
-      aria-label={t('header.search')}
-      placeholder={t('header.search')}
+    {#if exploring}<button onclick={submit} aria-label={placeholder}><Search size={19} /></button
+      >{:else}<Search size={19} />{/if}<input
+      aria-label={placeholder}
+      {placeholder}
+      maxlength={exploring ? 180 : undefined}
       bind:this={router.searchbox}
-      value={router.query}
+      value={exploring ? discovery.input : router.query}
       onfocus={() => (router.drawer = false)}
-      oninput={(event) => router.search(event.currentTarget.value)}
+      oninput={(event) => {
+        const value = event.currentTarget.value
+        if (!exploring) router.search(value)
+        else {
+          discovery.input = value
+          if (!value && discovery.mode === 'search') discovery.choose('trending')
+        }
+      }}
       onkeydown={searchKeys}
     />
-    {#if router.query}<button
+    {#if exploring ? discovery.input : router.query}<button
         aria-label={t('header.clearSearch')}
-        onclick={() => {
-          router.clearSearch()
-          router.searchbox.focus()
-        }}
+        onclick={clear}
       >
         <X />
-      </button>{:else if preferences.saved.keys.search}<kbd
+      </button>{#if exploring}<button onclick={submit} aria-label={placeholder}>↵</button
+        >{/if}{:else if preferences.saved.keys.search}<kbd
         >{keyCaps(preferences.saved.keys.search).join(' + ')}</kbd
       >{/if}
   </div>

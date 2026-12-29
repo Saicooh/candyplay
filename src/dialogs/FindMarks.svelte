@@ -1,6 +1,7 @@
 <script lang="ts">
   import { AudioLines, RotateCcw } from '@lucide/svelte'
   import { onMount, tick } from 'svelte'
+  import LoadingRows from '../parts/LoadingRows.svelte'
   import { filesOf, findMarks, savedMarks, stopListening } from '../commands/sound'
   import { clock, episodeName, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
@@ -73,6 +74,7 @@
 {#if skipped && !loading}<p class="tight">{t('dialogs.marks.skipped', { n: skipped })}</p>{/if}
 {#if loading}
   <p role="status">{t('dialogs.marks.loading')}</p>
+  <LoadingRows columns={3} rows={Math.min(6,all.length)} />
 {:else if heard}
   <p role="status">
     {!heard[1]
@@ -94,7 +96,7 @@
       {t('dialogs.marks.notEnoughAudio')}
     {:else}{t('dialogs.marks.none')}{/if}
   </p>
-  <div class="marks-table">
+  <div class="marks-table reveal">
     <table>
       <thead>
         <tr>

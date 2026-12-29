@@ -1,6 +1,6 @@
 <script lang="ts">
   import { invoke } from '@tauri-apps/api/core'
-  import { Check, ExternalLink, RefreshCw, ScanSearch } from '@lucide/svelte'
+  import { CircleCheck, ExternalLink, Unlink, RefreshCw, ScanSearch } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { place } from '../lib/format'
   import { identity } from '../lib/artwork'
@@ -30,51 +30,63 @@
   }
 </script>
 
-<div class="list">
-  {#if list.user || connecting || !list.configured}
-    <div class="heading">
-      <h3>{list.name}</h3>
-      {#if list.user}<span><Check size={16} />{list.user}</span>{/if}
+<div class="sync-card" role="group" aria-label={list.name}>
+  <div class="account">
+    <div class="service">
+      <img class="mark" src={list.provider === 'mal' ? '/myanimelist.svg' : '/anilist.png'} alt="" />
+      <div class="identity">
+        <h3>{list.name}</h3>
+        {#if list.user}
+          <div class="user"><CircleCheck size={15} />{list.user}</div>
+        {/if}
+      </div>
     </div>
-  {/if}
-  {#if connecting}
-    <div class="actions">
-      <small role="status">{t('tracking.wait')}</small>
+    {#if connecting}
       <button
         class="btn outline"
         onclick={() => invoke('tracking_cancel', { provider: list.provider }).catch(notices.fail)}
       >
         {t('common.cancel')}
       </button>
-    </div>
-  {:else if list.user}
-    <div class="actions">
-      {#if confirming}
-        <small>{t('tracking.confirm')}</small>
-        <button onclick={() => (confirming = false)}>{t('common.cancel')}</button>
-      {:else if list.pending.length}
-        <button class="btn outline" disabled={!!list.busy} onclick={() => list.sync()}>
-          <RefreshCw size={16} />{t('tracking.retry')}
-        </button>
-        <button disabled={!!list.busy} onclick={() => list.run('connect')}>{t('tracking.renew')}</button>
-      {/if}
-      <button disabled={!!list.busy} onclick={disconnect}>{t('tracking.disconnect')}</button>
-    </div>
-  {:else if list.configured}
-    <div class="actions">
+    {:else if list.user && !confirming}
+      <button class="btn outline disconnect" disabled={!!list.busy} onclick={disconnect}>
+        <Unlink size={15} />{t('tracking.disconnect')}
+      </button>
+    {:else if !list.user && list.configured}
       <button class="btn outline" disabled={!!list.busy} onclick={() => list.run('connect')}>
         <ExternalLink size={16} />{t('tracking.connect', { service: list.name })}
       </button>
+    {/if}
+  </div>
+  {#if connecting}
+    <small role="status">{t('tracking.wait')}</small>
+  {:else if list.user && confirming}
+    <small class="error">{t('tracking.confirm')}</small>
+    <div class="actions">
+      <button class="btn" onclick={() => (confirming = false)}>{t('common.cancel')}</button>
+      <button class="btn outline disconnect" disabled={!!list.busy} onclick={disconnect}>
+        <Unlink size={15} />{t('tracking.disconnect')}
+      </button>
     </div>
-  {:else if !list.busy && !list.issue}
+  {:else if !list.user && !list.configured && !list.busy && !list.issue}
     <small>{t('native.tracking.unavailable', { service: list.name })}</small>
   {/if}
   <div role="status">
-    {#if list.busy === 'sync'}<small>{t('tracking.syncing')}</small>
+    {#if list.busy === 'sync'}<small class="skeleton">{t('tracking.syncing')}</small>
     {:else if list.issue}<small class="error">{list.issue}</small>{/if}
   </div>
   {#if list.user && list.pending.length && !connecting}
     <small>{t('tracking.pending', { n: list.pending.length })}</small>
+    {#if !confirming}
+      <div class="actions">
+        <button class="btn outline" disabled={!!list.busy} onclick={() => list.sync()}>
+          <RefreshCw size={16} />{t('tracking.retry')}
+        </button>
+        <button class="btn" disabled={!!list.busy} onclick={() => list.run('connect')}
+          >{t('tracking.renew')}</button
+        >
+      </div>
+    {/if}
     {#each jobs as { job, m }}
       <button
         class="job"
@@ -89,31 +101,68 @@
 </div>
 
 <style>
-  .list {
-    margin-top: 0.9rem;
+  .sync-card {
+    margin-top: 0.75rem;
+    padding: 1rem 1.1rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 0.9rem;
+    overflow-wrap: anywhere;
   }
-  .heading,
-  .actions {
+  .account,
+  .actions,
+  .service,
+  .user {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 0.85rem;
   }
-  .heading {
+  .account,
+  .actions {
+    flex-wrap: wrap;
+  }
+  .account {
     justify-content: space-between;
   }
-  h3 {
-    margin: 0;
+  .service,
+  .identity {
+    min-width: 0;
   }
-  span {
+  .mark {
+    flex: none;
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 0.72rem;
+  }
+  .user {
     color: var(--info);
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
+    font-size: 0.92rem;
+    gap: 0.35rem;
+    margin-top: 0.12rem;
+  }
+  .sync-card :global(svg) {
+    flex: none;
+  }
+  .btn {
+    min-height: 2.3rem;
+    padding: 0.4rem 0.8rem;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    white-space: normal;
+    max-width: 100%;
+  }
+  .disconnect {
+    color: var(--secondary);
+    border-color: var(--line);
+  }
+  .disconnect:enabled:hover {
+    color: var(--accent);
+    border-color: currentColor;
+    background: var(--active);
   }
   small {
     display: block;
-    margin-top: 0.4rem;
+    margin-top: 0.55rem;
     line-height: 1.5;
   }
   .error {
@@ -123,11 +172,8 @@
   .job {
     margin-top: 0.75rem;
   }
-  .actions small {
-    flex: 1 1 12rem;
-  }
   .job {
     text-align: left;
-    overflow-wrap: anywhere;
+    max-width: 100%;
   }
 </style>

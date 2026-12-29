@@ -6,6 +6,7 @@
   import { t } from '../lib/i18n'
   import { dialogs, type DialogName } from '../state/dialogs.svelte'
   import AddFolder from './AddFolder.svelte'
+  import Anime from './Anime.svelte'
   import Details from './Details.svelte'
   import MatchAnime from './MatchAnime.svelte'
   import EditEpisode from './EditEpisode.svelte'
@@ -27,6 +28,7 @@
   import Tracks from './Tracks.svelte'
   import Versions from './Versions.svelte'
   const views: Record<DialogName, Component> = {
+    anime: Anime,
     forgetFolder: ForgetFolder,
     saveSettings: SaveSettings,
     addFolder: AddFolder,
@@ -60,10 +62,11 @@
   aria-label={name && t(`dialogs.${name}.title`)}
   class={{
     large: name === 'tracks' || name === 'match',
-    picture: name === 'details',
+    anime: name === 'anime',
+    picture: name === 'details' || name === 'anime',
   }}
 >
-  {#if name && name !== 'details'}
+  {#if name && name !== 'details' && name !== 'anime'}
     <div class="dialog-title">
       <h2>
         {name === 'interrupted'

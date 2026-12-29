@@ -3,12 +3,14 @@
   import { addFolder } from '../commands/folders.svelte'
   import { chooseFile, toggleExample } from '../commands/open'
   import { demoArt } from '../lib/example'
+  import { fadeImage } from '../parts/fadeImage'
   import { t } from '../lib/i18n'
   import { preferences } from '../state/preferences.svelte'
+  let src = $derived(preferences.light ? demoArt.day : demoArt.banner)
 </script>
 
 <div class="welcome banner">
-  <img class="feature welcome-art" alt="" src={preferences.light ? demoArt.day : demoArt.banner} />
+  <img class="feature welcome-art" alt="" {src} {@attach fadeImage(src)} />
   <div class="copy">
     <img class="mark" src="/candy.svg" alt="" />
     <div class="intro">

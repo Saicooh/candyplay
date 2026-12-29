@@ -9,17 +9,19 @@
   import { dialogs } from '../state/dialogs.svelte'
   import { notices } from '../state/notices.svelte'
   import Artwork from '../parts/Artwork.svelte'
+  import LoadingRows from '../parts/LoadingRows.svelte'
   const m = dialogs.media!
   const turn = dialogs.turn
   let info = $derived(artwork.of(m))
   let query = $state(m.title)
   let results = $state.raw<Anime[]>([])
   let busy = $state(false)
+  let searching = $state(false)
   let message = $state('')
   async function search(e: SubmitEvent) {
     e.preventDefault()
     if (!query.trim() || busy) return
-    busy = true
+    searching = busy = true
     message = t('dialogs.match.searching')
     results = []
     try {
@@ -28,7 +30,7 @@
     } catch (e) {
       message = String(e)
     } finally {
-      busy = false
+      searching = busy = false
     }
   }
   async function use(selection?: Selection) {
@@ -91,9 +93,10 @@
       sources: artwork.tmdb ? t('dialogs.match.bothSources') : 'AniList',
     })}
 </p>
-<div class="matches">
+<div class="matches" aria-busy={busy}>
+  {#if searching}<LoadingRows rows={6} />{/if}
   {#each results as a}
-    <button disabled={busy} onclick={() => use(a.selection)}>
+    <button class="reveal" disabled={busy} onclick={() => use(a.selection)}>
       <div>
         <h3>{a.title}</h3>
         <small

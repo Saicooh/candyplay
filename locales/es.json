@@ -7,6 +7,8 @@
     "addFolder": "Añadir carpeta"
   },
   "places": {
+    "explore": "Explorar",
+    "calendar": "Calendario",
     "home": "Inicio",
     "library": "Biblioteca",
     "folders": "Carpetas",
@@ -15,7 +17,49 @@
     "results": "Resultados",
     "mine": "Mi biblioteca"
   },
+  "discovery": {
+    "resume": "Seguir viendo",
+    "today": "En emisión hoy",
+    "all": "Ver todo",
+    "season": "Ver temporada",
+    "WINTER": "Invierno",
+    "SPRING": "Primavera",
+    "SUMMER": "Verano",
+    "FALL": "Otoño",
+    "current": "Temporadas",
+    "trending": "Tendencias",
+    "upcoming": "Próximos estrenos",
+    "ranking": "Ranking",
+    "saved": "Pendientes",
+    "search": "Buscar en AniList",
+    "year": "Año",
+    "genres": "Todos los géneros",
+    "airing": "En emisión",
+    "aired": "Emitido",
+    "in": "En {time}",
+    "days": {
+      "one": "En un día",
+      "other": "En {n} días"
+    },
+    "noDate": "Por confirmar",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "prevWeek": "Semana anterior",
+    "nextWeek": "Semana siguiente",
+    "localTime": "Hora local",
+    "noShows": "No hay emisiones programadas para este día",
+    "loading": "Consultando AniList…",
+    "noResults": "No se encontraron animes",
+    "noSaved": "Aún no has añadido animes a pendientes",
+    "savedNote": "Esta lista se guarda solo en este equipo.",
+    "add": "Añadir a pendientes",
+    "remove": "Quitar de pendientes",
+    "trailer": "Ver tráiler",
+    "characters": "Personajes",
+    "unstarted": "Por empezar en tu biblioteca"
+  },
   "filters": {
+    "hidden": "Ocultas",
     "all": "Todas",
     "watching": "En curso",
     "pending": "Pendientes",
@@ -104,7 +148,7 @@
     "library": {
       "info": "Fichas e imágenes",
       "search": "Buscar fichas automáticamente",
-      "searchNote": "Consulta en línea el título de cada serie.",
+      "searchNote": "Consulta los títulos en línea y muestra emisiones y novedades de AniList en Inicio.",
       "remaining": "Fichas pendientes · {n}",
       "fix": "Corregir una ficha",
       "fixNote": "Abre la serie y elige {menu}. Busca otro título o selecciona {local}.",
@@ -234,6 +278,9 @@
     }
   },
   "dialogs": {
+    "anime": {
+      "title": "Ficha del anime"
+    },
     "close": "Cerrar diálogo",
     "forgetFolder": {
       "title": "Quitar carpeta",
@@ -1090,6 +1137,7 @@
     }
   },
   "app": {
+    "loading": "Cargando biblioteca…",
     "opening": "Abriendo vídeo…",
     "dismiss": "Descartar"
   },
@@ -1131,6 +1179,8 @@
     "missing": "Sin archivo"
   },
   "menus": {
+    "hideSeries": "Ocultar de la biblioteca",
+    "restoreSeries": "Mostrar en la biblioteca",
     "file": "Opciones del archivo",
     "episode": "Opciones del episodio",
     "series": "Opciones de la serie",
@@ -1180,6 +1230,8 @@
     "list": "Lista",
     "clearFolder": "Quitar filtro de carpeta {path}",
     "noneHere": "No hay series en esta sección",
+    "allHidden": "Todas las series están ocultas",
+    "seriesHidden": "Puedes recuperar «{title}» en Biblioteca → Ocultas.",
     "viewAll": "Ver todas",
     "toFolders": "Ir a Carpetas",
     "empty": "Añade tu primera serie",

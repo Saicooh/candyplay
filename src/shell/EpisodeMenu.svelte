@@ -24,6 +24,7 @@
   import { library } from '../state/library.svelte'
   import { queue } from '../state/queue.svelte'
   import { router } from '../state/router.svelte'
+  import Visibility from './Visibility.svelte'
   import Popup from './Popup.svelte'
   let { m }: { m: Media } = $props()
   let lost = $derived(library.unavailable(m))
@@ -84,4 +85,7 @@
   <button role="menuitem" onclick={() => dialogs.show('remove', { m })}>
     <Trash2 />{t('menus.remove')}
   </button>
+  {#if !m.unsure && (router.page === 'library' || router.page === 'home')}
+    <Visibility title={m.title} />
+  {/if}
 </Popup>

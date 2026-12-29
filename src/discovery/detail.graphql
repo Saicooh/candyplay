@@ -1,0 +1,10 @@
+query Detail($id: Int!) {
+  Media(id: $id, type: ANIME, isAdult: false) {
+    ...Card
+    genres bannerImage description(asHtml: false)
+    trailer { site id }
+    characters(sort: [ROLE, RELEVANCE], perPage: 6) {
+      nodes { name { full } image { medium } }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 mod anilist;
 mod auth;
+pub(crate) use auth::browse;
 mod mal;
 
 use crate::{

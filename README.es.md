@@ -8,6 +8,12 @@ Candyplay agrupa tus vídeos por serie y temporada sin mover ni renombrar los ar
 
 ## Tu biblioteca
 
+En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne las demás series en curso. Pulsa la miniatura para reproducir o el título para ver los episodios. Si quedan 30 segundos o menos y tienes el siguiente episodio, puedes saltar a él desde el banner.
+
+**Explorar** usa la búsqueda de AniList. Escribe un título y pulsa **Enter**, o elige una temporada, un género o el ranking. Abre una ficha para ver los episodios locales de la temporada identificada o añadir el anime a **Pendientes**. Esta lista se guarda en el equipo y es independiente de las cuentas conectadas.
+
+**Calendario** muestra los horarios de AniList en tu zona horaria. La emisión no indica que el archivo esté disponible. Desactivar la consulta automática de fichas en **Ajustes → Biblioteca** también desactiva las novedades de Inicio.
+
 - Filtra tus series por estado en **Biblioteca** o pulsa `Ctrl+K` para buscar por título, archivo o carpeta.
 - Abre una serie para ver tu progreso por temporada. Con **Ocultar spoilers**, Candyplay esconde los títulos y las imágenes de los episodios que aún no has empezado.
 - Si tienes varias versiones del mismo episodio, puedes cambiar de una a otra sin perder el progreso.

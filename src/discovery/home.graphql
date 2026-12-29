@@ -1,0 +1,17 @@
+query Home($from: Int!, $to: Int!, $season: MediaSeason!, $year: Int!, $after: FuzzyDateInt!) {
+  today: Page(perPage: 50) {
+    pageInfo { hasNextPage }
+    airingSchedules(airingAt_greater: $from, airingAt_lesser: $to, sort: TIME) {
+      episode airingAt media { ...Card }
+    }
+  }
+  current: Page(perPage: 18) {
+    media(type: ANIME, isAdult: false, season: $season, seasonYear: $year, sort: POPULARITY_DESC) { ...Card }
+  }
+  trending: Page(perPage: 24) {
+    media(type: ANIME, isAdult: false, sort: TRENDING_DESC) { ...Card }
+  }
+  upcoming: Page(perPage: 18) {
+    media(type: ANIME, isAdult: false, status: NOT_YET_RELEASED, startDate_greater: $after, sort: POPULARITY_DESC) { ...Card }
+  }
+}

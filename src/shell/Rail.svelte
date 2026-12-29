@@ -1,11 +1,22 @@
 <script lang="ts">
-  import { Download, Folder, History, House, Library, Settings } from '@lucide/svelte'
+  import {
+    CalendarDays,
+    Compass,
+    Download,
+    Folder,
+    History,
+    House,
+    Library,
+    Settings,
+  } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { router } from '../state/router.svelte'
   import { updates } from '../state/updates.svelte'
   const places = [
     { name: 'home', icon: House },
     { name: 'library', icon: Library },
+    { name: 'explore', icon: Compass },
+    { name: 'calendar', icon: CalendarDays },
     { name: 'folders', icon: Folder },
     { name: 'history', icon: History },
     { name: 'settings', icon: Settings },
@@ -13,7 +24,7 @@
   let here = $derived(
     router.page === 'identify'
       ? 'folders'
-      : router.page === 'series' || router.page === 'results'
+      : router.page === 'results' || (router.page === 'series' && router.query)
         ? 'library'
         : router.view,
   )

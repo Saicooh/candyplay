@@ -4,6 +4,7 @@ import type { Media } from './types.ts'
 export type Selection = { source: 'anilist' | 'tv' | 'movie' | 'local'; id: number }
 export type Anime = {
   selection: Selection
+  linkedId?: number | null
   malId?: number | null
   title: string
   native: string

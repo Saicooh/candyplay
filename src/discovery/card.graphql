@@ -1,0 +1,8 @@
+fragment Card on Media {
+  id idMal isAdult
+  title { romaji english native }
+  coverImage { extraLarge }
+  averageScore format episodes status
+  startDate { year month day }
+  nextAiringEpisode { episode airingAt }
+}

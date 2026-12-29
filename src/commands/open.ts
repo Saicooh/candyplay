@@ -44,6 +44,7 @@ export function start() {
   const resume = () => router.go(later?.view ?? 'settings', later?.section)
   if (later) resume()
   if (!native) return
+  library.starting = true
   if (preferences.saved.updates) updates.look()
   const receive = (data: Snapshot) => {
     notices.busy = ''
@@ -73,6 +74,9 @@ export function start() {
       if (m) await play(m)
     })
     .catch(notices.fail)
+    .finally(() => {
+      library.starting = false
+    })
   const retry = () => {
     for (const list of lists) if (list.pending.length) list.sync()
   }

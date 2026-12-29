@@ -6,10 +6,12 @@
     GalleryVerticalEnd,
     Play,
     RefreshCw,
+    SkipForward,
     Volume2,
   } from '@lucide/svelte'
   import { changeTracks } from '../commands/episodes'
   import { playOrLocate } from '../commands/playback.svelte'
+  import { suggestion } from '../discovery/anime'
   import { clock, episodeName, progress, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
   import { artwork } from '../state/artwork.svelte'
@@ -24,6 +26,7 @@
   import Artwork from './Artwork.svelte'
   let { s, compact = false, featured }: { s: Series; compact?: boolean; featured?: Media } = $props()
   let m = $derived(featured ?? s.current)
+  let next = $derived(!compact && suggestion(s, library.unavailable))
   let choice = $derived(library.choiceOf(m))
   let tracks = $derived(files.of(m)?.tracks ?? [])
   let audio = $derived(pick(tracks, 'audio', choice.audio, preferences.saved.audio))
@@ -93,7 +96,15 @@
                 : t('actions.resume')
               : t('actions.play')}{/if}
       </button>
-      {#if !compact}<button class="btn" onclick={() => router.open(s)}>
+      {#if next}
+        <button
+          class="btn square"
+          title={t('library.nextEpisode') + ' · ' + episodeName(next)}
+          aria-label={t('library.nextEpisode') + ' · ' + episodeName(next)}
+          onclick={() => next && playOrLocate(next)}><SkipForward fill="currentColor" /></button
+        >
+      {/if}
+      {#if !compact}<button data-series={s.title} class="btn" onclick={() => router.open(s)}>
           <GalleryVerticalEnd />{t('hero.episodes')}
         </button>
       {:else if !library.unavailable(m)}<button class="btn" onclick={() => changeTracks(m)}>

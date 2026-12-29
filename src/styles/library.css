@@ -3,29 +3,16 @@
   gap: 1.6rem;
   min-height: 2.75rem;
 }
-.heading.home {
-  margin: 1.75rem 0 1.48rem;
-}
-.heading.home h1 {
-  font-size: 1.77rem;
-}
 .heading > .btn,
 .heading .sort,
-.home .tabs,
 .heading > span + .layouts {
   margin-left: auto;
 }
 .heading > span {
   color: var(--muted);
 }
-.heading:not(.home) .tabs {
+.heading .tabs {
   margin-left: 3.75rem;
-}
-.home .tabs {
-  gap: 2.1rem;
-}
-.home .tabs button {
-  font-size: 1rem;
 }
 .layouts {
   display: flex;
@@ -53,6 +40,20 @@
   min-width: 0;
   display: block;
   width: 100%;
+}
+.card.airing {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: start;
+}
+.airing .poster {
+  width: 34%;
+  flex: none;
+  max-width: 8rem;
+}
+.airing .info {
+  margin: 0;
 }
 .poster {
   aspect-ratio: 214/297;
@@ -242,13 +243,8 @@
 .no-art {
   container-type: inline-size;
 }
-@media (max-height: 620px) {
-  .heading.home {
-    margin: 1.3rem 0;
-  }
-}
 @media (max-width: 1200px) {
-  .heading:not(.home) .tabs {
+  .heading .tabs {
     margin-left: auto;
   }
   .heading {
@@ -265,7 +261,7 @@
   .heading .add {
     margin-left: 0;
   }
-  .heading:not(.home) .tabs {
+  .heading .tabs {
     margin-left: 0;
   }
 }
@@ -281,8 +277,7 @@
   .table-row > small {
     display: none;
   }
-  .heading,
-  .heading.home {
+  .heading {
     margin: 1.1rem 0 1.4rem;
   }
   .heading .filter {

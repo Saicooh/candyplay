@@ -1,0 +1,127 @@
+import { locale, t } from '../lib/i18n.ts'
+import { nextEpisode } from '../lib/series.ts'
+import type { Media, Series } from '../lib/types.ts'
+
+export type Airing = { episode: number; airingAt: number }
+export type Card = {
+  id: number
+  idMal: number | null
+  title: { romaji: string; english: string | null; native: string | null }
+  isAdult: boolean
+  coverImage: { extraLarge: string | null }
+  averageScore: number | null
+  format: string | null
+  episodes: number | null
+  status: string | null
+  startDate: { year: number | null; month: number | null; day: number | null }
+  nextAiringEpisode: Airing | null
+}
+export type Detail = Card & {
+  description: string | null
+  bannerImage: string | null
+  genres: string[]
+  trailer: { site: string; id: string } | null
+  characters: { nodes: { name: { full: string }; image: { medium: string } }[] }
+}
+export type Show = Airing & { media: Card }
+type Page = { pageInfo: { hasNextPage: boolean } }
+export type Day = Page & { airingSchedules: Show[] }
+export type Catalog = Page & { media: Card[] }
+export const rows = ['current', 'trending', 'upcoming'] as const
+export type Row = (typeof rows)[number]
+export type Home = Record<Row, { media: Card[] }> & { today: Day }
+export type Mode = Row | 'ranking' | 'saved' | 'search'
+export const seasons = ['WINTER', 'SPRING', 'SUMMER', 'FALL'] as const
+export function seasonAt(time: number) {
+  const date = new Date(time)
+  return { season: seasons[Math.floor(date.getMonth() / 3)], year: date.getFullYear() }
+}
+
+// Calendar days are local. Some days in Santiago have 23 or 25 hours.
+export function dayAt(time: number, offset = 0) {
+  const d = new Date(time)
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + offset).getTime()
+}
+export function windowFor(time: number) {
+  return { from: dayAt(time) / 1000 - 1, to: dayAt(time, 1) / 1000 }
+}
+export function dateKey(time: number) {
+  const d = new Date(time)
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
+}
+export function countdown(at: number, now: number) {
+  const minutes = Math.ceil((at * 1000 - now) / 60000)
+  if (minutes <= 0) return t('discovery.aired')
+  if (minutes >= 1440) return t('discovery.days', { n: Math.floor(minutes / 1440) })
+  const hours = Math.floor(minutes / 60)
+  const time = [hours ? hours + ' h' : '', minutes % 60 ? (minutes % 60) + ' min' : '']
+    .filter(Boolean)
+    .join(' ')
+  return t('discovery.in', { time })
+}
+export function premiere({ startDate: { year, month, day } }: Card, now: number) {
+  if (!year) return t('discovery.noDate')
+  if (!month) return String(year)
+  const date = new Date(year, month - 1, day ?? 1)
+  const text = date.toLocaleDateString(locale, {
+    year: 'numeric',
+    month: 'short',
+    day: day ? 'numeric' : undefined,
+  })
+  const n = Math.round((date.getTime() - dayAt(now)) / 86400000)
+  return day && n >= 0 ? text + ' · ' + (n ? t('discovery.days', { n }) : t('format.today')) : text
+}
+export function nameOf(a: Card) {
+  return a.title.romaji || a.title.english || a.title.native || 'AniList'
+}
+
+export function suggestion(s: Series, unavailable: (m: Media) => boolean) {
+  const m = s.current
+  if (m.watched || m.duration < 60 || m.position <= 0 || m.duration - m.position > 30 || unavailable(m))
+    return
+  const next = nextEpisode(s.items, m, (e) => !unavailable(e))
+  if (next && !next.gap && !next.media.watched) return next.media
+}
+
+export function localIndex(series: Series[], linked: (m: Media) => number | null | undefined) {
+  const index = new Map<number, { series: Series; episode: Media; finished: boolean }>()
+  for (const s of series) {
+    const seasons = new Map<number, Media[]>()
+    for (const m of s.items) {
+      const items = seasons.get(m.season)
+      if (items) items.push(m)
+      else seasons.set(m.season, [m])
+    }
+    for (const items of seasons.values()) {
+      const m = items[0]
+      const id = linked(m)
+      if (!id || index.has(id)) continue
+      const first = items.find((e) => !e.watched)
+      index.set(id, {
+        series: s,
+        episode: s.current.season === m.season ? s.current : (first ?? m),
+        finished: !first,
+      })
+    }
+  }
+  return index
+}
+
+export function homeRows(data: Home, excluded: Set<number>, now: number, visible: (a: Card) => boolean) {
+  const seen = new Set(excluded)
+  function take(a: Card) {
+    if (!visible(a) || seen.has(a.id)) return false
+    seen.add(a.id)
+    return true
+  }
+  // Upcoming broadcasts first, then the most recently aired episodes.
+  const distance = (x: Show) =>
+    Math.abs(x.airingAt * 1000 - now) + (x.airingAt * 1000 <= now ? 86400000 : 0)
+  const today = [...data.today.airingSchedules]
+    .sort((a, b) => distance(a) - distance(b))
+    .filter((s) => take(s.media))
+  const current = data.current.media.filter(take)
+  const trending = data.trending.media.filter((a) => a.status !== 'NOT_YET_RELEASED').filter(take)
+  const upcoming = data.upcoming.media.filter(take)
+  return { today, current, trending, upcoming }
+}

@@ -90,6 +90,7 @@ export async function relink(m: Media) {
 export async function rename(m: Media, title: string) {
   const { selected, season } = router
   if (await change(m.id, { action: 'rename', title })) {
+    if (library.isHidden(m.title)) library.setHidden(title, true, m.title)
     artwork.rename(m.title, title)
     if (selected) follow(title, season)
   }

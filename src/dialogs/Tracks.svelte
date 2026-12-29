@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { Captions, LoaderCircle, Plus, Volume2 } from '@lucide/svelte'
+  import { Captions, Plus, Volume2 } from '@lucide/svelte'
+  import LoadingRows from '../parts/LoadingRows.svelte'
   import { addSubtitle, applyTracks } from '../commands/episodes'
   import { t } from '../lib/i18n'
   import { chosen, pick, trackLabel, trackNote } from '../lib/tracks'
@@ -33,12 +34,13 @@
 </script>
 
 {#if files.reading === m.id}
-  <p class="loading"><LoaderCircle />{t('dialogs.tracks.reading')}</p>
+  <p role="status">{t('dialogs.tracks.reading')}</p>
+  <LoadingRows rows={5} columns={2} />
 {:else if !tracks.length}
   <p>{t('dialogs.tracks.unread')}</p>
   <div class="actions end"><button class="btn" onclick={dialogs.close}>{t('common.close')}</button></div>
 {:else}
-  <div class="tracks">
+  <div class="tracks reveal">
     <fieldset>
       <legend><Volume2 />{t('dialogs.tracks.audio')}</legend>
       {#each audio as track (track.id)}

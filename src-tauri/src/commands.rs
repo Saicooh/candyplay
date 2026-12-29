@@ -25,6 +25,8 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         crate::artwork::token::reveal_tmdb_token,
         crate::artwork::resolve_art,
         crate::artwork::search_art,
+        crate::artwork::discovery::discover,
+        crate::artwork::discovery::trailer,
         crate::frames::episode_frame,
         library,
         choose,

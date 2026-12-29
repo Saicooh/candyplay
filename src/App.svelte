@@ -7,6 +7,10 @@
   import { t } from './lib/i18n'
   import FoldersPage from './pages/FoldersPage.svelte'
   import HistoryPage from './pages/HistoryPage.svelte'
+  import HomePage from './pages/HomePage.svelte'
+  import ExplorePage from './pages/ExplorePage.svelte'
+  import CalendarPage from './pages/CalendarPage.svelte'
+  import { discovery } from './discovery/state.svelte'
   import IdentifyPage from './pages/IdentifyPage.svelte'
   import LibraryPage from './pages/LibraryPage.svelte'
   import ResultsPage from './pages/ResultsPage.svelte'
@@ -31,6 +35,7 @@
   // Keep the queue across the reload triggered by a language change.
   $effect(() => sessionStorage.setItem('queue', JSON.stringify(queue.ids)))
   onMount(start)
+  onMount(discovery.mount)
   $effect(() => {
     if (playback.active) return
     const pending = lists.filter((list) => list.issue && list.pending.length)
@@ -44,6 +49,11 @@
 </script>
 
 <svelte:window
+  oncontextmenu={(event) => {
+    if (!(event.target instanceof Element && event.target.matches(':read-write'))) {
+      event.preventDefault()
+    }
+  }}
   onkeydown={(event) => {
     if (!playback.active) shortcut(event)
   }}
@@ -82,8 +92,19 @@
       <FoldersPage />
     {:else if router.page === 'history'}
       <HistoryPage />
+    {:else if library.starting && !library.db.items.length}
+      <div role="status" aria-label={t('app.loading')} class="skeleton startup">
+        <div class="hero banner"></div>
+        <i></i>
+      </div>
     {:else if router.page === 'home' && !library.db.items.length}
       <WelcomePage />
+    {:else if router.page === 'home'}
+      <HomePage />
+    {:else if router.page === 'explore'}
+      <ExplorePage />
+    {:else if router.page === 'calendar'}
+      <CalendarPage />
     {:else}
       <LibraryPage />
     {/if}
@@ -99,6 +120,14 @@
 {/if}
 
 <style>
+  .startup .hero {
+    background: var(--placeholder);
+  }
+  .startup i {
+    width: 12rem;
+    height: 1.5rem;
+    margin-top: 2rem;
+  }
   .video-background {
     position: fixed;
     inset: 0;
@@ -112,14 +141,19 @@
     justify-items: center;
     gap: 0.75rem;
     color: #eeeef3;
-    animation: loading-video 0s 0.45s backwards;
+    animation: loading-video 0.24s ease-out 0.45s backwards;
   }
   @keyframes loading-video {
     from {
-      visibility: hidden;
+      opacity: 0;
     }
     to {
-      visibility: visible;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .video-background span {
+      animation-duration: 0s;
     }
   }
 </style>

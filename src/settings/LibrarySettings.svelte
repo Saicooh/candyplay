@@ -99,9 +99,12 @@
     border-top: 1px solid var(--line);
     padding-top: 1.15rem;
   }
+  .tracking h2 {
+    margin-bottom: 0.4rem;
+  }
   .tracking small {
     display: block;
-    margin-top: 0.4rem;
+    margin-bottom: 1rem;
     line-height: 1.5;
   }
   .provider {

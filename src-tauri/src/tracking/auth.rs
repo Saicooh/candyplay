@@ -52,7 +52,7 @@ impl Provider {
 }
 
 #[cfg(windows)]
-fn browse(url: &str) -> Result<()> {
+pub(crate) fn browse(url: &str) -> Result<()> {
     use std::ptr::{null, null_mut};
     use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
     let wide: Vec<_> = url.encode_utf16().chain([0]).collect();
@@ -73,7 +73,7 @@ fn browse(url: &str) -> Result<()> {
 }
 
 #[cfg(not(windows))]
-fn browse(_: &str) -> Result<()> {
+pub(crate) fn browse(_: &str) -> Result<()> {
     Err(t("token.needsWindows"))
 }
 

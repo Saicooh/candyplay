@@ -20,7 +20,7 @@
   import { PAGE, router } from '../state/router.svelte'
   let query = $derived(router.query)
   let tab = $derived(router.searchTab)
-  let titles = $derived(indexTitles(library.series, (m) => artwork.of(m)?.aliases ?? []))
+  let titles = $derived(indexTitles(library.visible, (m) => artwork.of(m)?.aliases ?? []))
   let raw = $derived(search(titles, library.paths, query))
   let series = $derived(tab === 'all' ? raw.series : raw.series.filter((s) => s.status === tab))
   let primary = $derived(series[0])

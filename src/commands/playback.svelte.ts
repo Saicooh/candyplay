@@ -152,9 +152,6 @@ export async function play(media: Media, start: Start = {}) {
       m = result.open === null ? undefined : library.find(result.open)
       if (m) follow(m)
     }
-    if (router.page === 'home' && !library.series.some((s) => s.status === 'watching')) {
-      router.tab = 'all'
-    }
   } catch (e) {
     notices.fail(e)
     await library.reload().catch(() => {})

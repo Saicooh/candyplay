@@ -1,0 +1,52 @@
+/* Use the same muted pulse for pending data and individual images. */
+.shell {
+  --placeholder: color-mix(in srgb, var(--fg) 10%, var(--panel));
+}
+main:has(.schedule, .week, .filters) {
+  scrollbar-gutter: stable;
+}
+.skeleton i {
+  display: block;
+  height: 0.82rem;
+  border-radius: 0.35rem;
+  background: var(--placeholder);
+}
+img[data-picture='loading'],
+img[data-picture='failed'] {
+  opacity: 0;
+}
+.skeleton .poster,
+.skeleton .portrait-placeholder {
+  background: var(--placeholder);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton {
+    animation: breathe 1.2s ease-in-out infinite alternate;
+  }
+  :is(.poster, .thumb, .avatar):has(> img[data-picture='loading']) {
+    animation: waiting-image 1.2s ease-in-out infinite alternate;
+  }
+  img[data-picture='ready'],
+  .reveal {
+    animation: appear 0.32s ease-out;
+  }
+  dialog .bar i {
+    transition: width 0.2s ease-out;
+  }
+  @keyframes waiting-image {
+    from {
+      background-color: color-mix(in srgb, var(--bg) 25%, var(--control));
+    }
+    to {
+      background-color: color-mix(in srgb, var(--fg) 14%, var(--panel));
+    }
+  }
+  @keyframes breathe {
+    from {
+      opacity: 0.55;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

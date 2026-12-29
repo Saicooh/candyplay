@@ -1,3 +1,4 @@
+pub(crate) mod discovery;
 mod http;
 mod providers;
 pub(crate) mod token;
@@ -122,8 +123,13 @@ fn index(db: &Connection, dir: &Path, tmdb: bool) -> Result<Vec<Entry>> {
                WHERE EXISTS (SELECT 1 FROM media m WHERE a.title=m.title AND a.season=m.season)";
     rows(db, sql, [], |r| {
         let payload: String = r.get(2)?;
-        let anime: Value = serde_json::from_str(&payload).unwrap_or(Value::Null);
+        let mut anime: Value = serde_json::from_str(&payload).unwrap_or(Value::Null);
         let pinned: bool = r.get(3)?;
+        let title: String = r.get(0)?;
+        let season = r.get(1)?;
+        if anime.is_object() {
+            anime["linkedId"] = json!(linked_id(&title, season, &anime, pinned));
+        }
         let age: i64 = r.get(4)?;
         let missing = ["poster", "banner", "logo"].iter().any(|k| {
             anime[*k]
@@ -134,8 +140,8 @@ fn index(db: &Connection, dir: &Path, tmdb: bool) -> Result<Vec<Entry>> {
         let ttl = if anime.is_null() { 86_400 } else { 7 * 86_400 };
         let needs_tmdb = tmdb && anime["tmdb"] != true && age > 3600;
         Ok(Entry {
-            title: r.get(0)?,
-            season: r.get(1)?,
+            title,
+            season,
             stale: missing || (!pinned && (age > ttl || needs_tmdb)),
             anime,
             pinned,
@@ -187,14 +193,18 @@ pub(crate) fn anilist_id(db: &Connection, title: &str, season: u32) -> Result<Op
         return Ok(None);
     };
     let data: Value = serde_json::from_str(&payload).map_err(err)?;
+    Ok(linked_id(title, season, &data, pinned))
+}
+
+fn linked_id(title: &str, season: u32, data: &Value, pinned: bool) -> Option<u64> {
     if data["selection"]["source"] != "anilist"
-        || (!pinned && !providers::matches_cached(title, season, &data))
+        || (!pinned && !providers::matches_cached(title, season, data))
     {
-        return Ok(None);
+        return None;
     }
-    Ok(data["selection"]["id"]
+    data["selection"]["id"]
         .as_u64()
-        .filter(|&n| n > 0 && n <= i32::MAX as u64))
+        .filter(|&n| n > 0 && n <= i32::MAX as u64)
 }
 
 /// Backfill older cache entries using their saved AniList ID.
@@ -229,7 +239,7 @@ pub async fn resolve_art(
     id: i64,
     selection: Option<Selection>,
     automatic: bool,
-) -> Result<Option<Anime>> {
+) -> Result<Value> {
     let dir = state.dir().join("artwork");
     with_db(&state, move |db| {
         let (title, season): (String, u32) = db
@@ -279,7 +289,11 @@ pub async fn resolve_art(
             return Err(t("artwork.moved"));
         }
         save(db, &title, season, &info, selection.is_some(), automatic)?;
-        Ok(info)
+        let mut data = json!(info);
+        if data.is_object() {
+            data["linkedId"] = json!(linked_id(&title, season, &data, selection.is_some()));
+        }
+        Ok(data)
     })
     .await
 }

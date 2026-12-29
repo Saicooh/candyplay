@@ -13,7 +13,7 @@
     >Candyplay {version}
     <small role="status">
       {#if found}{t('updates.available', { version: found.version })}
-      {:else if looking}{t('updates.looking')}
+      {:else if looking}<span class="skeleton">{t('updates.looking')}</span>
       {:else if result}{t(result === 'latest' ? 'updates.latest' : 'updates.failed')}
       {:else if !updates.installed}{t('updates.manual')}{/if}
     </small></span

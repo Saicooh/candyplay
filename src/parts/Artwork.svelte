@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import { hueOf, frameAllowed } from '../lib/artwork'
+  import { fadeImage } from './fadeImage'
   import type { Media } from '../lib/types'
   import { artwork, asset, cached, frameFor } from '../state/artwork.svelte'
   import { library } from '../state/library.svelte'
@@ -87,6 +88,7 @@
       landscape = img.naturalWidth > img.naturalHeight
     }}
     src={display}
+    {@attach fadeImage(display)}
     alt={role === 'logo' ? item.title : ''}
     draggable="false"
     decoding="async"

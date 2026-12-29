@@ -1,7 +1,9 @@
 import { tick } from 'svelte'
+import type { Card } from '../discovery/anime'
 import type { Comparison, Folder, Media, Series } from '../lib/types'
 import { library } from './library.svelte'
 export type DialogName =
+  | 'anime'
   | 'forgetFolder'
   | 'saveSettings'
   | 'addFolder'
@@ -24,6 +26,7 @@ export type DialogName =
   | 'measure'
   | 'update'
 const focus: Partial<Record<DialogName, string>> = {
+  anime: '.cover .icon',
   edit: 'form input',
   match: 'form input',
   rename: 'form input',
@@ -35,20 +38,26 @@ class Dialogs {
   element!: HTMLDialogElement
   name = $state<DialogName>()
   folder = $state.raw<Folder>()
+  anime = $state.raw<Card>()
   copy = $state.raw<Comparison>()
   /** A new key resets the form even when reopening the same dialog. */
   turn = $state(0)
   #media = $state.raw<Media>()
   media = $derived(this.#media && (library.find(this.#media.id) ?? this.#media))
-  async show(name: DialogName, about: { m?: Media; folder?: Folder; copy?: Comparison } = {}) {
+  async show(
+    name: DialogName,
+    about: { m?: Media; folder?: Folder; copy?: Comparison; anime?: Card } = {},
+  ) {
     menu.close()
     this.name = name
     this.turn++
     this.#media = about.m
     this.folder = about.folder
+    this.anime = about.anime
     this.copy = about.copy
     if (!this.element.open) this.element.showModal()
     await tick()
+    if (name === 'anime') this.element.scrollTop = 0
     const first = ['forgetFolder', 'remove'].includes(name)
       ? '.actions .plain'
       : (focus[name] ?? '.actions .primary:enabled')

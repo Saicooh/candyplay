@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CheckCircle2, Folder, FolderPlus, LoaderCircle, TriangleAlert } from '@lucide/svelte'
+  import { CheckCircle2, Folder, FolderPlus, TriangleAlert } from '@lucide/svelte'
+  import LoadingRows from '../parts/LoadingRows.svelte'
   import { adding, browse, confirmFolder, examine } from '../commands/folders.svelte'
   import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
@@ -23,8 +24,11 @@
 </label>
 <hr />
 {#if adding.error}<p class="status offline"><TriangleAlert />{adding.error}</p>
-{:else if adding.found}<p class="status"><CheckCircle2 />{adding.found}</p>
-{:else}<p class="loading"><LoaderCircle />{t('dialogs.addFolder.searching')}</p>{/if}
+{:else if adding.found}<p class="status reveal"><CheckCircle2 />{adding.found}</p>
+{:else}
+  <p class="tight" role="status">{t('dialogs.addFolder.searching')}</p>
+  <LoadingRows rows={1} />
+{/if}
 {#if adding.note}<p>{adding.note}</p>{/if}
 {#if adding.found}<p>{t('dialogs.addFolder.kept')}</p>{/if}
 <div class="actions end">

@@ -5,6 +5,7 @@
   import type { Series } from '../lib/types'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
+  import Visibility from './Visibility.svelte'
   import Popup from './Popup.svelte'
   let { s }: { s: Series } = $props()
   let m = $derived(s.current)
@@ -36,4 +37,5 @@
   <button role="menuitem" class="calm" onclick={() => dialogs.show('rename', { m })}>
     <Pencil />{t('dialogs.rename.title')}
   </button>
+  <Visibility title={s.title} />
 </Popup>

@@ -8,6 +8,12 @@ Candyplay groups your videos by series and season without moving or renaming you
 
 ## Your library
 
+On **Home**, resume a series from the banner or find your other shows under **Continue watching**. Select a thumbnail to play or a title to see episodes. With 30 seconds or less remaining, you can skip to the next available consecutive episode from the banner.
+
+**Explore** searches AniList. Type a title and press **Enter**, or browse by season, genre or rating. Open a title to see local episodes for the matched season or add it to **Plan to watch**. This list stays on your device and is separate from your connected accounts.
+
+**Calendar** shows AniList broadcast times in your time zone. An airing does not mean a local file is available. Turning off automatic metadata lookup under **Settings → Library** also turns off online recommendations on Home.
+
 - Filter series by status in **Library** or press `Ctrl+K` to search by title, file name or folder.
 - Open a series to see your progress by season. **Hide spoilers** keeps titles and images out of view for episodes you haven't started.
 - If you have several versions of an episode, you can switch between them without losing your place.

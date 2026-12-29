@@ -11,6 +11,7 @@
   import { artwork } from '../state/artwork.svelte'
   import Artwork from './Artwork.svelte'
   import Still from './Still.svelte'
+  import LoadingRows from './LoadingRows.svelte'
   let { s, solo = false }: { s: Series; solo?: boolean } = $props()
   let m = $derived(s.current)
   let meta = $derived(artwork.of(m))
@@ -47,7 +48,8 @@
     {#if meta?.genres.length}<p class="genres">
         {meta.genres.slice(0, 4).map(genre).join('  ·  ')}
       </p>{/if}
-    {#if meta?.synopsis}<p class="blurb">{meta.synopsis}</p>
+    {#if meta?.synopsis}<p class="blurb reveal">{meta.synopsis}</p>
+    {:else if pending && !meta}<LoadingRows rows={2} />
     {:else if !meta}<p class="blurb">{place(m)}{m.duration ? '  ·  ' + clock(m.duration) : ''}</p>{/if}
     <div class="actions">
       {#if meta}

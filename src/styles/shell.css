@@ -200,6 +200,15 @@ main:has(> .settings-foot) ~ .toast {
 .toast > svg {
   animation: spin 1s linear infinite;
 }
+@media (max-height: 790px) and (min-width: 901px) {
+  nav {
+    gap: 0.45rem;
+    padding-bottom: 0.6rem;
+  }
+  nav button {
+    min-height: clamp(3.4rem, 10vh, 4.35rem);
+  }
+}
 @media (max-height: 620px) {
   nav {
     gap: 0.4rem;
@@ -352,9 +361,8 @@ main:has(> .settings-foot) ~ .toast {
       color 0.15s,
       box-shadow 0.15s;
   }
-  .hero .feature,
-  .poster > img,
-  .thumb > img,
+  .hero .sky,
+  .toast,
   dialog[open],
   .popup {
     animation: appear 0.21s ease-out;

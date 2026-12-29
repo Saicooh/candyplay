@@ -117,6 +117,19 @@ dialog.picture {
   width: min(50rem, 90vw);
   padding: 0;
 }
+/* Reserve the same space for the preview and the full AniList entry. */
+dialog.anime {
+  height: min(53rem, 100dvh - 3rem);
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.anime[open],
+  dialog.anime[open]::backdrop {
+    animation: appear 0.28s ease-out;
+  }
+}
 dialog .crumbs {
   margin: -0.3rem 0 1.7rem;
 }

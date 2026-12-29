@@ -5,28 +5,27 @@
   import { basename } from '../lib/format'
   import { locale, t } from '../lib/i18n'
   import { sortByName } from '../lib/titles'
-  import Hero from '../parts/Hero.svelte'
   import SeriesCard from '../parts/SeriesCard.svelte'
   import CollectionRow from '../parts/CollectionRow.svelte'
   import SeriesTable from '../parts/SeriesTable.svelte'
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
-  let home = $derived(router.page === 'home')
-  let filters = $derived(home ? (['watching', 'all'] as const) : library.filters)
-  let first = $derived(library.series.find((s) => s.status !== 'paused') ?? library.series[0])
-  let folder = $derived(home ? undefined : library.db.folders.find((f) => f.id === router.within))
+  let filters = $derived(
+    library.hidden.length ? [...library.filters, 'hidden' as const] : library.filters,
+  )
+  let folder = $derived(library.db.folders.find((f) => f.id === router.within))
   let list = $derived.by(() => {
-    const found = library.series.filter(
+    const hidden = router.tab === 'hidden'
+    const found = (hidden ? library.hidden : library.visible).filter(
       (s) =>
-        (router.tab === 'all' || s.status === router.tab) &&
+        (hidden || router.tab === 'all' || s.status === router.tab) &&
         (!folder || s.items.some((m) => m.folder === folder.id)),
     )
-    return router.sort === 'name' && !home ? sortByName(found, locale) : found
+    return router.sort === 'name' ? sortByName(found, locale) : found
   })
 </script>
 
-{#if home && first}<Hero s={first} />{/if}
-<div class={['heading', { home }]}>
+<div class="heading">
   <h1>{t('places.mine')}</h1>
   {#if library.series.length}
     {#if router.compact}<select class="filter" aria-label={t('library.show')} bind:value={router.tab}>
@@ -43,10 +42,10 @@
           </button>{/each}
       </div>
     {/if}
-    {#if !home}<select class="sort" aria-label={t('library.sort')} bind:value={router.sort}>
-        <option value="recent">{t('library.recent')}</option>
-        <option value="name">{t('library.name')}</option>
-      </select>{/if}
+    <select class="sort" aria-label={t('library.sort')} bind:value={router.sort}>
+      <option value="recent">{t('library.recent')}</option>
+      <option value="name">{t('library.name')}</option>
+    </select>
     <div class="layouts">
       <button
         class={['icon', { current: !router.listing }]}
@@ -67,14 +66,14 @@
         <List />
       </button>
     </div>
-    {#if !home}<button
-        class="icon add"
-        aria-label={t('common.addFolder')}
-        title={t('common.addFolder')}
-        onclick={addFolder}
-      >
-        <FolderPlus />
-      </button>{/if}
+    <button
+      class="icon add"
+      aria-label={t('common.addFolder')}
+      title={t('common.addFolder')}
+      onclick={addFolder}
+    >
+      <FolderPlus />
+    </button>
   {/if}
 </div>
 {#if folder}
@@ -100,7 +99,17 @@
   </div>
 {:else}
   <div class="empty">
-    {#if library.series.length}<Library />
+    {#if library.hidden.length && !library.visible.length && router.tab !== 'hidden'}
+      <Library />
+      <h2>{t('library.allHidden')}</h2>
+      <button
+        class="btn"
+        onclick={() => {
+          router.go('library')
+          router.tab = 'hidden'
+        }}>{t('filters.hidden')}</button
+      >
+    {:else if library.series.length}<Library />
       <h2>{t('library.noneHere')}</h2>
       <button
         class="btn"

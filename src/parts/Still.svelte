@@ -1,6 +1,7 @@
 <script lang="ts">
   import { EyeOff } from '@lucide/svelte'
   import Artwork from './Artwork.svelte'
+  import { fadeImage } from './fadeImage'
   import type { Media } from '../lib/types'
   import { frameAllowed } from '../lib/artwork'
   import { frameFor } from '../state/artwork.svelte'
@@ -11,6 +12,7 @@
   let target: HTMLDivElement
   let visible = $state(false)
   let url = $state('')
+  let source = $derived(url || m.sample?.frame)
   $effect(() => {
     const watcher = new IntersectionObserver(
       (entries) => {
@@ -46,6 +48,6 @@
 
 <div class={['thumb', { large }]} bind:this={target}>
   {#if hidden}<EyeOff />
-  {:else if url || m.sample?.frame}<img src={url || m.sample?.frame} alt="" onerror={() => (url = '')} />
+  {:else if source}<img src={source} {@attach fadeImage(source)} alt="" onerror={() => (url = '')} />
   {:else if visible}<Artwork item={m} />{/if}
 </div>

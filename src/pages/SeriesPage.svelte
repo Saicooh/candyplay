@@ -30,7 +30,7 @@
   let from = $derived(
     router.query
       ? t('places.results')
-      : t(`places.${router.view === 'home' || router.view === 'history' ? router.view : 'mine'}`),
+      : t(`places.${router.view === 'library' ? 'mine' : router.view}`),
   )
   $effect(() => {
     inspect(featured)

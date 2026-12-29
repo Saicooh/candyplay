@@ -8,8 +8,19 @@ import { preferences } from './preferences.svelte'
 import type { Tab } from './router.svelte'
 const empty: Snapshot = { items: [], folders: [], choices: {}, series: [], seasons: [] }
 const slug = (title: string) => title.toLocaleLowerCase()
+function readHidden(key: string): Set<string> {
+  try {
+    const titles: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    if (Array.isArray(titles)) return new Set(titles.filter((t) => typeof t === 'string'))
+  } catch {
+    // Invalid preferences should not prevent the library from opening.
+  }
+  return new Set()
+}
+
 /** Updates replace the whole snapshot, so nested fields need no reactive proxies. */
 class Library {
+  starting = $state(false)
   own = $state.raw(empty)
   demo = $state.raw(empty)
   sample = $state(false)
@@ -21,12 +32,32 @@ class Library {
   unavailable = (m: Media) => m.missing || this.offline(m)
 
   series = $derived(group(this.db.items, this.db.series, (m) => !this.unavailable(m)))
+  #hiddenKey = $derived(this.sample ? 'hiddenDemoSeries' : 'hiddenSeries')
+  #hidden = $derived(readHidden(this.#hiddenKey))
+  isHidden = (title: string) => this.#hidden.has(slug(title))
+  visible = $derived(this.series.filter((s) => !this.isHidden(s.title)))
+  hidden = $derived(this.series.filter((s) => this.isHidden(s.title)))
+
+  setHidden(title: string, on: boolean, previous = title) {
+    const next = new Set(this.#hidden)
+    next.delete(slug(previous))
+    if (on) next.add(slug(title))
+    try {
+      localStorage.setItem(this.#hiddenKey, JSON.stringify([...next]))
+      this.#hidden = next
+      return true
+    } catch (e) {
+      notices.fail(e)
+      return false
+    }
+  }
+
   titles = $derived(indexTitles(this.series))
   filters = $derived<Tab[]>([
     'all',
     'watching',
     'pending',
-    ...(this.series.some((s) => s.status === 'paused') ? (['paused'] as const) : []),
+    ...(this.visible.some((s) => s.status === 'paused') ? (['paused'] as const) : []),
     'finished',
   ])
   episodes = $derived.by(() => {
@@ -35,7 +66,12 @@ class Library {
     for (const m of this.db.items) if (m.unsure) items.push(m)
     return items
   })
-  paths = $derived(indexFiles(this.episodes, this.series))
+  paths = $derived(
+    indexFiles(
+      this.episodes.filter((m) => m.unsure || !this.isHidden(m.title)),
+      this.visible,
+    ),
+  )
   #byId = $derived.by(() => {
     const byId = new Map<number, Media>()
     for (const m of this.db.items) byId.set(m.id, m)

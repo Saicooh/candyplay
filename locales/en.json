@@ -7,6 +7,8 @@
     "addFolder": "Add folder"
   },
   "places": {
+    "explore": "Explore",
+    "calendar": "Calendar",
     "home": "Home",
     "library": "Library",
     "folders": "Folders",
@@ -15,7 +17,49 @@
     "results": "Results",
     "mine": "My library"
   },
+  "discovery": {
+    "resume": "Continue watching",
+    "today": "Airing today",
+    "all": "See all",
+    "season": "View season",
+    "WINTER": "Winter",
+    "SPRING": "Spring",
+    "SUMMER": "Summer",
+    "FALL": "Fall",
+    "current": "Seasons",
+    "trending": "Trending",
+    "upcoming": "Coming soon",
+    "ranking": "Top rated",
+    "saved": "Plan to watch",
+    "search": "Search AniList",
+    "year": "Year",
+    "genres": "All genres",
+    "airing": "Airing",
+    "aired": "Aired",
+    "in": "In {time}",
+    "days": {
+      "one": "In one day",
+      "other": "In {n} days"
+    },
+    "noDate": "To be announced",
+    "previous": "Previous",
+    "next": "Next",
+    "prevWeek": "Previous week",
+    "nextWeek": "Next week",
+    "localTime": "Local time",
+    "noShows": "No anime scheduled for this day",
+    "loading": "Loading AniList…",
+    "noResults": "No anime found",
+    "noSaved": "Your watchlist is empty",
+    "savedNote": "This list is saved on this device only.",
+    "add": "Plan to watch",
+    "remove": "Remove from watchlist",
+    "trailer": "Watch trailer",
+    "characters": "Characters",
+    "unstarted": "From your library"
+  },
   "filters": {
+    "hidden": "Hidden",
     "all": "All",
     "watching": "Watching",
     "pending": "Not started",
@@ -104,7 +148,7 @@
     "library": {
       "info": "Series info and artwork",
       "search": "Find series info automatically",
-      "searchNote": "Looks up each series title online.",
+      "searchNote": "Looks up titles online and shows airing schedules and new anime from AniList on Home.",
       "remaining": "Series info pending · {n}",
       "fix": "Fix wrong series info",
       "fixNote": "Open the series and choose {menu}. Search for another title or select {local}.",
@@ -234,6 +278,9 @@
     }
   },
   "dialogs": {
+    "anime": {
+      "title": "Anime details"
+    },
     "close": "Close dialog",
     "forgetFolder": {
       "title": "Remove folder",
@@ -1090,6 +1137,7 @@
     }
   },
   "app": {
+    "loading": "Loading library…",
     "opening": "Opening video…",
     "dismiss": "Dismiss"
   },
@@ -1131,6 +1179,8 @@
     "missing": "File missing"
   },
   "menus": {
+    "hideSeries": "Hide from library",
+    "restoreSeries": "Show in library",
     "file": "File options",
     "episode": "Episode options",
     "series": "Series options",
@@ -1180,6 +1230,8 @@
     "list": "List",
     "clearFolder": "Remove folder filter: {path}",
     "noneHere": "No series in this section",
+    "allHidden": "All series are hidden",
+    "seriesHidden": "Restore “{title}” in Library → Hidden.",
     "viewAll": "View all",
     "toFolders": "Go to Folders",
     "empty": "Add your first series",
