@@ -142,7 +142,22 @@ nav .update {
   margin-top: auto;
 }
 nav .update {
-  color: var(--accent);
+  width: calc(100% - 1rem);
+  border-radius: 0.9rem;
+  background: var(--pink);
+  color: #19181f;
+  font-weight: 700;
+  box-shadow: 0 0.2rem 0.8rem -0.24rem color-mix(in srgb, var(--pink) 42%, transparent);
+}
+nav .update svg {
+  stroke-width: 2.2;
+}
+nav .update:hover {
+  background: color-mix(in srgb, var(--pink) 82%, white);
+}
+nav .update:active {
+  background: color-mix(in srgb, var(--pink) 92%, black);
+  box-shadow: none;
 }
 nav .update + button {
   margin-top: 0;
@@ -337,6 +352,9 @@ main:has(> .settings-foot) ~ .toast {
     padding: 0 1.1rem;
     gap: 1.1rem;
     font-size: 1rem;
+  }
+  nav .update {
+    width: 100%;
   }
 }
 @media (max-width: 900px) and (max-height: 650px) {
