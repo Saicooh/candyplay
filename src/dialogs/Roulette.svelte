@@ -27,21 +27,6 @@
   let wheel = $state<HTMLDivElement>()
   let animation: Animation | undefined
   let size = $derived(360 / (options.length || 1))
-  const tints = [85, 35, 68, 20, 92, 42, 73, 26]
-  let gradient = $derived(
-    options
-      .map(
-        (_, i) =>
-          'color-mix(in srgb,var(--pink) ' +
-          tints[i] +
-          '%,var(--control)) ' +
-          i * size +
-          'deg ' +
-          (i + 1) * size +
-          'deg',
-      )
-      .join(','),
-  )
   function clear() {
     angle = 0
     picked = undefined
@@ -104,17 +89,19 @@
         bind:this={wheel}
         class="wheel"
         style:transform={'rotate(' + angle + 'deg)'}
-        style:background={options.length === 1
-          ? 'var(--active)'
-          : 'conic-gradient(from ' + -size / 2 + 'deg,' + gradient + ')'}
+        style:--arc={size + 'deg'}
       >
         {#each options as m, i (m.id)}
-          <div class="spoke" style:transform={'rotate(' + size * i + 'deg)'}>
-            <div class="poster" data-number={i + 1}><Artwork item={m} /></div>
+          <div
+            class={['spoke', { dimmed: picked && picked !== m }]}
+            style:--turn={size * i + 'deg'}
+            data-number={picked || spinning || options.length === 1 ? undefined : i + 1}
+          >
+            <div class="poster"><Artwork item={m} /></div>
           </div>
         {/each}
       </div>
-      <div class="hub"><img src="/candy.svg" alt="" /></div>
+      {#if options.length > 1}<div class="hub"><img src="/candy.svg" alt="" /></div>{/if}
     </div>
     <div class="legend" aria-live="polite">
       {#if picked}
@@ -127,8 +114,7 @@
         <h3>{t('dialogs.roulette.round')}</h3>
         {#each options as m, i (m.id)}
           <div class="slice-name">
-            <i style:background={'color-mix(in srgb,var(--pink) ' + tints[i] + '%,var(--control))'}
-            ></i><span title={m.title}>{m.title}</span>
+            <b>{i + 1}</b><span title={m.title}>{m.title}</span>
           </div>
         {/each}
       {/if}
@@ -202,28 +188,61 @@
     inset: 0;
     border-radius: 50%;
   }
+  .wheel {
+    overflow: hidden;
+    --start: calc(var(--arc) / -2);
+  }
+  .wheel:has(.spoke + .spoke)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-conic-gradient(
+      from calc(var(--start) - 0.55deg),
+      var(--panel) 0 1.1deg,
+      transparent 1.1deg var(--arc)
+    );
+  }
   .spoke {
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
+    transform: rotate(var(--turn));
+    mask: conic-gradient(from var(--start), black var(--arc), transparent 0);
+  }
+  .spoke.dimmed {
+    opacity: 0.48;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .spoke {
+      transition: opacity 0.2s;
+    }
   }
   .spoke .poster {
-    margin-top: 6.8%;
-    width: 17.8%;
-    border-radius: 12%;
-    box-shadow: 0 0.22rem 0.5rem #0005;
+    /* Crop to the chord of the outer arc so each cover fills its entire slice. */
+    width: calc(100% * sin(var(--arc) / 2) + 2px);
+    height: 50%;
+    margin-inline: auto;
+    border-radius: 0;
+    --focus: 32%;
+  }
+  .spoke:only-child .poster {
+    width: 100%;
+    height: 100%;
+  }
+  .spoke .poster::after {
+    border: 0;
+  }
+  .spoke[data-number] .poster::after {
+    background: linear-gradient(transparent 30%, #0009 68%, #000b);
   }
   .poster :global(.no-art strong) {
     display: none;
   }
-  .spoke .poster:has(:global(.no-art))::after {
+  .spoke[data-number]::after {
     content: attr(data-number);
     position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
+    left: 50%;
+    top: 29%;
+    transform: translate(-50%, -50%) rotate(calc(-1 * var(--turn)));
     color: white;
-    text-shadow: 0 1px 3px #000a;
+    text-shadow: 0 1px 3px #000;
     font-weight: 700;
   }
   .hub {
@@ -252,11 +271,12 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .slice-name i {
+  .slice-name b {
     flex: none;
-    width: 0.9rem;
-    height: 0.9rem;
-    border-radius: 0.27rem;
+    width: 1rem;
+    color: var(--accent);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
   .result {
     flex-direction: column;
