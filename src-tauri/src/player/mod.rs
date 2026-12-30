@@ -4,6 +4,10 @@ mod display;
 mod host;
 mod listen;
 mod lossless;
+// Nothing opens a room yet, so for now only the tests build it.
+#[cfg(all(test, windows))]
+#[allow(dead_code)]
+mod room;
 mod scaler;
 mod session;
 mod store;

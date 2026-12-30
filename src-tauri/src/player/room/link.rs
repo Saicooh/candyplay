@@ -1,0 +1,120 @@
+//! The connection to the room server. It comes back by itself, as `server/PROTOCOL.md` asks.
+use futures_util::{SinkExt, StreamExt};
+use serde_json::{json, Value};
+use std::time::Duration;
+use tokio::{
+    sync::mpsc,
+    time::{interval, sleep, timeout, Instant},
+};
+use tokio_tungstenite::{
+    connect_async_with_config,
+    tungstenite::{protocol::WebSocketConfig, Error, Message},
+};
+
+const PING: Duration = Duration::from_secs(20);
+/// The server lets go of whoever is quiet for longer.
+const SILENT: Duration = Duration::from_secs(50);
+const ANSWER: Duration = Duration::from_secs(10);
+
+#[derive(Debug)]
+pub enum News {
+    /// Goes with the time it arrived.
+    Message(Value, std::time::Instant),
+    Lost,
+    /// It won't come back: the server's reason, or `no-room`.
+    Over(String),
+}
+
+/// `first` is `create` or `enter`. Ends when the room does, or when nobody is left to listen.
+pub async fn run(
+    server: String,
+    mut code: Option<String>,
+    mut first: Value,
+    mut orders: mpsc::UnboundedReceiver<Value>,
+    news: mpsc::UnboundedSender<News>,
+) {
+    let mut tries = 0;
+    loop {
+        let path = code.as_ref().map(|c| format!("/{c}")).unwrap_or_default();
+        let url = format!("{server}/v1/rooms{path}");
+        // The largest message is about 13,500 characters.
+        let limits = WebSocketConfig::default()
+            .max_message_size(Some(1 << 17))
+            .max_frame_size(Some(1 << 17));
+        match timeout(ANSWER, connect_async_with_config(&url, Some(limits), true)).await {
+            Ok(Ok((mut socket, _))) => {
+                // Whatever was asked for during the cut no longer applies.
+                while orders.try_recv().is_ok() {}
+                let mut sent = socket.send(Message::text(first.to_string())).await;
+                let mut ping = interval(PING);
+                let (mut pinged, mut answered) = (Instant::now(), true);
+                while sent.is_ok() {
+                    let late = !answered && pinged.elapsed() > ANSWER;
+                    // The computer has been asleep.
+                    if late || pinged.elapsed() > SILENT {
+                        break;
+                    }
+                    tokio::select! {
+                        _ = ping.tick() => {
+                            (pinged, answered) = (Instant::now(), false);
+                            sent = socket.send(Message::text("ping")).await;
+                        }
+                        _ = sleep(Duration::from_secs(1)) => {}
+                        order = orders.recv() => match order {
+                            Some(order) => sent = socket.send(Message::text(order.to_string())).await,
+                            None => {
+                                let _ = socket.send(Message::text(json!({"type": "leave"}).to_string())).await;
+                                let _ = socket.close(None).await;
+                                return;
+                            }
+                        },
+                        message = socket.next() => {
+                            let now = std::time::Instant::now();
+                            let Some(Ok(message)) = message else { break };
+                            let Message::Text(text) = message else { continue };
+                            if text.as_str() == "pong" {
+                                answered = true;
+                                continue;
+                            }
+                            let Ok(value) = serde_json::from_str::<Value>(&text) else { continue };
+                            match value["type"].as_str() {
+                                Some("welcome") => {
+                                    tries = 0;
+                                    code = value["code"].as_str().map(Into::into);
+                                    first = json!({"type": "resume", "v": 1, "id": value["id"], "token": value["token"]});
+                                }
+                                Some("bye") => {
+                                    let reason = value["reason"].as_str().unwrap_or_default();
+                                    if matches!(reason, "silent" | "too-fast") {
+                                        break;
+                                    }
+                                    let _ = news.send(News::Over(reason.into()));
+                                    return;
+                                }
+                                _ => {}
+                            }
+                            if news.send(News::Message(value, now)).is_err() {
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+            Ok(Err(Error::Http(answer))) if matches!(answer.status().as_u16(), 403 | 404 | 426) => {
+                let _ = news.send(News::Over("no-room".into()));
+                return;
+            }
+            _ => {}
+        }
+        if news.send(News::Lost).is_err() {
+            return;
+        }
+        // Not everybody at once after a cut.
+        let spread = u64::from(uuid::Uuid::new_v4().as_bytes()[0]);
+        sleep(Duration::from_millis(
+            (500 << tries.min(5)).min(14_000) + 4 * spread,
+        ))
+        .await;
+        tries += 1;
+    }
+}
