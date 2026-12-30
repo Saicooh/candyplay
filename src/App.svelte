@@ -4,6 +4,7 @@
   import { shortcut } from './commands/keys'
   import { start } from './commands/open'
   import { playback } from './commands/playback.svelte'
+  import { watchRoom } from './commands/room.svelte'
   import Dialogs from './dialogs/Dialogs.svelte'
   import { locale, t } from './lib/i18n'
   import FoldersPage from './pages/FoldersPage.svelte'
@@ -18,6 +19,7 @@
   import ListsPage from './pages/ListsPage.svelte'
   import ResultsPage from './pages/ResultsPage.svelte'
   import SeriesPage from './pages/SeriesPage.svelte'
+  import TogetherPage from './pages/TogetherPage.svelte'
   import WelcomePage from './pages/WelcomePage.svelte'
   import Preferences from './settings/Preferences.svelte'
   import EpisodeMenu from './shell/EpisodeMenu.svelte'
@@ -39,6 +41,7 @@
   $effect(() => localStorage.setItem('episodeLayout', router.slim ? 'list' : 'grid'))
   // Keep the queue across the reload triggered by a language change.
   $effect(() => sessionStorage.setItem('queue', JSON.stringify(queue.ids)))
+  watchRoom()
   onMount(start)
   onMount(discovery.mount)
   $effect(() => {
@@ -105,6 +108,8 @@
       <FoldersPage />
     {:else if router.page === 'history'}
       <HistoryPage />
+    {:else if router.page === 'together'}
+      <TogetherPage />
     {:else if library.starting && !library.db.items.length}
       <div role="status" aria-label={t('app.loading')} class="skeleton startup">
         <div class="hero banner"></div>

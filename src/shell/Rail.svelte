@@ -9,8 +9,10 @@
     Library,
     ListChecks,
     Settings,
+    Users,
   } from '@lucide/svelte'
   import { t } from '../lib/i18n'
+  import { room } from '../state/room.svelte'
   import { router } from '../state/router.svelte'
   import { updates } from '../state/updates.svelte'
   const places = [
@@ -19,6 +21,7 @@
     { name: 'lists', icon: ListChecks },
     { name: 'explore', icon: Compass },
     { name: 'calendar', icon: CalendarDays },
+    { name: 'together', icon: Users },
     { name: 'folders', icon: Folder },
     { name: 'history', icon: History },
     { name: 'settings', icon: Settings },
@@ -48,6 +51,8 @@
       onclick={() => router.go(name)}
     >
       <Icon fill={name === 'home' && here === name ? 'currentColor' : 'none'} />{t(`places.${name}`)}
+      {#if name === 'together' && room.on}<i class={['live', { lost: room.view?.status === 'lost' }]}
+        ></i>{/if}
     </button>
   {/each}
 </nav>

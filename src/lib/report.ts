@@ -37,6 +37,8 @@ export function reportText(
   const when = (time: number) => format.format(time)
   const { library, copies, errors } = report
   const { screen } = about
+  // The report has no names.
+  const { roomName, roomServer, ...settings } = about.settings
   const fact = (label: string, value: string | number) => `${label}: ${value}`
   const size = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(report.size / 1e6)
   const none = t('report.none')
@@ -70,7 +72,7 @@ export function reportText(
         fact(t('report.lists'), report.lists.join(', ') || none),
       ],
     ],
-    [t('report.settings'), changed(about.settings, defaults)],
+    [t('report.settings'), changed(settings, defaults)],
     [
       t('report.errors'),
       errors.map((e) => {

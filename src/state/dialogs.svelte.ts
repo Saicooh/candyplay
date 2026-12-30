@@ -1,6 +1,7 @@
 import { tick } from 'svelte'
 import type { Review } from '../lib/activity'
 import type { Card } from '../discovery/anime'
+import type { Person } from '../lib/rooms'
 import type { AutoCopy, Comparison, Folder, Media, Series } from '../lib/types'
 import { library } from './library.svelte'
 export type DialogName =
@@ -35,6 +36,11 @@ export type DialogName =
   | 'measure'
   | 'watched'
   | 'update'
+  | 'roomAlone'
+  | 'roomChange'
+  | 'roomEnd'
+  | 'roomHost'
+  | 'roomKick'
 const focus: Partial<Record<DialogName, string>> = {
   anime: '.cover .icon',
   copies: '.list .btn',
@@ -51,12 +57,14 @@ const focus: Partial<Record<DialogName, string>> = {
 class Dialogs {
   element!: HTMLDialogElement
   name = $state<DialogName>()
+  shown = $state(false)
   folder = $state.raw<Folder>()
   anime = $state.raw<Card>()
   review = $state.raw<Review>()
   airing = $state<number>()
   copies = $state.raw<AutoCopy[]>()
   copy = $state.raw<Comparison>()
+  person = $state.raw<Person>()
   /** A new key resets the form even when reopening the same dialog. */
   turn = $state(0)
   #media = $state.raw<Media>()
@@ -71,6 +79,7 @@ class Dialogs {
       anime?: Card
       review?: Review
       airing?: number
+      person?: Person
     } = {},
   ) {
     menu.close()
@@ -83,10 +92,12 @@ class Dialogs {
     this.airing = about.airing
     this.copies = about.copies
     this.copy = about.copy
+    this.person = about.person
     if (!this.element.open) this.element.showModal()
+    this.shown = true
     await tick()
     if (name === 'anime') this.element.scrollTop = 0
-    const first = ['forgetFolder', 'remove'].includes(name)
+    const first = ['forgetFolder', 'remove', 'roomEnd', 'roomKick'].includes(name)
       ? '.actions .plain'
       : (focus[name] ?? '.actions .primary:enabled')
     this.element.querySelector<HTMLElement>(first)?.focus()

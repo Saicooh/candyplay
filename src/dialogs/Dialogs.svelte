@@ -31,6 +31,7 @@
   import RenameSeries from './RenameSeries.svelte'
   import Report from './Report.svelte'
   import RestoreHistory from './RestoreHistory.svelte'
+  import Room from './Room.svelte'
   import SampleEpisode from './SampleEpisode.svelte'
   import SaveSettings from './SaveSettings.svelte'
   import SeasonTotal from './SeasonTotal.svelte'
@@ -69,6 +70,11 @@
     measure: Measure,
     update: InstallUpdate,
     watched: Watched,
+    roomAlone: Room,
+    roomChange: Room,
+    roomEnd: Room,
+    roomHost: Room,
+    roomKick: Room,
   }
 
   const located: DialogName[] = [
@@ -87,6 +93,7 @@
 <dialog
   bind:this={dialogs.element}
   onclose={() => {
+    dialogs.shown = dialogs.element.open
     if (
       !dialogs.element.open &&
       (dialogs.name === 'guide' ||
@@ -99,7 +106,7 @@
     )
       dialogs.name = undefined
   }}
-  aria-label={name && t(`dialogs.${name}.title`, { version: edition })}
+  aria-label={name && t(`dialogs.${name}.title`, { version: edition, name: dialogs.person?.name ?? '' })}
   class={{
     activity: name === 'activity',
     merge: name === 'merge',
@@ -115,7 +122,7 @@
       <h2>
         {name === 'interrupted'
           ? t('dialogs.interrupted.at', { time: clock(interrupted.at) })
-          : t(`dialogs.${name}.title`, { version: edition })}
+          : t(`dialogs.${name}.title`, { version: edition, name: dialogs.person?.name ?? '' })}
       </h2>
       <button aria-label={t('dialogs.close')} class="icon" onclick={dialogs.close}><X /></button>
     </div>

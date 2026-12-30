@@ -1,4 +1,5 @@
 import { locale, t } from './i18n.ts'
+import { cleanName, serverName, validColor, type Control, type Door } from './rooms.ts'
 import { shortcuts } from './shortcuts.ts'
 import { code, preferred } from './tracks.ts'
 import { readTune } from './tuning.ts'
@@ -52,6 +53,11 @@ export const defaults = {
   updates: true,
   mediaKeys: 'episode',
   announce: false,
+  roomName: '',
+  roomColor: '',
+  roomServer: '',
+  roomDoor: 'link' as Door,
+  roomControl: 'everyone' as Control,
   keys: Object.fromEntries(shortcuts.map((s) => [s.id, s.key])) as Record<string, string>,
 }
 export type Settings = typeof defaults
@@ -97,7 +103,17 @@ export const sections = {
     'subtitleBack',
     'subtitleStyle',
   ],
-  integrations: ['syncPercent', 'manualSync', 'discord', 'discordHidePaused'],
+  integrations: [
+    'syncPercent',
+    'manualSync',
+    'discord',
+    'discordHidePaused',
+    'roomName',
+    'roomColor',
+    'roomServer',
+    'roomDoor',
+    'roomControl',
+  ],
   shortcuts: ['keys'],
   about: ['updates'],
 } satisfies Record<string, (keyof Settings)[]>
@@ -142,6 +158,11 @@ export function readSettings(text: string | null): Settings {
     saved.episodeTags = saved.episodeTags !== false
     saved.discordHidePaused = saved.discordHidePaused === true
     delete saved.discordId
+    saved.roomName = cleanName(String(saved.roomName ?? ''))
+    saved.roomServer = serverName(String(saved.roomServer ?? '')) ?? ''
+    if (!validColor(saved.roomColor)) saved.roomColor = base.roomColor
+    if (saved.roomDoor !== 'ask') saved.roomDoor = base.roomDoor
+    if (saved.roomControl !== 'host') saved.roomControl = base.roomControl
     // Version 0.1.0 stored automatic theme selection as a skin.
     if (saved.skin === 'auto') Object.assign(saved, { skin: base.skin, skinAuto: true })
     if (!(saved.skin in skins)) delete saved.skin

@@ -15,8 +15,10 @@ import { win } from '../state/native'
 import { notices } from '../state/notices.svelte'
 import { preferences } from '../state/preferences.svelte'
 import { queue } from '../state/queue.svelte'
+import { room } from '../state/room.svelte'
 import { router } from '../state/router.svelte'
 import { locate } from './episodes'
+import { follows, leftPlayer, share } from './room.svelte'
 import { otherVersion } from './sound'
 
 type Outcome = {
@@ -35,13 +37,22 @@ type Privacy = {
   /** Hide Discord activity until the player returns to the library. */
   hideDiscord?: boolean
 }
-type Start = Privacy & {
+export type Start = Privacy & {
   restart?: boolean
   at?: number
+  /** The room's episode, to watch it with the others. */
+  room?: number
+  /** Without the room, although there is one. */
+  alone?: boolean
 }
 
 export const interrupted = $state({ at: 0, privacy: {} as Privacy })
-export const playback = $state<{ active: boolean; finished?: Media }>({ active: false })
+export const playback = $state<{
+  active: boolean
+  finished?: Media
+  /** The room's episode that the player follows. */
+  room?: number
+}>({ active: false })
 export const elsewhere = $state({ at: 0, apart: 0, privacy: {} as Privacy })
 
 const video = shortcuts.filter((s) => s.where === 'video')
@@ -108,7 +119,7 @@ function lists(m: Media, hidden: boolean, signal: AbortSignal) {
 
 function options(
   m: Media,
-  { restart, at, hidden, hideDiscord }: Start,
+  { restart, at, hidden, hideDiscord, room }: Start,
   carried: Partial<Outcome>,
   signal: AbortSignal,
 ) {
@@ -118,6 +129,7 @@ function options(
     discord: prefs.discord && !hidden && !m.unsure,
     hideDiscord: !!hideDiscord,
     ...lists(m, !!hidden, signal),
+    room,
     tuning,
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     skin: prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin,
@@ -148,6 +160,8 @@ export async function play(media: Media, start: Start = {}) {
   dialogs.close()
   menu.close()
   if (notices.busy || playback.active) return
+  const shared = room.on && start.room === undefined && !start.alone
+  if (shared && (media.id > 0 || room.simulated) && share(media, start)) return
   if (media.id < 0) {
     dialogs.show('sample', { m: media })
     return
@@ -161,11 +175,14 @@ export async function play(media: Media, start: Start = {}) {
     while (m) {
       if (library.unavailable(m)) {
         locate(m)
+        if (start.room !== undefined) leftPlayer()
         break
       }
+      if (start.room !== undefined && start.room !== room.n) break
       last = m
       notices.busy = t('notices.opening', { title: m.title })
-      if (preferences.saved.resume && !start.restart && start.at === undefined) {
+      if (start.room !== undefined) start = { ...start, at: room.position }
+      else if (preferences.saved.resume && !start.restart && start.at === undefined) {
         const point = await otherVersion(m)
         if (point && !point.sure) {
           Object.assign(elsewhere, point, {
@@ -180,6 +197,8 @@ export async function play(media: Media, start: Start = {}) {
         originalFullscreen = (await win?.isFullscreen()) ?? false
         playback.active = true
       }
+      playback.room = start.room
+      if (start.room === undefined) room.taking = false
       const session = new AbortController()
       const opts = options(m, start, carried, session.signal)
       if (opts.discord && !opts.hideDiscord && opts.metadata) {
@@ -202,6 +221,7 @@ export async function play(media: Media, start: Start = {}) {
       // Playback may have added external subtitles.
       files.forget(m.id)
       queue.ids = result.queue
+      const together = start.room !== undefined
       start = { hidden: start.hidden, hideDiscord: result.hideDiscord }
       carried = result
       if (result.stopped !== null) {
@@ -210,15 +230,22 @@ export async function play(media: Media, start: Start = {}) {
         dialogs.show('interrupted', { m })
       }
       m = result.open === null ? undefined : library.find(result.open)
+      if (together) {
+        const next = follows(result.open, m)
+        m = next?.media
+        start.room = next?.n
+      }
       if (m) follow(m)
     }
   } catch (e) {
     notices.fail(e)
+    if (start.room !== undefined) leftPlayer()
     await library.reload().catch(() => {})
   } finally {
     if (playback.active) {
       await win?.setFullscreen(originalFullscreen).catch(notices.fail)
       playback.active = false
+      playback.room = undefined
     }
     notices.busy = ''
     if (!dialogs.element.open) router.focusEpisode(last)
@@ -229,7 +256,8 @@ export const playOrLocate = (m: Media) => (library.unavailable(m) ? locate(m) : 
 export function playQueue() {
   const [first] = queue.items
   if (!first) return
-  queue.remove(first.id)
+  // The room can still choose something else.
+  if (!room.on) queue.remove(first.id)
   play(first)
 }
 

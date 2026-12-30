@@ -7,6 +7,7 @@
   import { lists } from '../state/tracking.svelte'
   import Discord from './Discord.svelte'
   import ListSync from './ListSync.svelte'
+  import Together from './Together.svelte'
   import Toggle from './Toggle.svelte'
   let prefs = $derived(preferences.draft!)
 </script>
@@ -50,6 +51,7 @@
     <Discord />
   </section>
 </div>
+<Together />
 
 <style>
   .merge {

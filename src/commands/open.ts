@@ -15,6 +15,7 @@ import { router } from '../state/router.svelte'
 import { updates } from '../state/updates.svelte'
 import { needsApp } from './episodes'
 import { play } from './playback.svelte'
+import { connectRoom, openedWith } from './room.svelte'
 
 // App stores preferences on mount, including on the first launch.
 const firstVisit = localStorage.getItem('prefs') === null
@@ -59,6 +60,7 @@ export function start() {
   const later = preferences.reloaded()
   const resume = () => router.go(later?.view ?? 'settings', later?.section)
   if (later) resume()
+  const disconnect = connectRoom()
   if (!native) return welcome()
   library.starting = true
   if (preferences.saved.updates) updates.look()
@@ -82,12 +84,13 @@ export function start() {
   ]
   shareTexts()
     .then(async () => {
+      const invited = await openedWith()
       for (const list of lists) void list.run('status')
       if (!later) {
         const data = await invoke<Snapshot>('startup')
         await receive(data)
-        // Someone who opened a video did not come for the news. Leave it for the next start.
-        if (!data.opened) welcome()
+        // Someone who opened a video or an invitation did not come for the news. Leave it for the next start.
+        if (!data.opened && !invited) welcome()
         return
       }
       await library.reload()
@@ -106,6 +109,7 @@ export function start() {
   window.addEventListener('online', retry)
   return () => {
     window.removeEventListener('online', retry)
+    disconnect()
     events.forEach((f) => f.then((remove) => remove()))
   }
 }

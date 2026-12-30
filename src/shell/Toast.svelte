@@ -2,6 +2,7 @@
   import { LoaderCircle, X } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { notices } from '../state/notices.svelte'
+  import RoomNotice from './RoomNotice.svelte'
   import SyncNotice from './SyncNotice.svelte'
 </script>
 
@@ -15,5 +16,5 @@
       </button>{/if}
   </div>
 {:else}
-  <SyncNotice />
+  <RoomNotice><SyncNotice /></RoomNotice>
 {/if}

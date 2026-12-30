@@ -13,7 +13,7 @@
   style:grid-template-columns="repeat({options.length}, minmax(0, auto))"
 >
   {#each options as [v, name] (v)}
-    <button aria-pressed={value === v} onclick={() => (value = v)}>{name}</button>
+    <button type="button" aria-pressed={value === v} onclick={() => (value = v)}>{name}</button>
   {/each}
 </div>
 
