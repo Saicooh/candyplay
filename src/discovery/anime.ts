@@ -1,5 +1,5 @@
 import { decimal, locale, t } from '../lib/i18n.ts'
-import { nextEpisode } from '../lib/series.ts'
+import { nextEpisode, type TotalOf } from '../lib/series.ts'
 import type { Media, Series } from '../lib/types.ts'
 
 export type Airing = { episode: number; airingAt: number }
@@ -94,12 +94,12 @@ export function savedKey(card: Card) {
   return card.idMal ? malKey(card.idMal) : card.id
 }
 
-export function suggestion(s: Series, unavailable: (m: Media) => boolean) {
+export function suggestion(s: Series, unavailable: (m: Media) => boolean, totalOf?: TotalOf) {
   const m = s.current
   if (m.watched || m.duration < 60 || m.position <= 0 || m.duration - m.position > 30 || unavailable(m))
     return
-  const next = nextEpisode(s.items, m, (e) => !unavailable(e))
-  if (next && !next.gap && !next.media.watched) return next.media
+  const next = nextEpisode(s.items, m, (e) => !unavailable(e), totalOf)
+  if (next && !next.gap && !next.media.watched && !next.media.omitted) return next.media
 }
 
 type LinkedId = (m: Media) => number | null | undefined
@@ -116,7 +116,7 @@ export function localIndex(series: Series[], linked: LinkedId, mal?: LinkedId) {
       const m = items[0]
       const id = linked(m)
       if (!id || index.has(id)) continue
-      const first = items.find((e) => !e.watched)
+      const first = items.find((e) => !e.watched && !e.omitted)
       const entry = {
         series: s,
         episode: s.current.season === m.season ? s.current : (first ?? m),

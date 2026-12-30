@@ -74,6 +74,7 @@ function lists(m: Media, hidden: boolean, signal: AbortSignal) {
     usable: (e) => !library.unavailable(e),
     autoNext: preferences.saved.autoNext,
     skipExtras: preferences.saved.skipExtras,
+    totalOf: library.seasonEnd,
     tag:
       id || manual
         ? (n) => manual?.[n] ?? (id ? guide.cached(id, offsetOf(n))?.[n] : undefined)
@@ -112,6 +113,8 @@ function options(
   const prefs = preferences.saved
   return {
     ...prefs,
+    // The room gives the player the photos.
+    roomPhoto: undefined,
     discord: prefs.discord && !hidden && !m.unsure,
     hideDiscord: !!hideDiscord,
     ...lists(m, !!hidden, signal),

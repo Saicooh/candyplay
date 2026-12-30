@@ -6,6 +6,8 @@ import { indexTitles } from '../lib/titles'
 import type { Choice, Media, Series, Snapshot } from '../lib/types'
 import { notices } from './notices.svelte'
 import { preferences } from './preferences.svelte'
+import { artwork } from './artwork.svelte'
+import { omitExtra } from './episodeTags.svelte'
 import type { Tab } from './router.svelte'
 const empty: Snapshot = { items: [], folders: [], choices: {}, series: [], seasons: [] }
 const slug = (title: string) => title.toLocaleLowerCase()
@@ -32,7 +34,12 @@ class Library {
   offline = (m: Media) => m.folder !== null && this.#offline.has(m.folder)
   unavailable = (m: Media) => m.missing || this.offline(m)
 
-  series = $derived(group(this.db.items, this.db.series, (m) => !this.unavailable(m)))
+  series = $derived(
+    group(this.db.items, this.db.series, (m) => !this.unavailable(m), {
+      totalOf: (m) => this.seasonEnd(m),
+      omit: preferences.saved.autoNext && preferences.saved.skipExtras ? omitExtra : undefined,
+    }),
+  )
   #hiddenKey = $derived(this.sample ? 'hiddenDemoSeries' : 'hiddenSeries')
   #hidden = $derived(readHidden(this.#hiddenKey))
   isHidden = (title: string) => this.#hidden.has(slug(title))
@@ -104,6 +111,7 @@ class Library {
   ownerOf = (m: Media) => this.#owner.get(m.id)
   sameEpisode = (m: Media) => this.ownerOf(m)?.items.find((e) => sameEpisode(e, m))
   totalOf = (title: string, season: number) => this.#totals.get(slug(title) + '/' + season) ?? 0
+  seasonEnd = (m: Media) => this.totalOf(m.title, m.season) || artwork.of(m)?.episodes || 0
   coverOf = (title: string) => this.#covers.get(slug(title)) ?? undefined
   choiceOf = (m: Media): Choice =>
     m.choice ?? (preferences.saved.remember ? this.db.choices[m.title] : undefined) ?? {}

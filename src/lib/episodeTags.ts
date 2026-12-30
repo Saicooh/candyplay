@@ -101,8 +101,10 @@ export class EpisodeGuide {
   private request: Request
   private storage: Cache
 
-  constructor(request: Request, storage: Cache = localStorage) {
+  private changed?: () => void
+  constructor(request: Request, storage: Cache = localStorage, changed?: () => void) {
     this.request = request
+    this.changed = changed
     this.storage = storage
     try {
       for (const [id, page] of JSON.parse(storage.getItem(key) ?? '[]')) {
@@ -158,6 +160,7 @@ export class EpisodeGuide {
         this.pages.delete(page)
         this.pages.set(page, { at: Date.now() - (partial ? week - hour : 0), tags })
         if (this.pages.size > 200) this.pages.delete(this.pages.keys().next().value!)
+        this.changed?.()
         try {
           this.storage.setItem(key, JSON.stringify([...this.pages]))
         } catch {
@@ -183,7 +186,7 @@ export function afterExtras(
   for (const m of items) {
     if (m.season !== current.season || m.episode < expected) continue
     if (m.episode !== expected || !usable(m)) break
-    if (!isExtra(tag(expected)) || (m.position && !m.watched)) return m
+    if (!isExtra(tag(expected)) || ((m.position || m.played) && !m.watched)) return m
     expected++
   }
   return undefined

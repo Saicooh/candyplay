@@ -1,18 +1,27 @@
 use super::{
-    layout::{self, LOGO},
+    layout::{self, FALLBACK, LOGO},
     APPLICATION_ID,
 };
 use serde_json::{json, Value};
-use std::{io, time::Duration};
+use std::{
+    io,
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
 use tokio::{
     io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader},
     net::windows::named_pipe::{ClientOptions, NamedPipeClient},
-    sync::{watch, Mutex},
+    sync::{mpsc, watch, Mutex},
     time::{sleep, sleep_until, timeout, timeout_at, Instant},
 };
 use uuid::Uuid;
 
 const DEADLINE: Duration = Duration::from_secs(5);
+static CONNECTED: AtomicBool = AtomicBool::new(false);
+
+pub(super) fn connected() -> bool {
+    CONNECTED.load(Ordering::Relaxed)
+}
 
 pub(super) fn open() -> Option<NamedPipeClient> {
     // Rehearsals talk to a pretend Discord, because the real one would show them on a profile.
@@ -140,7 +149,10 @@ async fn run(
         if let Some(mut pipe) = connect() {
             if handshake(&mut pipe).await.is_ok() {
                 delay = retry_after;
-                if serve(pipe, &mut rx, &on_join).await.is_ok() {
+                CONNECTED.store(true, Ordering::Relaxed);
+                let served = serve(pipe, &mut rx, &on_join, crate::artwork::discord_shows).await;
+                CONNECTED.store(false, Ordering::Relaxed);
+                if served.is_ok() {
                     return;
                 }
             }
@@ -236,6 +248,7 @@ async fn serve(
     stream: NamedPipeClient,
     rx: &mut watch::Receiver<Value>,
     on_join: &impl Fn(String),
+    shows: fn(&str) -> bool,
 ) -> io::Result<()> {
     let mut pipe = BufReader::new(stream);
     let subscription = subscribe();
@@ -246,7 +259,9 @@ async fn serve(
     let mut active = false;
     let mut buttons_only = false;
     let mut text_only = false;
-    let mut rejected_poster = None;
+    let mut rejected: Vec<Value> = Vec::new();
+    let mut last_check = Value::Null;
+    let (checked, mut checks) = mpsc::unbounded_channel::<(Value, bool)>();
     loop {
         if rx.has_changed().is_err() {
             if active {
@@ -256,6 +271,8 @@ async fn serve(
         }
         if dirty && pending.is_none() {
             let mut activity = rx.borrow_and_update().clone();
+            let fallback = activity.as_object_mut().and_then(|a| a.remove(FALLBACK));
+            let thumbnail = fallback.is_some();
             if buttons_only {
                 layout::use_button(&mut activity);
             }
@@ -264,8 +281,10 @@ async fn serve(
                     obj.remove("assets");
                     obj.remove("buttons");
                 }
-            } else if rejected_poster.as_ref() == Some(&activity["assets"]["large_image"]) {
-                activity["assets"]["large_image"] = json!(LOGO.as_str());
+            } else if rejected.contains(&activity["assets"]["large_image"]) {
+                activity["assets"]["large_image"] = fallback
+                    .filter(|poster| !rejected.contains(poster))
+                    .unwrap_or_else(|| json!(LOGO.as_str()));
             }
             active = !activity.is_null();
             if !active {
@@ -280,6 +299,7 @@ async fn serve(
                 packet["nonce"].clone(),
                 packet["args"]["activity"]["assets"]["large_image"].clone(),
                 native,
+                thumbnail,
             ));
             deadline = Instant::now() + DEADLINE;
             dirty = false;
@@ -289,6 +309,12 @@ async fn serve(
             _ = sleep_until(deadline), if pending.is_some() => {
                 return Err(io::ErrorKind::TimedOut.into());
             }
+            Some((image, shown)) = checks.recv() => if !shown {
+                rejected.push(image);
+                // Discord can keep the broken image when only that changes.
+                write(&mut pipe, 1, &command(None)).await?;
+                dirty = !rx.borrow().is_null();
+            },
             // Wait for data in select! so an activity change cannot interrupt a partial packet read.
             bytes = pipe.fill_buf() => {
                 if bytes?.is_empty() {
@@ -304,8 +330,8 @@ async fn serve(
                             dirty |= rx.borrow()["secrets"]["join"].is_string();
                         }
                     }
-                    1 if pending.as_ref().is_some_and(|(nonce, _, _)| nonce == &body["nonce"]) => {
-                        let (_, poster, native) = pending.take().unwrap();
+                    1 if pending.as_ref().is_some_and(|(nonce, ..)| nonce == &body["nonce"]) => {
+                        let (_, poster, native, thumbnail) = pending.take().unwrap();
                         if body["evt"] == "ERROR" {
                             if native {
                                 buttons_only = true;
@@ -318,9 +344,18 @@ async fn serve(
                             if poster == LOGO.as_str() {
                                 text_only = true;
                             } else {
-                                rejected_poster = Some(poster);
+                                rejected.push(poster);
                             }
                             dirty = true;
+                        } else if let Some(asset) = body["data"]["assets"]["large_image"]
+                            .as_str()
+                            .filter(|_| thumbnail && last_check != poster)
+                        {
+                            last_check = poster.clone();
+                            let (checked, asset) = (checked.clone(), asset.to_owned());
+                            tokio::task::spawn_blocking(move || {
+                                let _ = checked.send((poster, shows(&asset)));
+                            });
                         }
                     }
                     1 => {
@@ -387,7 +422,10 @@ mod tests {
         let (tx, mut rx) = watch::channel(Value::Null);
         let (send, mut joins) = tokio::sync::mpsc::unbounded_channel();
         let client = tokio::spawn(async move {
-            serve(pipe, &mut rx, &move |link| send.send(link).unwrap()).await
+            serve(pipe, &mut rx, &move |link| send.send(link).unwrap(), |_| {
+                true
+            })
+            .await
         });
         timeout(DEADLINE, async {
             subscribed(&mut server).await;
@@ -426,7 +464,7 @@ mod tests {
         let (tx, mut rx) = watch::channel(first.clone());
         let client = tokio::spawn(async move {
             handshake(&mut pipe).await?;
-            serve(pipe, &mut rx, &|_| {}).await
+            serve(pipe, &mut rx, &|_| {}, |_| true).await
         });
         timeout(DEADLINE, async {
             assert_eq!(
@@ -458,6 +496,45 @@ mod tests {
             let (_, clear) = read(&mut server).await.unwrap();
             assert_eq!(clear["cmd"], "SET_ACTIVITY");
             assert_eq!(clear["args"], json!({"pid":std::process::id()}));
+            client.await.unwrap().unwrap();
+        })
+        .await
+        .unwrap();
+    }
+
+    #[tokio::test]
+    async fn an_image_that_discord_cannot_show_gives_way_to_the_poster() {
+        let name = format!(r"\\.\pipe\candyplay-test-{}", Uuid::new_v4());
+        let mut server = ServerOptions::new().create(&name).unwrap();
+        let pipe = ClientOptions::new().open(&name).unwrap();
+        server.connect().await.unwrap();
+        let card =
+            json!({"details":"Serie", "assets":{"large_image":"frame"}, "fallback":"poster"});
+        let (tx, mut rx) = watch::channel(card);
+        let client = tokio::spawn(async move { serve(pipe, &mut rx, &|_| {}, |_| false).await });
+        timeout(DEADLINE, async {
+            subscribed(&mut server).await;
+            let (_, first) = read(&mut server).await.unwrap();
+            let shown = &first["args"]["activity"];
+            assert_eq!(shown["assets"]["large_image"], "frame");
+            assert!(shown.get("fallback").is_none());
+            let asset = json!({"assets":{"large_image":"mp:external/a"}});
+            write(
+                &mut server,
+                1,
+                &json!({"nonce":first["nonce"], "data":asset}),
+            )
+            .await
+            .unwrap();
+            let (_, cleared) = read(&mut server).await.unwrap();
+            assert!(cleared["args"].get("activity").is_none());
+            let (_, next) = read(&mut server).await.unwrap();
+            assert_eq!(next["args"]["activity"]["assets"]["large_image"], "poster");
+            drop(tx);
+            write(&mut server, 1, &json!({"nonce":next["nonce"]}))
+                .await
+                .unwrap();
+            let _ = read(&mut server).await;
             client.await.unwrap().unwrap();
         })
         .await

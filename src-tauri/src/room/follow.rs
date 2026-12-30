@@ -132,6 +132,8 @@ pub struct Follower {
     /// How many more jumps it can take to land in the right place.
     landing: u8,
     correcting: bool,
+    /// Someone took the room to another point without stopping it.
+    leap: bool,
     recent: Vec<f64>,
     dragged: Option<f64>,
     answer_by: f64,
@@ -208,7 +210,15 @@ impl Follower {
             self.answer_by = 0.;
             self.recent.clear();
         }
+        let on = |s: &Self| s.state.is_some_and(|s| s.phase == Phase::Playing);
+        let before = self.place(now).filter(|_| on(self));
         self.state = Some(state);
+        let after = self.place(now).filter(|_| on(self));
+        // Any other change goes on from where the room was.
+        self.leap = match (before, after) {
+            (Some((_, a)), Some((_, b))) => self.leap || (a - b).abs() > FAR_AT_FIRST,
+            _ => false,
+        };
         self.drive(now);
     }
     /// Something else that goes with the status has changed.
@@ -332,8 +342,13 @@ impl Follower {
                 at: now,
             };
             self.answer_by = now + ANSWER;
-            let position = self.here(now);
-            self.say(json!({"type": "pause", "position": position.map(|p| p.round().max(0.))}));
+            // While mpv is landing after a seek it may not have a timestamp.
+            // Omit the optional field so the server pauses at the room's clock.
+            let mut message = json!({"type": "pause"});
+            if let Some(position) = self.here(now) {
+                message["position"] = json!(position.round().max(0.));
+            }
+            self.say(message);
         } else {
             // It starts when everybody is ready, not before. While it waits, the same key gives up.
             let waiting = self.state.is_some_and(|s| s.phase == Phase::Waiting);
@@ -433,7 +448,7 @@ impl Follower {
         }
         if let Some(at) = self.dragged {
             if self.seeking.is_none() && now - at >= DRAG {
-                if let Some((position, _)) = self.position {
+                if let Some(position) = self.here(now) {
                     self.dragged = None;
                     // One of ours that mpv was slow to start.
                     let near = |goal: f64| (goal - position).abs() < 2. * DRAG;
@@ -443,7 +458,7 @@ impl Follower {
                     if !ours {
                         self.own = self.cut;
                         self.answer_by = now + ANSWER;
-                        self.say(json!({"type": "seek", "position": position.round().max(0.)}));
+                        self.say(json!({"type": "seek", "position": position.round().max(0.), "go": true}));
                     }
                 }
             }
@@ -492,6 +507,19 @@ impl Follower {
     fn play(&mut self, s: &State, goal: f64, now: f64) {
         self.sought = Some(s.hold);
         self.doubt = false;
+        if std::mem::take(&mut self.leap) {
+            // Whoever made the jump is already there.
+            let there = self
+                .here(now)
+                .is_some_and(|p| (p - goal).abs() <= FAR_AT_FIRST);
+            if !there {
+                self.landing = 1;
+                self.correcting = false;
+                self.set_speed(s.rate, now);
+                self.pause(false, now);
+                return self.seek(self.within(goal + self.seek_cost * s.rate), now);
+            }
+        }
         if self.duration > 0. && goal >= self.duration {
             // The end of this copy: the last frame stays, and the others don't have to wait.
             return self.report("ready", s.hold);
@@ -795,9 +823,61 @@ mod tests {
         assert_eq!(
             f.out,
             [Out::Room(
-                json!({"type": "seek", "position": 22_000., "media": 1})
+                json!({"type": "seek", "position": 22_360., "go": true, "media": 1})
             )]
         );
+    }
+
+    #[test]
+    fn pause_after_a_room_jump_does_not_need_a_fresh_timestamp() {
+        let mut f = playing();
+        f.player(Player::At(6000., 2000.), 2000.);
+        f.room(state(Phase::Playing, 40_000., 3500., 1), 2500.);
+        assert_eq!(take(&mut f), [Out::Seek(40_030.)]);
+        f.player(Player::Seeking, 2510.);
+        f.player(Player::Restarted, 2540.);
+        f.player(Player::Paused(true, 2550.), 2550.);
+        assert_eq!(
+            take(&mut f),
+            [Out::Room(json!({"type":"pause", "media":1}))]
+        );
+        f.room(state(Phase::Paused, 40_060., 0., 2), 2560.);
+        assert_eq!(take(&mut f), [Out::Seek(40_060.)]);
+    }
+
+    #[test]
+    fn a_jump_takes_the_others_along_without_stopping_anybody() {
+        let jump = State {
+            position: 40_000.,
+            ..state(Phase::Playing, 0., 3500., 1)
+        };
+        // The one who jumped is already there.
+        let mut f = playing();
+        f.player(Player::Seeking, 2000.);
+        f.player(Player::Restarted, 2030.);
+        f.player(Player::At(39_600., 2040.), 2040.);
+        f.drive(2400.);
+        assert!(
+            matches!(&take(&mut f)[..], [Out::Room(m)] if m["type"] == "seek" && m["go"] == true)
+        );
+        f.room(jump, 2500.);
+        assert_eq!(take(&mut f), []);
+        // Someone else goes at once to where the room will be, and only once.
+        let mut f = playing();
+        f.player(Player::At(6000., 2000.), 2000.);
+        f.room(jump, 2500.);
+        assert_eq!(take(&mut f), [Out::Seek(40_030.)]);
+        f.player(Player::Seeking, 2510.);
+        f.player(Player::Restarted, 2540.);
+        f.room(jump, 2600.);
+        assert_eq!(take(&mut f), []);
+        // A change of speed isn't a jump.
+        let mut f = playing();
+        f.player(Player::At(6000., 2000.), 2000.);
+        let mut faster = state(Phase::Playing, 6500., 3500., 1);
+        faster.rate = 1.5;
+        f.room(faster, 2500.);
+        assert_eq!(take(&mut f), [Out::Speed(1.5)]);
     }
 
     #[test]

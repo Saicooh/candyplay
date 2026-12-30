@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { EyeOff, Play, X } from '@lucide/svelte'
+  import { EyeOff, FolderOpen, Play, X } from '@lucide/svelte'
+  import { chooseFile } from '../commands/open'
+  import { native } from '../state/native'
   import { play } from '../commands/playback.svelte'
   import { artwork } from '../state/artwork.svelte'
   import { files } from '../state/files.svelte'
@@ -47,10 +49,19 @@
       >
         <EyeOff />{t('dialogs.details.hide')}
       </button>{/if}
-    <button class="btn primary" onclick={() => play(m)}>
-      <Play size={18} fill="currentColor" />{t(
-        m.position && !m.watched ? 'actions.resume' : 'actions.play',
-      )}
-    </button>
+    {#if m.sample}
+      <button class={['btn', { primary: !native }]} onclick={dialogs.close}
+        >{t('dialogs.sample.explore')}</button
+      >
+      {#if native}
+        <button class="btn primary" onclick={chooseFile}><FolderOpen />{t('actions.openFile')}</button>
+      {/if}
+    {:else}
+      <button class="btn primary" onclick={() => play(m)}>
+        <Play size={18} fill="currentColor" />{t(
+          m.position && !m.watched ? 'actions.resume' : 'actions.play',
+        )}
+      </button>
+    {/if}
   </div>
 </div>

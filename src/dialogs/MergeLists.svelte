@@ -10,9 +10,11 @@
     seasons,
     sources,
     changesFor,
+    advances,
     type Comparison,
     type Source,
   } from '../lib/compare'
+  import type { ListChange } from '../lib/merge'
   import { seasonName } from '../lib/format'
   import { library } from '../state/library.svelte'
   import { artwork } from '../state/artwork.svelte'
@@ -25,12 +27,33 @@
   let phase = $state<'loading' | 'preview' | 'saving' | 'done'>('loading')
   let rows = $state<Comparison[]>([])
   let local = $derived(library.sample ? [] : seasons(library.visible, artwork.of))
+  /** Places the user doesn't want to change. */
+  let skip = $state<Source[]>([])
   const actionable = (row: Comparison) => {
-    const { remote, incoming } = changesFor(row)
+    const { remote, incoming } = changesFor(row, skip)
     return !!(remote.length || incoming.length)
   }
   let eligible = $derived(rows.filter(actionable))
   let selected = $derived(eligible.filter((row) => row.selected))
+  let places = $derived(
+    sources.map((source) => {
+      const changes = rows.filter((row) => row.selected).map((row) => changesFor(row))
+      if (source === 'local') {
+        const counts = changes.map((c) => c.incoming.length).filter(Boolean)
+        return { source, series: counts.length, episodes: counts.reduce((sum, n) => sum + n, 0) }
+      }
+      const series = changes.filter((c) => c.remote.some((r) => r.provider === source)).length
+      return { source, series, episodes: 0 }
+    }),
+  )
+  function describe({ provider, before, after }: ListChange) {
+    const status = t(`dialogs.activity.states.${after.status}`)
+    if (!before) return t('dialogs.merge.add', { service: label(provider), status, n: after.progress })
+    const from = t(`dialogs.activity.states.${before.status}`)
+    if (before.progress === after.progress) return `${label(provider)}: ${from} → ${status}`
+    const change = `${label(provider)}: ${before.progress} → ${after.progress}`
+    return before.status === after.status ? change : `${change} (${status})`
+  }
   let skipped = $state<string[]>([])
   let error = $state('')
   let current = $state(0)
@@ -53,6 +76,7 @@
     stopped = false
     confirmed = current = 0
     rows = []
+    skip = []
     skipped = []
     controller = new AbortController()
     const { signal } = controller
@@ -84,7 +108,7 @@
         if (controller.signal.aborted || stopped || !dialogs.element.open) break
         checkAccounts()
         current++
-        const { remote, incoming } = changesFor(row)
+        const { remote, incoming } = changesFor(row, skip)
         let ok = true
         if (row.source !== 'local') {
           const live = await trackers[row.source].activity(row.ids[row.source]!)
@@ -134,78 +158,91 @@
   <p class="working" role="status"><LoaderCircle />{t('dialogs.merge.comparing')}</p>
 {:else if phase === 'preview' && rows.length}
   <p class="preview">{t('dialogs.merge.preview')}</p>
-  <label class="all">
-    <input
-      type="checkbox"
-      class="tick"
-      checked={!!eligible.length && selected.length === eligible.length}
-      indeterminate={!!selected.length && selected.length < eligible.length}
-      onchange={(e) => {
-        for (const row of eligible) row.selected = e.currentTarget.checked
-      }}
-    />
-    {t('dialogs.merge.select')}
-    <span class="destination">{t('dialogs.merge.keep')}</span>
-  </label>
-  <div class="changes">
-    {#each rows as row}
-      {const changes = $derived(changesFor(row))}
-      <div class="comparison">
+  <div class="places">
+    {#each places as { source, series, episodes }}
+      {#if series}
         <label>
-          <input type="checkbox" class="tick" disabled={!actionable(row)} bind:checked={row.selected} />
-          <strong>{row.title}{row.local ? ' / ' + seasonName(row.local.season) : ''}</strong>
+          <input
+            type="checkbox"
+            class="tick"
+            checked={!skip.includes(source)}
+            onchange={(e) =>
+              (skip = e.currentTarget.checked
+                ? skip.filter((s) => s !== source)
+                : [...skip, source])}
+          />
+          <span
+            ><strong>{label(source)}</strong><small
+              >{source === 'local'
+                ? t('dialogs.merge.import', { n: episodes })
+                : t('dialogs.merge.update', { n: series })}</small
+            ></span
+          >
         </label>
-        <select
-          aria-label={t('dialogs.merge.keep') + ' ' + row.title}
-          bind:value={row.source}
-          onchange={() => {
-            row.selected = false
-            row.importOnly = false
-          }}
-        >
-          {#each sources as source}
-            {#if row.values[source]}<option value={source}>{label(source)}</option>{/if}
-          {/each}
-        </select>
-        <div class="difference">
-          {#each sources as source}
-            {const value = $derived(row.values[source])}
-            {#if value || (source !== 'local' && row.ids[source])}
-              <span
-                >{label(source)} <b>{value ? value.progress : '—'}</b>{value && source !== 'local'
-                  ? ' (' + t(`dialogs.activity.states.${value.status}`) + ')'
-                  : ''}</span
-              >
-            {/if}
-          {/each}
-        </div>
-        <div class="difference">
-          {#if changes.incoming.length}<b>{t('dialogs.merge.import', { n: changes.incoming.length })}</b
-            >{/if}
-          {#each changes.remote as change}
-            <b class={change.before && change.before.progress > change.after.progress ? 'lower' : ''}
-              >{label(change.provider)} → {change.after.progress} ({t(
-                `dialogs.activity.states.${change.after.status}`,
-              )})</b
-            >
-          {/each}
-          {#if changes.lower}<span class="warning">{t('dialogs.merge.lower')}</span>{/if}
-          {#if !actionable(row)}{t('dialogs.merge.noChange')}{/if}
-        </div>
-        {#if changes.incoming.length && (changes.remote.length || row.importOnly)}
-          <label class="import-only">
+      {/if}
+    {/each}
+    {#if !places.some((p) => p.series)}<p class="tight">{t('dialogs.merge.nothing')}</p>{/if}
+  </div>
+  <details class="review">
+    <summary>{t('dialogs.merge.review', { n: rows.length })}</summary>
+    <label class="all">
+      <input
+        type="checkbox"
+        class="tick"
+        checked={!!eligible.length && selected.length === eligible.length}
+        indeterminate={!!selected.length && selected.length < eligible.length}
+        onchange={(e) => {
+          for (const row of eligible) row.selected = e.currentTarget.checked
+        }}
+      />
+      {t('dialogs.merge.select')}
+      <span class="destination">{t('dialogs.merge.keep')}</span>
+    </label>
+    <div class="changes">
+      {#each rows as row}
+        {const changes = $derived(changesFor(row, skip))}
+        {const choices = $derived(sources.filter((s) => row.values[s]))}
+        <div class="comparison">
+          <label>
             <input
               type="checkbox"
               class="tick"
-              bind:checked={row.importOnly}
-              onchange={() => (row.selected = false)}
+              disabled={!actionable(row)}
+              bind:checked={row.selected}
             />
-            {t('dialogs.merge.importOnly')}
+            <span>
+              <strong>{row.title}{row.local ? ' / ' + seasonName(row.local.season) : ''}</strong>
+              <small>
+                {#if changes.incoming.length}<span
+                    >Candyplay: {t('dialogs.merge.mark', { n: changes.incoming.length })}</span
+                  >{/if}
+                {#each changes.remote as change}
+                  <span
+                    class={change.before && change.before.progress > change.after.progress
+                      ? 'lower'
+                      : ''}>{describe(change)}</span
+                  >
+                {/each}
+                {#if changes.lower}<span class="lower">{t('dialogs.merge.lower')}</span>{/if}
+                {#if !actionable(row)}{t('dialogs.merge.noChange')}{/if}
+              </small>
+            </span>
           </label>
-        {/if}
-      </div>
-    {/each}
-  </div>
+          {#if choices.length > 1}
+            <select
+              aria-label={t('dialogs.merge.keep') + ' ' + row.title}
+              bind:value={row.source}
+              onchange={() => (row.selected = advances(row))}
+            >
+              {#each choices as source}
+                <option value={source}>{label(source)}: {row.values[source]!.progress}</option>
+              {/each}
+            </select>
+          {/if}
+        </div>
+      {/each}
+    </div>
+  </details>
 {:else if phase === 'preview'}
   <p class="status" role="status">
     {#if !skipped.length}<CircleCheck />{/if}
@@ -271,8 +308,7 @@
 
 <style>
   .working,
-  .destination,
-  .difference {
+  .destination {
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -333,18 +369,23 @@
   .comparison label {
     padding-block: 0.35rem;
   }
-  .comparison .import-only {
-    grid-column: 1/-1;
+  .places {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .places label,
+  .comparison label {
+    border-radius: 0.5rem;
+  }
+  small {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 1rem;
+    margin-top: 0.2rem;
     font-size: 0.92rem;
     color: var(--secondary);
   }
-  .comparison .difference {
-    grid-column: 1/-1;
-    padding-left: 0.45rem;
-    column-gap: 1rem;
-  }
-  .difference b.lower,
-  .warning {
+  .lower {
     color: var(--alert);
   }
   .comparison + .comparison {
@@ -353,11 +394,9 @@
   label:hover {
     background: var(--control);
   }
-  strong,
-  b {
+  strong {
     font-weight: 600;
   }
-  .difference,
   .destination,
   details {
     font-size: 0.92rem;
@@ -367,17 +406,6 @@
     min-height: 3rem;
     overflow-y: auto;
     scrollbar-width: thin;
-  }
-  .difference {
-    margin-top: 0.25rem;
-    gap: 0.15rem 0.45rem;
-    flex-wrap: wrap;
-  }
-  .difference b {
-    color: var(--info);
-  }
-  .destination {
-    min-width: 8rem;
   }
 
   summary {
@@ -396,6 +424,10 @@
     padding-top: 1rem;
   }
   @media (max-height: 560px) {
+    .preview:has(~ .review[open]),
+    .places:has(+ .review[open]) {
+      display: none;
+    }
     .preview {
       margin-bottom: 0.3rem;
     }

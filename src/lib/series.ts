@@ -22,11 +22,20 @@ const order = (a: Media, b: Media) =>
   (a.episodeId ?? 0) - (b.episodeId ?? 0) ||
   a.id - b.id
 export type Next = { media: Media; gap?: string }
+export type TotalOf = (m: Media) => number | null | undefined
+
+const absent = (from: number, to: number) =>
+  from > to
+    ? undefined
+    : from === to
+      ? t('gap.episode', { n: from })
+      : t(to === from + 1 ? 'gap.pair' : 'gap.range', { from, to })
 
 export function nextEpisode(
   episodes: Media[],
   m: Media,
   usable: (e: Media) => boolean = () => true,
+  totalOf?: TotalOf,
 ): Next | undefined {
   let media: Media | undefined
   let skipped: Media | undefined
@@ -40,15 +49,11 @@ export function nextEpisode(
   }
   if (!media) return
   if (!m.season) return { media }
-  const absent = (from: number, to: number) =>
-    from > to
-      ? undefined
-      : from === to
-        ? t('gap.episode', { n: from })
-        : t(to === from + 1 ? 'gap.pair' : 'gap.range', { from, to })
+  const total = media.season !== m.season ? (totalOf?.(m) ?? 0) : 0
   let gap: string | undefined
   if (media.season === m.season) gap = absent(m.episode + 1, media.episode - 1)
   else if (skipped) gap = t('gap.episode', { n: skipped.episode })
+  else if (total > m.episode) gap = absent(m.episode + 1, total)
   else if (media.season > m.season + 1) gap = t('gap.season', { n: m.season + 1 })
   // Some series continue numbering across seasons, e.g. S1E12 followed by S2E13.
   else if (media.episode !== m.episode + 1) gap = absent(1, media.episode - 1)
@@ -119,7 +124,12 @@ function rowsOf(files: Media[], usable: (m: Media) => boolean) {
   }
   return rows
 }
-export function group(items: Media[], notes: SeriesNote[] = [], usable = usableFile): Series[] {
+export function group(
+  items: Media[],
+  notes: SeriesNote[] = [],
+  usable = usableFile,
+  options: { totalOf?: TotalOf; omit?: (m: Media) => boolean } = {},
+): Series[] {
   const paused = new Set(notes.filter((n) => n.paused).map((n) => n.title.toLocaleLowerCase()))
   const map = new Map<string | number, Media[]>()
   let previous: string | number | undefined
@@ -135,14 +145,33 @@ export function group(items: Media[], notes: SeriesNote[] = [], usable = usableF
     list.push(m)
   }
   return Array.from(map, ([, files]): Series => {
-    const episodes = rowsOf(files, usable)
+    let episodes = rowsOf(files, usable)
     const latest = episodes.reduce((a, b) => (b.played > a.played ? b : a))
+    // Skipping is reversible. Never change the raw snapshot or an interrupted episode.
+    const omit = options.omit
+    if (omit) {
+      let previous: Media | undefined
+      episodes = episodes.map((e) => {
+        // Follow the same contiguous run as autoplay. A future extra after
+        // an unplayed main episode has not been skipped yet.
+        const skipped =
+          e.season &&
+          e.season === previous?.season &&
+          e.episode === previous.episode + 1 &&
+          !started(e) &&
+          usable(e) &&
+          omit(e)
+        previous = e.watched || skipped ? e : undefined
+        if (skipped) return { ...e, omitted: true }
+        return e
+      })
+    }
     // Specials count toward completion only in series without regular episodes.
     let first: Media | undefined
     let current: Media | undefined
     for (const e of episodes) {
       if (!e.season && episodes[0].season) break
-      if (e.watched) continue
+      if (e.watched || e.omitted) continue
       first ??= e
       if (latest.watched ? order(e, latest) > 0 : e.position) {
         current = e
@@ -150,10 +179,18 @@ export function group(items: Media[], notes: SeriesNote[] = [], usable = usableF
       }
     }
     current = !latest.watched && latest.played ? latest : (current ?? first ?? episodes[0])
+    // Don't feature the sequel as playable when the current season ends with a known hole.
+    let gap: string | undefined
+    if (latest.watched && latest.season && current.season > latest.season) {
+      const last = episodes.filter((m) => m.season === latest.season).at(-1)!
+      gap = absent(last.episode + 1, options.totalOf?.(last) ?? 0)
+      if (gap) current = latest
+    }
     return {
       title: current.title,
       items: episodes,
       current,
+      ...(gap && { gap }),
       played: latest.played,
       status: !first
         ? 'finished'

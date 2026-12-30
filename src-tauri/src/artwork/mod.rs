@@ -5,6 +5,7 @@ mod filler;
 mod http;
 pub(crate) mod parts;
 mod providers;
+mod stills;
 pub(crate) mod token;
 use crate::{
     catalog::{err, rows, Result},
@@ -16,6 +17,7 @@ use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{collections::BTreeMap, path::Path};
+pub(crate) use stills::{discord_shows, episode_still, upload_frame};
 use tauri::State;
 
 #[derive(Clone, Default, Serialize, Deserialize)]

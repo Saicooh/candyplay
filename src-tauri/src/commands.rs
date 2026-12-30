@@ -82,6 +82,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         crate::room::room_send,
         crate::room::room_leave,
         crate::room::room_view,
+        crate::room::room_photos,
         crate::room::room_discord,
         crate::room::room_invite,
         play
@@ -94,6 +95,9 @@ fn open_resource(app: tauri::AppHandle, target: &str) -> Result<()> {
     match target {
         "steam" => crate::tracking::browse("https://store.steampowered.com/app/993090/"),
         "project" => crate::tracking::browse("https://github.com/Saicooh/candyplay"),
+        "changelog" => {
+            crate::tracking::browse("https://github.com/Saicooh/candyplay/blob/main/CHANGELOG.md")
+        }
         "latest" => crate::tracking::browse("https://github.com/Saicooh/candyplay/releases/latest"),
         "issues" => crate::tracking::browse("https://github.com/Saicooh/candyplay/issues/new"),
         "release" => crate::tracking::browse(concat!(

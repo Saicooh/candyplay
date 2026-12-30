@@ -38,7 +38,7 @@ export function reportText(
   const { library, copies, errors } = report
   const { screen } = about
   // The report has no names.
-  const { roomName, roomServer, ...settings } = about.settings
+  const { roomName, roomServer, roomPhoto, ...settings } = about.settings
   const fact = (label: string, value: string | number) => `${label}: ${value}`
   const size = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(report.size / 1e6)
   const none = t('report.none')

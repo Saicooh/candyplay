@@ -12,6 +12,17 @@ const INFO: usize = 1400;
 pub struct Card {
     pub name: String,
     pub color: String,
+    /// Which photo it is. `photo.rs` gets it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub photo: Option<String>,
+}
+/// The card of this person as the window has it, with the photo itself.
+#[derive(Clone, Debug, Deserialize)]
+pub struct Me {
+    #[serde(flatten)]
+    pub card: Card,
+    #[serde(default)]
+    pub picture: Option<String>,
 }
 impl Card {
     pub fn clean(self) -> Option<Self> {
@@ -23,6 +34,7 @@ impl Card {
         (!name.is_empty()).then(|| Self {
             name,
             color: if valid { color } else { "#9aa0b5".into() },
+            photo: self.photo.filter(|id| super::photo::valid_id(id)),
         })
     }
     /// Someone whose card can't be read is still a person in the room.
@@ -31,6 +43,7 @@ impl Card {
         card.and_then(Self::clean).unwrap_or(Self {
             name: "?".into(),
             color: "#9aa0b5".into(),
+            photo: None,
         })
     }
 }
@@ -88,15 +101,17 @@ impl Episode {
     }
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
-#[serde(rename_all = "lowercase")]
-pub enum React {
-    Heart,
-    Laugh,
-    Wow,
-    Cry,
-    Fire,
-    Clap,
+/// The name of a reaction. The player knows which ones it can draw and leaves out the rest, which may be from a
+/// later version.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(try_from = "String")]
+pub struct React(String);
+impl TryFrom<String> for React {
+    type Error = &'static str;
+    fn try_from(name: String) -> Result<Self, Self::Error> {
+        let fits = (1..=16).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_lowercase());
+        fits.then_some(Self(name)).ok_or("not a reaction")
+    }
 }
 /// A message of the chat or a reaction.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
@@ -112,7 +127,11 @@ pub struct Body {
 impl Body {
     pub fn clean(self) -> Option<Self> {
         let text = self.text.map(|t| clean(&t, 300)).filter(|t| !t.is_empty());
-        let times = self.react.and(self.times).map(|n| n.clamp(1, TIMES));
+        let times = self
+            .react
+            .as_ref()
+            .and(self.times)
+            .map(|n| n.clamp(1, TIMES));
         (text.is_some() || self.react.is_some()).then_some(Self {
             text,
             times,
@@ -341,6 +360,7 @@ mod tests {
             Card {
                 name: name.into(),
                 color: color.into(),
+                photo: None,
             }
             .clean()
         };
@@ -373,13 +393,14 @@ mod tests {
         assert!(keys.seal(Kind::Info, &json!(episode)).len() <= 2048);
         let body = Body {
             text: Some("🍬".repeat(400)),
-            react: Some(React::Fire),
+            react: Some(React("mindblown".into())),
             times: Some(u32::MAX),
         };
         assert!(keys.seal(Kind::Body, &json!(body.clean())).len() <= 2048);
         let card = Card {
             name: "🍬".repeat(30),
             color: "#ff79a6".into(),
+            photo: None,
         };
         assert!(keys.seal(Kind::Card, &json!(card.clean())).len() <= 512);
     }
@@ -391,6 +412,7 @@ mod tests {
             card: Card {
                 name: id.into(),
                 color: "#ffffff".into(),
+                photo: None,
             },
             here: true,
             player: player.into(),

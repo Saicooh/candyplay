@@ -5,7 +5,14 @@ import { related } from './parts.ts'
 import { key } from './titles.ts'
 import type { Media, Series } from './types.ts'
 
-export type Card = { name: string; color: string }
+export type Card = {
+  name: string
+  color: string
+  /** Which photo it is, as the others say it. */
+  photo?: string
+  /** My own photo. */
+  picture?: string
+}
 export type Door = 'ask' | 'link' | 'closed'
 export type Control = 'everyone' | 'host'
 /** What the others need to find their own copy. Season 0 holds the specials. */

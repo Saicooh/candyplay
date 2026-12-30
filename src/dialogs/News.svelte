@@ -11,10 +11,13 @@
     FileText,
     GitMerge,
     History,
+    Image,
     ListChecks,
     ListFilter,
     MessageCircle,
+    SmilePlus,
     Sparkles,
+    UserRound,
   } from '@lucide/svelte'
   import { onMount, tick, untrack } from 'svelte'
   import { locale, t } from '../lib/i18n'
@@ -36,9 +39,13 @@
   let full = $state(false)
   let selected = $state(0)
   let notes = $state.raw<ReturnType<typeof releaseNotes>>([])
+  let entry = $derived(notes[selected])
   const integrations = () => router.go('settings', 'integrations')
   const openLibrary = () => router.go('library')
   const features = {
+    reactions: { icon: SmilePlus, open: () => router.go('together') },
+    photos: { icon: UserRound, open: () => router.go('together') },
+    discordThumbs: { icon: Image, open: integrations },
     rooms: { icon: UsersRound, open: () => router.go('together') },
     roomChat: { icon: MessageCircle, open: () => router.go('together') },
     party: { icon: UsersRound, open: () => router.go('together') },
@@ -99,17 +106,21 @@
     </div>
     {#key selected}
       <section class="notes" aria-labelledby="notes-title">
-        <h2 id="notes-title">{t('news.release', { version: notes[selected].version })}</h2>
-        <ul>
-          {#each notes[selected].changes as change}
-            <li>
-              {#each change.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/) as part}
-                {#if part.startsWith('**')}<strong>{part.slice(2, -2)}</strong
-                  >{:else if part.startsWith('*')}<em>{part.slice(1, -1)}</em>{:else}{part}{/if}
-              {/each}
-            </li>
-          {/each}
-        </ul>
+        <h2 id="notes-title">{t('news.release', { version: entry.version })}</h2>
+        {#if entry.summary}<p>{entry.summary}</p>{/if}
+        {#each entry.sections as section}
+          {#if section.title}<h3>{section.title}</h3>{/if}
+          <ul>
+            {#each section.changes as change}
+              <li>
+                {#each change.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/) as part}
+                  {#if part.startsWith('**')}<strong>{part.slice(2, -2)}</strong
+                    >{:else if part.startsWith('*')}<em>{part.slice(1, -1)}</em>{:else}{part}{/if}
+                {/each}
+              </li>
+            {/each}
+          </ul>
+        {/each}
       </section>
     {/key}
   {:else}
@@ -142,10 +153,7 @@
       {#if full}<Sparkles />{t('news.highlights')}{:else}<FileText />{t('news.allNotes')}{/if}
     </button>
   {:else}
-    <ResourceLink
-      target="release"
-      title={multiple ? t('news.release', { version: edition }) : t('settings.about.release')}
-    />
+    <ResourceLink target="changelog" title={t('news.githubHistory')} />
   {/if}
   <button class="btn plain" onclick={dialogs.close}>{t('settings.footer.done')}</button>
   {#if !full && (chosen !== 'roulette' || library.visible.length)}
@@ -173,6 +181,15 @@
   .notes h2 {
     margin-top: 0;
     font-size: 1.2rem;
+  }
+  .notes p {
+    margin: 0.4rem 0 0;
+    line-height: 1.55;
+  }
+  .notes h3 {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
   }
   .notes ul {
     list-style: none;
@@ -269,7 +286,7 @@
   h2 {
     margin-top: 1.2rem;
   }
-  p {
+  .shown p {
     margin: 0.4rem 0 1.2rem;
     line-height: 1.55;
     min-height: 3.1em;
@@ -287,7 +304,7 @@
     .highlights button {
       min-height: 2.6rem;
     }
-    p {
+    .shown p {
       min-height: 4.65em;
     }
     h2 {
@@ -302,7 +319,7 @@
     h2 {
       margin-top: 0.55rem;
     }
-    p {
+    .shown p {
       margin-bottom: 0.7rem;
     }
   }

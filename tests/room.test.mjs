@@ -1,5 +1,8 @@
 import { test } from 'node:test'
 import { run, skip } from './lua.mjs'
+import { reactions } from '../src/lib/reactions.ts'
+
+const luaList = (list) => `{${list.map((k) => `'${k}'`).join(', ')}}`
 
 const prepare = `
   local handlers, keys, sent, orders, pressed = {}, {}, {}, {}, {}
@@ -580,6 +583,35 @@ test('Los mensajes caben, se van solos y quedan en el chat', { skip }, () => {
     assert(#room.messages == 150)
   `)
 })
+test('Con el chat abierto, el ratón solo levanta los controles en los bordes', { skip }, () => {
+  room(`
+    view()
+    chat.show()
+    clock = 1
+    screen.draw()
+    local function go(x, y) point(x, y); screen.moved = true; play(clock+0.1) end
+    play(20)
+    assert(not screen.visible)
+    local f = chat.frame()
+    go(400, 300)
+    assert(not screen.visible and values['cursor-autohide'] == 'no')
+    go(f.x+100, f.y+200)
+    assert(not screen.visible)
+    go(f.x+100, f.y+f.h-20)
+    assert(not screen.visible)
+    play(clock+15)
+    assert(values['cursor-autohide'] == 'always')
+    go(400, require('draw').h-40)
+    assert(screen.visible)
+    -- Back in the chat, they go away on their own.
+    go(f.x+100, f.y+200)
+    for i = 1, 80 do go(f.x+100+i%2, f.y+200) end
+    assert(not screen.visible and values['cursor-autohide'] == 'no')
+    chat.close()
+    go(400, 300)
+    assert(screen.visible)
+  `)
+})
 test('El chat cuenta quién entra, y a quien está solo le da el código', { skip }, () => {
   room(`
     view({people={me}})
@@ -1024,4 +1056,84 @@ test('Los nombres y colores de otra persona no rompen la pantalla', { skip }, ()
     handlers.room('3')
     tell({type='otra'})
   `)
+})
+test('Las fotos se ven donde está cada cara y se quitan con ella', { skip }, () => {
+  room(`
+    local on, reads = {}, 0
+    local keep = mp.commandv
+    mp.commandv = function(...)
+      local a = {...}
+      if a[1] == 'overlay-add' then
+        assert(a[2] >= 40 and a[2] <= 63 and a[6] >= 0 and a[6]+a[9]*a[10] <= 96*96*4 and a[11] > 0 and a[12] > 0)
+        on[a[2]], reads = a, reads+1
+      elseif a[1] == 'overlay-remove' then on[a[2]] = nil
+      else keep(...) end
+    end
+    local function size() local n = 0; for _ in pairs(on) do n = n+1 end return n end
+    ana.photo, me.photo = 'aa', 'bb'
+    view({people={me, ana, beto}})
+    S.wake(); drawn()
+    assert(size() == 0)
+    tell({type='photo', id='aa', file='a.bgra'}); tell({type='photo', id='bb', file='b.bgra'})
+    tell({type='photo', id=3}); S.wake(); drawn()
+    assert(size() == 2, size())
+    -- Nothing is read again while it doesn't move.
+    local before = reads
+    drawn(); drawn()
+    assert(reads == before, 'lecturas')
+    clock = 60
+    drawn()
+    assert(size() == 0, 'con los controles')
+    chat.show()
+    for i = 1, 30 do said(i%2 == 0 and ana or me, 'Mensaje '..i, {photo=i%2 == 0 and 'aa' or 'bb'}) end
+    play(62)
+    local cut
+    local box = chat.frame()
+    point(box.x+box.w/2, box.y+box.h/2)
+    for i = 1, 12 do
+      chat.wheel(0.3); play(clock+0.5); S.last = -math.huge; drawn()
+      local f, k = chat.frame(), require('draw').scale
+      for _, a in pairs(on) do
+        assert(a[4] >= f.y*k-1 and a[4]+a[12] <= (f.y+f.h)*k+1, a[4]..' '..a[12]..' '..f.y*k..' '..f.h*k)
+        cut = cut or a[9] < 96
+      end
+    end
+    assert(cut and size() > 0, 'recorte')
+    chat.close(); clock = 200; drawn()
+    assert(size() == 0, 'con el chat')
+  `)
+})
+test('Las reacciones elegidas ocupan las teclas y todas se dibujan', { skip }, () => {
+  const mine = ['skull', 'laugh', 'eyes', 'cry', 'fire', 'popcorn']
+  room(
+    `
+    view(); screen.draw()
+    keys['1']()
+    assert(sent[#sent].kind == 'skull')
+    play(1)
+    -- They also change from the chat, and the window saves them.
+    chat.show(); play(2)
+    hit('chat:edit').fn(); screen.draw()
+    hit('chat:react-popcorn').fn(); screen.draw()
+    assert(sent[#sent].kind == 'skull' and shows('Elige el emoji del 6'))
+    hit('chat:pick-like').fn(); screen.draw()
+    assert(sent[#sent].type == 'reactions' and table.concat(sent[#sent].kinds, ',') == 'skull,laugh,eyes,cry,fire,like')
+    hit('chat:pick-skull').fn(); screen.draw()
+    assert(table.concat(sent[#sent].kinds, ',') == 'like,laugh,eyes,cry,fire,skull')
+    hit('chat:edit').fn(); screen.draw()
+    assert(not hit('chat:pick-like'))
+    keys['1'](); play(3)
+    assert(sent[#sent].kind == 'like')
+    for _, kind in ipairs(${luaList(reactions)}) do
+      local name = 'room.react.'..kind
+      assert(require('emoji').has(kind) and t(name) ~= name, kind)
+      said(ana, nil, {react=kind}); said(beto, nil, {react=kind})
+      play(clock+1)
+      assert(room.messages[#room.messages].react == kind)
+    end
+    play(clock+4)
+    assert(not floats.moving())
+  `,
+    { opts: { reactions: mine } },
+  )
 })

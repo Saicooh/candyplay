@@ -79,6 +79,7 @@ export function description(s: Series) {
   const m = s.current
   if (s.status === 'finished') return [t('status.finished')]
   if (s.status === 'paused') return [tag(m), t('status.paused')]
+  if (s.gap) return [tag(m), s.gap]
   return [
     tag(m),
     m.position > 0 && m.duration > m.position

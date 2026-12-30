@@ -30,8 +30,9 @@
   )
   let episodes = $derived(
     series.slice(0, 3).flatMap((s) => {
-      const next = s.status === 'watching' && nextEpisode(s.items, s.current)?.media
-      return next ? [s.current, next] : [s.current]
+      const next =
+        s.status === 'watching' && nextEpisode(s.items, s.current, undefined, library.seasonEnd)
+      return next && !next.gap && !next.media.omitted ? [s.current, next.media] : [s.current]
     }),
   )
   let count = $derived(series.length + episodes.length + files.length)

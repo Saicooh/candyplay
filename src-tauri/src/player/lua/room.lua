@@ -4,10 +4,25 @@ local B = require 'base'
 local S = require 'state'
 local speech = require 'speech'
 local floats = require 'floats'
+local people = require 'people'
+local E = require 'emoji'
 local cfg, now, t = B.cfg, B.now, B.t
 -- `messages` has what was said, the reactions and who came and went. `unread` is for the button of the chat.
 local M = {on=cfg.room ~= nil, people={}, waited={}, messages={}, unread=0,
-    KINDS={'heart', 'laugh', 'wow', 'cry', 'fire', 'clap'}}
+    KINDS={'heart', 'laugh', 'wow', 'cry', 'fire', 'clap'}} -- One for each key, unless the person has chosen others
+local function choose(kinds)
+    if type(kinds) ~= 'table' or #kinds ~= #M.KINDS then return end
+    for _, kind in ipairs(kinds) do if not E.has(kind) then return end end
+    M.KINDS, S.dirty = kinds, true
+end
+choose(cfg.reactions)
+-- Puts one in a key. If it already had another, they swap. The window saves them.
+function M.put(at, kind)
+    local kinds = {}
+    for i, k in ipairs(M.KINDS) do kinds[i] = i == at and kind or k == kind and M.KINDS[at] or k end
+    choose(kinds)
+    mp.commandv('script-message', 'candy-ask', B.util.format_json({type='reactions', kinds=kinds}))
+end
 local OPENING = 8  -- Seconds to give the others before letting the person choose again
 local HISTORY = 150
 local view
@@ -335,10 +350,10 @@ local HANDLERS = {
     said=function(m)
         if m.react then
             -- Their own is already there since they pressed it.
-            if m.mine or not B.contains(M.KINDS, m.react) then return end
+            if m.mine or not E.has(m.react) then return end
             reacted(m.react, m.from or m.name, m.name, m.color, math.max(1, math.min(TIMES, math.floor(tonumber(m.times) or 1))))
         elseif m.text then
-            remember({name=B.fit(m.name, 18), from=m.from or m.name, color=m.color, text=m.text, mine=m.mine, old=m.old,
+            remember({name=B.fit(m.name, 18), from=m.from or m.name, color=m.color, photo=m.photo, text=m.text, mine=m.mine, old=m.old,
                 at=m.old and -math.huge or now(), stamp=math.floor((tonumber(m.at) or os.time()*1000)/1000)})
             if m.mine or m.old then return end
             M.unread = M.unread+1
@@ -355,6 +370,9 @@ local HANDLERS = {
     close=function()
         S.leaving = true
         if S.ready then S.quit() end
+    end,
+    photo=function(m)
+        if type(m.id) == 'string' and type(m.file) == 'string' then people.photo(m.id, m.file); S.dirty = true end
     end,
     over=over,
     refused=function(m)

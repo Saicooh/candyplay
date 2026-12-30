@@ -18,10 +18,15 @@ impl Member {
         let entry = Entry {
             keys: Keys::new(&invite.secret),
             invite,
-            me: Card {
-                name: name.to_owned(),
-                color: "#ef6532".into(),
+            me: Me {
+                card: Card {
+                    name: name.to_owned(),
+                    color: "#ef6532".into(),
+                    photo: None,
+                },
+                picture: Some(picture(name.len() as u8 * 40)),
             },
+            photos: std::env::temp_dir().join(uuid::Uuid::new_v4().to_string()),
             door: "link".into(),
             control: "everyone".into(),
         };
@@ -111,7 +116,7 @@ impl Player {
     }
 }
 #[test]
-#[ignore = "requires a local Node room server, bundled mpv and CANDYPLAY_TEST_VIDEO"]
+#[ignore = "requires a local Node room server, bundled mpv, CANDYPLAY_TEST_PORT and CANDYPLAY_TEST_VIDEO"]
 fn two_players_share_chat_play_and_pause() {
     let video = std::path::PathBuf::from(std::env::var_os("CANDYPLAY_TEST_VIDEO").unwrap());
     let port = std::env::var("CANDYPLAY_TEST_PORT")

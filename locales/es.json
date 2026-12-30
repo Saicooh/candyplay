@@ -323,7 +323,7 @@
       "skipExtrasNote": "Al pasar de episodio automáticamente, usa las etiquetas de AnimeFillerList y MyAnimeList. Los episodios mixtos sí se reproducen. No afecta a la cola ni marca los episodios omitidos como vistos.",
       "skipIntro": "Ofrecer saltar introducción y créditos",
       "spoilers": "Ocultar spoilers",
-      "spoilersNote": "Esconde los títulos y las imágenes de los episodios posteriores al último que empezaste.",
+      "spoilersNote": "Oculta los títulos e imágenes de episodios posteriores y las miniaturas de escenas a las que aún no has llegado.",
       "fullscreen": "Iniciar en pantalla completa",
       "remember": "Recordar ajustes por serie",
       "rememberNote": "Audio, subtítulos e imagen.",
@@ -331,6 +331,10 @@
       "discordNote": "Comparte la serie, el episodio y el progreso con Discord de escritorio. Si el vídeo no tiene ficha, no muestra su título. Se oculta al reproducir sin historial.",
       "discordHidePaused": "Ocultar actividad al pausar",
       "discordHidePausedNote": "La actividad vuelve a aparecer en Discord cuando reanudas el vídeo.",
+      "discordThumbs": "Mostrar una miniatura del episodio",
+      "discordThumbsNote": "Usa la imagen del episodio en TVMaze en lugar de la portada de la serie. Con «Ocultar spoilers», aparece cuando ya has visto una quinta parte del episodio.",
+      "discordUpload": "Subir un fotograma si no hay imagen",
+      "discordUploadNote": "Sube un fotograma del vídeo a un servicio público de imágenes para que Discord pueda mostrarlo. Quien tenga el enlace podrá verlo.",
       "discordInvite": "Permitir que entren a mis salas desde Discord",
       "discordJoin": "Unirse",
       "discordInviteNote": "Desde una sala, usa el + de un chat de Discord para invitar. También pueden unirse desde tu perfil. Elige «Con mi permiso» para decidir quién entra.",
@@ -489,11 +493,11 @@
     "merge": {
       "title": "Sincronizar listas",
       "comparing": "Comparando la biblioteca y las listas…",
-      "preview": "Elige qué avance conservar en cada serie. Solo se marcarán como vistos archivos sin empezar. Las notas y los comentarios se conservan.",
+      "preview": "Candyplay pondrá al día cada sitio con el avance más alto de cada serie. Tus notas y los episodios a medias no cambian. Desmarca lo que no quieras tocar.",
       "select": "Seleccionar todo",
       "apply": {
-        "one": "Aplicar un cambio",
-        "other": "Aplicar {n} cambios"
+        "one": "Actualizar una serie",
+        "other": "Actualizar {n} series"
       },
       "equal": "No hay diferencias de avance que sincronizar.",
       "none": "No hay cambios que se puedan aplicar.",
@@ -507,15 +511,31 @@
       "stopping": "Terminando el cambio en curso…",
       "stopped": "Sincronización detenida.",
       "result": {
-        "one": "Se confirmó 1 cambio de {total}.",
-        "other": "Se confirmaron {n} cambios de {total}."
+        "one": "Se actualizó 1 serie de {total}.",
+        "other": "Se actualizaron {n} series de {total}."
       },
       "retry": "Volver a comparar",
-      "keep": "Conservar",
-      "importOnly": "Solo importar a Candyplay",
+      "keep": "Usar el avance de",
       "noChange": "Sin cambios para esta selección",
-      "import": "Marcar como vistos en Candyplay ({n})",
-      "lower": "Se reducirá el avance de una cuenta."
+      "import": {
+        "one": "Marcar un episodio como visto",
+        "other": "Marcar {n} episodios como vistos"
+      },
+      "lower": "Bajará el avance de una cuenta.",
+      "update": {
+        "one": "Actualizar el avance de una serie",
+        "other": "Actualizar el avance de {n} series"
+      },
+      "mark": {
+        "one": "marcar un episodio",
+        "other": "marcar {n} episodios"
+      },
+      "add": "{service}: añadir en {n} ({status})",
+      "review": {
+        "one": "Revisar una serie",
+        "other": "Revisar las {n} series una por una"
+      },
+      "nothing": "No hay ninguna serie elegida. Ábrelas abajo para elegir."
     },
     "activity": {
       "title": "Mis listas",
@@ -1255,6 +1275,7 @@
     "start": {
       "playing": "Reproduciendo {title}, {label}",
       "noSubtitles": "No se detectaron subtítulos completos en {language}. Pulsa {key} para elegir.",
+      "otherVariant": "No se encontró la variante guardada. Se eligió «{track}». Pulsa {key} para cambiar.",
       "chooseSubtitles": "Revisa el idioma en Audio y subtítulos.",
       "yourLanguage": "tu idioma"
     },
@@ -1552,9 +1573,36 @@
         "wow": "Sorpresa",
         "cry": "Llanto",
         "fire": "Fuego",
-        "clap": "Aplauso"
+        "clap": "Aplauso",
+        "like": "Me gusta",
+        "dislike": "No me gusta",
+        "hearteyes": "Ojos de corazón",
+        "love": "Cariño",
+        "rofl": "Muerto de risa",
+        "tear": "Sonrisa con lágrima",
+        "plead": "Súplica",
+        "angry": "Enfado",
+        "scream": "Grito",
+        "mindblown": "Mente volada",
+        "think": "Pensando",
+        "eyes": "Ojos",
+        "skull": "Calavera",
+        "cool": "Gafas de sol",
+        "sleepy": "Sueño",
+        "nervous": "Nervios",
+        "smirk": "Sonrisa pícara",
+        "clown": "Payaso",
+        "salute": "Saludo militar",
+        "party": "Confeti",
+        "partying": "Fiesta",
+        "hundred": "Cien puntos",
+        "broken": "Corazón roto",
+        "popcorn": "Palomitas"
       },
       "reactions": "Enviar una reacción",
+      "changeReactions": "Cambiar las reacciones",
+      "doneReactions": "Listo",
+      "pickReaction": "Elige el emoji del {n}",
       "knock": "{name} quiere entrar",
       "more": "{n} más",
       "admit": "Aceptar",
@@ -1633,6 +1681,7 @@
     "recap": "Resumen",
     "mixed": "Mixto",
     "mixedNote": "Mezcla la historia original con relleno",
+    "omitted": "Omitido",
     "watched": "Visto",
     "watching": "En curso",
     "pending": "Pendiente",
@@ -2056,6 +2105,21 @@
     }
   },
   "news": {
+    "reactions": {
+      "title": "Tus reacciones",
+      "text": "Elige entre 30 emojis para las teclas del 1 al 6. Cámbialos desde el chat del reproductor o en Ver en grupo.",
+      "open": "Abrir Ver en grupo"
+    },
+    "photos": {
+      "title": "Foto en las salas",
+      "text": "Pulsa el círculo que hay junto a tu nombre y elige una imagen. Los demás la verán en la sala y en el chat.",
+      "open": "Abrir Ver en grupo"
+    },
+    "discordThumbs": {
+      "title": "Miniaturas en Discord",
+      "text": "Tu actividad puede mostrar una imagen del episodio en lugar de la portada. Actívalo en Integraciones.",
+      "open": "Abrir Integraciones"
+    },
     "rooms": {
       "title": "Salas más sencillas",
       "text": "Al crear una sala, tus series aparecen ahí mismo para elegir el episodio. Para invitar, copia el código y envíalo.",
@@ -2079,6 +2143,7 @@
     "open": "Ver novedades",
     "release": "Notas de la versión {version}",
     "allNotes": "Todas las notas",
+    "githubHistory": "Historial en GitHub",
     "highlights": "Ver destacados",
     "episodes": {
       "title": "Relleno y resúmenes",
@@ -2222,7 +2287,6 @@
       "placeholder": "¿Cómo te llamas?",
       "needName": "Escribe tu nombre para que sepan quién eres.",
       "color": "Tu color",
-      "seen": "Así te ven los demás",
       "hello": "Ya estoy aquí",
       "start": "Crear sala",
       "wanted": "Para ver {episode}",
@@ -2241,9 +2305,8 @@
       "letters": "Revisa el código. Nunca lleva 0, 1, I, L ni O.",
       "wrongLink": "Eso no es un código de sala.",
       "elsewhere": "Esta sala está en otro servidor: {server}",
-      "noServer": "Esta versión de Candyplay no trae un servidor de salas. Indica uno en Ajustes para crear salas.",
-      "noServerCode": "Para entrar con este código hace falta un servidor en Ajustes.",
-      "toSettings": "Abrir Ajustes"
+      "noServer": "Esta versión de Candyplay no trae un servidor de salas. Indica uno para crear salas.",
+      "noServerCode": "Para entrar con este código, indica primero un servidor de salas."
     },
     "door": {
       "title": "Quién puede entrar",
@@ -2377,6 +2440,22 @@
       "title": "Invitar desde Discord",
       "how": "Pulsa + en un chat e invita a jugar a Candyplay.",
       "turnOn": "Activar en Ajustes"
+    },
+    "photo": {
+      "title": "Tu foto",
+      "choose": "Elegir foto",
+      "change": "Cambiar foto",
+      "remove": "Quitar foto",
+      "look": "Tu foto y tu color",
+      "failed": "No se pudo usar esa imagen. Prueba con otra en JPG o PNG.",
+      "edit": "Cambiar tu nombre, tu foto o tu color"
+    },
+    "reactions": {
+      "title": "Reacciones",
+      "how": "Pulsa un número y elige su emoji.",
+      "keys": "Tus seis reacciones",
+      "all": "Todos los emojis",
+      "reset": "Volver a las de siempre"
     }
   }
 }

@@ -22,7 +22,9 @@
   let current = $derived(
     series.current.season === router.season
       ? series.current
-      : (episodes.find((m) => !m.watched && !library.unavailable(m)) ?? episodes[0] ?? series.current),
+      : (episodes.find((m) => !m.watched && !m.omitted && !library.unavailable(m)) ??
+          episodes[0] ??
+          series.current),
   )
   let id = $derived(preferences.saved.episodeTags ? guideId(current) : undefined)
   let automatic = $state.raw<Tags>({})
@@ -50,7 +52,7 @@
     automatic = {}
   })
   let watched = $derived(visible.filter((m) => m.watched).length)
-  let available = $derived(episodes.filter((m) => !m.missing).length)
+  let available = $derived(episodes.filter((m) => !library.unavailable(m)).length)
   let manual = $derived(library.totalOf(series.title, router.season))
   let total = $derived(
     safeTotal(manual, episodes.length ? artwork.of(episodes[0])?.episodes : null, episodes),
@@ -89,10 +91,15 @@
       {:else}
         {t('series.watched', { watched, total: total || episodes.length })}
       {/if}
-      {#if !filtered && total && available < total}
-        <span class="availability">{t('series.available', { n: available })}</span>
-      {/if}
     </span>
+    {#if !filtered && current.season && available < (total || episodes.length)}
+      <button
+        class="availability"
+        title={t('one.gaps')}
+        onclick={() => dialogs.show('gaps', { m: current })}
+        >{t('series.available', { n: available })}</button
+      >
+    {/if}
     {#if preferences.saved.episodeTags && current.season && shown !== 'main'}
       <small>{t('series.mainRemaining', { n: remaining })}</small>
     {/if}
@@ -158,6 +165,7 @@
 <style>
   .season .counts {
     flex-direction: column;
+    position: relative;
     align-items: start;
     gap: 0.15rem;
   }
@@ -166,7 +174,12 @@
     color: var(--secondary);
   }
   .counts .availability {
-    margin-left: 0.55rem;
+    color: var(--accent);
+    font-size: 0.88rem;
+    padding: 0;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    order: 1;
   }
   .filter {
     display: flex;

@@ -1,31 +1,37 @@
 <script lang="ts">
-  import { FolderOpen, RotateCcw, Play, RefreshCw } from '@lucide/svelte'
+  import { Eye, FolderOpen, RotateCcw, Play, RefreshCw } from '@lucide/svelte'
+  import { details } from '../commands/episodes'
   import { playOrLocate } from '../commands/playback.svelte'
   import { episodeName } from '../lib/format'
   import { t } from '../lib/i18n'
   import { started } from '../lib/series'
   import type { Media } from '../lib/types'
   import { library } from '../state/library.svelte'
+  import { router } from '../state/router.svelte'
   /** `cover` fills the parent. Over an image, the action appears on hover or focus. */
   let { m, cover }: { m: Media; cover?: 'image' | 'across' } = $props()
   let lost = $derived(library.unavailable(m))
   let ready = $derived(started(m) && !m.watched && !lost)
+  let preview = $derived(m.sample && !lost)
+  const activate = () => (preview ? details(m) : playOrLocate(m))
   let action = $derived(
-    library.offline(m)
-      ? t('actions.retry')
-      : lost
-        ? t('actions.locate')
-        : m.watched
-          ? t('actions.again')
-          : m.position
-            ? t('actions.resume')
-            : t('actions.play'),
+    preview
+      ? t(router.hidden(m) ? 'actions.reveal' : 'menus.details')
+      : library.offline(m)
+        ? t('actions.retry')
+        : lost
+          ? t('actions.locate')
+          : m.watched
+            ? t('actions.again')
+            : m.position
+              ? t('actions.resume')
+              : t('actions.play'),
   )
 </script>
 
 {#snippet label()}
-  {#if library.offline(m)}<RefreshCw />{:else if lost}<FolderOpen />{:else if m.watched}<RotateCcw
-    />{:else}<Play fill="currentColor" />{/if}{action}
+  {#if preview}<Eye />{:else if library.offline(m)}<RefreshCw />{:else if lost}<FolderOpen
+    />{:else if m.watched}<RotateCcw />{:else}<Play fill="currentColor" />{/if}{action}
 {/snippet}
 
 {#if cover}
@@ -33,14 +39,10 @@
     class={['playable', cover, { ready }]}
     data-media={m.id}
     aria-label={action + ' ' + episodeName(m)}
-    onclick={() => playOrLocate(m)}><span>{@render label()}</span></button
+    onclick={activate}><span>{@render label()}</span></button
   >
 {:else}
-  <button
-    class={['btn outline play', { primary: ready }]}
-    data-media={m.id}
-    onclick={() => playOrLocate(m)}
-  >
+  <button class={['btn outline play', { primary: ready }]} data-media={m.id} onclick={activate}>
     {@render label()}
   </button>
 {/if}

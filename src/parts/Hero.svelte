@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     Ellipsis,
+    Eye,
     FolderSearch,
     GalleryVerticalEnd,
     ListChecks,
@@ -9,6 +10,7 @@
     SkipForward,
   } from '@lucide/svelte'
   import { playOrLocate } from '../commands/playback.svelte'
+  import { details } from '../commands/episodes'
   import { suggestion } from '../discovery/anime'
   import { clock, episodeName, progress, seasonName, tag } from '../lib/format'
   import { t } from '../lib/i18n'
@@ -25,7 +27,7 @@
   let { s, compact = false, featured }: { s: Series; compact?: boolean; featured?: Media } = $props()
   let m = $derived(featured ?? s.current)
   let open = $state(false)
-  let next = $derived(!compact && suggestion(s, library.unavailable))
+  let next = $derived(!compact && !m.sample && suggestion(s, library.unavailable, library.seasonEnd))
   let nextLabel = $derived(next ? `${t('library.nextEpisode')} (${tag(next)})` : '')
   let meta = $derived(artwork.of(m))
   let last = $derived(
@@ -62,7 +64,9 @@
     {#if compact}<SeriesFacts {m} bind:open />
     {:else}
       <div class="timeline">
-        {#if m.duration && !m.watched && m.position}
+        {#if s.gap}
+          {s.gap}
+        {:else if m.duration && !m.watched && m.position}
           <div class="bar"><i style:width={progress(m) + '%'}></i></div>
           {clock(m.position)}<span> /　{clock(m.duration)}</span>
         {:else}
@@ -72,17 +76,32 @@
       </div>
     {/if}
     <div class="actions">
-      <button class="btn primary" onclick={() => playOrLocate(m)}>
-        {#if library.offline(m)}<RefreshCw />{t('actions.retry')}{:else if m.missing}<FolderSearch />{t(
-            'actions.locate',
-          )}{:else}<Play size={19} fill="currentColor" />{m.watched
-            ? t('actions.again')
-            : m.position
-              ? compact
-                ? t('hero.resumeAt', { time: clock(m.position) })
-                : t('actions.resume')
-              : t('actions.play')}{/if}
-      </button>
+      {#if m.sample}
+        {#if compact}
+          <button class="btn primary" onclick={() => details(m)}
+            ><Eye />{t(router.hidden(m) ? 'actions.reveal' : 'menus.details')}</button
+          >
+        {:else}
+          <button class="btn primary" data-series={s.title} onclick={() => router.open(s)}
+            ><GalleryVerticalEnd />{t('hero.episodes')}</button
+          >
+        {/if}
+      {:else if !compact && s.gap}
+        <button class="btn primary" onclick={() => dialogs.show('gaps', { m })}
+          ><FolderSearch />{t('one.gaps')}</button
+        >
+      {:else}
+        <button class="btn primary" onclick={() => playOrLocate(m)}>
+          {#if library.offline(m)}<RefreshCw />{t('actions.retry')}{:else if m.missing}<FolderSearch
+            />{t('actions.locate')}{:else}<Play size={19} fill="currentColor" />{m.watched
+              ? t('actions.again')
+              : m.position
+                ? compact
+                  ? t('hero.resumeAt', { time: clock(m.position) })
+                  : t('actions.resume')
+                : t('actions.play')}{/if}
+        </button>
+      {/if}
       {#if next}
         <button
           class="btn square"
@@ -91,7 +110,11 @@
           onclick={() => next && playOrLocate(next)}><SkipForward fill="currentColor" /></button
         >
       {/if}
-      {#if !compact}<button data-series={s.title} class="btn" onclick={() => router.open(s)}>
+      {#if !compact && !m.sample}<button
+          data-series={s.title}
+          class="btn"
+          onclick={() => router.open(s)}
+        >
           <GalleryVerticalEnd />{t('hero.episodes')}
         </button>{/if}
       {#if compact && native && m.id > 0 && m.season > 0}

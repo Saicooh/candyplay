@@ -3,18 +3,20 @@ mod follow;
 mod invite;
 mod link;
 mod live;
+mod photo;
 mod pipe;
 mod seal;
 mod view;
 
 #[cfg(all(test, windows))]
 pub(crate) mod test_support {
+    pub(crate) use super::photo::tests::picture;
     pub(crate) use super::{
         invite::Invite,
         live::{run, Ask, Entry, Event, Order},
         pipe::Endpoint,
         seal::{new_secret, Keys},
-        view::{Card, Status, View},
+        view::{Card, Me, Status, View},
     };
 }
 
@@ -27,13 +29,13 @@ use live::{Ask, Entry, Event, Order};
 use seal::Keys;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use std::{sync::Mutex, time::Duration};
+use std::{collections::HashMap, sync::Mutex, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, State};
 use tokio::{
     sync::{mpsc, watch},
     time::sleep,
 };
-use view::{Card, Status, View};
+use view::{Me, Status, View};
 
 /// The usual server. Each build says which one, as with the ids of AniList and MyAnimeList.
 const SERVER: Option<&str> = option_env!("CANDYPLAY_ROOMS");
@@ -90,6 +92,7 @@ struct Live {
     orders: mpsc::UnboundedSender<Order>,
     task: tauri::async_runtime::JoinHandle<()>,
     view: Option<Box<View>>,
+    photos: HashMap<String, String>,
 }
 #[derive(Default)]
 struct Invites {
@@ -202,8 +205,9 @@ impl Drop for Seat<'_> {
 fn usual() -> Option<String> {
     SERVER.and_then(invite::host)
 }
-fn me(card: Card) -> Result<Card> {
-    card.clean().ok_or_else(|| t("room.noName"))
+fn me(me: Me) -> Result<Me> {
+    let card = me.card.clean().ok_or_else(|| t("room.noName"))?;
+    Ok(Me { card, ..me })
 }
 
 #[tauri::command]
@@ -213,7 +217,7 @@ pub fn room_defaults() -> Defaults {
 #[tauri::command]
 pub async fn room_create(
     app: AppHandle,
-    me: Card,
+    me: Me,
     door: Door,
     control: Control,
     server: Option<String>,
@@ -231,7 +235,7 @@ pub async fn room_create(
     start(app, invite, me, door, control).await
 }
 #[tauri::command]
-pub async fn room_join(app: AppHandle, invite: String, me: Card) -> Result<()> {
+pub async fn room_join(app: AppHandle, invite: String, me: Me) -> Result<()> {
     let me = self::me(me)?;
     let invite = Invite::read(&invite, usual().as_deref()).ok_or_else(|| t("room.badInvite"))?;
     start(app, invite, me, Door::Link, Control::Everyone).await
@@ -252,6 +256,13 @@ pub async fn room_leave(app: AppHandle) {
 #[tauri::command]
 pub fn room_view(rooms: State<'_, Rooms>) -> Option<Box<View>> {
     rooms.live.lock().ok()?.as_ref()?.view.clone()
+}
+/// For a window that has just loaded.
+#[tauri::command]
+pub fn room_photos(rooms: State<'_, Rooms>) -> HashMap<String, String> {
+    let live = rooms.live.lock().ok();
+    live.and_then(|l| l.as_ref().map(|l| l.photos.clone()))
+        .unwrap_or_default()
 }
 impl Discord {
     fn sync(&mut self, app: &AppHandle) {
@@ -282,20 +293,18 @@ pub fn room_invite(rooms: State<'_, Rooms>) -> Option<String> {
     invites.waiting.take()
 }
 
-async fn start(
-    app: AppHandle,
-    invite: Invite,
-    me: Card,
-    door: Door,
-    control: Control,
-) -> Result<()> {
+async fn start(app: AppHandle, invite: Invite, me: Me, door: Door, control: Control) -> Result<()> {
     let secret = invite.secret.clone();
     let keys = crate::run(move || Ok(Keys::new(&secret))).await?;
     leave(&app).await;
+    let faces = app.state::<crate::Library>().dir().join("faces");
+    // If Candyplay was cut short, the photos of that room are still there.
+    let _ = std::fs::remove_dir_all(&faces);
     let entry = Entry {
         invite,
         keys,
         me,
+        photos: faces.join(uuid::Uuid::new_v4().to_string()),
         door: match door {
             Door::Ask => "ask",
             Door::Link => "link",
@@ -317,6 +326,7 @@ async fn start(
         orders,
         task,
         view: None,
+        photos: HashMap::new(),
     });
     Ok(())
 }
@@ -341,7 +351,17 @@ async fn follow(
                 rooms.show();
                 sent
             }
+            Event::Photo(id, url) => {
+                let sent = app.emit("room-photo", serde_json::json!({"id": id, "url": url}));
+                if let Ok(mut live) = rooms.live.lock() {
+                    if mine(&live) {
+                        live.as_mut().unwrap().photos.insert(id, url);
+                    }
+                }
+                sent
+            }
             Event::Refused(refused) => app.emit("room-refused", refused),
+            Event::Reactions(kinds) => app.emit("room-reactions", kinds),
             Event::Pick(id) => app.emit("room-pick", serde_json::json!({ "id": id })),
             Event::Over(reason) => {
                 if let Ok(mut live) = rooms.live.lock() {
@@ -511,7 +531,7 @@ fn receive(app: &AppHandle, link: String) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{view::Card, *};
 
     #[test]
     fn discord_only_gets_a_link_while_others_can_join() {
@@ -535,6 +555,7 @@ mod tests {
                 card: Card {
                     name: "Guest".into(),
                     color: "#ff79a6".into(),
+                    photo: None,
                 },
                 player: "away".into(),
                 fits: None,

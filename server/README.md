@@ -119,7 +119,7 @@ up the day's allowance on purpose, and nothing here prevents it.
 
 ## Privacy
 
-- Candyplay encrypts names, titles and messages with a key that comes from the invitation, and the server passes them on
+- Candyplay encrypts names, photos, titles and messages with a key that comes from the invitation, and the server passes them on
   without having it. The secret is short so that it can be typed, and whoever runs the server could find it out with a
   great deal of computing. The invitation page comes from the server too, so a modified one could read the secret there.
   Pasting the link in Candyplay avoids that page. [How much it protects](PROTOCOL.md#what-that-is-worth).

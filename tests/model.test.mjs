@@ -16,7 +16,13 @@ import {
 import { decimal, speak } from '../src/lib/i18n.ts'
 import { pick, chosen, trackLabel, trackNote } from '../src/lib/tracks.ts'
 import { keyName, keyCaps } from '../src/lib/shortcuts.ts'
-import { readSettings, serializeSettings, defaults, sections } from '../src/lib/settings.ts'
+import {
+  readSettings,
+  serializeSettings,
+  defaults,
+  roomSettings,
+  sections,
+} from '../src/lib/settings.ts'
 import { advice, describe, even, room, sameScreen } from '../src/lib/picture.ts'
 const base = example().items[0]
 const ep = (season, episode, extra = {}) => ({
@@ -200,6 +206,16 @@ test('Ocultar Discord al pausar es opcional y se guarda con los ajustes de integ
   assert.ok(sections.integrations.includes('discordHidePaused'))
   assert.ok(sections.integrations.includes('discordInvite'))
 })
+test('Las miniaturas de Discord son opcionales y se puede impedir que suban fotogramas', () => {
+  assert.equal(readSettings('{"discord":true}').discordThumbs, false)
+  assert.equal(readSettings('{"discordThumbs":true}').discordThumbs, true)
+  assert.equal(readSettings(null).discordUpload, false)
+  assert.equal(readSettings('{"discordThumbs":true}').discordUpload, false)
+  assert.equal(readSettings('{"discordUpload":"true"}').discordUpload, false)
+  assert.equal(readSettings('{"discordUpload":true}').discordUpload, true)
+  assert.equal(readSettings('{"discordUpload":false}').discordUpload, false)
+  for (const key of ['discordThumbs', 'discordUpload']) assert.ok(sections.integrations.includes(key))
+})
 test('La barra dura dos segundos por defecto y solo se migra una vez el valor anterior', () => {
   assert.equal(readSettings(null).hide, 2)
   assert.equal(readSettings('{"hide":3}').hide, 2)
@@ -264,7 +280,8 @@ test('La recomendación de imagen depende de la pantalla y de la tarjeta gráfic
 })
 
 test('Cada preferencia pertenece a una única sección al restablecerla', () => {
-  assert.deepEqual(Object.values(sections).flat().sort(), Object.keys(defaults).sort())
+  const all = [...Object.values(sections).flat(), ...roomSettings]
+  assert.deepEqual(all.sort(), Object.keys(defaults).sort())
   assert.ok(sections.about.includes('updates'))
   assert.ok(sections.library.includes('spoilers'))
   assert.ok(sections.picture.includes('lossless'))

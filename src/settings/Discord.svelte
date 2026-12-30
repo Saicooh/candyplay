@@ -33,6 +33,18 @@
     note={t('settings.playback.discordHidePausedNote')}
   />
   <Toggle
+    name="discordThumbs"
+    title={t('settings.playback.discordThumbs')}
+    note={t('settings.playback.discordThumbsNote')}
+  />
+  {#if preferences.draft.discordThumbs}
+    <Toggle
+      name="discordUpload"
+      title={t('settings.playback.discordUpload')}
+      note={t('settings.playback.discordUploadNote')}
+    />
+  {/if}
+  <Toggle
     name="discordInvite"
     title={t('settings.playback.discordInvite')}
     note={t('settings.playback.discordInviteNote')}

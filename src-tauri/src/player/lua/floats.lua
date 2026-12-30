@@ -121,6 +121,50 @@ function ACT.clap(r, age, fade)
         parts={{dx=-2.8*apart, dy=0.4*apart}, {dx=1.8*apart, dy=-0.4*apart}, {k=0.7+0.5*hit, x=5, y=6, alpha=hit}}}
 end
 
+-- The rest have one piece, so they move as a whole.
+ACT.hearteyes, ACT.love, ACT.tear, ACT.plead, ACT.broken = ACT.heart, ACT.heart, ACT.cry, ACT.cry, ACT.cry
+ACT.scream, ACT.mindblown, ACT.eyes = ACT.wow, ACT.wow, ACT.wow
+function ACT.rofl(r, age, fade)
+    local o = ACT.laugh(r, age, fade)
+    o.angle = 38*sin(age*7)
+    return o
+end
+function ACT.angry(r, age, fade)
+    trail(r, age, 0.14, 0.6, function(i, q, x, y)
+        local side = i%2 == 0 and 1 or -1
+        dot(x+side*r.size*(0.4+0.5*q), y-r.size*(0.25+0.4*q), r.size*(0.1+0.14*q), 'E8E6EE', (1-q)*0.8*fade)
+    end)
+    return {dx=sin(age*52)*1.8, angle=3*sin(age*41), sx=1+0.06*sin(age*12), sy=1+0.06*sin(age*12)}
+end
+function ACT.sleepy(r, age, fade)
+    trail(r, age, 0.5, 1.3, function(i, q, x, y)
+        D.label_to(put, x+r.size*(0.35+0.4*q)+sin(q*6+i)*3, y-r.size*(0.3+0.8*q), 'Z', floor(r.size*(0.24+0.2*q)), 'BFD8FF', sin(PI*q)*fade)
+    end)
+    return {angle=8*sin(age*2.2), sy=1+0.05*sin(age*3.4), pivot=0.9}
+end
+local PAPER = {'FF7A9C', '5AB0FF', 'FFC83D', '6FD08C', 'B58CFF'}
+function ACT.party(r, age, fade)
+    trail(r, age, 0.07, 0.95, function(i, q, x, y)
+        local a = noise(r, i)*2*PI
+        local far = r.size*(0.4+0.8*(1-(1-q)^2))
+        dot(x+cos(a)*far, y+sin(a)*far+r.size*0.9*q*q, r.size*(0.08+0.06*noise(r, i, 1)), PAPER[i%5+1], (1-q*q)*fade)
+    end)
+    return {angle=9*sin(age*11), sy=1+0.08*sin(age*22)}
+end
+ACT.partying, ACT.hundred = ACT.party, ACT.party
+function ACT.popcorn(r, age, fade)
+    trail(r, age, 0.12, 0.8, function(i, q, x, y)
+        local side = noise(r, i)-0.5
+        dot(x+side*r.size*(0.6+1.3*q), y-r.size*(0.4+0.8*sin(PI*q*0.8))+r.size*q*q, r.size*(0.13+0.06*noise(r, i, 1)), i%3 == 0 and 'FFE9A8' or 'FFF8E4', (1-q^3)*fade)
+    end)
+    return {angle=5*sin(age*17), sy=1+0.07*math.abs(sin(age*13)), pivot=0.95}
+end
+-- A couple of nods, for the ones that only say something.
+local function nod(_, age)
+    local hop = math.abs(sin(age*5.5))
+    return {dy=-hop*7, angle=8*sin(age*5.5), sx=1+0.05*(1-hop), sy=1-0.07*(1-hop)+0.05*hop}
+end
+
 -- Several people feel the same at once.
 local function burst(r, age)
     local q = age/0.95
@@ -164,7 +208,7 @@ local function draw(r, at)
     local fade = min(1, (LIFE-age)/0.55)
     burst(r, age)
     local x, y = where(r, age)
-    local o = ACT[r.kind](r, age, fade)
+    local o = (ACT[r.kind] or nod)(r, age, fade)
     -- It pops out past its size and settles.
     local pop = max(0, 1-math.exp(-7.5*age)*cos(15*age))
     if age > LIFE-0.45 then pop = pop*(1+0.25*(age-LIFE+0.45)/0.45) end

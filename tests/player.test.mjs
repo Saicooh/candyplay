@@ -553,6 +553,7 @@ test('Al recorrer la barra solo se prepara la miniatura donde se detiene el rat�
   run(`
     local thumbs = require 'thumbs'
     S.duration = 1440
+    S.moved(100)
     for i=1,10 do thumbs.show(i*6, 200, 400) end
     assert(#opened == 0)
     expire(0.06)
@@ -568,6 +569,7 @@ test('Las miniaturas y los diálogos se leen con los mismos límites que el víd
   run(`
     local thumbs, lines = require 'thumbs', require 'dialogue'
     S.duration = 100
+    S.moved(60)
     thumbs.show(60, 200, 400)
     expire(0.05)
     local function ending(args, n) return table.concat(args, ' ', #args-n+1) end

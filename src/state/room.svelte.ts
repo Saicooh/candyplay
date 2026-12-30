@@ -16,6 +16,7 @@ import {
 import type { Media } from '../lib/types'
 import { artwork } from './artwork.svelte'
 import { library } from './library.svelte'
+import type { Settings } from '../lib/settings'
 import { preferences } from './preferences.svelte'
 import { lists } from './tracking.svelte'
 
@@ -70,7 +71,13 @@ class Room {
 
   color = $derived(preferences.saved.roomColor || some)
   account = $derived(lists.find((l) => l.user)?.user ?? '')
-  card = $derived<Card>({ name: preferences.saved.roomName, color: this.color })
+  card = $derived<Card>({
+    name: preferences.saved.roomName,
+    color: this.color,
+    picture: preferences.saved.roomPhoto || undefined,
+  })
+  /** The photos that have arrived, by what the cards say. */
+  photos = $state<Record<string, string>>({})
 
   /** The field for the code, and why the last attempt or room ended. */
   draft = $state('')
@@ -172,11 +179,18 @@ class Room {
     this.draft = this.#kept?.draft ?? ''
   }
 
-  /** Remember how the others see me, also in the draft that Settings may have open. */
-  introduce(card: Card) {
-    const changes = { roomName: cleanName(card.name), roomColor: card.color }
+  /** Remember it, also in the draft that Settings may have open. */
+  remember(changes: Partial<Settings>) {
     Object.assign(preferences.saved, changes)
     if (preferences.draft) Object.assign(preferences.draft, changes)
+  }
+  /** How the others see me. */
+  introduce(card: Card) {
+    this.remember({
+      roomName: cleanName(card.name),
+      roomColor: card.color,
+      roomPhoto: card.picture ?? preferences.saved.roomPhoto,
+    })
   }
   nameOf = (id: string | null | undefined) => this.view?.people.find((p) => p.id === id)?.name ?? ''
 }

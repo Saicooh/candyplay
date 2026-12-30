@@ -8,6 +8,7 @@
   const project = 'https://github.com/Saicooh/candyplay'
   const urls = {
     project,
+    changelog: project + '/blob/main/CHANGELOG.md',
     release: project + '/releases/tag/v' + version,
     latest: project + '/releases/latest',
     issues: project + '/issues/new',

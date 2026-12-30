@@ -42,7 +42,10 @@ local function make(job)
         end)
 end
 function M.show(at, center, bottom)
-    if not enabled or S.duration <= 0 then return end
+    -- Check before the cache and cancel any delayed thumbnail from the last hover.
+    if not enabled or S.duration <= 0 or (B.cfg.spoilers and at > S.furthest) then
+        return M.hide()
+    end
     local w, h, ratio = size()
     if w < 32 or h < 18 then return end
     local step = math.max(2, S.duration/240)

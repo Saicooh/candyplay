@@ -22,7 +22,6 @@ export type Comparison = {
   values: Partial<Record<Source, Progress>>
   source: Source
   selected: boolean
-  importOnly?: boolean
   limits: Partial<Record<Provider, number | null>>
 }
 
@@ -46,10 +45,12 @@ export function seasons(series: Series[], info: (m: Media) => Anime | null | und
 
 function localProgress(local: Local): Progress {
   let progress = 0
+  let expected = 1
   // A lone watched file at the end of a season is not proof of earlier progress.
   for (const item of local.items) {
-    if (!item.watched || item.episode !== progress + 1) break
-    progress++
+    if (item.episode !== expected++ || (!item.watched && !item.omitted)) break
+    // Bridge an omitted extra only when a later episode has actually been watched.
+    if (item.watched) progress = item.episode
   }
   return { progress, status: !progress ? 'pending' : progress === local.total ? 'finished' : 'watching' }
 }
@@ -70,19 +71,25 @@ export function localMatches(row: Comparison, current: Local[]) {
     live.mal === local.mal &&
     live.total === local.total &&
     live.items.length === local.items.length &&
-    live.items.every((m, i) => m.id === local.items[i].id && m.episode === local.items[i].episode) &&
+    live.items.every(
+      (m, i) =>
+        m.id === local.items[i].id &&
+        m.episode === local.items[i].episode &&
+        m.omitted === local.items[i].omitted,
+    ) &&
     localProgress(live).progress === values.local?.progress
   )
 }
 
-export function changesFor(row: Comparison) {
+/** What a row would change, leaving out the places in `skip`. */
+export function changesFor(row: Comparison, skip: Source[] = []) {
   const after = row.values[row.source]!
   const remote: ListChange[] = []
   for (const provider of ['mal', 'anilist'] as const) {
     const mediaId = row.ids[provider]
     const before = row.values[provider] ?? null
     if (
-      row.importOnly ||
+      skip.includes(provider) ||
       !mediaId ||
       provider === row.source ||
       (before ? differentRun(before, after) : after.status === 'rewatching') ||
@@ -95,17 +102,27 @@ export function changesFor(row: Comparison) {
     remote.push({ title: row.title, provider, mediaId, before, after })
   }
   const incoming =
-    row.source === 'local' || after.status === 'rewatching'
+    skip.includes('local') || row.source === 'local' || after.status === 'rewatching'
       ? []
       : (row.local?.items.filter(
           (m) =>
             !m.watched &&
+            !m.omitted &&
             m.episode <= after.progress &&
             !m.position &&
             !m.played &&
             !m.variants?.some((v) => (v.position || v.played) && !v.watched),
         ) ?? [])
   return { remote, incoming, lower: remote.some((r) => r.before && r.before.progress > after.progress) }
+}
+
+/** Safe to suggest: some progress goes up. Adding unwatched files to a list, or choosing between
+ * two statuses, is left to the user. */
+export function advances(row: Comparison) {
+  const { remote, incoming, lower } = changesFor(row)
+  return (
+    !lower && (!!incoming.length || remote.some((r) => r.after.progress > (r.before?.progress ?? 0)))
+  )
 }
 
 export async function compareLists(
@@ -152,6 +169,7 @@ export async function compareLists(
       limits: { mal: m?.total ?? l?.total, anilist: a?.total ?? l?.total },
       selected: false,
     }
+    row.selected = advances(row)
     if (
       choices.some((s) => {
         const changes = changesFor({ ...row, source: s })

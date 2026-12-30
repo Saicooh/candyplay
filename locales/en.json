@@ -320,7 +320,7 @@
       "skipExtrasNote": "Autoplay uses AnimeFillerList and MyAnimeList labels. Mixed episodes still play. Skipped episodes stay unwatched and your queue stays in order.",
       "skipIntro": "Offer to skip intros and credits",
       "spoilers": "Hide spoilers",
-      "spoilersNote": "Hides the titles and images of episodes after the last one you started.",
+      "spoilersNote": "Hides titles and images of later episodes and thumbnails of scenes you haven't reached yet.",
       "fullscreen": "Start in full screen",
       "remember": "Remember settings for each series",
       "rememberNote": "Audio, subtitles and picture.",
@@ -328,6 +328,10 @@
       "discordNote": "Shares the series, episode and progress with the Discord desktop app. Videos without series info don't show their title. Playing without history keeps everything private.",
       "discordHidePaused": "Hide activity when paused",
       "discordHidePausedNote": "Your activity reappears on Discord when you resume playback.",
+      "discordThumbs": "Show an episode thumbnail",
+      "discordThumbsNote": "Uses the episode image from TVMaze instead of the series cover. With “Hide spoilers” on, it appears once you're a fifth of the way through the episode.",
+      "discordUpload": "Upload a frame if there's no image",
+      "discordUploadNote": "Uploads a frame from the video to a public image host so Discord can show it. Anyone with the link can see it.",
       "discordInvite": "Let others join my rooms from Discord",
       "discordJoin": "Join",
       "discordInviteNote": "While in a room, use + in a Discord chat to invite others. People can also join from your profile. Choose “With my approval” to decide who gets in.",
@@ -486,11 +490,11 @@
     "merge": {
       "title": "Sync lists",
       "comparing": "Comparing the library and your lists…",
-      "preview": "Choose which progress to keep for each series. Only unstarted files can be marked watched. Scores and notes stay unchanged.",
+      "preview": "Candyplay will bring each place up to the highest progress for every series. Scores, notes and partly watched episodes stay the same. Uncheck anything you don't want to change.",
       "select": "Select all",
       "apply": {
-        "one": "Apply one change",
-        "other": "Apply {n} changes"
+        "one": "Update one series",
+        "other": "Update {n} series"
       },
       "equal": "There are no progress differences to sync.",
       "none": "There are no changes to apply.",
@@ -503,13 +507,29 @@
       "stop": "Stop",
       "stopping": "Finishing the current change…",
       "stopped": "Sync stopped.",
-      "result": "Confirmed {n} of {total} changes.",
+      "result": "Updated {n} of {total} series.",
       "retry": "Compare again",
-      "keep": "Keep",
-      "importOnly": "Only import to Candyplay",
+      "keep": "Use progress from",
       "noChange": "No changes for this selection",
-      "import": "Mark watched in Candyplay ({n})",
-      "lower": "Progress on an account will go down."
+      "import": {
+        "one": "Mark one episode as watched",
+        "other": "Mark {n} episodes as watched"
+      },
+      "lower": "Progress on an account will go down.",
+      "update": {
+        "one": "Update progress for one series",
+        "other": "Update progress for {n} series"
+      },
+      "mark": {
+        "one": "mark one episode",
+        "other": "mark {n} episodes"
+      },
+      "add": "{service}: add at {n} ({status})",
+      "review": {
+        "one": "Review one series",
+        "other": "Review all {n} series one by one"
+      },
+      "nothing": "No series selected. Open the list below to choose."
     },
     "activity": {
       "title": "My lists",
@@ -1249,6 +1269,7 @@
     "start": {
       "playing": "Playing {title}, {label}",
       "noSubtitles": "No full {language} subtitles detected. Press {key} to choose.",
+      "otherVariant": "Your saved variant is unavailable. Selected “{track}”. Press {key} to change it.",
       "chooseSubtitles": "Check the language in Audio and subtitles.",
       "yourLanguage": "your language"
     },
@@ -1546,9 +1567,36 @@
         "wow": "Wow",
         "cry": "Cry",
         "fire": "Fire",
-        "clap": "Clap"
+        "clap": "Clap",
+        "like": "Thumbs up",
+        "dislike": "Thumbs down",
+        "hearteyes": "Heart eyes",
+        "love": "Affection",
+        "rofl": "Rolling with laughter",
+        "tear": "Smile with a tear",
+        "plead": "Pleading",
+        "angry": "Angry",
+        "scream": "Scream",
+        "mindblown": "Mind blown",
+        "think": "Thinking",
+        "eyes": "Eyes",
+        "skull": "Skull",
+        "cool": "Sunglasses",
+        "sleepy": "Sleepy",
+        "nervous": "Nervous",
+        "smirk": "Smirk",
+        "clown": "Clown",
+        "salute": "Salute",
+        "party": "Confetti",
+        "partying": "Party",
+        "hundred": "Hundred points",
+        "broken": "Broken heart",
+        "popcorn": "Popcorn"
       },
       "reactions": "Send a reaction",
+      "changeReactions": "Change the reactions",
+      "doneReactions": "Done",
+      "pickReaction": "Choose the emoji for {n}",
       "knock": "{name} wants to join",
       "more": "{n} more",
       "admit": "Accept",
@@ -1627,6 +1675,7 @@
     "recap": "Recap",
     "mixed": "Mixed",
     "mixedNote": "Part original story, part filler",
+    "omitted": "Skipped",
     "watched": "Watched",
     "watching": "Watching",
     "pending": "Not started",
@@ -2050,6 +2099,21 @@
     }
   },
   "news": {
+    "reactions": {
+      "title": "Your reactions",
+      "text": "Choose from 30 emoji for keys 1 to 6. Change them from the chat in the player or in Watch together.",
+      "open": "Open Watch together"
+    },
+    "photos": {
+      "title": "Photos in rooms",
+      "text": "Click the circle next to your name and choose a picture. Others will see it in the room and in the chat.",
+      "open": "Open Watch together"
+    },
+    "discordThumbs": {
+      "title": "Discord thumbnails",
+      "text": "Your activity can show an image from the episode instead of the cover. Turn it on in Integrations.",
+      "open": "Open Integrations"
+    },
     "rooms": {
       "title": "Simpler rooms",
       "text": "Create a room and pick the episode from your series on the same screen. To invite someone, copy the code and send it.",
@@ -2073,6 +2137,7 @@
     "open": "See what's new",
     "release": "Release notes for {version}",
     "allNotes": "All release notes",
+    "githubHistory": "Release history on GitHub",
     "highlights": "View highlights",
     "episodes": {
       "title": "Filler and recaps",
@@ -2216,7 +2281,6 @@
       "placeholder": "What should we call you?",
       "needName": "Enter your name so they know who you are.",
       "color": "Your color",
-      "seen": "How others see you",
       "hello": "I made it",
       "start": "Create room",
       "wanted": "To watch {episode}",
@@ -2235,9 +2299,8 @@
       "letters": "Check the code. It never has 0, 1, I, L or O.",
       "wrongLink": "That isn't a room code.",
       "elsewhere": "This room is on another server: {server}",
-      "noServer": "This build of Candyplay has no room server. Set one in Settings to create rooms.",
-      "noServerCode": "Joining with this code needs a server in Settings.",
-      "toSettings": "Open Settings"
+      "noServer": "This build of Candyplay has no room server. Enter one to create rooms.",
+      "noServerCode": "To join with this code, enter a room server first."
     },
     "door": {
       "title": "Who can join",
@@ -2368,6 +2431,22 @@
       "title": "Invite from Discord",
       "how": "Click + in a chat and invite people to play Candyplay.",
       "turnOn": "Turn on in Settings"
+    },
+    "photo": {
+      "title": "Your photo",
+      "choose": "Choose a photo",
+      "change": "Change photo",
+      "remove": "Remove photo",
+      "look": "Your photo and color",
+      "failed": "Couldn't use that image. Try another JPG or PNG.",
+      "edit": "Change your name, photo or color"
+    },
+    "reactions": {
+      "title": "Reactions",
+      "how": "Click a number, then choose its emoji.",
+      "keys": "Your six reactions",
+      "all": "All emoji",
+      "reset": "Go back to the usual ones"
     }
   }
 }

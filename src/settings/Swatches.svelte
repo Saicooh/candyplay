@@ -14,6 +14,7 @@
   <div class="colors">
     {#each Object.entries(options) as [color, name] (color)}
       <button
+        type="button"
         class={{ chosen: color === value }}
         style:background={color}
         style:color={dark(color) ? 'white' : undefined}

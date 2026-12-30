@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { identity } from '../src/lib/artwork.ts'
-import { compareLists, seasons, changesFor, localMatches } from '../src/lib/compare.ts'
+import { compareLists, seasons, changesFor, localMatches, advances } from '../src/lib/compare.ts'
 import { following, episodeAlert, sequelOf } from '../src/lib/alerts.ts'
 import {
   mainRemaining,
@@ -124,7 +124,7 @@ test('Tres progresos, una elección explícita, sin borrar la reproducción a me
   assert.equal(skipped.length, 0)
   assert.equal(rows.length, 1)
   const [r] = rows
-  assert.equal(r.selected, false)
+  assert.equal(r.selected, true)
   assert.equal(r.source, 'mal')
   assert.deepEqual(
     changesFor(r).incoming.map((m) => m.episode),
@@ -134,12 +134,29 @@ test('Tres progresos, una elección explícita, sin borrar la reproducción a me
     changesFor(r).remote.map((m) => m.provider),
     ['anilist'],
   )
-  assert.deepEqual(changesFor({ ...r, importOnly: true }).remote, [])
+  assert.deepEqual(changesFor(r, ['mal', 'anilist']).remote, [])
+  assert.deepEqual(changesFor(r, ['local']).incoming, [])
   r.source = 'local'
   assert.equal(changesFor(r).lower, true)
+  assert.equal(advances(r), false)
   assert.equal(changesFor(r).remote.length, 2)
   r.source = 'anilist'
   assert.equal(changesFor(r).remote[0].after.progress, 5)
+})
+test('Solo se sugieren los cambios que suben el avance', async () => {
+  const unseen = seasons(
+    [{ title: 'Serie', items: items.map((m) => ({ ...m, watched: false })) }],
+    () => ({
+      selection: { source: 'anilist', id: 21 },
+      linkedId: 21,
+      malId: 20,
+      episodes: 30,
+    }),
+  )
+  const added = await compareLists(unseen, null, [], assert.fail)
+  assert.equal(added.rows[0].selected, false)
+  const status = await compareLists([], [{ ...ani, id: 20, status: 'paused' }], [ani], assert.fail)
+  assert.equal(status.rows[0].selected, false)
 })
 test('Con una cuenta se puede importar o actualizar solo esa cuenta', async () => {
   const { rows } = await compareLists(library, null, [ani], assert.fail)

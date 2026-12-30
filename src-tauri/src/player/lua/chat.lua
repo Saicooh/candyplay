@@ -67,6 +67,7 @@ function M.over()
     return box ~= nil and W.over(box.x, box.y, box.w, box.h)
 end
 
+local editing -- The key whose reaction is being chosen
 -- Go back to the video. The conversation and what was written stay there.
 function M.rest()
     if not M.on then return end
@@ -76,6 +77,7 @@ function M.rest()
 end
 function M.close()
     M.shown = false
+    editing = nil
     M.rest()
     changed()
 end
@@ -226,17 +228,19 @@ local function field(x, y, a, b)
     end
 end
 
-local tapped, called = {}, {}
-for _, kind in ipairs(room.KINDS) do
-    local key = 'room.react.'..kind
-    called[kind] = t(key)
-end
+local tapped = {}
 local function reactions(x, y, a, b)
     local C, wide = T.C, a/#room.KINDS
+    if editing then D.rounded(x+(editing-1)*wide+2, y, wide-4, b, 10, C.soft, 0, C.accent, 2) end
     for i, kind in ipairs(room.KINDS) do
         local id, left = 'chat:react-'..kind, x+(i-1)*wide
-        local hover, focused = W.hit(id, left, y, wide, b, function() tapped[kind] = now(); room.react(kind) end, called[kind]..', '..i)
-        if hover then D.rounded(left+2, y, wide-4, b, 10, C.soft) end
+        local key = 'room.react.'..kind
+        local hover, focused = W.hit(id, left, y, wide, b, function()
+            if editing then editing, S.dirty = i, true; return end
+            tapped[kind] = now()
+            room.react(kind)
+        end, t(key)..', '..i)
+        if hover and editing ~= i then D.rounded(left+2, y, wide-4, b, 10, C.soft) end
         if focused then W.ring(left+2, y, wide-4, b, 10) end
         local since = tapped[kind] and now()-tapped[kind] or 9
         local o, size = {}, hover and 29 or 25
@@ -252,7 +256,23 @@ local function reactions(x, y, a, b)
         end
         E.draw(D.put, kind, left+wide/2, y+b/2, size, o)
         -- While writing, the numbers are only numbers.
-        if not M.on and room.free(tostring(i)) then D.label(left+wide-9, y+b-8, tostring(i), 11, C.dim) end
+        if editing or not M.on and room.free(tostring(i)) then D.label(left+wide-9, y+b-8, tostring(i), 11, C.dim) end
+    end
+end
+
+-- All of them, in place of the conversation.
+local function choices(x, y, a, b)
+    local C = T.C
+    D.label(x+a/2, y+14, t('room.pickReaction', {n=editing}), 15, C.fg)
+    local columns = b < 200 and 10 or 6
+    local wide, high = a/columns, math.min(50, (b-32)/math.ceil(#E.ALL/columns))
+    for i, kind in ipairs(E.ALL) do
+        local left, top = x+(i-1)%columns*wide, y+30+math.floor((i-1)/columns)*high
+        local key = 'room.react.'..kind
+        local hover, focused = W.hit('chat:pick-'..kind, left, top, wide, high, function() room.put(editing, kind) end, t(key))
+        if hover then D.rounded(left+2, top+1, wide-4, high-2, 9, C.soft) end
+        if focused then W.ring(left+2, top+1, wide-4, high-2, 9) end
+        E.draw(D.put, kind, left+wide/2, top+high/2, math.min(28, high-6)*(hover and 1.12 or 1), {alpha=B.contains(room.KINDS, kind) and 0.35 or 1})
     end
 end
 
@@ -402,9 +422,14 @@ function M.draw()
     local who = names()
     if tall then D.label(x+18, y+45, B.fit(who, math.floor((a-60)/6.2)), 13, C.dim, 4, T.TEXT) end
     W.button('chat:close', x+a-46, y+(tall and 11 or 5), 34, 34, '', M.close, {icon=G.close, size=14, color=C.dim, name=t('room.closeChat')})
-    log(x+18, y+head, a-36, b-head-foot, entering)
+    if foot <= 100 then editing = nil end
+    if editing then choices(x+18, y+head, a-36, b-head-foot) else log(x+18, y+head, a-36, b-head-foot, entering) end
     D.rect(x+1, y+b-foot, a-2, 1, C.edge)
-    if foot > 100 then reactions(x+10, y+b-foot+7, a-20, 42) end
+    if foot > 100 then
+        reactions(x+10, y+b-foot+7, a-52, 42)
+        W.button('chat:edit', x+a-42, y+b-foot+11, 32, 34, '', function() editing, S.dirty = not editing and 1 or nil, true end,
+            {icon=editing and G.check or G.sliders, size=15, color=editing and C.accent or C.dim, name=t(editing and 'room.doneReactions' or 'room.changeReactions')})
+    end
     field(x+12, y+b-50, a-24, 40)
     D.opacity, W.hovered = 1, hovered
 end

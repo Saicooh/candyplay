@@ -6,11 +6,15 @@ La primera vez que abras Candyplay con la biblioteca vacía, un tutorial te most
 
 Candyplay busca una versión nueva al abrirse y cada 6 horas mientras sigue abierto. Si la hay, te avisa y deja el botón **Actualizar** en la barra lateral. Puedes desactivar la búsqueda en **Ajustes → Acerca de**.
 
-Después de actualizar, Candyplay te muestra una sola vez las novedades pendientes, incluidas las de las versiones que te saltaste. En **Ajustes → Acerca de → Ver novedades** encontrarás todos los destacados, de más recientes a más antiguos. Pulsa **Todas las notas** para consultar los cambios de cada versión, incluso las anteriores a la 0.8.0.
+Después de actualizar, Candyplay te muestra una sola vez las novedades pendientes, incluidas las de las versiones que te saltaste. Pulsa **Historial en GitHub** para abrir el historial completo en tu navegador.
+
+En **Ajustes → Acerca de → Ver novedades** encontrarás todos los destacados, de más recientes a más antiguos. Pulsa **Todas las notas** para consultar sin conexión los cambios de cada versión, incluso las anteriores a la 0.8.0.
 
 ## Tu biblioteca
 
-En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne las demás. Pulsa la miniatura para reproducir o el título para ver los episodios. Si quedan 30 segundos o menos y tienes el siguiente episodio, puedes saltar a él desde el banner.
+En **Inicio**, el banner permite retomar una serie y **Seguir viendo** reúne las demás. Pulsa la miniatura para reproducir o el título para ver los episodios. Si quedan 30 segundos o menos y tienes el siguiente episodio, puedes saltar a él desde el banner. Si se conoce el total de la temporada y faltan episodios al final, el reproductor detiene el avance automático antes de pasar a la siguiente.
+
+En la biblioteca de ejemplo, pulsa **Episodios** y luego **Ver detalles** para explorar la ficha. El ejemplo no incluye vídeos.
 
 En **Biblioteca** puedes filtrar las series por estado. Abre una para ver tu progreso por temporada y elige si quieres los episodios en cuadrícula o en lista. Si tienes varias versiones del mismo episodio, puedes cambiar de una a otra sin perder el progreso.
 
@@ -28,7 +32,7 @@ Junto a la temporada, elige **Todos los episodios**, **Solo principales** o **So
 
 El contador de principales pendientes incluye los episodios de tu biblioteca que aún no has terminado, una sola vez aunque tengas varias copias. Para cambiar una etiqueta, abre el menú del episodio y pulsa **Corregir etiqueta**. Elige **Principal**, **Mixto**, **Relleno** o **Resumen**. La corrección se guarda en este equipo y tiene prioridad sobre la guía, incluso sin conexión. Elige **Usar la guía** para quitarla.
 
-En **Ajustes → Reproducción**, activa **Reproducir el siguiente episodio** y luego **Omitir relleno y resúmenes** si quieres saltarlos automáticamente. Candyplay puede consultar las etiquetas mientras ves el vídeo. Si al terminar aún faltan datos, reproduce el siguiente episodio en orden. Esta opción no afecta a la cola ni al botón **Siguiente**.
+En **Ajustes → Reproducción**, activa **Reproducir el siguiente episodio** y luego **Omitir relleno y resúmenes** si quieres saltarlos automáticamente. Candyplay puede consultar las etiquetas mientras ves el vídeo. Si al terminar aún faltan datos, reproduce el siguiente episodio en orden. Esta opción no afecta a la cola ni al botón **Siguiente**. Los episodios omitidos conservan su lugar en la ficha y quedan fuera de **Seguir viendo**. Puedes reproducirlos a mano o desactivar la omisión para que vuelvan a contar como pendientes.
 
 Los episodios omitidos no se marcan como vistos en tu biblioteca. Si sincronizas tus listas, el avance externo puede pasar al número del siguiente episodio que veas.
 
@@ -56,7 +60,7 @@ Activa **Actualizar automáticamente** en cada carpeta que quieras vigilar mient
 
 ### Episodios faltantes, extras y versiones
 
-En **Biblioteca → Episodios faltantes**, busca por serie para ver los huecos de cada temporada. Puedes localizar un archivo movido o reintentar la conexión con una carpeta. Si indicaste el total de episodios se usa ese número. En su defecto, con los metadatos activos se consulta el último episodio emitido de las temporadas vinculadas a AniList.
+En **Biblioteca → Episodios faltantes**, busca por serie para ver los huecos de cada temporada. También puedes pulsar la cifra de episodios disponibles en la ficha de la serie. Puedes localizar un archivo movido o reintentar la conexión con una carpeta. Si indicaste el total de episodios se usa ese número. En su defecto, con los metadatos activos se consulta el último episodio emitido de las temporadas vinculadas a AniList.
 
 En **Extras y versiones**, revisa especiales, OVA, avances, openings y endings. En **Revisar versiones**, confirma qué archivos son copias del mismo episodio o pulsa **Separar** y corrige la ficha de uno. No se mueven ni se borran archivos.
 
@@ -71,7 +75,7 @@ Estas opciones están en el menú de la serie:
 
 Para corregir la numeración, abre el menú del episodio y elige **Editar serie y número**. También puedes aplicar el cambio a los episodios siguientes.
 
-Los vídeos que Candyplay no supo colocar están en **Carpetas**, en el apartado **Por identificar**. Si varios son de la misma serie, selecciónalos para identificarlos juntos. Elige la serie una sola vez y revisa el número de cada episodio. **Numerar en orden** los numera seguidos a partir del primero.
+Los vídeos que Candyplay no supo colocar están en **Carpetas**, en el apartado **Por identificar**. Aquí también encontrarás los números ambiguos como `Serie - 12.5` o `Serie - 12–13`. Al actualizar se conserva el progreso guardado de cada archivo. Revisa el visto antes de asignar un número. Si varios son de la misma serie, selecciónalos para identificarlos juntos. Elige la serie una sola vez y revisa el número de cada episodio. **Numerar en orden** los numera seguidos a partir del primero.
 
 Nada de esto cambia tus archivos. **Ocultar de la biblioteca** esconde una serie sin perder su progreso y puedes recuperarla en **Biblioteca → Ocultas**.
 
@@ -99,7 +103,9 @@ Candyplay consulta el ranking de MyAnimeList sin usar tu cuenta. Al abrir una fi
 
 Abre **Más → Personajes** para consultar nombres y retratos durante la reproducción. Se solicitan a AniList al abrir el panel. Esta opción aparece en series vinculadas, con los metadatos activos y fuera del modo sin historial.
 
-Pulsa `S` para elegir el audio y los subtítulos. Con **Recordar para esta serie**, Candyplay conserva tu elección para los siguientes episodios.
+Pulsa `S` para elegir el audio y los subtítulos. Con **Recordar para esta serie**, Candyplay conserva tu elección para los siguientes episodios, incluida la variante de español si la pista la indica.
+
+Con **Ocultar spoilers**, la barra de tiempo muestra miniaturas solo hasta el punto más avanzado que hayas alcanzado en el vídeo.
 
 Para cambiar la velocidad, abre **Más opciones → Velocidad** y arrastra el deslizador entre 0,5× y 2×. Los botones **−** y **+** y la rueda del ratón avanzan en pasos de 0,05×. Para ajustar de 0,01× en 0,01×, pulsa `Tab` al abrir el panel y usa las flechas. Puedes guardar la velocidad inicial en **Ajustes → Reproducción**.
 
@@ -113,7 +119,7 @@ Para cambiar el tamaño, el color y el borde, ve a **Ajustes → Subtítulos**. 
 
 En **Ajustes → Reproducción → Capítulos que se pueden saltar**, separa con comas las palabras que indican una introducción, créditos, avance o resumen. Deja el campo vacío para desactivar la detección de ese tipo por título. Las etiquetas cortas como `OP`, `ED` y `PV` admiten números.
 
-Si el vídeo tiene capítulos para la introducción o los créditos, el botón para saltarlos aparece solo. Si no los tiene, abre el menú de la serie y elige **Introducción y créditos**. Candyplay compara el audio de los episodios de la temporada para encontrar las canciones que se repiten. Necesita al menos dos episodios y acierta más si hay más.
+Si el vídeo tiene capítulos para la introducción o los créditos, el botón para saltarlos aparece solo. Si hay un capítulo identificado como escena entre créditos o poscréditos, el salto automático termina antes de la escena. Si no los tiene, abre el menú de la serie y elige **Introducción y créditos**. Candyplay compara el audio de los episodios de la temporada para encontrar las canciones que se repiten. Necesita al menos dos episodios y acierta más si hay más.
 
 También puedes marcar tú el inicio y el final si pulsas `K` en el reproductor. Tus marcas tienen prioridad sobre los capítulos y el audio.
 
@@ -155,13 +161,15 @@ Varias personas pueden ver un episodio a la vez, cada una en su PC y con su prop
 2. Pulsa **Copiar código** y envíalo. La otra persona lo pega en **¿Tienes un código?**.
 3. Elige una serie y un episodio en la misma pantalla. Candyplay busca en cada PC la copia de esa persona y empieza cuando todos la han cargado.
 
-Las salas usan el servidor de Candyplay por defecto. Para usar [tu propio servidor](../../server/README.es.md), escribe su dirección en **Ajustes → Integraciones → Servidor de salas**. El código que copies incluirá esa dirección. Para volver al servidor de Candyplay, deja el campo vacío.
+Para poner una foto o cambiar tu color, pulsa el círculo que hay junto a tu nombre. Dentro de una sala, pulsa tu nombre en la lista de personas. Candyplay recorta la foto en un cuadrado y la reduce a 320 × 320 píxeles y 16 KB como mucho. Puede tardar unos 20 segundos en llegar a los demás. La ven las personas de la sala, también en el reproductor. A quien espera en la puerta se le ve solo la inicial, y con una versión anterior de Candyplay tampoco se ven las fotos.
+
+Las salas usan el servidor de Candyplay por defecto. Para usar [tu propio servidor](../../server/README.es.md), pulsa **Servidor de salas** en **Ver en grupo** y escribe su dirección. El código que copies incluirá esa dirección. Para volver al servidor de Candyplay, deja el campo vacío.
 
 En **Opciones**, quien lleva la sala decide si basta con el código para entrar o si tiene que aceptar a cada persona, y quién controla el vídeo. Antes de empezar también puede activar **Empezar cuando todos avisen**. Entonces el episodio espera a que cada persona pulse **Ya puedo empezar**.
 
 Si Candyplay no encuentra el episodio en tu biblioteca, puedes elegir el archivo a mano. Si tu copia dura distinto que la del grupo, Candyplay te avisa, porque puede que no vayan a la par.
 
-El chat y las reacciones están en el reproductor. Pulsa `Y` para abrir el chat y escribir. `Intro` envía el mensaje y `Esc` cierra el chat. Con las teclas del `1` al `6` envías reacciones, y si repites la misma se acumulan. Pulsa `J` para ver quién está o copiar el código. Si cierras el reproductor sigues en la sala y puedes volver al episodio.
+El chat y las reacciones están en el reproductor. Pulsa `Y` para abrir el chat y escribir. `Intro` envía el mensaje y `Esc` cierra el chat. Mientras está abierto, los controles solo aparecen si llevas el ratón al borde de arriba o al de abajo. Con las teclas del `1` al `6` envías reacciones, y si repites la misma se acumulan. Para cambiar esas seis, pulsa el icono que hay a su lado en el chat o **Reacciones** en **Ver en grupo**. Las nuevas solo las ve quien tenga la 1.0.2 o una versión posterior. Pulsa `J` para ver quién está o copiar el código. Si cierras el reproductor sigues en la sala y puedes volver al episodio.
 
 Cada persona elige sus subtítulos, su volumen y sus modos de imagen. Si tienes Lossless Scaling y no aparece, abre **Más → Imagen y rendimiento → Fluidez** en el reproductor para ver el motivo.
 

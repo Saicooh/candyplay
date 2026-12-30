@@ -47,6 +47,29 @@ test('a seek waits for everybody and keeps where it came from', () => {
   assert.equal(party.state.position, 600_000)
 })
 
+test('a seek with `go` takes the room along without stopping it', () => {
+  const { party, ids } = watching()
+  const { hold } = party.state
+  party.room.live.get(ids[0]).rtt = 200
+  party.send(ids[0], 'seek', { media: 1, position: 600_000, go: true })
+  assert.equal(party.state.phase, 'playing')
+  assert.equal(party.state.hold, hold)
+  assert.equal(party.position, 600_100)
+  assert.deepEqual({ ...party.state.last, n: 0 }, { n: 0, kind: 'seek', by: ids[0], from: 10_000 })
+  party.wait(1000)
+  assert.equal(party.position, 601_100)
+  // Someone who can't play from there still stops it.
+  party.send(ids[1], 'status', { hold, player: 'loading' })
+  assert.equal(party.state.phase, 'waiting')
+  // While the room is stopped, everybody has to load the new point.
+  party.send('host', 'seek', { media: 1, position: 5000, go: true })
+  assert.equal(party.state.phase, 'waiting')
+  assert.equal(party.state.hold, hold + 2)
+  party.send('host', 'pause', { media: 1 })
+  party.send('host', 'seek', { media: 1, position: 9000, go: true })
+  assert.equal(party.state.phase, 'paused')
+})
+
 test('a ready for the previous seek does not count for the next one', () => {
   const { party, ids } = watching(1)
   party.send('host', 'seek', { media: 1, position: 100_000 })

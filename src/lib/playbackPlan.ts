@@ -1,7 +1,7 @@
 import { afterExtras, isExtra, type Tag } from './episodeTags.ts'
 import { episodeName, place, reached } from './format.ts'
 import { t } from './i18n.ts'
-import { nextEpisode, sameEdition, sameEpisode } from './series.ts'
+import { nextEpisode, sameEdition, sameEpisode, type TotalOf } from './series.ts'
 import type { Media } from './types.ts'
 
 type Inputs = {
@@ -11,17 +11,27 @@ type Inputs = {
   usable: (file: Media) => boolean
   autoNext: boolean
   skipExtras: boolean
+  totalOf?: TotalOf
   tag?: (episode: number) => Tag | undefined
 }
 
 /** Decide navigation in one place. A late guide may change autoplay, never
  * the explicit next button, previous episode, or a queue edited inside mpv. */
-export function playbackPlan({ current, series, queue, usable, autoNext, skipExtras, tag }: Inputs) {
+export function playbackPlan({
+  current,
+  series,
+  queue,
+  usable,
+  autoNext,
+  skipExtras,
+  tag,
+  totalOf,
+}: Inputs) {
   const all = series.map((e) => sameEdition(e, current, usable))
   const season = all.filter((e) => e.season === current.season)
   const index = season.findIndex((e) => sameEpisode(e, current))
   const previous = index > 0 ? season.slice(0, index).reverse().find(usable)?.id : undefined
-  const next = nextEpisode(all, current, usable)
+  const next = nextEpisode(all, current, usable, totalOf)
   const guided =
     autoNext &&
     skipExtras &&

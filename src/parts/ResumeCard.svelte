@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { Ellipsis, FolderX, Play } from '@lucide/svelte'
+  import { Ellipsis, FolderSearch, FolderX, Play, GalleryVerticalEnd } from '@lucide/svelte'
   import { playOrLocate } from '../commands/playback.svelte'
   import { description, progress } from '../lib/format'
   import { t } from '../lib/i18n'
   import type { Series } from '../lib/types'
-  import { menu } from '../state/dialogs.svelte'
+  import { dialogs, menu } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
   import Still from './Still.svelte'
@@ -19,15 +19,23 @@
   <button
     class="card"
     data-media={m.id}
-    aria-label={t(`library.action.${action}`, { title: s.title })}
-    onclick={() => playOrLocate(m)}
+    aria-label={s.gap
+      ? s.title + ' · ' + s.gap
+      : m.sample
+        ? s.title + ' · ' + t('hero.episodes')
+        : t(`library.action.${action}`, { title: s.title })}
+    onclick={() => (s.gap ? dialogs.show('gaps', { m }) : m.sample ? router.open(s) : playOrLocate(m))}
   >
     <div class="poster">
       <Still {m} hidden={router.hidden(m)} />
-      {#if library.unavailable(m)}
+      {#if s.gap}
+        <span class="badge"><FolderSearch size={15} />{t('one.gaps')}</span>
+      {:else if library.unavailable(m)}
         <span class="badge"
           ><FolderX size={15} />{t(library.offline(m) ? 'episode.offline' : 'actions.locate')}</span
         >
+      {:else if m.sample}
+        <span class="play"><GalleryVerticalEnd size={18} /></span>
       {:else}
         <span class="play"><Play fill="currentColor" size={18} /></span>
       {/if}

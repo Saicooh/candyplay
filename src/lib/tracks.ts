@@ -41,7 +41,17 @@ export const code = (lang: string) => {
   return Object.hasOwn(iso, l) ? iso[l] : l
 }
 const language = (t: Track) => code(t.lang)
-const signs = (t: Track) => t.forced || signsWords.test(t.title.toLowerCase())
+const full = /full|complet|dialog|diálogo/
+const signs = (t: Track) =>
+  t.forced || (!full.test(t.title.toLowerCase()) && signsWords.test(t.title.toLowerCase()))
+const region = (t: Track) => {
+  const suffix = t.lang.toLowerCase().split(/[-_]/)[1]
+  if (language(t) === 'spa') {
+    if (['419', 'la', 'mx'].includes(suffix) || /latin/i.test(t.title)) return '419'
+    if (suffix === 'es' || /castellano|españa/i.test(t.title)) return 'es'
+  }
+  return suffix || undefined
+}
 /** Keep the preview in sync with track selection in tracks.lua. */
 export function pick(
   tracks: Track[],
@@ -56,12 +66,16 @@ export function pick(
   let best: Track | undefined
   let score = 29
   for (const t of list) {
-    let n = language(t) === preferred ? 30 : 0
+    const lang = language(t)
+    if (lang !== preferred && lang !== saved?.lang) continue
+    let n = lang === preferred ? 30 : 0
     if (t.default) n++
     if (/comment|comentario/i.test(t.title)) n -= 12
-    if (kind === 'sub' && signs(t) === (saved?.signs ?? false)) n += 8
-    if (saved && language(t) === saved.lang) {
-      n += 60 + (saved.title === t.title ? 20 : 0) + (saved.id === t.id ? 2 : 0)
+    // A matching subtitle role beats the region, then the title and track ID.
+    if (kind === 'sub' && signs(t) === (saved?.signs ?? false)) n += 64
+    if (saved && lang === saved.lang) {
+      n += 120 + (saved.region && saved.region === region(t) ? 32 : 0)
+      n += (saved.title === t.title ? 20 : 0) + (saved.id === t.id ? 2 : 0)
     }
     if (n > score) {
       best = t
@@ -72,6 +86,7 @@ export function pick(
 }
 export const chosen = (t: Track): Picked => ({
   lang: language(t),
+  region: region(t),
   title: t.title,
   id: t.id,
   signs: signs(t),
@@ -79,7 +94,7 @@ export const chosen = (t: Track): Picked => ({
 export function trackLabel(track: Track) {
   const l = language(track)
   let title = track.title
-  const latin = l === 'spa' && (/419|la|mx/i.test(track.lang) || /latin/i.test(title))
+  const latin = l === 'spa' && region(track) === '419'
   const base = latin
     ? t('languages.latin')
     : Object.hasOwn(languages, l)
@@ -87,9 +102,9 @@ export function trackLabel(track: Track) {
       : l.toUpperCase()
   if (track.type === 'sub' && signs(track))
     return base ? `${base} (${t('tracks.signs')})` : t('tracks.signs')
-  if (/latin/i.test(title)) title = ''
-  if (track.type === 'sub' && /full|complet|dialog|diálogo/i.test(title))
+  if (track.type === 'sub' && full.test(title.toLowerCase()))
     return t('settings.subtitles.full', { language: base }).trim()
+  if (/latin/i.test(title)) title = ''
   if (!base) return title || t('tracks.number', { n: track.id })
   return !title || title.toLowerCase() === base.toLowerCase() ? base : `${base} (${title})`
 }

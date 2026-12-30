@@ -13,6 +13,9 @@ pub(super) static LOGO: LazyLock<String> = LazyLock::new(|| {
     format!("https://cdn.discordapp.com/app-icons/{APPLICATION_ID}/c4af6a378b8443b624c72b8aa520f785.png")
 });
 
+/// Only for this program: it is removed before the activity is sent.
+pub(super) const FALLBACK: &str = "fallback";
+
 // The episode label already includes the season. Strip only a matching season suffix.
 static SEASON: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)\s+(?:(?:season|part|temporada)\s*(\d{1,2})|s(\d{1,2})|(\d{1,2})(?:st|nd|rd|th)\s+season)$").unwrap()
@@ -59,9 +62,39 @@ fn public_title(value: &Value) -> Option<&str> {
     artwork::safe_query(value.as_str()?).ok()
 }
 
+fn movie(art: &Value) -> bool {
+    art["format"] == "MOVIE" || art["selection"]["source"] == "movie"
+}
+
+/// Names for looking up the episode in a catalog. Movies keep their poster.
+pub(super) fn titles(e: &Episode, art: &Value) -> Vec<String> {
+    let mut titles = Vec::new();
+    if movie(art) || e.episode < 1 {
+        return titles;
+    }
+    for title in [
+        public_title(&art["title"]),
+        artwork::safe_query(&e.title).ok(),
+    ] {
+        let Some(title) = title else { continue };
+        for name in [series_title(title, e.season), title] {
+            if !titles.iter().any(|t| t == name) {
+                titles.push(name.to_owned());
+            }
+        }
+    }
+    titles
+}
+
+/// The poster stays as the replacement if Discord can't show the image.
+pub(super) fn thumbnail(card: &mut Value, image: &str) {
+    let poster = std::mem::replace(&mut card["assets"]["large_image"], json!(image));
+    card[FALLBACK] = poster;
+}
+
 pub(super) fn card(e: &Episode, show_title: bool, art: &Value) -> Value {
     let title = public_title(&art["title"]).unwrap_or_else(|| e.title.trim());
-    let movie = art["format"] == "MOVIE" || art["selection"]["source"] == "movie";
+    let movie = movie(art);
     let title = if movie {
         title
     } else {
@@ -118,6 +151,26 @@ pub(super) fn lobby() -> Value {
     })
 }
 
+/// Discord adds the number of people after the state and cuts long lines, so the episode name moves
+/// to the text of the image.
+pub(super) fn room(card: &mut Value) {
+    let full = card["state"].as_str().map(str::to_owned);
+    let state = match &full {
+        Some(full) => {
+            let label = match full.split_once(": ") {
+                Some((label, _)) => {
+                    card["assets"]["large_text"] = json!(full);
+                    label
+                }
+                None => full,
+            };
+            format!("{label} · In a room")
+        }
+        None => "In a room".into(),
+    };
+    card["state"] = json!(state);
+}
+
 /// Game invites use a Playing activity. A secret and custom buttons are mutually exclusive.
 pub(super) fn invite(card: &mut Value, party: &Party) {
     card["party"] = json!({"id": party.id, "size": [party.people, party.seats]});
@@ -168,16 +221,12 @@ fn link_button(card: &mut Value, link: &str) {
     card["buttons"] = json!(buttons);
 }
 
-pub(super) fn indicator(card: &mut Value, paused: bool, resolution: Option<(u64, u64)>) {
+pub(super) fn indicator(card: &mut Value, paused: bool) {
     let (image, label) = if paused {
         (PAUSED, "Paused")
     } else {
         (PLAYING, "Playing")
     };
-    let text = match resolution {
-        Some((w, h)) => format!("{label}, {w}x{h}"),
-        None => label.to_owned(),
-    };
     card["assets"]["small_image"] = json!(image);
-    card["assets"]["small_text"] = json!(text);
+    card["assets"]["small_text"] = json!(label);
 }

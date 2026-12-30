@@ -55,7 +55,7 @@
       <legend><Captions />{t('settings.sections.subtitles')}</legend>
       {#each subs as track (track.id)}
         <label>
-          <input type="radio" name="sub" value={track.id} bind:group={subId} /><span>
+          <input type="radio" name="sub" value={track.id} bind:group={subId} /><span title={track.title}>
             {trackLabel(track)}<small>{trackNote(track)}</small>
           </span>
         </label>

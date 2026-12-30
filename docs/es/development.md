@@ -25,33 +25,20 @@ npm.cmd test
 cargo test --release --manifest-path src-tauri/Cargo.toml
 ```
 
-### Salas en local
+### Servidor de salas en local
 
-Con Node.js 24 o posterior, ejecuta `npm.cmd --prefix server ci`, `npm.cmd --prefix server run check` y `npm.cmd --prefix server test`. Para probar dos reproductores, inicia el servidor con `npm.cmd --prefix server start`. Desde otra ventana de PowerShell, con mpv disponible y un vídeo local de al menos 30 segundos, ejecuta
+Necesitas Node.js 24 o posterior.
 
 ```powershell
-$env:CANDYPLAY_TEST_PORT = '8787'
-$env:CANDYPLAY_TEST_VIDEO = (Resolve-Path '.\prueba.mkv').Path
-cargo test --manifest-path src-tauri/Cargo.toml -- --ignored two_players_share_chat
+npm.cmd --prefix server ci
+npm.cmd --prefix server run check
+npm.cmd --prefix server test
+npm.cmd --prefix server start
 ```
-
-La prueba crea una sala local, entra por invitación, reproduce dos copias, salta desde la segunda, envía un mensaje y comprueba la pausa compartida. No utiliza la biblioteca personal.
 
 ## Cambiar la base de datos
 
 Aumenta `SCHEMA` en `src-tauri/src/catalog/store.rs` solo si una versión anterior podría dañar o leer mal la biblioteca, porque dejará de abrirla. Añadir una tabla o una columna opcional no lo requiere.
-
-El esquema 2 separa el archivo (`media.id`), el episodio (`episode_id`) y la serie (`series_id`). Las ediciones de un episodio comparten identificador. Los especiales NCOP, NCED, OVA y OAD se distinguen aunque compartan número. Las versiones anteriores podían aplicar una marca de visto a todos ellos. Conserva la copia de SQLite anterior a la migración si necesitas volver a una versión antigua.
-
-La migración se ejecuta en una transacción. Al cambiar la numeración de varias ediciones, usa `stage_numbers` y `finish_numbers` dentro de la misma transacción. Las copias JSON se pueden llevar a otra biblioteca, por lo que usan nombres y numeración en lugar de identificadores locales.
-
-Cada ventana envía su última revisión con `since`. SQLite registra los cambios en la misma transacción que la edición. `snapshot_since` devuelve los archivos modificados, los identificadores eliminados y, si cambiaron, las preferencias de la biblioteca. Al superar 4.096 cambios pendientes devuelve una copia completa.
-
-## Reproducción
-
-`src/lib/playbackPlan.ts` elige la edición y los destinos de navegación. Rust inicia mpv con un canal privado de IPC, guarda el progreso y gestiona las listas. Lua dibuja los controles, modifica la cola durante el vídeo y envía los eventos. Rust lee `status.json` al terminar para recuperar el último estado si mpv cerró antes el canal.
-
-Las sesiones públicas emiten `playback-state`. El comando `control_playback` admite `pause`, `seek` en segundos y `speed` entre 0,5 y 2. Requiere el token de la sesión activa. El modo privado omite estos eventos y el registro de progreso.
 
 ## Traducir
 
@@ -72,9 +59,7 @@ En local, usa las variables de entorno del mismo nombre o la sección `[env]` de
 
 ### Servidor de salas
 
-**Ver en grupo** necesita un [servidor](../../server/README.es.md). Para incluir un servidor predeterminado, guarda su dirección, sin `https://`, como secreto `CANDYPLAY_ROOMS` de GitHub Actions. En local usa la variable de entorno del mismo nombre. Si una compilación no la tiene, cada persona puede escribir la dirección en **Ajustes → Integraciones** o entrar con un código que la incluya.
-
-**Copiar código** añade `@` y la dirección cuando la sala no está en el servidor predeterminado. Un código sin dirección usa el servidor seleccionado. Las invitaciones de Discord llevan un enlace con la dirección.
+**Ver en grupo** necesita un [servidor](../../server/README.es.md). Para incluir uno predeterminado, guarda su dirección, sin `https://`, como secreto `CANDYPLAY_ROOMS` de GitHub Actions. En local, usa la variable de entorno del mismo nombre.
 
 ### Clave de firma
 
@@ -84,6 +69,12 @@ Guarda la clave que firma las actualizaciones como `TAURI_SIGNING_PRIVATE_KEY` e
 
 Actualiza la versión en npm y Cargo, añade las novedades a [CHANGELOG.md](../../CHANGELOG.md) y sube la etiqueta correspondiente, por ejemplo `v0.3.0`. GitHub compila y publica el instalador.
 
-Antes de etiquetar **cada versión**, incluidas las de corrección, prepara la ventana de **Novedades**. En `src/lib/news.ts`, añade al principio de `releases` una entrada con `version` y `highlights`. Destaca solo lo que sea importante para quien usa Candyplay, sin un número fijo de funciones. Los ajustes, las correcciones y las mejoras menores van solo en `CHANGELOG.md`. Usa claves nuevas y conserva las anteriores para quienes se salten versiones. Revisa los textos de `news` en `locales/es.json` y `locales/en.json`, los iconos y accesos directos en `src/dialogs/News.svelte` y las vistas previas en `src/dialogs/NewsPreview.svelte`.
+Antes de etiquetar **cada versión**, incluidas las de corrección, prepara la ventana de **Novedades**:
 
-Prueba una actualización desde la versión anterior y otra desde una más antigua. Comprueba que el aviso automático aparece una sola vez y agrupa solo las versiones pendientes. En **Ajustes → Acerca de → Ver novedades** deben aparecer todos los destacados. **Todas las notas** usa las viñetas de cada versión bajo los encabezados `### English` y `### Español` de `CHANGELOG.md`.
+- En `src/lib/news.ts`, añade al principio de `releases` una entrada con `version` y `highlights`. Usa claves nuevas y conserva las anteriores para quienes se salten versiones.
+- Escribe los textos de `news` en `locales/es.json` y `locales/en.json`.
+- Revisa los iconos y accesos directos en `src/dialogs/News.svelte` y las vistas previas en `src/dialogs/NewsPreview.svelte`.
+- En `CHANGELOG.md`, sigue el modelo de la [1.0.2](../../CHANGELOG.md#102--2026-12-30). Bajo `### English` y `### Español`, abre con una frase de resumen y usa encabezados de nivel cuatro para las categorías con cambios (`#### ✨ Novedades`, `#### 🎨 Mejoras`, `#### 🐛 Correcciones` y `#### 🔒 Privacidad y compatibilidad`). Mantén las mismas categorías y viñetas en ambos idiomas.
+- Escribe cada viñeta en una sola línea. Explica qué cambia, dónde encontrarlo y si hay que hacer algo. Deja el instalador al final de cada idioma, fuera de la lista, y el enlace de comparación al final de la versión. GitHub publica la entrada y **Todas las notas** muestra el resumen y las listas por categoría.
+
+Prueba a actualizar desde la versión anterior y desde una más antigua. El aviso debe aparecer una sola vez y mostrar solo las versiones pendientes. **Ajustes → Acerca de → Ver novedades** debe mostrar todos los destacados.

@@ -17,6 +17,7 @@ local room = require 'room'
 local company = require 'room_screen'
 local chat = require 'chat'
 local floats = require 'floats'
+local people = require 'people'
 local G, cfg, session, now = T.G, B.cfg, B.session, B.now
 local t = B.t
 local M = {}
@@ -96,6 +97,10 @@ function M.pointer()
     W.mx, W.my = (mouse.x or 0)/D.scale, (mouse.y or 0)/D.scale
     M.near = W.mouse_in and (S.floating or W.my > D.h-130 or W.my < 76)
 end
+-- With the chat open, only going to the edges brings the controls up. The rest just shows the pointer.
+local function point()
+    if chat.over() or (chat.frame() and not M.near) then S.pointed, S.dirty = now(), true else S.wake() end
+end
 local function measure()
     local ow, oh = mp.get_osd_size()
     if not ow or ow < 1 or oh < 1 then return false end
@@ -151,7 +156,7 @@ function M.draw()
     if M.moved then
         M.moved = false
         if S.drag then S.drag.update(false)
-        elseif W.mouse_in then S.wake() end
+        elseif W.mouse_in then point() end
     end
     S.dirty = false
     local card = S.card
@@ -162,6 +167,7 @@ function M.draw()
     -- A pointer parked on the pause button must not keep the frame covered.
     if W.hovered and not S.pause and S.last ~= -math.huge then S.last = now() end
     D.data, W.hits, W.panel, W.hovered = {}, {}, nil, false
+    people.start()
     local w, h = D.w, D.h
     local modal = card and card.kind ~= 'fluid'
     local pinned = S.panel ~= nil or S.drag ~= nil or S.focus ~= nil or modal
@@ -172,7 +178,8 @@ function M.draw()
     if chat.frame() then room.unread = 0 end
     local skip_x, skip_y = chat.edge(30)-SKIP_WIDTH, h-(T.skin.bar and 156 or 140)
     local skip, opacity = skip_prompt(card or S.panel or S.floating or room.denied(), skip_x, skip_y)
-    local interactive = active or card ~= nil or skip_hovered
+    local pointing = S.pointed and now()-S.pointed < cfg.hide
+    local interactive = active or card ~= nil or skip_hovered or pointing
     if cursor_visible ~= interactive then
         mp.set_property('cursor-autohide', interactive and 'no' or 'always')
         cursor_visible = interactive
@@ -233,7 +240,8 @@ function M.draw()
         D.opacity = 1
     end
     if card then
-        if modal then W.hits = {} end
+        -- It darkens what is behind, except the photos.
+        if modal then W.hits = {}; people.start() end
         cards[card.kind]()
     end
     local free
@@ -268,6 +276,7 @@ function M.draw()
         area('candy-chatbox', f, f and f.x, f and f.y, f and f.w, f and f.h)
         for name, b in pairs(company.zones) do area('candy-'..name, b, b and b[1], b and b[2], b and b[3], b and b[4]) end
     end
+    people.place()
     overlay.res_x, overlay.res_y = w, h
     local text = table.concat(D.data, '\n')
     if text ~= shown or shown_w ~= w or shown_h ~= h then

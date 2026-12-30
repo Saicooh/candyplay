@@ -14,6 +14,8 @@
       | 'discord'
       | 'discordHidePaused'
       | 'discordInvite'
+      | 'discordThumbs'
+      | 'discordUpload'
       | 'fullscreen'
       | 'remember'
       | 'subtitleStyle'

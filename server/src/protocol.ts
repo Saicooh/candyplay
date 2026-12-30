@@ -30,7 +30,7 @@ export type RoomMessage =
   | { type: 'status'; hold: number; player: Player; match?: Match }
   | { type: 'play'; media: number; in?: number; force?: boolean }
   | { type: 'pause'; media: number; position?: number }
-  | { type: 'seek'; media: number; position: number }
+  | { type: 'seek'; media: number; position: number; go?: boolean }
   | { type: 'rate'; media: number; rate: number }
   | { type: 'media'; after: number; info: string; position?: number; play?: boolean }
   | { type: 'check'; on: boolean }
@@ -160,7 +160,7 @@ const ROOM: Record<string, Record<string, Rule>> = {
   },
   play: { media: count, in: maybe(between(0, 10_000)), force: maybe(flag) },
   pause: { media: count, position: maybe(position) },
-  seek: { media: count, position },
+  seek: { media: count, position, go: maybe(flag) },
   rate: { media: count, rate: between(0.5, 2) },
   media: { after: count, info: sealed(LIMITS.media), position: maybe(position), play: maybe(flag) },
   check: { on: flag },

@@ -1,14 +1,5 @@
 <script lang="ts">
-  import {
-    CircleAlert,
-    ClipboardPaste,
-    LogIn,
-    Palette,
-    Server,
-    Settings2,
-    UsersRound,
-    X,
-  } from '@lucide/svelte'
+  import { CircleAlert, ClipboardPaste, LogIn, Pencil, UsersRound, X } from '@lucide/svelte'
   import { tick } from 'svelte'
   import { createRoom, joinRoom } from '../commands/room.svelte'
   import { tintOf } from '../lib/artwork'
@@ -16,19 +7,18 @@
   import { t } from '../lib/i18n'
   import { cleanName, NAME, readInvite, shapeCode, typed } from '../lib/rooms'
   import Artwork from '../parts/Artwork.svelte'
-  import Swatches from '../settings/Swatches.svelte'
   import { artwork } from '../state/artwork.svelte'
   import { library } from '../state/library.svelte'
   import { notices } from '../state/notices.svelte'
   import { preferences } from '../state/preferences.svelte'
   import { room } from '../state/room.svelte'
-  import { router } from '../state/router.svelte'
-  import { colorNames } from './choices'
   import Face from './Face.svelte'
+  import Host from './Host.svelte'
+  import Look from './Look.svelte'
+  import Reactions from './Reactions.svelte'
 
   let nameBox: HTMLInputElement
   let codeBox: HTMLInputElement
-  let palette: HTMLDivElement
   let enter: HTMLButtonElement | undefined = $state()
   let written = $state<string>()
   let nameless = $state(false)
@@ -119,24 +109,12 @@
         <button
           type="button"
           class="face"
-          popovertarget="room-colors"
-          aria-label={t('room.lobby.color')}
-          title={t('room.lobby.color')}
-          ><Face who={{ name, color }} size={3.7} /><i><Palette /></i></button
+          popovertarget="room-look"
+          aria-label={t('room.photo.look')}
+          title={t('room.photo.look')}
+          ><Face who={{ ...room.card, name }} size={3.7} /><i><Pencil /></i></button
         >
-        <div id="room-colors" class="popup" popover="auto" bind:this={palette}>
-          <Swatches
-            label={t('room.lobby.color')}
-            options={colorNames()}
-            bind:value={
-              () => color,
-              (color) => {
-                room.introduce({ name: preferences.saved.roomName, color })
-                palette.hidePopover()
-              }
-            }
-          />
-        </div>
+        <Look id="room-look" {name} />
         <label>
           <span>{t('room.lobby.name')}</span>
           <input
@@ -159,10 +137,8 @@
       {#if nameless}<p id="room-nameless" class="wrong" role="alert">{t('room.lobby.needName')}</p>{/if}
       {#if room.invited}<!-- Nothing to choose: the code is already below. -->
       {:else if serverless}
-        <p class="serverless"><Server />{t('room.lobby.noServer')}</p>
-        <button type="button" class="btn" onclick={() => router.go('settings', 'integrations')}>
-          <Settings2 />{t('room.lobby.toSettings')}
-        </button>
+        <p class="serverless">{t('room.lobby.noServer')}</p>
+        <Host needed />
       {:else}
         <button class={['btn', { primary: !read.invite }]} disabled={room.usual === undefined}>
           <UsersRound />{t('room.lobby.start')}
@@ -217,6 +193,10 @@
         {:else}{t('room.lobby.short', { n: missing })}{/if}
       </p>
     </form>
+    <div class="extras">
+      <Reactions quiet />
+      {#if !serverless || room.invited}<Host />{/if}
+    </div>
   </div>
 </section>
 
@@ -311,23 +291,6 @@
   .face i :global(svg) {
     width: 0.95rem;
     height: 0.95rem;
-  }
-  #room-colors {
-    inset: auto;
-    width: auto;
-    margin: 0.7rem 0 0;
-    padding: 1rem 1.2rem;
-    color: var(--fg);
-    position-area: bottom span-right;
-  }
-  #room-colors :global(.field) {
-    flex-direction: column;
-    align-items: start;
-    min-height: 0;
-    margin: 0;
-  }
-  #room-colors :global(button) {
-    padding: 0;
   }
   .who label {
     flex: 1;
@@ -424,9 +387,13 @@
   #room-nameless {
     margin-top: -0.7rem;
   }
-  .serverless {
+  .extras {
     display: flex;
-    gap: 0.9rem;
+    flex-wrap: wrap;
+    gap: 0.2rem 1.6rem;
+    margin-top: -0.9rem;
+  }
+  .serverless {
     color: inherit;
     line-height: 1.5;
   }

@@ -17,6 +17,7 @@ import {
   shapeCode,
   stateOf,
 } from '../src/lib/rooms.ts'
+import { place as put, usual } from '../src/lib/reactions.ts'
 import { group } from '../src/lib/series.ts'
 import { clone, defaults, readSettings, serializeSettings } from '../src/lib/settings.ts'
 
@@ -351,6 +352,7 @@ test('Los ajustes de la sala se guardan limpios', () => {
     roomName: 'Ana',
     roomColor: '#5fc781',
     roomServer: 'x.example.org',
+    roomPhoto: '/9j/4AAQSkZJRg==',
   }
   assert.deepEqual(readSettings(serializeSettings(settings)), settings)
   const odd = { roomName: ' A\n', roomColor: 'red', roomServer: 'a b', roomDoor: 'x', roomControl: 1 }
@@ -359,6 +361,28 @@ test('Los ajustes de la sala se guardan limpios', () => {
     [roomName, roomColor, roomServer, roomDoor, roomControl],
     ['A', '', '', 'link', 'everyone'],
   )
+})
+
+test('Las seis reacciones se cambian sin repetir ninguna', () => {
+  assert.deepEqual(put(usual, 0, 'skull'), ['skull', ...usual.slice(1)])
+  assert.deepEqual(put(usual, 0, 'wow'), ['wow', 'laugh', 'heart', 'cry', 'fire', 'clap'])
+  assert.deepEqual(put(usual, 2, 'wow'), usual)
+  const read = (reactions) => readSettings(JSON.stringify({ reactions })).reactions
+  const mine = ['skull', 'laugh', 'eyes', 'cry', 'fire', 'popcorn']
+  assert.deepEqual(read(mine), mine)
+  for (const odd of [
+    undefined,
+    'heart',
+    ['heart'],
+    [...mine.slice(1), 'poop'],
+    [...mine.slice(1), 'laugh'],
+  ])
+    assert.deepEqual(read(odd), usual)
+})
+
+test('Una foto que no es un JPEG pequeño no se guarda', () => {
+  const odd = ['data:image/svg+xml,<svg>', 'iVBORw0KGgo=', '/9j/' + 'A'.repeat(30000), '/9j/"><img>', 7]
+  for (const roomPhoto of odd) assert.equal(readSettings(JSON.stringify({ roomPhoto })).roomPhoto, '')
 })
 
 const person = (id, extra) => ({

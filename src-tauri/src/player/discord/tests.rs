@@ -38,6 +38,8 @@ fn only_public_identified_playback() {
     let mut opts = options();
     assert!(Presence::new(&e, &opts, Default::default()).is_none());
     opts.discord = true;
+    opts.discord_thumbs = true;
+    assert!(!opts.discord_upload);
     assert!(Presence::new(&e, &opts, Default::default()).is_some());
     opts.private = true;
     assert!(Presence::new(&e, &opts, Default::default()).is_none());
@@ -118,8 +120,8 @@ fn vlc_rpc_video_layout_keeps_the_same_lines_while_paused() {
         );
         assert!(!activity.to_string().contains("Privado"));
     }
-    assert_eq!(playing["assets"]["small_text"], "Playing, 1920x1080");
-    assert_eq!(paused["assets"]["small_text"], "Paused, 1920x1080");
+    assert_eq!(playing["assets"]["small_text"], "Playing");
+    assert_eq!(paused["assets"]["small_text"], "Paused");
     assert!(playing["assets"]["small_image"]
         .as_str()
         .unwrap()
@@ -171,8 +173,6 @@ fn resync_on_seek_pause_and_speed_change() {
     let pause = Timeline::new(&r, 106_000);
     assert!(pause.activity(card.clone()).get("timestamps").is_none());
     assert!(pause.matches(&Timeline::new(&r, 200_000)));
-    r.info = json!({"width":1280, "height":720});
-    assert!(!pause.matches(&Timeline::new(&r, 200_000)));
     r.paused = false;
     let resumed = Timeline::new(&r, 206_000);
     assert!(!pause.matches(&resumed));
@@ -220,6 +220,38 @@ fn updates_only_for_the_current_season_when_art_arrives() {
     drop(writer);
     drop(db);
     std::fs::remove_file(file).unwrap();
+}
+
+#[test]
+fn episode_images_only_for_identified_episodes() {
+    let e = episode(&catalog::memory());
+    let art = json!({"title":"Starry Sky Season 2"});
+    assert_eq!(
+        layout::titles(&e, &art),
+        ["Starry Sky", "Starry Sky Season 2", e.title.as_str()]
+    );
+    assert!(layout::titles(&e, &json!({"title":"Película","format":"MOVIE"})).is_empty());
+    let mut shown = json!({"assets":{"large_image":"poster"}});
+    layout::thumbnail(&mut shown, "frame");
+    assert_eq!(
+        shown,
+        json!({"assets":{"large_image":"frame"},"fallback":"poster"})
+    );
+}
+
+#[test]
+fn a_room_leaves_space_for_the_number_of_people() {
+    let mut named = json!({"state": "S1E993: Actor: Makoto", "assets": {}});
+    layout::room(&mut named);
+    assert_eq!(named["state"], "S1E993 · In a room");
+    assert_eq!(named["assets"]["large_text"], "S1E993: Actor: Makoto");
+    let mut movie = json!({"state": "2019", "assets": {}});
+    layout::room(&mut movie);
+    assert_eq!(movie["state"], "2019 · In a room");
+    assert!(movie["assets"].get("large_text").is_none());
+    let mut unmatched = layout::unmatched();
+    layout::room(&mut unmatched);
+    assert_eq!(unmatched["state"], "In a room");
 }
 
 #[test]

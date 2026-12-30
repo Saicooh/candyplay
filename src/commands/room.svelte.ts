@@ -2,6 +2,7 @@ import { listen } from '@tauri-apps/api/event'
 import { untrack } from 'svelte'
 import { load } from '../discovery/api'
 import { locale, t } from '../lib/i18n'
+import { readReactions } from '../lib/reactions'
 import {
   codeOf,
   crossings,
@@ -348,13 +349,14 @@ export function watchRoom() {
     if (view?.status !== 'in' || !view.check || ready === !!me?.prepared) told = undefined
     else if (ready !== told) void room.send({ type: 'prepared', on: (told = ready) })
   })
-  // Settings can change how the others see me.
+  // Anyone can change how the others see them during the room.
   let shown = ''
   $effect(() => {
-    const { name, color } = room.card
-    const card = JSON.stringify([name, color])
+    const { name, color, picture } = room.card
+    const card = JSON.stringify([name, color, picture])
     if (!room.on) shown = ''
-    else if (shown && shown !== card && name) void room.send({ type: 'card', me: { name, color } })
+    else if (shown && shown !== card && name)
+      void room.send({ type: 'card', me: { name, color, picture } })
     if (room.on) shown = card
   })
   $effect(() => {
@@ -382,6 +384,12 @@ export function connectRoom() {
         }),
       )
     }),
+    listen<{ id: string; url: string }>('room-photo', ({ payload: { id, url } }) => {
+      room.photos[id] = url
+    }),
+    listen<string[]>('room-reactions', ({ payload }) =>
+      room.remember({ reactions: readReactions(payload) }),
+    ),
     listen<{ reason: string }>('room-over', ({ payload: { reason } }) => {
       if (reason === 'left') return
       const text = t(reasons[reason as keyof typeof reasons] ?? 'room.over.unknown')
@@ -408,6 +416,10 @@ export function connectRoom() {
     .call<{ server: string | null }>('room_defaults')
     .then(({ server }) => (room.usual = server))
     .catch(() => (room.usual = null))
+  void room
+    .call<Record<string, string>>('room_photos')
+    .then((photos) => Object.assign(room.photos, photos))
+    .catch(() => {})
   void room
     .call<View | null>('room_view')
     .then((view) => {

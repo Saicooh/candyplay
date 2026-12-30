@@ -17,6 +17,7 @@
   import { artKey, demoArt, example, names } from '../lib/example'
   import { t } from '../lib/i18n'
   import { episodeName, seasonName } from '../lib/format'
+  import { reactions } from '../lib/reactions'
   import type { Highlight } from '../lib/news'
   import Columns from '../parts/Columns.svelte'
   import Wheel from '../parts/Wheel.svelte'
@@ -30,11 +31,61 @@
     { name: 'Sol', color: '#f0bf4c' },
     { name: 'Leo', color: '#579aff' },
   ]
+  const drawings = import.meta.glob<string>('../assets/emoji/*.svg', {
+    eager: true,
+    query: '?url',
+    import: 'default',
+  })
+  const drawing = (kind: string) => drawings[`../assets/emoji/${kind}.svg`]
+  const mine = ['heart', 'rofl', 'skull', 'eyes', 'fire', 'popcorn']
+  // Faces cut from the example covers, each from a different series.
+  const faces = [
+    { art: 'm3', cut: '258px 148px 76px 76px' },
+    { art: 'm10', cut: '142px 122px 104px 104px' },
+    { art: 'm1', cut: '229px 53px 153px 153px' },
+  ]
   const scores = [0, 0, 1, 2, 4, 8, 16, 23, 14, 6].map((n, i) => ({ value: i + 1, n }))
 </script>
 
 <div class="scene">
-  {#if name === 'rooms'}
+  {#if name === 'reactions'}
+    <div class="mini">
+      <div class="keys">
+        {#each mine as kind, i}<div><img src={drawing(kind)} alt="" />{i + 1}</div>{/each}
+      </div>
+      <div class="emojis">
+        {#each reactions.filter((kind) => !mine.includes(kind)).slice(0, 18) as kind}
+          <img src={drawing(kind)} alt="" />
+        {/each}
+      </div>
+    </div>
+  {:else if name === 'photos'}
+    <div class="mini photos">
+      {#each guests as who, i}
+        <div>
+          <img
+            src={`/art/${faces[i].art}.avif`}
+            alt=""
+            style:object-view-box="xywh({faces[i].cut})"
+            style:border-color={who.color}
+          />
+          <strong>{who.name}</strong>
+        </div>
+      {/each}
+    </div>
+  {:else if name === 'discordThumbs'}
+    <div class="mini">
+      <div class="activity">
+        <img src="/art/azumanga-ep02.avif" alt="" />
+        <div>
+          <small>Candyplay</small>
+          <strong>Azumanga Daioh</strong>
+          <small>{episode(2)}</small>
+          <div class="time">10:18<progress value={43} max={100}></progress>24:00</div>
+        </div>
+      </div>
+    </div>
+  {:else if name === 'rooms'}
     <div class="mini">
       <div class="line">
         <div class="guests">
@@ -297,6 +348,67 @@
     width: 100%;
     height: auto;
     aspect-ratio: 0.71;
+  }
+  .keys,
+  .emojis {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.5em;
+    justify-items: center;
+  }
+  .keys > div {
+    display: grid;
+    justify-items: center;
+    gap: 0.25em;
+    width: 100%;
+    padding: 0.45em 0 0.35em;
+    border-radius: 0.6em;
+    background: var(--control);
+    color: var(--secondary);
+    font-size: 0.9em;
+  }
+  .keys img {
+    width: 2.1em;
+  }
+  .emojis img {
+    width: 1.75em;
+  }
+  .photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .photos > div {
+    display: grid;
+    justify-items: center;
+    gap: 0.5em;
+  }
+  .photos img {
+    width: 5.8em;
+    height: 5.8em;
+    border: 0.22em solid;
+    border-radius: 50%;
+  }
+  .activity {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+  }
+  .activity > img {
+    width: 7.5em;
+    height: 7.5em;
+    border-radius: 0.6em;
+  }
+  .activity > div {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    gap: 0.25em;
+  }
+  .time {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    font-size: 0.85em;
+    color: var(--secondary);
   }
   .video {
     position: relative;

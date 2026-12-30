@@ -90,6 +90,54 @@ pub(super) fn install(db: &Connection) -> Result<()> {
             .execute(params![id, names::kind(p, season), title])
             .map_err(err)?;
     }
+    db.execute_batch("CREATE TABLE IF NOT EXISTS catalog_updates(name TEXT PRIMARY KEY);")
+        .map_err(err)?;
+    if db
+        .execute(
+            "INSERT OR IGNORE INTO catalog_updates VALUES ('compound-episodes')",
+            [],
+        )
+        .map_err(err)?
+        != 0
+    {
+        revise_numbers(db)?;
+    }
+    Ok(())
+}
+
+// Runs once in the library upgrade transaction. Keep each file's own progress:
+// a saved watched flag cannot tell us whether it came from a manual batch edit.
+fn revise_numbers(db: &Connection) -> Result<()> {
+    let mut query = db.prepare("SELECT id,path,title,season,episode FROM media
+        WHERE unsure=0 AND kind=''
+        AND NOT EXISTS(SELECT 1 FROM numbering WHERE title=media.title)
+        AND NOT EXISTS(SELECT 1 FROM aliases WHERE title=media.title COLLATE NOCASE OR name=media.title)").map_err(err)?;
+    let mut cursor = query.query([]).map_err(err)?;
+    let mut updates = Vec::new();
+    while let Some(row) = cursor.next().map_err(err)? {
+        let path: String = row.get(1).map_err(err)?;
+        let title: String = row.get(2).map_err(err)?;
+        let p = Path::new(&path);
+        if let Some(g) = names::revised(
+            p,
+            &title,
+            row.get(3).map_err(err)?,
+            row.get(4).map_err(err)?,
+        ) {
+            updates.push((
+                row.get::<_, i64>(0).map_err(err)?,
+                names::kind(p, g.season),
+                g,
+            ));
+        }
+    }
+    for (id, kind, g) in updates {
+        db.execute(
+            "UPDATE media SET title=?,season=?,episode=?,kind=?,unsure=? WHERE id=?",
+            params![g.title, g.season, g.episode, kind, g.unsure, id],
+        )
+        .map_err(err)?;
+    }
     Ok(())
 }
 
@@ -106,6 +154,7 @@ pub(crate) fn stage_numbers(
     )",params![title,season,first]).map_err(err)?;
     Ok(())
 }
+/// Call this after `stage_numbers`, in the same transaction.
 pub(crate) fn finish_numbers(tx: &rusqlite::Transaction<'_>) -> Result<()> {
     // A merge may have left an unused id behind. Foreign keys guard against
     // committing a partially moved group of files.
@@ -151,6 +200,44 @@ mod tests {
         }
     }
 
+    #[test]
+    fn review_compound_files_without_sharing_history() {
+        let mut db = memory();
+        for name in [
+            "Serie - 12.mkv",
+            "Serie - 12.5.mkv",
+            "Serie S01E12-E13.mkv",
+            "Serie - 12v2 [1080p].mkv",
+            "Serie - OP1.mkv",
+            "Serie - ED1.mkv",
+        ] {
+            upsert(&db, Path::new(name), None).unwrap();
+        }
+        change(&mut db, 1, Change::Watched).unwrap();
+        let items = snapshot(&db).unwrap().items;
+        assert!(items[0].watched && items[3].watched);
+        for m in &items[1..3] {
+            assert!(m.unsure && !m.watched && m.episode_id.is_none());
+        }
+        assert_eq!((&*items[4].kind, &*items[5].kind), ("OP", "ED"));
+        assert_ne!(items[4].episode_id, items[5].episode_id);
+        // Simulate older guesses, including a manually corrected file.
+        db.execute_batch(
+            "DELETE FROM catalog_updates;
+            UPDATE media SET title='Serie',episode=12,unsure=0,position=55 WHERE id=2;
+            UPDATE media SET title='Otro',episode=7,unsure=0 WHERE id=3;",
+        )
+        .unwrap();
+        init(&db).unwrap();
+        let items = snapshot(&db).unwrap().items;
+        assert!(items[1].unsure && items[1].episode_id.is_none());
+        assert_eq!(items[1].position, 55.);
+        assert!(!items[2].unsure && items[2].episode == 7);
+        db.execute_batch("UPDATE media SET title='Serie',episode=12,unsure=0 WHERE id=2;")
+            .unwrap();
+        init(&db).unwrap();
+        assert!(!snapshot(&db).unwrap().items[1].unsure);
+    }
     #[test]
     fn splits_extras_but_keeps_editions_and_history_together() {
         let mut db = memory();

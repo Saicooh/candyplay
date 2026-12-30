@@ -411,6 +411,13 @@ export class Room {
         this.act('pause', id)
         return
       case 'seek':
+        if (m.go && s.phase === 'playing' && s.at <= now) {
+          // It has gone on playing while this message was on its way.
+          const late = ((this.live.get(id)?.rtt ?? 0) / 2) * s.rate
+          Object.assign(s, { position: clamp(m.position + late), at: now })
+          this.act('seek', id, at)
+          return
+        }
         this.stop(m.position, s.phase === 'paused' ? 'paused' : 'waiting')
         this.waitFor(WAIT.seek, now)
         this.act('seek', id, at)

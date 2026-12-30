@@ -121,7 +121,7 @@ dirección del servidor puede gastar a propósito lo del día, y aquí nada lo i
 
 ## Privacidad
 
-- Candyplay cifra los nombres, los títulos y los mensajes con una clave que sale de la invitación, y el servidor los
+- Candyplay cifra los nombres, las fotos, los títulos y los mensajes con una clave que sale de la invitación, y el servidor los
   reparte sin tenerla. El secreto es corto para poder escribirlo, y quien lleva el servidor podría averiguarlo con
   muchísimo cálculo. La página de invitación también viene del servidor, así que uno modificado podría leer ahí el
   secreto. Pegar el enlace en Candyplay evita esa página. [Cuánto protege](PROTOCOL.md#what-that-is-worth) (en inglés).

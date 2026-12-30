@@ -1,7 +1,16 @@
 import { invoke } from '@tauri-apps/api/core'
 import { seasonIds } from '../lib/activity'
 import { identity } from '../lib/artwork'
-import { EpisodeGuide, moveLabels, readLabels, setLabel, type Guide, type Tag } from '../lib/episodeTags'
+import {
+  EpisodeGuide,
+  isExtra,
+  offsetOf,
+  moveLabels,
+  readLabels,
+  setLabel,
+  type Guide,
+  type Tag,
+} from '../lib/episodeTags'
 import { t } from '../lib/i18n'
 import type { Media } from '../lib/types'
 import { artwork } from './artwork.svelte'
@@ -9,7 +18,20 @@ import { native } from './native'
 import { notices } from './notices.svelte'
 import { preferences } from './preferences.svelte'
 
-export const guide = new EpisodeGuide((id, offset) => invoke<Guide>('episode_tags', { id, offset }))
+let revision = $state(0)
+export const guide = new EpisodeGuide(
+  (id, offset) => invoke<Guide>('episode_tags', { id, offset }),
+  localStorage,
+  () => revision++,
+)
+
+export function omitExtra(m: Media) {
+  revision
+  const id = guideId(m)
+  return isExtra(
+    overrides(m)?.[m.episode] ?? (id ? guide.cached(id, offsetOf(m.episode))?.[m.episode] : undefined),
+  )
+}
 
 const key = 'episodeLabels'
 let choices = $state.raw(readLabels(localStorage.getItem(key)))

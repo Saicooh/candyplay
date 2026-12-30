@@ -67,6 +67,10 @@ pub struct Options {
     #[serde(default)]
     discord_hide_paused: bool,
     #[serde(default)]
+    discord_thumbs: bool,
+    #[serde(default)]
+    discord_upload: bool,
+    #[serde(default)]
     announce: bool,
     /// The room's episode that this player follows.
     #[serde(default)]
@@ -373,7 +377,8 @@ fn watch(
     #[cfg(windows)]
     let mut presence = rooms
         .discord_client()
-        .and_then(|client| discord::Presence::new(e, opts, client));
+        .and_then(|client| discord::Presence::new(e, opts, client))
+        .map(|p| p.thumbnails(opts, window.state::<crate::Library>().dir().join("frames")));
     let mut progress = progress::Progress::new(id, e, opts, joined);
     let active = if opts.private || joined {
         None

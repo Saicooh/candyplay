@@ -29,7 +29,7 @@
 
   const tabs = ['gaps', 'extras', 'review'] as const
   let tab = $state<(typeof tabs)[number]>(dialogs.name === 'extras' ? 'extras' : 'gaps')
-  let search = $state('')
+  let search = $state(dialogs.media?.title ?? '')
   const match = (m: Media) => m.title.toLowerCase().includes(search.trim().toLowerCase())
   let episodes = $derived(library.visible.flatMap((s) => s.items))
   let extras = $derived(episodes.filter((m) => !m.season && match(m)))
@@ -64,12 +64,17 @@
     if (ids.length) return linkedCards(ids, signal, false)
   })
   let totals = $derived(new Map(linked.data?.map((c) => [c.id, aired(c, Date.now())])))
+  function knownEnd(m: Media) {
+    const manual = library.totalOf(m.title, m.season)
+    if (manual) return manual
+    const airedTotal = totals.get(idOf(m) ?? 0)
+    if (airedTotal != null) return airedTotal
+    // Keep the season that opened this dialog usable offline.
+    const selected = dialogs.media
+    return selected?.title === m.title && selected.season === m.season ? library.seasonEnd(m) : 0
+  }
   let gaps = $derived(
-    missingEpisodes(
-      library.visible,
-      library.offline,
-      (m) => library.totalOf(m.title, m.season) || totals.get(idOf(m) ?? 0) || 0,
-    ).filter((g) => match(g.item)),
+    missingEpisodes(library.visible, library.offline, knownEnd).filter((g) => match(g.item)),
   )
   function update(m: Media) {
     if (m.folder !== null) {

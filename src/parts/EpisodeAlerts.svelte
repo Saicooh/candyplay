@@ -37,11 +37,7 @@
   let candidates = $derived.by(() => {
     if (!preferences.saved.episodeAlerts || library.sample) return []
     return library.visible.flatMap((series) => {
-      const item = following(
-        series,
-        library.unavailable,
-        (m) => library.totalOf(m.title, m.season) || artwork.of(m)?.episodes,
-      )
+      const item = following(series, library.unavailable, library.seasonEnd)
       if (!item) return []
       const meta = artwork.of(item.anchor)
       const id = seasonIds(meta).anilist

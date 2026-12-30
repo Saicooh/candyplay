@@ -1,5 +1,87 @@
 # Candyplay
 
+## 1.0.2 — 2026-12-30
+
+### English
+
+Customize your reactions, add a profile photo in rooms and show episode thumbnails on Discord.
+
+#### ✨ New features
+
+- **Custom reactions.** Choose from 30 emoji for keys **1** to **6** in **Watch together → Reactions** or from the player's chat.
+- **Profile photos.** Click the circle next to your name in **Watch together** to add a photo. Others will see it in the room and in the player.
+- **Discord thumbnails.** With Discord activity enabled, turn on **Show an episode thumbnail** in **Settings → Integrations** to replace the cover with an image from the episode.
+
+#### 🎨 Improvements
+
+- **Sync lists.** In **Settings → Integrations**, preview changes to Candyplay, MyAnimeList and AniList before you confirm. You can exclude any destination or review each series individually.
+- **Player controls.** With chat open, move the pointer to the top or bottom edge of the video to show the controls.
+- **Missing episodes.** In a series, select the number of available episodes to see which ones are missing, even at the smallest window size.
+- **Room settings.** You can now change your name, color and server in **Watch together**. The color picker has more space.
+- **Discord activity.** Your status takes up less space in rooms and no longer shows the video resolution.
+- **Release history.** Select **Release history on GitHub** in the update dialog to see all versions. In **Settings → About → See what's new → All release notes**, you can read the notes offline, grouped by category starting with this release.
+
+#### 🐛 Fixes
+
+- **Playback in rooms.** Seeking keeps the video playing for everyone. If you press pause right after the jump, everyone pauses with you.
+- **Episode history.** Files numbered 12.5 or 12–13 go to **Folders → Files to identify** and keep separate progress from episode 12. Candyplay recognizes OP1 and ED1 as extras.
+- **Season changes.** When the season total is known, **Home** and autoplay warn about missing final episodes before moving on to the next season.
+- **Subtitles.** **Remember for this series** keeps your Spanish variant when tracks change order. A full dialogue track that includes signs and songs now counts as full subtitles.
+- **Post-credits scenes.** The player stops the credits skip at chapters labeled as mid-credits or post-credits scenes.
+- **Skipped filler.** With **Skip filler and recaps** on, skipped episodes stay out of **Continue watching** and list sync leaves them unwatched.
+- **Hide spoilers.** Hovering over the timeline now hides thumbnails of scenes you haven't reached yet.
+- **Sample library.** The banner on **Home** opens the episode list, where you can explore details without trying to play a sample file.
+- **Profile color.** Choosing a color no longer creates a room by mistake.
+
+#### 🔒 Privacy and compatibility
+
+- **Image uploads.** If TVMaze has no episode image, Discord keeps the cover. Candyplay only sends a video frame to a public host if you also enable **Upload a frame if there's no image** in **Settings → Integrations**. Anyone with the link can see it.
+- **Room compatibility.** People using 1.0.1 see only the original six reactions. Profile photos require 1.0.2 or later and can take about 20 seconds to appear.
+- **Self-hosted rooms.** Update your server to prevent playback from pausing when someone skips ahead or back.
+
+Download `Candyplay_1.0.2_x64-setup.exe` for 64-bit Windows 10 or 11.
+
+### Español
+
+Elige tus reacciones, añade una foto en las salas y muestra miniaturas de episodios en Discord.
+
+#### ✨ Novedades
+
+- **Reacciones personalizadas.** Elige entre 30 emojis para las teclas del **1** al **6** desde **Ver en grupo → Reacciones** o desde el chat del reproductor.
+- **Fotos de perfil.** Pulsa el círculo junto a tu nombre en **Ver en grupo** para añadir una foto. Los demás la verán en la sala y en el reproductor.
+- **Miniaturas en Discord.** Si ya compartes tu actividad en Discord, activa **Mostrar una miniatura del episodio** en **Ajustes → Integraciones** para sustituir la portada por una imagen del episodio.
+
+#### 🎨 Mejoras
+
+- **Sincronizar listas.** En **Ajustes → Integraciones**, revisa qué cambiará en Candyplay, MyAnimeList y AniList antes de confirmar. Puedes excluir cualquier destino o revisar las series una por una.
+- **Controles del reproductor.** Con el chat abierto, mueve el ratón al borde superior o inferior del vídeo para mostrar los controles.
+- **Episodios faltantes.** En la ficha de la serie, pulsa el número de episodios disponibles para ver cuáles faltan, incluso con la ventana al mínimo.
+- **Ajustes de las salas.** Ahora puedes cambiar tu nombre, color y servidor en **Ver en grupo**. El selector de color tiene más espacio.
+- **Actividad de Discord.** Tu estado ocupa menos espacio en las salas y ya no muestra la resolución del vídeo.
+- **Historial de versiones.** Pulsa **Historial en GitHub** en el aviso de actualización para ver todas las versiones. En **Ajustes → Acerca de → Ver novedades → Todas las notas** puedes leer las notas sin conexión, organizadas por categoría desde esta versión.
+
+#### 🐛 Correcciones
+
+- **Reproducción en salas.** El vídeo sigue reproduciéndose para todos al saltar a otro punto. Si pulsas pausa justo después del salto, el vídeo se detiene para toda la sala.
+- **Historial de episodios.** Los archivos numerados como 12.5 o 12–13 pasan a **Carpetas → Por identificar** y guardan su progreso por separado del episodio 12. Candyplay reconoce OP1 y ED1 como extras.
+- **Cambio de temporada.** Cuando se conoce el total, **Inicio** y la reproducción automática avisan si faltan episodios al final de la temporada antes de pasar a la siguiente.
+- **Subtítulos.** **Recordar para esta serie** conserva la variante de español aunque cambie el orden de las pistas. Las pistas con diálogos, carteles y canciones se reconocen como subtítulos completos.
+- **Escenas poscréditos.** El salto de créditos se detiene al llegar a un capítulo identificado como escena entre créditos o después de ellos.
+- **Relleno omitido.** Con **Omitir relleno y resúmenes** activo, los episodios omitidos dejan de aparecer en **Seguir viendo** y siguen sin marcarse como vistos al sincronizar listas.
+- **Ocultar spoilers.** Al pasar el ratón por la barra de tiempo se ocultan las miniaturas de escenas a las que aún no has llegado.
+- **Biblioteca de ejemplo.** El botón de **Inicio** abre los episodios para que puedas consultar sus detalles sin intentar reproducir un archivo de ejemplo.
+- **Color de perfil.** Elegir un color ya no crea una sala por error.
+
+#### 🔒 Privacidad y compatibilidad
+
+- **Subida de imágenes.** Si TVMaze no tiene imagen del episodio, Discord conserva la portada. Candyplay solo envía un fotograma a un servicio público si también activas **Subir un fotograma si no hay imagen** en **Ajustes → Integraciones**. Quien tenga el enlace podrá verlo.
+- **Compatibilidad en las salas.** Quienes usan la 1.0.1 solo ven las seis reacciones originales. Las fotos de perfil requieren la 1.0.2 o posterior y pueden tardar unos 20 segundos en aparecer.
+- **Servidor propio.** Actualiza también tu servidor para evitar que el vídeo se pause cuando alguien avance o retroceda.
+
+Descarga `Candyplay_1.0.2_x64-setup.exe` para Windows 10 u 11 de 64 bits.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v1.0.1...v1.0.2)
+
 ## 1.0.1 — 2026-12-30
 
 ### English

@@ -37,14 +37,29 @@ local chapters, known, length = {}, nil, nil
 local function refresh() known = nil; S.dirty = true end
 mp.observe_property('chapter-list', 'native', function(_, v) chapters = v or {}; refresh() end)
 
+-- A post-credits scene is story even when the title contains a configured
+-- credit keyword. Keep explicit manual marks independent of these heuristics.
+local function story(title)
+    local tight = title:lower():gsub('É','e'):gsub('é','e'):gsub('Í','i'):gsub('í','i'):gsub('–',''):gsub('—',''):gsub('[%s%p]+','')
+    return B.has(tight, {'postcredit','poscredit','midcredit','aftercredit','afterthecredit',
+        'despuesdeloscredit','trasloscredit','entrecredit','escenacredit','creditsscene',
+        'duringcredit','afterending','aftered','postedscene','postending'})
+end
+local function matches(title, words)
+    for _, word in ipairs(words) do
+        if word == 'ending' then
+            if title:match('^%s*ending%f[%A]') or title:match('%f[%a]ending%s*%d*%s*$') then return true end
+        elseif title:find(word,1,true) then return true end
+    end
+end
 -- Keep credit blocks separate to preserve scenes between them.
 local function from_chapters(kind)
     local list = {}
     for i, c in ipairs(chapters) do
         local title = (c.title or ''):lower()
         local to = chapters[i+1] and chapters[i+1].time or S.duration
-        local short = kind.tags and kind.tags[title:match('^(%a+)%d*%s*$')] or (kind.short and title:match(kind.short))
-        if (B.has(title, kind.words) or short) and to > c.time then
+        local short = kind.tags and kind.tags[title:match('^%s*(%a+)%s*%d*%s*$')] or (kind.short and title:match(kind.short))
+        if (matches(title, kind.words) or short) and to > c.time and not story(title) then
             list[#list+1] = {kind=kind, from=c.time, to=to, source='chapter'}
         end
     end
@@ -52,7 +67,14 @@ local function from_chapters(kind)
 end
 local function from_sound(kind)
     local s = found[kind.id]
-    return s and {{kind=kind, from=s.from, to=s.to, source='sound'}} or {}
+    if not s then return {} end
+    local to = s.to
+    for i,c in ipairs(chapters) do
+        if c.time < to and story(c.title or '') and (not chapters[i+1] or chapters[i+1].time > s.from) then
+            to = c.time
+        end
+    end
+    return to > s.from and {{kind=kind, from=s.from, to=to, source='sound'}} or {}
 end
 local function automatic(kind)
     local list = from_chapters(kind)

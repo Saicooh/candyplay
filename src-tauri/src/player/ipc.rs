@@ -292,6 +292,9 @@ mod tests {
                 }
                 ipc.send(json!(["get_property", "time-pos"])).unwrap();
                 ipc.receive().unwrap();
+                // Poll as a player would. A tight loop can fill the bounded
+                // command queue before Windows has even scheduled mpv.
+                std::thread::sleep(Duration::from_millis(1));
                 assert!(
                     start.elapsed() < Duration::from_secs(10),
                     "mpv is still open"

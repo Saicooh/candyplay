@@ -76,7 +76,7 @@ function A.defect()
 end
 
 function A.pick(track)
-    S.choice[track.type] = {lang=T.language(track), title=track.title or '', id=track.id, signs=T.signs(track)}
+    S.choice[track.type] = {lang=T.language(track), region=T.region(track), title=track.title or '', id=track.id, signs=T.signs(track)}
     S.changed = true
     mp.set_property(T.PROP[track.type], tostring(track.id))
     S.rows = nil

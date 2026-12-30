@@ -12,9 +12,9 @@ Your library marks the episode as watched when it ends. If you close it earlier,
 
 ### Compare the library and your lists
 
-With one or both accounts connected, open **Settings → Integrations → Sync lists**. Candyplay compares the IDs of each season against your lists. Local progress counts consecutive watched episodes starting at episode one. If the numbering differs, open the series menu in **Library** and choose **Detect seasons** before comparing.
+With one or both accounts connected, open **Settings → Integrations → Sync lists**. Candyplay compares the IDs of each season against your lists. Local progress counts consecutive watched episodes starting at episode one. If you skip episode 2 and watch 1 and 3, the counter reaches 3. Episode 2 stays unwatched in Candyplay and is excluded from imports while marked as skipped. If the numbering differs, open the series menu in **Library** and choose **Detect seasons** before comparing.
 
-Use **Keep** to choose the progress for each series. The highest count is suggested. Review the destinations before checking a row and applying the change. Choosing a lower count can reduce progress on an account. Scores, notes, dates and rewatch counts stay intact. Importing to Candyplay only marks unstarted episodes. Watched and partially played episodes stay as they are.
+You'll see a summary of what will change in Candyplay, MyAnimeList and AniList, using the highest progress for each series. Uncheck a place to leave it alone, then click **Update**. To decide series by series, open **Review all series one by one**, where **Use progress from** lets you pick another source. If it's lower, the series is unchecked and you're warned that progress on an account will go down. Series that would only add unwatched files to a list, or that differ only in status, are listed there unchecked. Scores, notes, dates and rewatch counts stay intact. Candyplay only marks unstarted episodes.
 
 To review player updates, enable **Confirm before sending** and save your settings. Under **Integrations** you can send or discard the latest progress per season for each account. Discarding an update keeps your local history intact.
 
@@ -87,6 +87,12 @@ If access expires, choose **Renew access** in **Settings → Integrations** and 
 Sharing is off by default. To turn it on, allow activity sharing in the Discord desktop app. In Candyplay, enable **Settings → Integrations → Show what I watch on Discord** and save your changes.
 
 Your profile shows `S2E5: Episode title` under the series name. If you turn on **Hide spoilers** or the episode has no title, you'll see just `S2E5`. Videos without a match on AniList or TMDB appear as "Watching a video".
+
+In a room, it shows `S2E5 · In a room` and the number of people. The episode title moves to the image text.
+
+Turn on **Show an episode thumbnail** to replace the cover with an image from the episode. Candyplay looks up the series title on TVMaze. If there's no image, the cover stays in place. Only if you enable **Upload a frame if there's no image** will Candyplay send a video frame to a public host (x0.at, Litterbox, freeimage.host, imglink.cc or tempfile.org). Anyone with the link can view it. This option is off by default. If Discord can't show the thumbnail, the cover comes back. Movies always use their cover.
+
+With **Hide spoilers** on, the thumbnail for a new episode appears once you're a fifth of the way through.
 
 To hide your activity while sharing is on:
 

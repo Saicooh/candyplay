@@ -56,7 +56,8 @@ local function press()
     S.focus, S.keyboard = nil, nil
     local b = under_mouse()
     -- Whatever is pressed outside, the text stays there and the keys go back to the video.
-    if not chat.over() then chat.rest() end
+    local talking = chat.over()
+    if not talking then chat.rest() end
     if b and b.slide then
         if b.id == SPEED_SLIDER then S.focus = b.id end
         S.drag = {id=b.id, slide=b.slide, update=slide_to, grab=0}
@@ -72,8 +73,8 @@ local function press()
         slide_to(false)
     elseif b then
         b.fn()
-        S.wake()
-    elseif chat.over() then S.wake()
+        if talking then S.pointed = B.now() else S.wake() end
+    elseif talking then S.pointed = B.now()
     elseif S.card then
         if S.card.kind == 'fluid' then S.card = nil end
     elseif S.panel then
@@ -205,7 +206,7 @@ local actions = {
         image.replay(not image.on())
     end,
     full=window.fullscreen, shot=A.capture, diagnosis=function() panels.open('diagnosis') end, help=function() panels.open('help') end,
-    hide=function() panels.close(); S.focus = nil; S.last = -math.huge end, quit=S.quit,
+    hide=function() panels.close(); S.focus = nil; S.last, S.pointed = -math.huge, nil end, quit=S.quit,
     room=function() panels.open('room') end,
 }
 local quiet = {hide=true, shot=true, time=true, defect=true}
@@ -289,7 +290,7 @@ if room.on then
             screen.draw()
         end, options)
     end
-    for i, kind in ipairs(room.KINDS) do add(tostring(i), function() room.react(kind) end, {repeatable=true}) end
+    for i = 1, #room.KINDS do add(tostring(i), function() room.react(room.KINDS[i]) end, {repeatable=true}) end
     -- mpv's own shortcuts would only change this player.
     for key, by in pairs({['[']=1/1.1, [']']=1.1, ['{']=0.5, ['}']=2}) do
         add(key, function() A.speed(S.speed*by) end, {repeatable=true})

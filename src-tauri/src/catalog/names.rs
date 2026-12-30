@@ -90,6 +90,30 @@ pub struct Guess {
 }
 static PART: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)^(?:part[e]?|cour)\s*\d+$").unwrap());
+// Inspect punctuation before cleaned() turns 12.5 into two integers. Require
+// an episode position so audio layouts like "5.1" don't split normal releases.
+static COMPOUND: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r"(?ix)
+        (?: ^ | [\s_]+-\s* | (?:^|[\s._-])
+            (?: (?:s|t|season|temporada)\s*[0-9]{1,2}[\s._-]* )?
+            (?: ep?|episodio|episode|cap(?:ítulo|itulo)?|[0-9]{1,2}x )\s* )
+        ([0-9]{1,4})
+        (?: \.[0-9]{1,2} | (?: [-–~+](?:(?:s[0-9]{1,2})?e)? | e )([0-9]{1,4}) )
+        (?:v\d+)?(?:$|[\s._\[\]-])",
+    )
+    .unwrap()
+});
+// With no episode marker, accept half episodes and short ranges at the end
+// of the release name, but not years or channel layouts like 5.1 and 7.1.
+static BARE_COMPOUND: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)[\s_]([0-9]{1,3})(?:\.5|[-–~+]([0-9]{1,3}))(?:v\d+)?(?:\s*\[[^]]*\])*\s*$")
+        .unwrap()
+});
+static SHORT_EXTRA: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?:^|\s+)(op|ed)\s*-?\s*(\d{1,3})?(?:v\d+)?(?:\s+(?:720|1080|2160)p)?$")
+        .unwrap()
+});
 static YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\((?:19|20)\d\d\)").unwrap());
 static EXTRA: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(?:^|[\s-])(ncop|nced|ovas?|oads?|pv|tr[aá]ilers?|teasers?|openings?|endings?)\s*-?\s*(?:\d+(?:v\d+)?)?(?:$|\s+(?:720|1080|2160)p$)").unwrap()
@@ -103,7 +127,15 @@ pub fn kind(p: &Path, season: i64) -> &'static str {
         p.file_stem().and_then(|s| s.to_str()).unwrap_or(""),
         p.parent().map(filename).unwrap_or(""),
     ] {
-        if let Some(m) = EXTRA.captures(&cleaned(name)) {
+        let clean = cleaned(name);
+        if let Some(m) = SHORT_EXTRA.captures(&clean) {
+            return if m[1].eq_ignore_ascii_case("op") {
+                "OP"
+            } else {
+                "ED"
+            };
+        }
+        if let Some(m) = EXTRA.captures(&clean) {
             return match m[1].to_ascii_lowercase().trim_end_matches('s') {
                 "ncop" => "NCOP",
                 "nced" => "NCED",
@@ -134,9 +166,44 @@ pub fn upgrade_title(p: &Path, title: String, season: i64, episode: i64) -> Stri
     title
 }
 pub fn infer(p: &Path) -> Guess {
-    parse(p, true)
+    let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+    if compound(stem) {
+        return Guess {
+            title: stem.to_owned(),
+            season: 1,
+            episode: 1,
+            unsure: true,
+        };
+    }
+    parse_with_extras(p, true, true)
+}
+fn compound(stem: &str) -> bool {
+    COMPOUND
+        .captures_iter(stem)
+        .chain(BARE_COMPOUND.captures(stem))
+        .any(|m| {
+            let from = m[1].parse::<u32>().unwrap();
+            m.get(2)
+                .is_none_or(|to| to.as_str().parse::<u32>().unwrap() > from)
+        })
+}
+// Only adjust rows that still have the exact old automatic identification.
+pub(super) fn revised(p: &Path, title: &str, season: i64, episode: i64) -> Option<Guess> {
+    let stem = p.file_stem()?.to_str()?;
+    if !compound(stem) && !SHORT_EXTRA.is_match(&cleaned(stem)) {
+        return None;
+    }
+    let old = parse(p, true);
+    if old.unsure || (old.title.as_str(), old.season, old.episode) != (title, season, episode) {
+        return None;
+    }
+    let next = infer(p);
+    (next != old).then_some(next)
 }
 fn parse(p: &Path, distinguish: bool) -> Guess {
+    parse_with_extras(p, distinguish, false)
+}
+fn parse_with_extras(p: &Path, distinguish: bool, short_extras: bool) -> Guess {
     let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("Vídeo");
     let s = cleaned(&BRACKET_EPISODE.replace_all(stem, " - $1 "));
     let mut parent = p.parent().unwrap_or(Path::new(""));
@@ -166,6 +233,10 @@ fn parse(p: &Path, distinguish: bool) -> Guess {
             .parse()
             .unwrap_or(1);
         episode = m[3].parse().unwrap_or(1);
+        title = cleaned(&s[..m.get(0).unwrap().start()]);
+    } else if let Some(m) = short_extras.then(|| SHORT_EXTRA.captures(&s)).flatten() {
+        season = 0;
+        episode = m.get(2).and_then(|n| n.as_str().parse().ok()).unwrap_or(1);
         title = cleaned(&s[..m.get(0).unwrap().start()]);
     } else if let Some(m) = SPECIAL.captures(&s) {
         season = 0;
@@ -231,6 +302,34 @@ fn parse(p: &Path, distinguish: bool) -> Guess {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn compound_numbers_are_not_editions() {
+        for file in [
+            "Serie - 12.5 [Recap].mkv",
+            "Serie 12.5 [Recap].mkv",
+            "Serie 01-02.mkv",
+            "Serie S01E12-E13.mkv",
+            "Serie T1E12.5.mkv",
+            "Serie.1x12-13.mkv",
+            "Serie S01E12-S01E13.mkv",
+            "Serie - 12–13.mkv",
+            "Serie - 01-02.mkv",
+            "Serie/12.5.mkv",
+            "Serie S01E01E02.mkv",
+        ] {
+            assert!(infer(Path::new(file)).unsure, "{file}");
+        }
+        for file in [
+            "Serie - 12v2 [5.1].mkv",
+            "Serie S01E12 AAC 5.1.mkv",
+            "Serie 2023-2024.mkv",
+            "Serie - 12 - 2024.mkv",
+            "86 - 100.mkv",
+            "Serie.S01E12.1080p.mkv",
+        ] {
+            assert!(!infer(Path::new(file)).unsure, "{file}");
+        }
+    }
     #[test]
     fn names() {
         for (s, t, a, b) in [

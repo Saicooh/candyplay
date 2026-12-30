@@ -6,6 +6,7 @@
   import { notices } from '../state/notices.svelte'
   import { room } from '../state/room.svelte'
   import Face from './Face.svelte'
+  import Look from './Look.svelte'
 
   const SEATS = 16
   let view = $derived(room.view!)
@@ -62,6 +63,11 @@
             ><UserMinus size={18} />{t('room.kick', { name: person.name })}</button
           >
         </div>
+      {:else if person.id === view.me && view.status === 'in'}
+        <button class="person" popovertarget="room-me" title={t('room.photo.edit')}
+          >{@render card(person, state)}</button
+        >
+        <Look id="room-me" />
       {:else}<div class="person">{@render card(person, state)}</div>{/if}
     </li>
   {/each}

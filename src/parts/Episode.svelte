@@ -24,11 +24,13 @@
         ? t('episode.missing')
         : m.watched
           ? t('episode.watched')
-          : !running
-            ? t('episode.pending')
-            : m.position && m.duration
-              ? reached(m)
-              : t('episode.watching'),
+          : m.omitted
+            ? t('episode.omitted')
+            : !running
+              ? t('episode.pending')
+              : m.position && m.duration
+                ? reached(m)
+                : t('episode.watching'),
   )
   let facts = $derived([
     ...(!lost && m.duration && !(running && m.position) ? [clock(m.duration)] : []),
@@ -62,7 +64,7 @@
   </p>
 {/snippet}
 {#snippet reveal()}
-  {#if veiled && !lost}
+  {#if veiled && !lost && !m.sample}
     <button
       class="icon reveal-details"
       title={t('actions.reveal')}

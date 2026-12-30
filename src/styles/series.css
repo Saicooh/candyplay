@@ -89,11 +89,6 @@
   min-width: 0;
   min-height: 0;
 }
-@media (max-width: 1100px) {
-  .availability {
-    display: none;
-  }
-}
 .thumb .no-art img {
   width: 2rem;
 }

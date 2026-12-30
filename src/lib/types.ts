@@ -12,7 +12,14 @@ export type Track = {
   channels: number
 }
 export type Info = { tracks: Track[]; duration: number; width: number; height: number; fps: number }
-export type Picked = { lang?: string; title?: string; id?: number; signs?: boolean; off?: boolean }
+export type Picked = {
+  lang?: string
+  region?: string
+  title?: string
+  id?: number
+  signs?: boolean
+  off?: boolean
+}
 export type Choice = {
   audio?: Picked
   sub?: Picked
@@ -46,6 +53,8 @@ export type Media = {
   reviewed: number
   seconds?: number
   watched: boolean
+  /** Derived from the skip preference and guide, never written as watched. */
+  omitted?: boolean
   missing: boolean
   unsure: boolean
   choice?: Choice | null
@@ -74,6 +83,7 @@ export type Series = {
   title: string
   items: Media[]
   current: Media
+  gap?: string
   played: number
   status: Status
 }

@@ -216,6 +216,56 @@ pub fn tmdb(path: &str, params: &[(&str, &str)]) -> Result<Value> {
     }
     json(res)
 }
+pub(super) fn tvmaze(path: &str, params: &[(&str, &str)]) -> Result<Value> {
+    let request = client()?.get(format!("https://api.tvmaze.com/{path}"));
+    json(request.query(params).send().map_err(err)?)
+}
+/// Sends one JPEG in a form and returns the reply.
+pub(super) fn upload(
+    url: &str,
+    fields: &[(&str, &str)],
+    file: &str,
+    jpeg: &[u8],
+) -> Result<String> {
+    let edge = uuid::Uuid::new_v4().simple().to_string();
+    let mut form = Vec::with_capacity(jpeg.len() + 1024);
+    for (name, value) in fields {
+        form.extend_from_slice(
+            format!(
+                "--{edge}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n"
+            )
+            .as_bytes(),
+        );
+    }
+    form.extend_from_slice(
+        format!("--{edge}\r\nContent-Disposition: form-data; name=\"{file}\"; filename=\"episode.jpg\"\r\nContent-Type: image/jpeg\r\n\r\n")
+            .as_bytes(),
+    );
+    form.extend_from_slice(jpeg);
+    form.extend_from_slice(format!("\r\n--{edge}--\r\n").as_bytes());
+    let res = client()?
+        .post(url)
+        .header(
+            "Content-Type",
+            format!("multipart/form-data; boundary={edge}"),
+        )
+        .body(form)
+        .send()
+        .map_err(err)?;
+    String::from_utf8(read(res, 100_000, 15)?).map_err(err)
+}
+pub(super) fn is_image(url: &str) -> bool {
+    client()
+        .and_then(|c| c.get(url).send().map_err(err))
+        .is_ok_and(|res| {
+            res.status().is_success()
+                && res
+                    .headers()
+                    .get("content-type")
+                    .is_some_and(|kind| kind.as_bytes().starts_with(b"image/"))
+                && res.content_length() != Some(0)
+        })
+}
 pub fn id_for(data: impl std::hash::Hash) -> String {
     use std::hash::Hasher;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();

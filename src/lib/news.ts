@@ -3,6 +3,7 @@
  * Only what matters to the people using Candyplay. The changelog has the rest.
  */
 export const releases = [
+  { version: '1.0.2', highlights: ['reactions', 'photos', 'discordThumbs'] },
   { version: '1.0.1', highlights: ['rooms', 'roomChat'] },
   { version: '1.0.0', highlights: ['party', 'episodes', 'merge', 'foldersAuto'] },
   { version: '0.9.0', highlights: ['mergeLists', 'stats', 'watched', 'identify'] },
@@ -30,8 +31,14 @@ export function releaseNotes(markdown: string, language: string) {
     .slice(1)
     .map((section) => {
       const version = section.split(/\s/, 1)[0]
-      const translated = section.split(/^### /m).find((part) => part.startsWith(heading))
-      const changes = [...(translated ?? '').matchAll(/^- (.+)$/gm)].map((match) => match[1])
-      return { version, changes }
+      const translated = section.split(/^### /m).find((part) => part.startsWith(heading)) ?? ''
+      const [intro, ...categories] = translated.split(/^#### /m)
+      // Before 1.0.2 the first paragraph was the installer and the list had no headings.
+      const summary = categories.length ? intro.slice(heading.length).trim() : ''
+      const sections = (categories.length ? categories : [intro]).map((part) => ({
+        title: categories.length ? part.split('\n', 1)[0].trim() : '',
+        changes: [...part.matchAll(/^- (.+)$/gm)].map((match) => match[1]),
+      }))
+      return { version, summary, sections }
     })
 }

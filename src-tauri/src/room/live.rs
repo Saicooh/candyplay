@@ -4,14 +4,16 @@ use super::{
     follow::{Follower, Out, Player, State},
     invite::{letters, Invite},
     link,
+    photo::{Photo, Photos},
     pipe::{self, Pipe},
     seal::{Keys, Kind},
-    view::{clean, Body, Card, Episode, Knock, Raw, React, Status, View, TIMES},
+    view::{clean, Body, Episode, Knock, Me, Raw, React, Status, View, TIMES},
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
     collections::VecDeque,
+    path::PathBuf,
     time::{Duration, Instant, SystemTime},
 };
 use tokio::{sync::mpsc, time::sleep_until};
@@ -27,7 +29,9 @@ pub struct Entry {
     /// Without a code, a new room is created.
     pub invite: Invite,
     pub keys: Keys,
-    pub me: Card,
+    pub me: Me,
+    /// A folder for the photos of this room.
+    pub photos: PathBuf,
     pub door: String,
     pub control: String,
 }
@@ -91,7 +95,11 @@ pub enum Ask {
         control: Option<String>,
     },
     Card {
-        me: Card,
+        me: Me,
+    },
+    /// The ones that this person has chosen for the keys.
+    Reactions {
+        kinds: Vec<React>,
     },
     End,
     /// The controls have just loaded, and what was sent before got lost.
@@ -107,8 +115,11 @@ pub enum Order {
 /// What the window has to know.
 pub enum Event {
     View(Box<View>),
+    Photo(String, String),
     Refused(Value),
     Pick(i64),
+    /// Chosen in the player, for the settings.
+    Reactions(Vec<React>),
     Over(String),
 }
 
@@ -129,6 +140,7 @@ struct Live<T> {
     trip: Option<f64>,
     clocks: Vec<Instant>,
     messages: VecDeque<Value>,
+    photos: Photos,
     tell: T,
 }
 
@@ -141,10 +153,17 @@ pub async fn run(
     let Entry {
         invite,
         keys,
-        me,
+        me: Me {
+            card: mut me,
+            picture,
+        },
+        photos: folder,
         door,
         control,
     } = entry;
+    let mut photos = Photos::new(folder);
+    let (photo, own) = photos.own(picture.as_deref());
+    me.photo = photo;
     let card = keys.seal(Kind::Card, &json!(me));
     let enter = json!({"type": "enter", "v": 1, "proof": keys.proof, "card": card});
     let create = json!({"type": "create", "v": 1, "lock": keys.lock, "card": card, "door": door, "control": control});
@@ -189,8 +208,12 @@ pub async fn run(
         trip: None,
         clocks: vec![],
         messages: VecDeque::new(),
+        photos,
         tell,
     };
+    if let Some(own) = own {
+        live.show_photo(own);
+    }
     live.publish();
     let mut poll = Instant::now();
     let mut turn = 0;
@@ -201,6 +224,10 @@ pub async fn run(
         let wake = wake.unwrap_or(f64::MAX).min(now + 60_000.);
         let wake = live.start + Duration::from_secs_f64(wake / 1000.);
         let clock = live.clocks.first().copied();
+        let photo = live
+            .photos
+            .wake()
+            .filter(|_| live.view.status == Status::In);
         tokio::select! {
             order = orders.recv() => match order {
                 // The window only wants the room as it is. The player already has the messages.
@@ -262,9 +289,18 @@ pub async fn run(
             }
             _ = sleep_until(wake.into()) => live.follower.drive(live.now()),
             _ = sleep_until(clock.unwrap_or(wake).into()), if clock.is_some() => live.ask_time(),
+            _ = sleep_until(photo.unwrap_or(wake).into()), if photo.is_some() => {
+                if let Some(body) = live.photos.say(&live.keys, Instant::now()) {
+                    live.send(json!({"type": "say", "body": body}));
+                }
+            }
         }
         live.carry_out();
     }
+}
+
+fn told(photo: &Photo) -> Value {
+    json!({"type": "photo", "id": photo.id, "file": photo.file})
 }
 
 impl<T: FnMut(Event)> Live<T> {
@@ -347,6 +383,8 @@ impl<T: FnMut(Event)> Live<T> {
             self.away = None;
         }
         self.view.update(&self.keys, raw);
+        self.photos
+            .look(&self.view.people, &self.view.me, Instant::now());
         self.follower.room(rules, now);
         self.publish();
     }
@@ -354,8 +392,18 @@ impl<T: FnMut(Event)> Live<T> {
         let from = message["from"].as_str().unwrap_or_default();
         let body = message["body"]
             .as_str()
-            .and_then(|body| self.keys.open::<Body>(Kind::Body, body))
-            .and_then(Body::clean);
+            .and_then(|body| self.keys.open::<Value>(Kind::Body, body));
+        let Some(body) = body else { return };
+        if body["photo"].is_object() || body["want"].is_array() {
+            if from != self.view.me {
+                let people = &self.view.people;
+                if let Some(photo) = self.photos.hear(&body, from, people, Instant::now()) {
+                    self.show_photo(photo);
+                }
+            }
+            return;
+        }
+        let body = Body::deserialize(body).ok().and_then(Body::clean);
         let (Some(body), Some(card)) = (body, self.view.card(from)) else {
             return;
         };
@@ -367,6 +415,7 @@ impl<T: FnMut(Event)> Live<T> {
         line["from"] = json!(from);
         line["name"] = json!(card.name);
         line["color"] = json!(card.color);
+        line["photo"] = json!(card.photo);
         line["at"] = json!(at);
         line["mine"] = json!(from == self.view.me);
         if let Some(pipe) = &self.pipe {
@@ -379,6 +428,12 @@ impl<T: FnMut(Event)> Live<T> {
                 self.messages.pop_front();
             }
         }
+    }
+    fn show_photo(&mut self, photo: Photo) {
+        if let Some(pipe) = &self.pipe {
+            pipe.tell(&told(&photo));
+        }
+        (self.tell)(Event::Photo(photo.id, photo.url));
     }
     fn refuse(&mut self, code: &str, re: &str) {
         let refused = json!({"type": "refused", "code": code, "re": re});
@@ -414,9 +469,13 @@ impl<T: FnMut(Event)> Live<T> {
         let n = self.follower.n().unwrap_or(0);
         if let Ask::Hello = ask {
             if let Some(pipe) = &self.pipe {
+                self.photos.known().iter().for_each(|p| pipe.tell(&told(p)));
                 self.messages.iter().for_each(|line| pipe.tell(line));
             }
             return self.publish();
+        }
+        if let Ask::Reactions { kinds } = ask {
+            return (self.tell)(Event::Reactions(kinds));
         }
         if self.view.status != Status::In
             && !matches!(ask, Ask::Open { .. } | Ask::Close | Ask::Pick { .. })
@@ -498,11 +557,18 @@ impl<T: FnMut(Event)> Live<T> {
                 message
             }
             Ask::Card { me } => {
-                let Some(me) = me.clean() else { return };
-                json!({"type": "card", "body": self.keys.seal(Kind::Card, &json!(me))})
+                let Some(mut card) = me.card.clean() else {
+                    return;
+                };
+                let (photo, own) = self.photos.own(me.picture.as_deref());
+                card.photo = photo;
+                if let Some(own) = own {
+                    self.show_photo(own);
+                }
+                json!({"type": "card", "body": self.keys.seal(Kind::Card, &json!(card))})
             }
             Ask::End => json!({"type": "end"}),
-            Ask::Hello => return,
+            Ask::Hello | Ask::Reactions { .. } => return,
         };
         self.send(message);
     }

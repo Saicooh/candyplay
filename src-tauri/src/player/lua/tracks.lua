@@ -10,6 +10,11 @@ T.IN_SENTENCE = {jpn=B.t('languagesInSentence.jpn'), spa=B.t('languagesInSentenc
     por=B.t('languagesInSentence.por'), fra=B.t('languagesInSentence.fra'), deu=B.t('languagesInSentence.deu'),
     ita=B.t('languagesInSentence.ita'), kor=B.t('languagesInSentence.kor'), zho=B.t('languagesInSentence.zho')}
 local SIGNS = {'sign','song','cartel','letrero','cancion','canción','forzad','forced','karaoke'}
+local FULL = {'full','complet','dialog'}
+-- Lua's lower() only folds ASCII in UTF-8 titles.
+local function normalized(title)
+    return (title:lower():gsub('Á','a'):gsub('á','a'):gsub('Ó','o'):gsub('ó','o'):gsub('Ñ','ñ'))
+end
 T.PROP = {audio='aid', sub='sid'}
 
 function T.language(t)
@@ -17,7 +22,17 @@ function T.language(t)
     return ISO[l] or l
 end
 function T.signs(t)
-    return t.forced == true or has((t.title or ''):lower(), SIGNS)
+    local title = normalized(t.title or '')
+    return t.forced == true or (not has(title, FULL) and has(title, SIGNS))
+end
+function T.region(t)
+    local suffix = (t.lang or ''):lower():match('^[^-_]*[-_]([^-_]+)')
+    if T.language(t) == 'spa' then
+        local title = normalized(t.title or '')
+        if suffix == '419' or suffix == 'la' or suffix == 'mx' or title:find('latin') then return '419' end
+        if suffix == 'es' or has(title, {'castellano','españa'}) then return 'es' end
+    end
+    return suffix
 end
 function T.list(kind)
     local list = {}
@@ -46,16 +61,16 @@ function T.information()
 end
 function T.label(t)
     local l = T.language(t)
-    local region, title = (t.lang or ''):lower(), t.title or ''
+    local title = t.title or ''
     local base = T.NAMES[l] or l:upper()
-    if l == 'spa' and (has(region, {'419', 'la', 'mx'}) or title:lower():find('latin')) then
+    if l == 'spa' and T.region(t) == '419' then
         base = B.t('languages.spaLatin')
     end
     if t.type == 'sub' and T.signs(t) then
         return base == '' and B.t('tracks.signs') or base..' ('..B.t('tracks.signs')..')'
     end
+    if t.type == 'sub' and has(normalized(title), FULL) then return (B.t('tracks.full', {language=base}):gsub('^ ', '')) end
     if title:lower():find('latin') then title = '' end
-    if t.type == 'sub' and has(title:lower(), {'full', 'complet', 'dialog', 'diálogo'}) then return (B.t('tracks.full', {language=base}):gsub('^ ', '')) end
     if base == '' then return title ~= '' and title or B.t('tracks.number', {n=t.id}) end
     if title == '' or title:lower() == base:lower() then return base end
     return base..' ('..title..')'
@@ -84,17 +99,18 @@ function T.select(kind, saved, preferred)
         if l == preferred then rank = 30 end
         if t.default then rank = rank+1 end
         if has(title:lower(), {'comment', 'comentario'}) then rank = rank-12 end
-        if kind == 'sub' and T.signs(t) == (saved and saved.signs or false) then rank = rank+8 end
+        if kind == 'sub' and T.signs(t) == (saved and saved.signs or false) then rank = rank+64 end
         if saved and l == saved.lang then
-            rank = rank+60
+            rank = rank+120
+            if saved.region and saved.region == T.region(t) then rank = rank+32 end
             if saved.title == title then rank = rank+20 end
             if saved.id == t.id then rank = rank+2 end
         end
-        if rank > score then best = t; score = rank end
+        if (l == preferred or (saved and l == saved.lang)) and rank > score then best = t; score = rank end
     end
     if best and score >= 30 then
         mp.set_property(T.PROP[kind], tostring(best.id))
-        return kind == 'audio' or not T.signs(best) or (saved and saved.signs)
+        return kind == 'audio' or not T.signs(best) or (saved and saved.signs), best
     end
     return false
 end

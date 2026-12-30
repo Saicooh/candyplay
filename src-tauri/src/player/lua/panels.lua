@@ -96,7 +96,9 @@ function panels.tracks()
     for _, track in ipairs(tracks.list('sub')) do
         local text = tracks.label(track)
         if doubts[track.id] and (track.title or '') == '' then text = text..'  '..t('tracks.number', {n=doubts[track.id]}) end
-        rows[#rows+1] = W.row('panel:s'..track.id, text, function() A.pick(track) end, {on=track.selected})
+        local original = track.title
+        local note = original and original ~= '' and not text:find(original, 1, true) and B.fit(original, 60) or nil
+        rows[#rows+1] = W.row('panel:s'..track.id, text, function() A.pick(track) end, {on=track.selected, note=note, h=note and 50 or nil})
     end
     rows[#rows+1] = W.row('panel:off', t('tracks.off'), A.subs_off, {on=mp.get_property('sid') == 'no'})
     if next(doubts) then

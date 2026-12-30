@@ -11,16 +11,21 @@ export function following(
   const last = s.items.filter((m) => m.watched && m.season > 0).at(-1)
   if (!last) return
   const total = totalOf(last)
+  let through = last.episode
+  for (const m of s.items) {
+    if (m.season === last.season && m.episode === through + 1 && m.omitted) through++
+  }
   const next = s.items.find((m) => m.season === last.season + 1)
   // Never skip a known gap or use the old season's airing schedule for its sequel.
   const boundary =
     next &&
-    (!total || total === last.episode) &&
-    !s.items.some((m) => m.season === last.season && m.episode > last.episode)
+    (!total || total === through) &&
+    !s.items.some((m) => m.season === last.season && m.episode > through)
   const anchor = boundary ? next : last
   const season = anchor.season
-  const episode = boundary && next.episode !== last.episode + 1 ? 1 : last.episode + 1
+  const episode = boundary && next.episode !== through + 1 ? 1 : through + 1
   const local = s.items.find((m) => m.season === season && m.episode === episode)
+  if (total && !boundary && !local && through >= total && through > last.episode) return
   if (local?.position || local?.played || (local && unavailable(local))) return
   return { last, anchor, season, episode, local }
 }

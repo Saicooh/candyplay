@@ -38,8 +38,9 @@ test('el informe solo enumera los ajustes que se cambiaron', () => {
   ])
 })
 test('el informe reúne el equipo, la biblioteca y los errores en ambos idiomas', () => {
-  // Neither the name nor the server of the rooms belong in a report.
-  const settings = { ...clone(defaults), roomName: 'Ana', roomServer: 'rooms.example.org' }
+  // Neither the name, the photo nor the server of the rooms belong in a report.
+  const mine = { roomName: 'Ana', roomPhoto: '/9j/4AAQ', roomServer: 'rooms.example.org' }
+  const settings = { ...clone(defaults), ...mine }
   const about = { version: '0.7.0', settings, now: 1798000000000 }
   const text = reportText(report, about)
   assert.match(text, /^Candyplay 0\.7\.0\n/)

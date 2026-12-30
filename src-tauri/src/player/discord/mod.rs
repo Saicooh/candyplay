@@ -1,11 +1,15 @@
 mod ipc;
 mod layout;
+mod thumbs;
 
 use super::{store::Episode, Options, Report};
 use crate::{artwork, room::Party, texts::t};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
-use std::time::{Duration, SystemTime};
+use std::{
+    path::PathBuf,
+    time::{Duration, SystemTime},
+};
 use tokio::sync::watch;
 
 const APPLICATION_ID: &str = "1586995545975685284";
@@ -39,6 +43,9 @@ pub(super) struct Presence<'a> {
     card: Value,
     timeline: Option<Timeline>,
     party: Option<Party>,
+    thumbs: Option<thumbs::Thumbs>,
+    titles: Vec<String>,
+    image: Option<String>,
     client: watch::Sender<Value>,
     sender: Option<watch::Sender<Value>>,
 }
@@ -58,9 +65,19 @@ impl<'a> Presence<'a> {
             card: Value::Null,
             timeline: None,
             party: None,
+            thumbs: None,
+            titles: Vec::new(),
+            image: None,
             client,
             sender: None,
         })
+    }
+
+    pub fn thumbnails(mut self, opts: &Options, frames: PathBuf) -> Self {
+        self.thumbs = opts
+            .discord_thumbs
+            .then(|| thumbs::Thumbs::new(frames, opts.discord_upload));
+        self
     }
 
     pub fn update(&mut self, db: &Connection, r: &Report, party: Option<Party>) {
@@ -72,6 +89,9 @@ impl<'a> Presence<'a> {
         {
             self.sender = None;
             self.timeline = None;
+            if let Some(thumbs) = &mut self.thumbs {
+                thumbs.stop();
+            }
             return;
         }
         let now = SystemTime::now()
@@ -97,7 +117,9 @@ impl<'a> Presence<'a> {
                 .and_then(|s| serde_json::from_str(&s).ok())
                 .unwrap_or(Value::Null);
             // Until AniList or TMDB identify the video, its title is only the name of a file.
+            self.titles.clear();
             let card = if art.is_object() {
+                self.titles = layout::titles(e, &art);
                 layout::card(e, self.show_title, &art)
             } else {
                 layout::unmatched()
@@ -106,6 +128,16 @@ impl<'a> Presence<'a> {
             self.card = card;
             self.version = version;
         }
+        // With spoilers hidden, wait until playback goes past the frame.
+        let seen = self.show_title || (r.dur > 0. && r.pos >= r.dur * thumbs::POINT);
+        let image = match &mut self.thumbs {
+            Some(thumbs) if seen && !self.titles.is_empty() => {
+                thumbs.image(self.episode, &self.titles, r.dur)
+            }
+            _ => None,
+        };
+        changed |= self.image != image;
+        self.image = image;
         if !changed
             && self
                 .timeline
@@ -115,7 +147,11 @@ impl<'a> Presence<'a> {
             return;
         }
         let mut activity = next.activity(self.card.clone());
+        if let Some(image) = &self.image {
+            layout::thumbnail(&mut activity, image);
+        }
         if let Some(party) = &self.party {
+            layout::room(&mut activity);
             layout::invite(&mut activity, party);
         }
         self.timeline = Some(next);
@@ -129,7 +165,6 @@ impl<'a> Presence<'a> {
 
 struct Timeline {
     now: i64,
-    resolution: Option<(u64, u64)>,
     playing: Option<Playing>,
 }
 
@@ -141,10 +176,6 @@ struct Playing {
 
 impl Timeline {
     fn new(r: &Report, now: i64) -> Self {
-        let resolution = r.info["width"]
-            .as_u64()
-            .zip(r.info["height"].as_u64())
-            .filter(|&(w, h)| w > 0 && h > 0);
         let playing = (!r.paused && !r.buffering).then(|| {
             let speed = super::playback_speed(r.speed);
             let millis = |s: f64| (s * 1000. / speed).round() as i64;
@@ -154,18 +185,11 @@ impl Timeline {
                 speed,
             }
         });
-        Self {
-            now,
-            resolution,
-            playing,
-        }
+        Self { now, playing }
     }
 
     // Allow for the delay between mpv status reports when detecting seeks.
     fn matches(&self, other: &Self) -> bool {
-        if self.resolution != other.resolution {
-            return false;
-        }
         match (&self.playing, &other.playing) {
             (None, None) => true,
             (Some(a), Some(b)) => {
@@ -177,7 +201,7 @@ impl Timeline {
 
     fn activity(&self, mut card: Value) -> Value {
         card["created_at"] = json!(self.now);
-        layout::indicator(&mut card, self.playing.is_none(), self.resolution);
+        layout::indicator(&mut card, self.playing.is_none());
         if let Some(p) = &self.playing {
             card["timestamps"] = json!({"start": p.start});
             if let Some(ms) = p.length {

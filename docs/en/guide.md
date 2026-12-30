@@ -6,11 +6,15 @@ When you first open Candyplay with an empty library, a tutorial shows you how to
 
 Candyplay checks for a new version when it opens and every 6 hours while it stays open. If there is one, it tells you and keeps an **Update** button in the sidebar. You can turn this off in **Settings → About**.
 
-After an update, Candyplay shows you what's new once, including highlights from any releases you skipped. **Settings → About → See what's new** shows all highlights, newest first. Choose **All release notes** to read the changes for each version, including releases before 0.8.0.
+After an update, Candyplay shows you what's new once, including highlights from any releases you skipped. Choose **Release history on GitHub** to open the full changelog in your browser.
+
+**Settings → About → See what's new** shows all highlights, newest first. Choose **All release notes** to read the changes offline for each version, including releases before 0.8.0.
 
 ## Your library
 
-**Home** has a banner for resuming a series, with your other shows under **Continue watching**. Select a thumbnail to play or a title to see the episodes. When 30 seconds or less remain, the banner lets you skip to the next consecutive episode if you have it.
+**Home** has a banner for resuming a series, with your other shows under **Continue watching**. Select a thumbnail to play or a title to see the episodes. When 30 seconds or less remain, the banner lets you skip to the next consecutive episode if you have it. If the season total is known and its final episodes are missing, autoplay stops before the next season.
+
+In the sample library, select **Episodes** and then **View details** to explore the episode information. The sample contains no video files.
 
 In **Library** you can filter your series by status. Open one to see your progress by season, and show its episodes as a grid or a list. If you have several versions of an episode, you can switch between them without losing your place.
 
@@ -28,7 +32,7 @@ Next to the season, choose **All episodes**, **Main episodes only** or **Filler 
 
 The remaining main episode count includes unfinished episodes in your library, counting each episode once even if you have multiple copies. Choose **Edit episode label** from the episode menu to set **Main story**, **Mixed**, **Filler** or **Recap**. Your choice stays on this PC and takes precedence over the guide, even offline. Choose **Use episode guide** to remove the correction.
 
-Under **Settings → Playback**, turn on **Play the next episode**, then **Skip filler and recaps** to skip them automatically. Labels can load while you watch. If they are still unavailable when the video ends, autoplay follows the usual order. This setting leaves the queue and the **Next** button unchanged.
+Under **Settings → Playback**, turn on **Play the next episode**, then **Skip filler and recaps** to skip them automatically. Labels can load while you watch. If they are still unavailable when the video ends, autoplay follows the usual order. This setting leaves the queue and the **Next** button unchanged. Skipped episodes stay in the episode list and out of **Continue watching**. Play them manually or turn off skipping to count them as unwatched again.
 
 Skipping an episode leaves it unwatched in your library. If you sync your lists, the progress on those services can advance to the number of the next episode you watch.
 
@@ -56,7 +60,7 @@ Enable **Refresh automatically** on each folder to monitor changes while Candypl
 
 ### Missing episodes, extras and versions
 
-Use **Library → Missing episodes** to find gaps by series and season. Locate moved files or retry disconnected folders. A season total you entered takes priority. Otherwise, with metadata enabled, Candyplay checks AniList for the latest aired episode of linked seasons.
+Use **Library → Missing episodes** to find gaps by series and season. You can also select the count of available episodes on the series page. Locate moved files or retry disconnected folders. A season total you entered takes priority. Otherwise, with metadata enabled, Candyplay checks AniList for the latest aired episode of linked seasons.
 
 In **Extras and versions**, find specials, OVAs, trailers, openings and endings. Use **Review versions** to confirm alternate copies of an episode or choose **Separate** and edit a file’s details. The files stay where they are.
 
@@ -71,7 +75,7 @@ These options are in the series menu:
 
 To fix the numbering, open the episode menu and choose **Edit series and number**. You can apply the change to the episodes after it too.
 
-Videos that Candyplay couldn't place are in **Folders**, under **Files to identify**. If several belong to the same series, select them to identify them together. Choose the series once and check each episode number. **Number in order** counts up from the first one.
+Videos that Candyplay couldn't place are in **Folders**, under **Files to identify**. This includes ambiguous numbers such as `Series - 12.5` or `Series - 12–13`. Updates preserve each file’s saved progress. Check its watched status before assigning a number. If several belong to the same series, select them to identify them together. Choose the series once and check each episode number. **Number in order** counts up from the first one.
 
 None of this changes your files. **Hide from library** hides a series without losing its progress, and you can bring it back under **Library → Hidden**.
 
@@ -99,7 +103,9 @@ Candyplay requests MyAnimeList rankings without using your account. When you ope
 
 Open **More → Characters** for names and portraits during playback. Candyplay requests them from AniList when you open the panel. This requires a linked series, metadata enabled and private playback off.
 
-Press `S` to choose the audio and subtitles. **Remember for this series** keeps those choices for future episodes.
+Press `S` to choose the audio and subtitles. **Remember for this series** keeps those choices for future episodes, including the Spanish variant when the track specifies one.
+
+With **Hide spoilers** on, the timeline only shows thumbnails up to the furthest point you've reached in the video.
 
 To change the speed, open **More options → Speed** and drag the slider between 0.5× and 2×. The **−** and **+** buttons and the mouse wheel move it in steps of 0.05×. For steps of 0.01×, press `Tab` when the panel opens and use the arrow keys. You can save a starting speed in **Settings → Playback**.
 
@@ -113,7 +119,7 @@ To change the size, color and outline, go to **Settings → Subtitles**. **Keep 
 
 In **Settings → Playback → Skippable chapters**, enter comma-separated terms for openings, endings, previews and recaps. Clear a field to disable title matching for that category. Short tags like `OP`, `ED` and `PV` can have numbers.
 
-If the video has chapters for the intro or credits, the button to skip them appears on its own. If it doesn't, open the series menu and choose **Intro and credits**. Candyplay compares the audio of the season's episodes to find the songs that repeat. It needs at least two episodes, and works better with more.
+If the video has chapters for the intro or credits, the button to skip them appears on its own. If a chapter identifies a mid-credits or post-credits scene, the skip ends before that scene. If it doesn't, open the series menu and choose **Intro and credits**. Candyplay compares the audio of the season's episodes to find the songs that repeat. It needs at least two episodes, and works better with more.
 
 You can also mark the start and end yourself by pressing `K` in the player. Your marks take priority over the chapters and the audio.
 
@@ -155,13 +161,15 @@ Several people can watch an episode at the same time, each on their own PC and w
 2. Click **Copy code** and send it. The other person pastes it under **Have a code?**.
 3. Choose a series and an episode on the same screen. Candyplay finds each person's copy on their PC, and playback starts once everyone has loaded it.
 
-Rooms use Candyplay's server by default. To use [your own server](../../server/README.md), enter its address in **Settings → Integrations → Room server**. The code you copy will include that address. Clear the field to switch back to Candyplay's server.
+To add a photo or change your color, click the circle next to your name. Inside a room, click your name in the list of people. Candyplay crops the photo to a square and shrinks it to 320 × 320 pixels and 16 KB at most. It can take about 20 seconds to reach the others. The people in the room see it, in the player too. Someone waiting at the door shows only as an initial, and earlier versions of Candyplay don't show photos.
+
+Rooms use Candyplay's server by default. To use [your own server](../../server/README.md), click **Room server** in **Watch together** and enter its address. The code you copy will include that address. Clear the field to switch back to Candyplay's server.
 
 In **Options**, whoever runs the room decides whether the code is enough to get in or each person needs approval, and who controls the video. Before the episode starts they can also turn on **Start when everyone is ready**, and it will wait until each person presses **I can start now**.
 
 If Candyplay can't find the episode in your library, you can pick the file yourself. If your copy has a different length from the group's, Candyplay tells you, because you may not stay in step.
 
-The chat and the reactions are in the player. Press `Y` to open the chat and write. `Enter` sends the message and `Esc` closes the chat. Keys `1` to `6` send reactions, and repeating one adds to its count. Press `J` to see who is there or copy the code. Closing the player doesn't take you out of the room, and you can go back to the episode.
+The chat and the reactions are in the player. Press `Y` to open the chat and write. `Enter` sends the message and `Esc` closes the chat. While it is open, the controls only appear when you move the mouse to the top or bottom edge. Keys `1` to `6` send reactions, and repeating one adds to its count. To change those six, click the icon next to them in the chat or **Reactions** in **Watch together**. Only people with version 1.0.2 or later see the new ones. Press `J` to see who is there or copy the code. Closing the player doesn't take you out of the room, and you can go back to the episode.
 
 Each person chooses their own subtitles, volume and picture modes. If you own Lossless Scaling and it doesn't show up, open **More → Picture and performance → Smoothness** in the player to see why.
 

@@ -1,5 +1,7 @@
 import { locale, t } from './i18n.ts'
+import { validPhoto } from './photo.ts'
 import { cleanName, serverName, validColor, type Control, type Door } from './rooms.ts'
+import { readReactions, usual } from './reactions.ts'
 import { shortcuts } from './shortcuts.ts'
 import { code, preferred } from './tracks.ts'
 import { readTune } from './tuning.ts'
@@ -53,6 +55,8 @@ export const defaults = {
   discord: false,
   discordHidePaused: false,
   discordInvite: false,
+  discordThumbs: false,
+  discordUpload: false,
   thumbs: 'local',
   metadata: true,
   updates: true,
@@ -60,6 +64,8 @@ export const defaults = {
   announce: false,
   roomName: '',
   roomColor: '',
+  roomPhoto: '',
+  reactions: usual,
   roomServer: '',
   roomDoor: 'link' as Door,
   roomControl: 'everyone' as Control,
@@ -118,16 +124,23 @@ export const sections = {
     'discord',
     'discordHidePaused',
     'discordInvite',
-    'roomName',
-    'roomColor',
-    'roomServer',
-    'roomDoor',
-    'roomControl',
+    'discordThumbs',
+    'discordUpload',
   ],
   shortcuts: ['keys'],
   about: ['updates'],
 } satisfies Record<string, (keyof Settings)[]>
 export type Section = keyof typeof sections
+/** These are in Watch together, and restoring a section of Settings leaves them alone. */
+export const roomSettings = [
+  'roomName',
+  'roomColor',
+  'roomPhoto',
+  'reactions',
+  'roomServer',
+  'roomDoor',
+  'roomControl',
+] satisfies (keyof Settings)[]
 export const accents = ['#ff79a6', '#aa80f6', '#579aff', '#28b5ad', '#ff834d']
 export const controlNames: Record<string, string> = {
   next: t('controls.next'),
@@ -171,10 +184,14 @@ export function readSettings(text: string | null): Settings {
     saved.episodeTags = saved.episodeTags !== false
     saved.discordHidePaused = saved.discordHidePaused === true
     saved.discordInvite = saved.discordInvite === true
+    saved.discordThumbs = saved.discordThumbs === true
+    saved.discordUpload = saved.discordUpload === true
     delete saved.discordId
     saved.roomName = cleanName(String(saved.roomName ?? ''))
     saved.roomServer = serverName(String(saved.roomServer ?? '')) ?? ''
     if (!validColor(saved.roomColor)) saved.roomColor = base.roomColor
+    saved.reactions = readReactions(saved.reactions)
+    if (!validPhoto(saved.roomPhoto)) saved.roomPhoto = base.roomPhoto
     if (saved.roomDoor !== 'ask') saved.roomDoor = base.roomDoor
     if (saved.roomControl !== 'host') saved.roomControl = base.roomControl
     // Version 0.1.0 stored automatic theme selection as a skin.

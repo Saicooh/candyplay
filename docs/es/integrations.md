@@ -12,9 +12,9 @@ En tu biblioteca, el episodio se marca como visto cuando termina. Si lo cierras 
 
 ### Comparar la biblioteca y las listas
 
-Con una o ambas cuentas conectadas, abre **Ajustes → Integraciones → Sincronizar listas**. Candyplay compara los identificadores de cada temporada con las listas. El avance local cuenta los episodios consecutivos vistos desde el primero. Si la numeración no coincide, abre el menú de la serie en **Biblioteca** y pulsa **Detectar temporadas** antes de comparar.
+Con una o ambas cuentas conectadas, abre **Ajustes → Integraciones → Sincronizar listas**. Candyplay compara los identificadores de cada temporada con las listas. El avance local cuenta los episodios vistos consecutivos desde el primero. Si omites el 2 y ves el 1 y el 3, el contador llega al 3. El 2 sigue sin verse en Candyplay y queda fuera de la importación mientras esté omitido. Si la numeración no coincide, abre el menú de la serie en **Biblioteca** y pulsa **Detectar temporadas** antes de comparar.
 
-En **Conservar**, elige el avance de cada serie. Se propone el mayor. Revisa los destinos antes de marcar la casilla y aplicar el cambio. Si eliges un avance menor, puedes reducir el número de episodios vistos de una cuenta. Las notas, comentarios, fechas y repeticiones se conservan. Al importar a Candyplay solo se marcan episodios sin empezar. Se mantienen los ya vistos y los que dejaste a medias.
+Verás un resumen de lo que cambiará en Candyplay, MyAnimeList y AniList con el avance más alto de cada serie. Desmarca un sitio para no tocarlo y pulsa **Actualizar**. Para decidir serie por serie, abre **Revisar las series una por una**: en **Usar el avance de** puedes elegir otro origen. Si es menor, la serie se desmarca y se avisa de que bajará el avance de una cuenta. Las series que solo añadirían archivos sin ver a una lista, o que solo difieren en el estado, aparecen ahí sin marcar. Las notas, comentarios, fechas y repeticiones se conservan. En Candyplay solo se marcan episodios sin empezar.
 
 Para revisar lo que envía el reproductor, activa **Confirmar antes de enviar** y guarda los cambios. En **Integraciones** podrás enviar o descartar el último avance de cada temporada por cuenta. El descarte no afecta al historial local.
 
@@ -87,6 +87,12 @@ Si caduca el permiso de una cuenta, pulsa **Renovar permiso** en **Ajustes → I
 Por defecto, Candyplay no comparte lo que ves. Si quieres mostrarlo en tu perfil, permite compartir tu actividad en Discord de escritorio. En Candyplay, activa **Ajustes → Integraciones → Mostrar lo que veo en Discord** y guarda los cambios.
 
 Debajo del nombre de la serie verás `S2E5: Nombre del episodio`. Si activas **Ocultar spoilers** o falta el título, solo aparecerá `S2E5`. Los vídeos sin ficha en AniList o TMDB aparecen como "Watching a video".
+
+En una sala verás `S2E5 · In a room` y el número de personas. El nombre del episodio pasa al texto de la imagen.
+
+Activa **Mostrar una miniatura del episodio** para cambiar la portada por una imagen del episodio. Candyplay busca el título de la serie en TVMaze. Si no hay imagen, mantiene la portada. Solo si activas **Subir un fotograma si no hay imagen**, Candyplay enviará un fotograma del vídeo a un servicio público (x0.at, Litterbox, freeimage.host, imglink.cc o tempfile.org). Cualquiera que tenga el enlace podrá verlo. Esta opción viene desactivada. Si Discord no puede mostrar la miniatura, vuelve la portada. Las películas siempre usan su portada.
+
+Con **Ocultar spoilers**, la miniatura de un episodio nuevo aparece cuando ya has visto una quinta parte.
 
 Para ocultar tu actividad en algunos momentos:
 

@@ -104,6 +104,10 @@ fn extract(path: &Path, dir: &Path, at: u64, failed: &mut Failed) -> Result<Stri
     failed.insert(key, Instant::now());
     Err(t("images.noThumbnail"))
 }
+pub(crate) fn still(path: &Path, dir: &Path, at: u64) -> Result<std::path::PathBuf> {
+    let mut failed = DECODER.lock().map_err(err)?;
+    extract(path, dir, at, &mut failed).map(|name| dir.join(name))
+}
 #[tauri::command]
 pub async fn episode_frame(
     state: State<'_, Library>,

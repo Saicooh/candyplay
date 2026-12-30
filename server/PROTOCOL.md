@@ -173,22 +173,22 @@ When nobody is left at the player, the room pauses where the last person left it
 
 ## Commands
 
-| Message                                   | Effect                                                                                                       |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `play { media, in?, force? }`             | Start when everybody is ready. `in` adds a countdown, up to 10 s. Without it, during a countdown, start now. |
-| `pause { media, position? }`              | Pause. `position` is what this person saw, kept if within 2 s.                                               |
-| `seek { media, position }`                | Go to that point and wait for everybody, or stay paused.                                                     |
-| `rate { media, rate }`                    | Change the speed.                                                                                            |
-| `media { after, info, position?, play? }` | Change the episode.                                                                                          |
-| `say { body }`                            | Send a sealed message or reaction. It also comes back to its author.                                         |
-| `card { body }`                           | Change your sealed name and picture.                                                                         |
-| `prepared { on }`                         | Say that you're prepared, in the waiting room.                                                               |
-| `leave`                                   | Go out and give up the place. The room ends when no places are left.                                         |
-| `check { on }`                            | Host. Open or close the waiting room.                                                                        |
-| `admit { id }`, `deny { id }`             | Host. Answer a knock.                                                                                        |
-| `kick { id }`, `host { id }`              | Host. Remove someone or give them the room.                                                                  |
-| `room { control?, door? }`                | Host. Change who controls and who gets in.                                                                   |
-| `end`                                     | Host. End the room for everybody.                                                                            |
+| Message                                   | Effect                                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `play { media, in?, force? }`             | Start when everybody is ready. `in` adds a countdown, up to 10 s. Without it, during a countdown, start now.       |
+| `pause { media, position? }`              | Pause. `position` is what this person saw, kept if within 2 s.                                                     |
+| `seek { media, position, go? }`           | Go to that point and wait for everybody, or stay paused. With `go`, a room that is playing doesn't stop: see below |
+| `rate { media, rate }`                    | Change the speed.                                                                                                  |
+| `media { after, info, position?, play? }` | Change the episode.                                                                                                |
+| `say { body }`                            | Send a sealed message or reaction. It also comes back to its author.                                               |
+| `card { body }`                           | Change your sealed name and picture.                                                                               |
+| `prepared { on }`                         | Say that you're prepared, in the waiting room.                                                                     |
+| `leave`                                   | Go out and give up the place. The room ends when no places are left.                                               |
+| `check { on }`                            | Host. Open or close the waiting room.                                                                              |
+| `admit { id }`, `deny { id }`             | Host. Answer a knock.                                                                                              |
+| `kick { id }`, `host { id }`              | Host. Remove someone or give them the room.                                                                        |
+| `room { control?, door? }`                | Host. Change who controls and who gets in.                                                                         |
+| `end`                                     | Host. End the room for everybody.                                                                                  |
 
 `play`, `pause`, `seek`, `rate` and `media` are for everybody, or only for the host if `control` is `host`.
 
@@ -196,6 +196,10 @@ When nobody is left at the player, the room pauses where the last person left it
 `stale`. `after` in `media` works the same way (0 for the first one), so two "next" that cross on the way move one episode,
 not two. When a new `media` from someone else arrives, ignore your person's "next" for 2 seconds: they were
 probably reacting to the same credits.
+
+With `go`, whoever jumps goes on playing from there and `hold` doesn't change. The others see that the room is somewhere else
+while it plays, and jump to where it will be when their jump ends. Someone who can't play from there says `loading`, as
+always. An older server ignores `go` and waits for everybody.
 
 While someone drags the seek bar, send only the final point. Each `seek` makes everybody load again, and undoing it
 goes back to where the last one started.
@@ -241,6 +245,16 @@ card   AAECAwQFBgcICQoLDA0ODxAREhMUFRYXJIZs0IYAT5KO2ficaA5tvLz-3VyZ-e3B2hW_LfM2Q
 ```
 
 That `card`, in a single line, opens as `{"name":"Ana","color":"#ff79a6"}`.
+
+A profile photo needs nothing from the server. The card names it with `photo`, the first 8 bytes of the SHA-256 of the
+file in hexadecimal, and the file travels in the `body` of several `say`:
+
+- `{"photo":{"id","part","of","data"}}` is a piece: up to 16, each with up to 1360 characters of base64. The file is a JPEG of
+  up to 16,320 bytes and 320 × 320 pixels. Ignore it unless the sender's card has that `id` and the file matches it.
+- `{"want":["<id>"]}` asks for the photos that haven't arrived. The owner sends them again to everybody,
+  10 seconds after the last time at the earliest.
+
+Candyplay sends the first 3 pieces together and leaves 1.5 seconds between the rest, so they fit in the limit of `say` along with the chat.
 
 The server rejects any character outside base64url. That catches most text sent by mistake, but not a single word such
 as a name, so test the client's encryption separately.

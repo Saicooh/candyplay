@@ -9,6 +9,7 @@
   import Options from './Options.svelte'
   import People from './People.svelte'
   import Picker from './Picker.svelte'
+  import Reactions from './Reactions.svelte'
   import Stage from './Stage.svelte'
 
   let view = $derived(room.view!)
@@ -23,6 +24,7 @@
   <div class="heading">
     <h1>{t('places.together')}</h1>
     <div class="actions">
+      <Reactions />
       {#if room.hosting && !lost}<Options />{/if}
       <button class="btn" onclick={leaveRoom}><DoorOpen size={18} />{t('room.leave')}</button>
     </div>
