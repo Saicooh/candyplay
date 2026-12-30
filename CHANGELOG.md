@@ -1,5 +1,49 @@
 # Candyplay
 
+## 1.0.4 — 2026-12-30
+
+### English
+
+Keep the opening, skip the credits, or choose a different combination for each series.
+
+#### ✨ New features
+
+- **Automatic skips.** In **Settings → Playback**, turn on **Offer to skip intros and credits**, then choose **Automatically skip the opening**, **Automatically skip the ending**, or both. If you rewind, you can watch the part you skipped.
+- **Per-series skips.** Open **Intro and credits** from a series menu and choose **Automatic** or **Manual** for each part across all seasons. Choose **Default** to follow your playback settings again.
+
+#### 🎨 Improvements
+
+- **Smoother transitions.** You can follow an episode as you move it in the queue. Series details and related settings now expand and collapse smoothly.
+- **Shorter prompts.** Settings and dialogs have less text that repeats what the buttons already say.
+
+#### 🔒 Privacy and compatibility
+
+- **Manual by default.** Candyplay saves your per-series choices on this device. Skips in **Watch together** rooms always stay manual.
+
+Download `Candyplay_1.0.4_x64-setup.exe` for 64-bit Windows 10 or 11.
+
+### Español
+
+Disfruta del opening, salta el ending o elige una combinación distinta para cada serie.
+
+#### ✨ Novedades
+
+- **Saltos automáticos.** En **Ajustes → Reproducción**, activa **Ofrecer saltar introducción y créditos** y elige **Saltar el opening automáticamente**, **Saltar el ending automáticamente** o ambos. Si retrocedes, podrás ver el tramo que te saltaste.
+- **Saltos por serie.** Abre **Introducción y créditos** en el menú de una serie y elige **Automático** o **Manual** para cada tramo en todas las temporadas. Elige **General** para volver a usar los ajustes de reproducción.
+
+#### 🎨 Mejoras
+
+- **Transiciones más suaves.** Puedes seguir con la vista un episodio al moverlo en la cola. Los detalles de las series y las opciones relacionadas en Ajustes se despliegan y se pliegan con suavidad.
+- **Textos más breves.** En los ajustes y los diálogos hay menos explicaciones que repiten lo que ya dicen los botones.
+
+#### 🔒 Privacidad y compatibilidad
+
+- **Saltos manuales por defecto.** Candyplay guarda tus preferencias por serie en este equipo. En las salas de **Ver en grupo**, los saltos siempre son manuales.
+
+Descarga `Candyplay_1.0.4_x64-setup.exe` para Windows 10 u 11 de 64 bits.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v1.0.3...v1.0.4)
+
 ## 1.0.3 — 2026-12-30
 
 ### English

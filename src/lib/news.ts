@@ -3,6 +3,7 @@
  * Only what matters to the people using Candyplay. The changelog has the rest.
  */
 export const releases = [
+  { version: '1.0.4', highlights: ['autoSkip'] },
   { version: '1.0.3', highlights: ['photoCrop', 'discordLink'] },
   { version: '1.0.2', highlights: ['reactions', 'photos', 'discordThumbs'] },
   { version: '1.0.1', highlights: ['rooms', 'roomChat'] },

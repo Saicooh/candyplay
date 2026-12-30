@@ -18,6 +18,7 @@
     ListFilter,
     MessageCircle,
     SmilePlus,
+    SkipForward,
     Sparkles,
     UserRound,
   } from '@lucide/svelte'
@@ -45,6 +46,7 @@
   const integrations = () => router.go('settings', 'integrations')
   const openLibrary = () => router.go('library')
   const features = {
+    autoSkip: { icon: SkipForward, open: () => router.go('settings', 'playback') },
     photoCrop: { icon: Crop, open: () => router.go('together') },
     discordLink: { icon: Link2, open: integrations },
     reactions: { icon: SmilePlus, open: () => router.go('together') },

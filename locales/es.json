@@ -2101,6 +2101,11 @@
       "text": "Elige entre 30 emojis para las teclas del 1 al 6. Cámbialos desde el chat del reproductor o en Ver en grupo.",
       "open": "Abrir Ver en grupo"
     },
+    "autoSkip": {
+      "title": "Saltos automáticos",
+      "text": "¿Te quedas con el opening y saltas el ending? Elige qué saltar en Reproducción o abre Introducción y créditos en el menú de una serie.",
+      "open": "Abrir Reproducción"
+    },
     "photoCrop": {
       "title": "Encuadra tu foto",
       "text": "Elige una foto en Ver en grupo. Arrástrala y ajusta el zoom hasta que quede como quieres. Pulsa Usar foto para confirmar.",

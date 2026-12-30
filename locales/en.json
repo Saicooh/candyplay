@@ -2095,6 +2095,11 @@
       "text": "Choose from 30 emoji for keys 1 to 6. Change them from the chat in the player or in Watch together.",
       "open": "Open Watch together"
     },
+    "autoSkip": {
+      "title": "Automatic skips",
+      "text": "Love the opening but skip the credits? Choose what to skip in Playback or open Intro and credits from a series menu.",
+      "open": "Open Playback"
+    },
     "photoCrop": {
       "title": "Frame your photo",
       "text": "Choose a photo in Watch together. Drag and zoom until it looks right, then click Use photo to confirm.",

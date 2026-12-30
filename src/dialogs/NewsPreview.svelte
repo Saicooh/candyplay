@@ -10,6 +10,7 @@
     ListFilter,
     ListOrdered,
     Play,
+    SkipForward,
     Star,
     Undo2,
     Upload,
@@ -48,7 +49,19 @@
 </script>
 
 <div class="scene">
-  {#if name === 'reactions'}
+  {#if name === 'autoSkip'}
+    <div class="mini">
+      <strong>{t('dialogs.marks.title')}</strong>
+      <div class="line">
+        {t('dialogs.marks.intro')}
+        <span class="label"><Play />{t('dialogs.marks.manual')}</span>
+      </div>
+      <div class="line">
+        {t('dialogs.marks.ending')}
+        <span class="label"><SkipForward />{t('dialogs.marks.auto')}</span>
+      </div>
+    </div>
+  {:else if name === 'reactions'}
     <div class="mini">
       <div class="keys">
         {#each mine as kind, i}<div><img src={drawing(kind)} alt="" />{i + 1}</div>{/each}
