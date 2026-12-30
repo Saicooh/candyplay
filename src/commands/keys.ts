@@ -8,7 +8,7 @@ import { chooseFile } from './open'
 export function shortcut(e: KeyboardEvent) {
   if (e.defaultPrevented || e.isComposing || dialogs.element.open || menu.shown) return
   // Escape and type-ahead belong to the open picker, even when nested in Settings.
-  if (e.target instanceof HTMLOptionElement) return
+  if (e.target instanceof HTMLOptionElement || document.querySelector(':popover-open')) return
   const { keys } = preferences.saved
   const pressed = keyName(e)
   // An empty key name would match unassigned shortcuts.

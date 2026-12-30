@@ -47,7 +47,10 @@ pub struct Rooms {
 /// Whether the room can be joined from Discord.
 #[derive(Default)]
 struct Discord {
+    enabled: bool,
     on: bool,
+    launch: Option<tokio::time::Instant>,
+    client: Option<watch::Sender<serde_json::Value>>,
     players: usize,
     lobby: Option<watch::Sender<serde_json::Value>>,
 }
@@ -63,12 +66,14 @@ pub struct Party {
 impl Party {
     /// As in `server/src/protocol.ts`.
     const SEATS: usize = 16;
-    fn of(view: &View) -> Option<Self> {
+    pub(crate) fn of(view: &View) -> Option<Self> {
         if !matches!(view.status, Status::In | Status::Lost) || view.link.is_empty() {
             return None;
         }
         let people = view.people.len().clamp(1, Self::SEATS);
-        let open = view.door != "closed" && people < Self::SEATS;
+        let open = matches!(view.status, Status::In)
+            && matches!(view.door.as_str(), "ask" | "link")
+            && people < Self::SEATS;
         Some(Self {
             // The same for everybody in the room, and it says nothing about how to enter.
             id: Sha256::digest(&view.link)[..16]
@@ -113,6 +118,11 @@ pub struct Defaults {
 }
 
 impl Rooms {
+    pub fn discord_client(&self) -> Option<watch::Sender<serde_json::Value>> {
+        let discord = self.discord.lock().ok()?;
+        discord.enabled.then_some(())?;
+        discord.client.clone()
+    }
     fn order(&self, order: Order) -> bool {
         let live = self.live.lock().ok();
         live.is_some_and(|live| live.as_ref().is_some_and(|l| l.orders.send(order).is_ok()))
@@ -154,7 +164,11 @@ impl Rooms {
         match party.filter(|_| discord.players == 0) {
             None => discord.lobby = None,
             Some(party) => match &discord.lobby {
-                None => discord.lobby = Some(crate::player::show_lobby(&party)),
+                None => {
+                    if let Some(client) = &discord.client {
+                        discord.lobby = Some(crate::player::show_lobby(client, &party));
+                    }
+                }
                 Some(lobby) => {
                     let card = crate::player::lobby(&party);
                     lobby.send_if_modified(|shown| {
@@ -239,10 +253,25 @@ pub async fn room_leave(app: AppHandle) {
 pub fn room_view(rooms: State<'_, Rooms>) -> Option<Box<View>> {
     rooms.live.lock().ok()?.as_ref()?.view.clone()
 }
+impl Discord {
+    fn sync(&mut self, app: &AppHandle) {
+        if !self.enabled && self.launch.is_none() {
+            self.client = None;
+        } else if self.client.is_none() {
+            let app = app.clone();
+            self.client = Some(crate::player::connect_discord(move |link| {
+                receive(&app, link)
+            }));
+        }
+    }
+}
+
 #[tauri::command]
-pub fn room_discord(rooms: State<'_, Rooms>, on: bool) {
+pub fn room_discord(app: AppHandle, rooms: State<'_, Rooms>, enabled: bool, on: bool) {
     if let Ok(mut discord) = rooms.discord.lock() {
-        discord.on = on;
+        discord.enabled = enabled;
+        discord.on = enabled && on;
+        discord.sync(&app);
     }
     rooms.show();
 }
@@ -312,7 +341,6 @@ async fn follow(
                 rooms.show();
                 sent
             }
-            Event::Said(said) => app.emit("room-said", said),
             Event::Refused(refused) => app.emit("room-refused", refused),
             Event::Pick(id) => app.emit("room-pick", serde_json::json!({ "id": id })),
             Event::Over(reason) => {
@@ -354,6 +382,33 @@ pub fn goodbye(app: &AppHandle) {
 }
 
 const SCHEME: &str = "candyplay:";
+// The Windows launch command contains no user-supplied text. The invitation arrives over RPC.
+const DISCORD: &str = "discord";
+
+/// Only accept the exact room links Candyplay generates. Never open a URL received from RPC.
+pub(crate) fn discord_link(link: &str) -> bool {
+    link.len() <= 128 && Invite::read(link, None).is_some_and(|invite| invite.link() == link)
+}
+
+/// Accepting a Discord invitation also works without sharing activity. In this case the
+/// connection lasts only long enough for Discord to deliver the pending ACTIVITY_JOIN.
+fn discord_launch(app: &AppHandle) {
+    let until = tokio::time::Instant::now() + Duration::from_secs(60);
+    if let Ok(mut discord) = app.state::<Rooms>().discord.lock() {
+        discord.launch = Some(until);
+        discord.sync(app);
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep_until(until).await;
+        if let Ok(mut discord) = app.state::<Rooms>().discord.lock() {
+            if discord.launch == Some(until) {
+                discord.launch = None;
+                discord.sync(&app);
+            }
+        };
+    });
+}
 /// The installer registers `candyplay://` with this in front. Whatever else such an address
 /// brings to the command line is ignored, because anyone can write one.
 pub const FLAG: &str = "--invite";
@@ -365,6 +420,9 @@ fn from_command_line() -> Option<String> {
         return None;
     }
     let link = args.next()?.into_string().ok()?;
+    if link == DISCORD {
+        return Some(link);
+    }
     let head = link.get(..SCHEME.len())?;
     (head.eq_ignore_ascii_case(SCHEME) && Invite::read(&link, None).is_some()).then_some(link)
 }
@@ -399,8 +457,11 @@ pub fn hand_over() -> bool {
 }
 /// Waits for invitations opened while Candyplay is running.
 pub fn listen(app: &AppHandle) {
-    if let Ok(mut invites) = app.state::<Rooms>().invites.lock() {
-        invites.waiting = from_command_line();
+    let launch = from_command_line();
+    if launch.as_deref() == Some(DISCORD) {
+        discord_launch(app);
+    } else if let Ok(mut invites) = app.state::<Rooms>().invites.lock() {
+        invites.waiting = launch;
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -424,7 +485,9 @@ pub fn listen(app: &AppHandle) {
             let read = start.read_to_end(&mut link);
             let _ = tokio::time::timeout(Duration::from_secs(2), read).await;
             let link = String::from_utf8(link).unwrap_or_default();
-            if Invite::read(&link, None).is_some() {
+            if link == DISCORD {
+                discord_launch(&app);
+            } else if Invite::read(&link, None).is_some() {
                 receive(&app, link);
             }
         }
@@ -443,5 +506,44 @@ fn receive(app: &AppHandle, link: String) {
         let _ = app.emit("room-invite", link);
     } else {
         invites.waiting = Some(link);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn discord_only_gets_a_link_while_others_can_join() {
+        let link = "https://rooms.example.org/r/ABCDEFGH#JKMNPQRS";
+        let mut view = View::new("ABCDEFGH".into(), link.into());
+        assert!(Party::of(&view).is_none());
+        view.status = Status::In;
+        view.door = "ask".into();
+        let party = Party::of(&view).unwrap();
+        assert_eq!(party.link.as_deref(), Some(link));
+        assert!(!party.id.contains("JKMNPQRS"));
+        view.status = Status::Lost;
+        assert!(Party::of(&view).unwrap().link.is_none());
+        view.status = Status::In;
+        view.door = "closed".into();
+        assert!(Party::of(&view).unwrap().link.is_none());
+        view.door = "link".into();
+        view.people = (0..Party::SEATS)
+            .map(|i| view::Person {
+                id: i.to_string(),
+                card: Card {
+                    name: "Guest".into(),
+                    color: "#ff79a6".into(),
+                },
+                player: "away".into(),
+                fits: None,
+                here: true,
+                prepared: false,
+            })
+            .collect();
+        assert!(Party::of(&view).unwrap().link.is_none());
+        view.people.pop();
+        assert_eq!(Party::of(&view).unwrap().link.as_deref(), Some(link));
     }
 }

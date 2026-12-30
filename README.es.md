@@ -27,9 +27,9 @@ Candyplay agrupa los vídeos de tu PC por serie y temporada sin moverlos ni reno
 
 ### Ver en grupo
 
-- Entra con un enlace de invitación. Para crear una sala, configura un [servidor de salas](server/README.es.md) en **Ajustes → Integraciones**.
+- Crea una sala y pasa el código a los demás.
 - Cada persona abre su archivo. Las pausas, los saltos y los cambios de episodio llegan a todos.
-- Habla y reacciona sin salir del vídeo.
+- Chatea y reacciona sin salir del vídeo.
 
 ### Descubrir y llevar la cuenta
 

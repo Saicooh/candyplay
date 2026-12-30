@@ -95,8 +95,11 @@ Para ocultar tu actividad en algunos momentos:
 
 ### Invitar a una sala
 
-Activa **Permitir que entren a mis salas desde Discord** en la misma sección. Mientras estás en una sala, tu actividad muestra cuántas personas hay y el botón **Join the room**, que abre la invitación. Aparece también antes de poner un episodio.
+1. Abre Discord de escritorio. En **Ajustes → Integraciones → Discord** de Candyplay, activa **Mostrar lo que veo en Discord** y **Permitir que entren a mis salas desde Discord**. Pulsa **Guardar cambios**.
+2. En **Ver en grupo**, crea una sala. Elige **Con mi permiso** si quieres aceptar a cada persona. Discord recibe la invitación y también pueden usarla quienes vean tu actividad.
+3. Abre un chat de Discord y pulsa **+ → Invitar a jugar a Candyplay**. Puedes hacerlo antes de elegir un episodio o durante la reproducción. Mientras se admiten invitaciones, Discord muestra Candyplay como un juego.
+4. Al pulsar **Unirse** en Discord, Candyplay se abre en el PC de la otra persona. Si ya está viendo un vídeo, la invitación espera a que lo cierre. Cada persona necesita su propia copia del episodio.
 
-Discord recibe el enlace de la sala, y cualquiera que vea tu perfil puede usarlo. Crea la sala con **Con mi permiso** si quieres decidir quién entra. El botón desaparece si cierras la puerta de la sala o si ocultas la actividad. Discord no te muestra tus propios botones, así que pide a otra persona que lo compruebe.
+Si falta la opción, pulsa **Probar conexión** en Candyplay. Comprueba que compartes tu actividad en Discord, que quedan plazas y que la sala admite gente. Si usas otro cliente, una versión anterior de Candyplay o un servidor con una dirección muy larga, también puedes usar **Copiar código** en la sala.
 
 Los episodios que ves con **Reproducir sin historial** nunca aparecen en Discord.

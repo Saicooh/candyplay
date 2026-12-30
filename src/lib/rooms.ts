@@ -8,7 +8,6 @@ import type { Media, Series } from './types.ts'
 export type Card = { name: string; color: string }
 export type Door = 'ask' | 'link' | 'closed'
 export type Control = 'everyone' | 'host'
-export type Reaction = 'heart' | 'laugh' | 'wow' | 'cry' | 'fire' | 'clap'
 /** What the others need to find their own copy. Season 0 holds the specials. */
 export type Episode = {
   title: string
@@ -53,24 +52,12 @@ export type Order =
   | { type: 'away'; missing: boolean }
   | { type: 'open'; id: number }
   | { type: 'play' | 'force' | 'pause' | 'end' | 'close' | 'hello' }
-  | { type: 'say'; text: string }
-  | { type: 'react'; kind: Reaction }
   | { type: 'check' | 'prepared'; on: boolean }
   | { type: 'admit' | 'deny' | 'kick' | 'host'; id: string }
   | { type: 'room'; door?: Door; control?: Control }
   | { type: 'card'; me: Card }
-export type Said = Card & { from: string; text?: string; react?: Reaction; at: number }
 
-export const reactions: Record<Reaction, string> = {
-  heart: '❤️',
-  laugh: '😂',
-  wow: '😮',
-  cry: '😭',
-  fire: '🔥',
-  clap: '👏',
-}
 export const NAME = 24
-export const MESSAGE = 300
 export const validColor = (text: unknown) => typeof text === 'string' && /^#[0-9a-f]{6}$/i.test(text)
 /** The same rules as in `room/view.rs`. */
 const INVISIBLE = /[\p{Cc}\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\ufeff]/gu
@@ -102,7 +89,10 @@ const address = new RegExp(
 export const typed = (text: string) => text.replace(/[\s\p{Pd}]/gu, '').toUpperCase()
 export const groups = (code: string) => code.match(/.{1,4}/g)?.join('-') ?? ''
 
-/** `server` is empty in a code written by hand. A link can come inside a longer message. */
+/**
+ * `server` is empty in a code that doesn't say it: `ABCD-EFGH-JKMN-PQRS`, or
+ * `ABCD-EFGH-JKMN-PQRS@rooms.example.org`. A link can come inside a longer message.
+ */
 export function readInvite(text: string): {
   invite?: Invite
   problem?: 'link' | 'letters' | 'long' | 'short'
@@ -113,15 +103,33 @@ export function readInvite(text: string): {
     if (!server) return { problem: 'link' }
     return { invite: { server, code: link[3].toUpperCase(), secret: link[4].toUpperCase() } }
   }
-  if (/[/#:]/.test(text)) return { problem: 'link' }
-  const all = typed(text)
-  if (code.test(all)) return { invite: { server: '', code: all.slice(0, 8), secret: all.slice(8) } }
+  const [hand, ...place] = text.split('@')
+  const server = place.length === 1 ? serverName(place[0]) : ''
+  if (/[/#:]/.test(hand) || server === undefined || place.length > 1) return { problem: 'link' }
+  const all = typed(hand)
+  if (code.test(all)) return { invite: { server, code: all.slice(0, 8), secret: all.slice(8) } }
   if (new RegExp(`[^${LETTERS}]`).test(all)) return { problem: 'letters' }
   return { problem: all.length > 16 ? 'long' : 'short' }
 }
 export const linkOf = ({ server, code, secret }: Invite) =>
   server ? `https://${server}/r/${code}#${secret}` : groups(code + secret)
-export const serverOf = (view: View) => readInvite(view.link).invite?.server ?? ''
+/** What people pass to each other. It only names the server if it isn't the usual one. */
+export const codeOf = ({ server, code, secret }: Invite, usual: string | null | undefined) =>
+  groups(code + secret) + (server && server !== usual ? '@' + server : '')
+
+/** The field of the code while someone types or pastes, and where the caret goes. */
+export function shapeCode(text: string, caret: number, usual: string | null | undefined) {
+  const { invite } = readInvite(text)
+  if (invite && /[/@]/.test(text)) {
+    const code = codeOf(invite, usual)
+    return { text: code, caret: text.includes('/') ? code.length : Math.min(caret, code.length) }
+  }
+  if (/[/#:@]/.test(text)) return { text, caret }
+  const before = typed(text.slice(0, caret)).length
+  const end = caret === text.length
+  const shaped = groups(typed(text))
+  return { text: shaped, caret: end ? shaped.length : before + Math.floor(Math.max(0, before - 1) / 4) }
+}
 
 // Finding the same episode in another library
 
@@ -323,59 +331,10 @@ export function stateOf(p: Person, view: View): State {
   if (p.player === 'loading' || view.waiting.includes(p.id)) return 'loading'
   return p.match === 'different' ? 'different' : 'watching'
 }
-export type Happening = Card & {
-  what: 'came' | 'went' | 'host' | 'episode'
-  episode?: Episode
-}
-export type Line = { key: number; at: number } & (
-  { said: Said; happened?: undefined } | { happened: Happening; said?: undefined }
-)
-type Block = {
-  key: number
-  at: number
-  /** The first of several messages in a row from the same person. */
-  said?: Said
-  texts: string[]
-  happened?: Happening
-  reacted?: { name: string; react: Reaction; times: number }[]
-}
-/** Messages in a row from the same person go together, and so do the reactions of everybody. */
-export function blocks(log: Line[]) {
-  const list: Block[] = []
-  for (const { key, at, said, happened } of log) {
-    const last = list.at(-1)
-    if (happened) list.push({ key, at, texts: [], happened })
-    else if (said.react) {
-      const { name, react } = said
-      const reacted = last?.reacted ?? []
-      const same = reacted.find((r) => r.name === name && r.react === react)
-      if (same) same.times++
-      else reacted.push({ name, react, times: 1 })
-      if (!last?.reacted) list.push({ key, at, texts: [], reacted })
-    } else if (last?.said?.from === said.from && at - last.at < 5 * 60000)
-      last.texts.push(said.text ?? '')
-    else list.push({ key, at, texts: [said.text ?? ''], said })
-  }
-  return list
-}
-/** What the chat tells between messages. */
-export function happenings(before: View | null, now: View): Happening[] {
-  if (!before?.me || before.me !== now.me || !before.people.length) return []
-  const card = (id: string | null | undefined): Card => {
-    const { name = '', color = '' } = now.people.find((p) => p.id === id) ?? {}
-    return { name, color }
-  }
-  const were = new Map(before.people.map((p) => [p.id, p]))
-  const are = new Set(now.people.map((p) => p.id))
-  const list: Happening[] = []
-  for (const { id, name, color } of now.people)
-    if (!were.has(id)) list.push({ what: 'came', name, color })
-  for (const { id, name, color } of before.people)
-    if (!are.has(id)) list.push({ what: 'went', name, color })
-  if (now.host !== before.host) list.push({ what: 'host', ...card(now.host) })
-  if (now.episode && now.episode.n !== before.episode?.n) {
-    const by = now.last?.kind === 'media' ? now.last.by : null
-    list.push({ what: 'episode', ...card(by), episode: now.episode })
-  }
-  return list
+/** Who came in and who went out between these two views. */
+export function crossings(before: View | null, now: View | null) {
+  if (!before?.me || before.me !== now?.me || !before.people.length) return { came: [], went: [] }
+  const missing = (from: Person[], there: Person[]) =>
+    from.filter((p) => !there.some((q) => q.id === p.id)).map((p) => p.name)
+  return { came: missing(now.people, before.people), went: missing(before.people, now.people) }
 }

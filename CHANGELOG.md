@@ -1,5 +1,35 @@
 # Candyplay
 
+## 1.0.1 — 2026-12-30
+
+### English
+
+Windows 10 or 11, 64-bit installer `Candyplay_1.0.1_x64-setup.exe`.
+
+- **Simpler rooms.** When you create a room in **Watch together**, your series appear on the same screen. Pick one, choose an episode and it opens for everyone. Who can join and who controls the video are now under **Options**.
+- **Room code.** **Copy code** replaces the invitation link. If someone opens a link, Candyplay fills in the code for them. Codes for your own server end in @ and its address.
+- **Chat.** The conversation now lives in the player, in a side panel with names, times and unread messages. Press **Y** to open it. **Enter** sends the message and **Esc** closes the panel.
+- **Reactions.** Each one moves in its own way and shows who sent it. Repeat a reaction to add to its count. Use keys **1** to **6** or the buttons in the chat.
+- **Invite from Discord.** Turn on **Let others join my rooms from Discord** in **Settings → Integrations**, then use **+ → Invite to Play Candyplay** in a Discord chat. Requires the Discord desktop app.
+- **Player menu for guests.** The episode list and **Next episode** now appear for everyone in a room.
+- **Lossless Scaling.** It could disappear until you restarted Candyplay if the video closed while you were in a room. If it isn't available, **More → Picture and performance → Smoothness** in the player now says why.
+- **Next episode in a room.** The same error could keep the next episode from opening.
+
+### Español
+
+Instalador para Windows 10 u 11 de 64 bits `Candyplay_1.0.1_x64-setup.exe`.
+
+- **Salas más sencillas.** Al crear una sala en **Ver en grupo**, tus series aparecen en la misma pantalla. Elige una y luego el episodio, y se abrirá para todos. Quién puede entrar y quién controla el vídeo están ahora en **Opciones**.
+- **Código de la sala.** **Copiar código** sustituye al enlace de invitación. Si alguien abre un enlace, Candyplay deja el código ya escrito. Los códigos de un servidor propio terminan en @ y su dirección.
+- **Chat.** La conversación está ahora en el reproductor, en un panel lateral con nombres, horas y mensajes sin leer. Pulsa **Y** para abrirlo. **Intro** envía el mensaje y **Esc** cierra el panel.
+- **Reacciones.** Cada una se mueve a su manera y muestra quién la envió. Si repites la misma, se van sumando. Usa las teclas del **1** al **6** o los botones del chat.
+- **Invitar desde Discord.** Activa **Permitir que entren a mis salas desde Discord** en **Ajustes → Integraciones** y usa **+ → Invitar a jugar a Candyplay** en un chat de Discord. Necesitas Discord de escritorio.
+- **Menú del reproductor para invitados.** La lista de episodios y **Siguiente episodio** aparecen ahora para todos los que están en la sala.
+- **Lossless Scaling.** Podía desaparecer hasta reiniciar Candyplay si el vídeo se cerraba mientras estabas en una sala. Si no está disponible, **Más → Imagen y rendimiento → Fluidez** explica el motivo en el reproductor.
+- **Siguiente episodio en una sala.** Ese mismo error podía impedir que se abriera el episodio siguiente.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v1.0.0...v1.0.1)
+
 ## 1.0.0 — 2026-12-30
 
 ### English

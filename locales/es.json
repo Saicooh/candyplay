@@ -332,11 +332,13 @@
       "discordHidePaused": "Ocultar actividad al pausar",
       "discordHidePausedNote": "La actividad vuelve a aparecer en Discord cuando reanudas el vídeo.",
       "discordInvite": "Permitir que entren a mis salas desde Discord",
-      "discordInviteNote": "Mientras estás en una sala, tu actividad muestra un botón con la invitación. Puede usarlo cualquiera que vea tu perfil.",
+      "discordJoin": "Unirse",
+      "discordInviteNote": "Desde una sala, usa el + de un chat de Discord para invitar. También pueden unirse desde tu perfil. Elige «Con mi permiso» para decidir quién entra.",
       "discordTest": "Probar conexión",
       "discordTestNote": "Comprueba la conexión sin mostrar actividad en tu perfil.",
       "discordChecking": "Conectando con Discord…",
-      "discordConnected": "Conexión con Discord comprobada.",
+      "discordConnected": "Discord está conectado y admite invitaciones de sala.",
+      "discordLimited": "El cliente conectado no admite invitaciones. Abre Discord de escritorio o usa Copiar código en la sala.",
       "keyboard": "Teclado y accesibilidad",
       "seek": "Avanzar o retroceder",
       "mediaKeys": "Teclas anterior y siguiente",
@@ -462,7 +464,7 @@
     },
     "roomEnd": {
       "title": "Terminar la sala",
-      "text": "Saldrán todos y la invitación dejará de funcionar.",
+      "text": "Saldrán todos y el código dejará de funcionar.",
       "confirm": "Terminar para todos"
     },
     "roomHost": {
@@ -1187,7 +1189,8 @@
       "lines": "Buscar una frase",
       "scale": "Escalado",
       "tune": "Opciones de escalado",
-      "room": "Sala"
+      "room": "Sala",
+      "chat": "Chat"
     },
     "actions": {
       "play": "Reproducir",
@@ -1323,7 +1326,13 @@
     },
     "lossless": {
       "broken": "Lossless Scaling no funciona con este vídeo",
-      "stopped": "{reason}. Se mantiene la interpolación de mpv."
+      "stopped": "{reason}. Se mantiene la interpolación de mpv.",
+      "why": {
+        "off": "Desactivado en Ajustes, Imagen y rendimiento",
+        "missing": "No está instalado en este equipo",
+        "failed": "Falló antes. Reinicia Candyplay para probar",
+        "unsupported": "Esta copia de Candyplay no lo incluye"
+      }
     },
     "scale": {
       "set": "Escalado con {name}",
@@ -1552,17 +1561,12 @@
       "deny": "Rechazar",
       "admitName": "Aceptar a {name}",
       "denyName": "Rechazar a {name}",
-      "copy": "Copiar la invitación",
-      "copied": "Invitación copiada",
+      "copy": "Copiar el código",
+      "copied": "Código copiado",
       "notCopied": "No se pudo copiar. El código es {code}",
       "write": "Escribir un mensaje",
       "hint": "Escribe un mensaje",
-      "typing": "{send} para enviar, {close} para cerrar",
-      "empty": "Aún no hay mensajes",
-      "earlier": {
-        "one": "Ver {n} mensaje anterior",
-        "other": "Ver {n} mensajes anteriores"
-      },
+      "empty": "Saluda o manda una reacción",
       "lastTitle": "Fin del episodio",
       "lastText": "No tienes un episodio siguiente.",
       "forAll": "Se abrirá para toda la sala",
@@ -1573,6 +1577,19 @@
         "left": "Saliste de la sala. Sigues por tu cuenta.",
         "replaced": "Entraste en la sala desde otro lugar. Aquí sigues por tu cuenta.",
         "lost": "Se perdió la conexión con la sala. Sigues por tu cuenta."
+      },
+      "self": "Tú",
+      "send": "Enviar",
+      "closeChat": "Cerrar el chat",
+      "alone": "Aún no hay nadie más",
+      "aloneHint": "Comparte este código para que entren",
+      "unread": {
+        "one": "Chat, {n} mensaje sin leer",
+        "other": "Chat, {n} mensajes sin leer"
+      },
+      "fresh": {
+        "one": "{n} mensaje nuevo",
+        "other": "{n} mensajes nuevos"
       }
     }
   },
@@ -1980,7 +1997,7 @@
       "noName": "Escribe tu nombre para entrar en la sala.",
       "badServer": "Esa dirección de servidor no es válida.",
       "noServer": "Esta compilación de Candyplay no incluye un servidor de salas. Indica uno en Ajustes.",
-      "badInvite": "La invitación está incompleta o tiene algún carácter equivocado.",
+      "badInvite": "El código está incompleto o tiene algún carácter equivocado.",
       "none": "Ya no estás en ninguna sala."
     },
     "library": {
@@ -2039,9 +2056,19 @@
     }
   },
   "news": {
+    "rooms": {
+      "title": "Salas más sencillas",
+      "text": "Al crear una sala, tus series aparecen ahí mismo para elegir el episodio. Para invitar, copia el código y envíalo.",
+      "open": "Abrir Ver en grupo"
+    },
+    "roomChat": {
+      "title": "Chat y reacciones",
+      "text": "Pulsa Y para chatear sin salir del vídeo. Con las teclas del 1 al 6 mandas reacciones que todos ven moverse sobre la imagen.",
+      "open": "Abrir Ver en grupo"
+    },
     "party": {
       "title": "Ver en grupo",
-      "text": "Entra con un enlace o configura un servidor en Ajustes → Integraciones para crear una sala. Cada persona abre su propio archivo.",
+      "text": "Crea una sala y pasa el código, o entra con el de otra persona. Cada persona abre su propio archivo.",
       "open": "Abrir salas"
     },
     "foldersAuto": {
@@ -2049,32 +2076,7 @@
       "text": "Activa la actualización automática por carpeta. Los episodios aparecen cuando los archivos dejan de cambiar.",
       "open": "Abrir Carpetas"
     },
-    "libraryReview": {
-      "title": "Revisa tu colección",
-      "text": "Encuentra episodios faltantes y extras en la Biblioteca. Puedes confirmar versiones de un episodio o separar archivos mal agrupados.",
-      "open": "Revisar biblioteca"
-    },
-    "marathons": {
-      "title": "Listas guardadas",
-      "text": "Ponle nombre a la cola y guárdala. Cuando vuelvas, carga una lista o añádela al final de otra.",
-      "open": "Abrir cola"
-    },
-    "continuations": {
-      "title": "Secuelas por ver",
-      "text": "Explorar te muestra las secuelas estrenadas de tus series de AniList que aún no están en tu biblioteca ni en tus listas.",
-      "open": "Ver secuelas"
-    },
-    "playerTools": {
-      "title": "Al reproducir",
-      "text": "Abre Más → Personajes en series vinculadas a AniList. En Reproducción, elige qué nombres de capítulo activan el botón de saltar.",
-      "open": "Abrir Reproducción"
-    },
     "open": "Ver novedades",
-    "syncHistory": {
-      "title": "Deshacer cambios",
-      "text": "Revisa los envíos e importaciones de esta sesión. Puedes deshacer un cambio en una cuenta o en tu biblioteca por separado.",
-      "open": "Abrir historial"
-    },
     "release": "Notas de la versión {version}",
     "allNotes": "Todas las notas",
     "highlights": "Ver destacados",
@@ -2083,25 +2085,10 @@
       "text": "Consulta cuántos episodios principales te quedan. Corrige las etiquetas en el menú de cada episodio y elige si quieres saltar el relleno.",
       "open": "Abrir Reproducción"
     },
-    "alerts": {
-      "title": "Próximo episodio",
-      "text": "Inicio te avisa del próximo estreno y de los episodios listos para ver, incluso al cambiar de temporada.",
-      "open": "Ir a Inicio"
-    },
     "merge": {
       "title": "Sincronizar avance",
       "text": "Compara tu biblioteca con AniList y MyAnimeList. Elige qué avance conservar y deshaz cambios desde el historial de sincronización.",
       "open": "Abrir Integraciones"
-    },
-    "parts": {
-      "title": "Temporadas y partes",
-      "text": "¿Una serie con numeración continua? Abre «Detectar temporadas» en su menú y revisa dónde empieza cada parte.",
-      "open": "Abrir Biblioteca"
-    },
-    "updates": {
-      "title": "Avisos de versión",
-      "text": "Candyplay busca actualizaciones cada 6 horas mientras está abierto y te avisa si hay una. Tú decides cuándo instalarla.",
-      "open": "Abrir Acerca de"
     },
     "mergeLists": {
       "title": "Sincronizar listas",
@@ -2227,10 +2214,9 @@
     "give": "Dar la sala a {name}",
     "kick": "Sacar a {name}",
     "leave": "Salir",
-    "end": "Terminar para todos",
-    "choose": "Elegir qué ver",
-    "change": "Cambiar de episodio",
-    "options": "Opciones de la sala",
+    "end": "Terminar la sala",
+    "change": "Cambiar episodio",
+    "options": "Opciones",
     "lobby": {
       "name": "Tu nombre",
       "placeholder": "¿Cómo te llamas?",
@@ -2238,33 +2224,30 @@
       "color": "Tu color",
       "seen": "Así te ven los demás",
       "hello": "Ya estoy aquí",
-      "create": "Crear una sala",
       "start": "Crear sala",
-      "wanted": "Para ver juntos",
+      "wanted": "Para ver {episode}",
       "unwanted": "Quitar este episodio",
-      "join": "Entrar en una sala",
-      "invited": "Te han invitado a una sala",
+      "join": "¿Tienes un código?",
+      "invited": "Te invitaron a una sala",
+      "code": "Código de la sala",
       "enter": "Entrar",
-      "draft": "Enlace o código",
-      "hint": "Pega el enlace que te han mandado o escribe el código.",
       "paste": "Pegar",
-      "pasteHere": "Pulsa Ctrl + V para pegar la invitación.",
+      "pasteHere": "Pulsa Ctrl + V para pegar el código.",
       "short": {
         "one": "Falta un carácter.",
         "other": "Faltan {n} caracteres."
       },
       "long": "Sobran caracteres. El código tiene 16.",
       "letters": "Revisa el código. Nunca lleva 0, 1, I, L ni O.",
-      "wrongLink": "Ese enlace no es una invitación completa.",
-      "right": "La invitación está completa.",
+      "wrongLink": "Eso no es un código de sala.",
       "elsewhere": "Esta sala está en otro servidor: {server}",
-      "noServer": "Esta versión de Candyplay no trae un servidor de salas. Indica uno en Ajustes o entra con un enlace.",
-      "noServerCode": "Para entrar con un código hace falta un servidor en Ajustes. Con el enlace completo no.",
+      "noServer": "Esta versión de Candyplay no trae un servidor de salas. Indica uno en Ajustes para crear salas.",
+      "noServerCode": "Para entrar con este código hace falta un servidor en Ajustes.",
       "toSettings": "Abrir Ajustes"
     },
     "door": {
-      "title": "Quién entra",
-      "link": "Con el enlace",
+      "title": "Quién puede entrar",
+      "link": "Con el código",
       "ask": "Con mi permiso",
       "closed": "Nadie más"
     },
@@ -2273,11 +2256,7 @@
       "everyone": "Todos",
       "host": "Solo yo"
     },
-    "check": {
-      "title": "Cuándo empieza",
-      "off": "En cuanto cargue",
-      "on": "Cuando todos avisen"
-    },
+    "check": "Empezar cuando todos avisen",
     "entering": {
       "creating": "Creando la sala…",
       "connecting": "Entrando en la sala…",
@@ -2315,15 +2294,11 @@
       "find": "Buscar el archivo",
       "looking": "Buscando el episodio…",
       "opening": "Abriendo…",
-      "pause": "Pausar para todos",
-      "play": "Reproducir para todos",
       "force": "Empezar sin esperar"
     },
     "idle": {
-      "title": "¿Qué vemos?",
-      "choose": "Elige un episodio y se abrirá para todos.",
-      "empty": "Abre un vídeo y se abrirá para todos.",
-      "wait": "{host} elegirá el episodio."
+      "wait": "{host} elegirá el episodio.",
+      "opens": "Se abrirá aquí en cuanto lo elija."
     },
     "note": {
       "missing": "No encuentro este episodio en tu biblioteca. Si lo tienes, elige el archivo.",
@@ -2332,7 +2307,17 @@
     },
     "notice": {
       "missing": "El grupo verá {episode}, pero no lo encuentro en tu biblioteca.",
-      "left": "El grupo sigue viendo {episode}."
+      "left": "El grupo sigue viendo {episode}.",
+      "came": {
+        "one": "{names} entró en la sala.",
+        "other": "{names} entraron en la sala."
+      },
+      "went": {
+        "one": "{names} salió de la sala.",
+        "other": "{names} salieron de la sala."
+      },
+      "put": "{name} puso {episode}",
+      "now": "Ahora en la sala: {episode}"
     },
     "knock": {
       "text": "{name} quiere entrar",
@@ -2340,40 +2325,8 @@
       "deny": "Rechazar"
     },
     "invite": {
-      "title": "Invitar",
-      "link": "Copiar enlace",
       "code": "Copiar código",
-      "copied": "Copiado",
-      "closed": "Ahora no puede entrar nadie más.",
-      "discordOn": "Tu actividad de Discord tiene un botón para entrar en la sala.",
-      "discordChange": "Cambiar",
-      "discordOff": "También puedes poner un botón para entrar en tu perfil de Discord.",
-      "discordTurnOn": "Activar en Ajustes"
-    },
-    "chat": {
-      "title": "Chat",
-      "empty": "Todavía no hay mensajes.",
-      "write": "Escribe un mensaje",
-      "send": "Enviar",
-      "latest": "Ir al final",
-      "reactions": "Reacciones",
-      "unread": {
-        "one": "{n} mensaje sin leer",
-        "other": "{n} mensajes sin leer"
-      },
-      "came": "{name} entró en la sala",
-      "went": "{name} salió de la sala",
-      "host": "{name} lleva ahora la sala",
-      "put": "{name} puso {episode}",
-      "now": "Ahora en la sala: {episode}"
-    },
-    "reactions": {
-      "heart": "Me encanta",
-      "laugh": "Qué risa",
-      "wow": "Vaya",
-      "cry": "Qué pena",
-      "fire": "Brutal",
-      "clap": "Aplausos"
+      "copied": "Copiado"
     },
     "server": {
       "title": "Servidor de salas",
@@ -2401,13 +2354,29 @@
       "full": "La sala está llena.",
       "busy": "El servidor está lleno. Prueba dentro de unos minutos.",
       "outdated": "Para entrar en esa sala hay que actualizar Candyplay.",
-      "invalid": "La sala no aceptó la invitación. Pide que te la manden otra vez.",
+      "invalid": "La sala no aceptó el código. Pide que te lo manden otra vez.",
       "replaced": "Entraste en la sala desde otro sitio.",
       "unreachable": "No se pudo llegar al servidor de la sala. Revisa la conexión y prueba otra vez.",
-      "noRoom": "Esa sala ya terminó o la invitación no es correcta.",
-      "noSeat": "Pasaste demasiado tiempo sin conexión. Entra otra vez con la invitación.",
+      "noRoom": "Esa sala ya terminó o el código no es correcto.",
+      "noSeat": "Pasaste demasiado tiempo sin conexión. Entra otra vez con el código.",
       "slowDown": "Demasiados intentos seguidos. Espera un momento y prueba otra vez.",
       "unknown": "La sala se cerró."
+    },
+    "manage": "Opciones de {name}",
+    "pick": {
+      "title": "¿Qué vemos?",
+      "series": "Elige una serie.",
+      "episode": "El que elijas se abrirá para todos.",
+      "search": "Buscar una serie",
+      "back": "Volver a las series",
+      "next": "Siguiente",
+      "none": "No hay ninguna serie con ese nombre.",
+      "empty": "Abre un vídeo y se abrirá para todos."
+    },
+    "discord": {
+      "title": "Invitar desde Discord",
+      "how": "Pulsa + en un chat e invita a jugar a Candyplay.",
+      "turnOn": "Activar en Ajustes"
     }
   }
 }

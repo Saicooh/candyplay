@@ -96,18 +96,6 @@ header {
   color: var(--secondary);
   font-size: 0.84rem;
 }
-.company b {
-  position: absolute;
-  top: 0;
-  right: 0;
-  min-width: 1.2rem;
-  padding: 0 0.3rem;
-  border-radius: 1rem;
-  background: var(--pink);
-  color: #19181f;
-  font-size: 0.76rem;
-  line-height: 1.2rem;
-}
 .company.away > span {
   filter: grayscale(0.8);
   opacity: 0.6;

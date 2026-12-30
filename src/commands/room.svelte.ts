@@ -1,8 +1,10 @@
 import { listen } from '@tauri-apps/api/event'
 import { untrack } from 'svelte'
 import { load } from '../discovery/api'
-import { t } from '../lib/i18n'
+import { locale, t } from '../lib/i18n'
 import {
+  codeOf,
+  crossings,
   describe,
   findRenumbered,
   linkOf,
@@ -11,7 +13,6 @@ import {
   type Control,
   type Door,
   type Invite,
-  type Said,
   type View,
 } from '../lib/rooms'
 import type { Media } from '../lib/types'
@@ -81,7 +82,7 @@ export async function joinRoom(invite: Invite) {
   if (!room.simulated && needsApp()) return
   room.wanted = undefined
   begin('join')
-  room.draft = linkOf(invite)
+  room.draft = codeOf(invite, room.usual)
   // Codes written by hand belong to the server that this person uses.
   const server = invite.server || room.server
   await room.call('room_join', { invite: linkOf({ ...invite, server }), me: room.card }).catch(failed)
@@ -102,7 +103,7 @@ function visit(invite: Invite) {
     room.rival = link
     return void dialogs.show('roomChange')
   }
-  room.draft = link
+  room.draft = codeOf(invite, room.usual)
   room.problem = ''
   if (known(invite)) void joinRoom(invite)
   else room.invited = true
@@ -358,7 +359,7 @@ export function watchRoom() {
   })
   $effect(() => {
     const { discord, discordInvite } = preferences.saved
-    if (native) void room.call('room_discord', { on: discord && discordInvite }).catch(() => {})
+    if (native) void room.call('room_discord', { enabled: discord, on: discordInvite }).catch(() => {})
   })
 }
 
@@ -368,10 +369,19 @@ export function connectRoom() {
     return () => {}
   }
   const events = [
-    listen<View | null>('room', ({ payload }) => room.receive(payload)),
-    listen<Said>('room-said', ({ payload }) =>
-      room.hear(payload, !!playback.room || (!playback.active && router.page === 'together')),
-    ),
+    listen<View | null>('room', ({ payload }) => {
+      const { came, went } = crossings(room.view, payload)
+      room.receive(payload)
+      // The room's own page shows who is there, and so does the player.
+      if (playback.active || router.page === 'together' || !(came.length || went.length)) return
+      const names = new Intl.ListFormat(locale).format(came.length ? came : went)
+      notices.show(
+        t(came.length ? 'room.notice.came' : 'room.notice.went', {
+          n: (came.length ? came : went).length,
+          names,
+        }),
+      )
+    }),
     listen<{ reason: string }>('room-over', ({ payload: { reason } }) => {
       if (reason === 'left') return
       const text = t(reasons[reason as keyof typeof reasons] ?? 'room.over.unknown')
@@ -383,7 +393,6 @@ export function connectRoom() {
     }),
     listen<{ code: string; re: string }>('room-refused', ({ payload: { code, re } }) => {
       if (re === 'media') room.proposal = undefined
-      if (re === 'say') room.rejected = room.sent
       // The player says it by itself. A stale order from here was only late.
       if (playback.room || (code === 'stale' && re !== 'media')) return
       const host = room.nameOf(room.view?.host)

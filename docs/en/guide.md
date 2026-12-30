@@ -141,8 +141,8 @@ Choose **Play without history** in the episode menu to watch without saving your
 | `P`      | Search the subtitles without seeing dialogue from later scenes |
 | `C`      | Save the current frame to `Pictures/Candyplay`                 |
 | `W`      | Switch to a floating window                                    |
-| `J`      | See the people and messages in the room                        |
-| `Y`      | Write a message to the room                                    |
+| `J`      | See who is in the room and copy the code                       |
+| `Y`      | Open the room chat and write                                   |
 | `F1`     | See all the player shortcuts                                   |
 
 You can change them in **Settings → Shortcuts**. The keys for comparing picture modes are in [Smooth mode and upscaling](picture.md).
@@ -151,17 +151,19 @@ You can change them in **Settings → Shortcuts**. The keys for comparing pictur
 
 Several people can watch an episode at the same time, each on their own PC and with their own file. When someone pauses, skips or changes the episode, the other players do the same.
 
-If you receive an invitation link, you can join directly. To create a room or enter a code, set the [room server](../../server/README.md) address in **Settings → Integrations**. Anyone joining by code needs to select the same server.
-
 1. Open **Watch together**, enter your name and press **Create room**. You can also choose **Watch together** in an episode's menu.
-2. Send the link or the code. The link opens in a browser, and the code goes in **Join a room**.
-3. Choose an episode. Candyplay finds each person's copy on their PC, and playback starts once everyone has loaded it.
+2. Click **Copy code** and send it. The other person pastes it under **Have a code?**.
+3. Choose a series and an episode on the same screen. Candyplay finds each person's copy on their PC, and playback starts once everyone has loaded it.
 
-Whoever creates the room decides whether the invitation is enough to get in or each person needs approval, and whether everyone controls the video or only they do. With **When it starts → When everyone says so**, the episode waits until each person presses **I can start now**.
+Rooms use Candyplay's server by default. To use [your own server](../../server/README.md), enter its address in **Settings → Integrations → Room server**. The code you copy will include that address. Clear the field to switch back to Candyplay's server.
 
-If you don't have the episode, you can pick the file yourself or stay in the chat. If your copy has a different length from the group's, Candyplay tells you, because you may not stay in step.
+In **Options**, whoever runs the room decides whether the code is enough to get in or each person needs approval, and who controls the video. Before the episode starts they can also turn on **Start when everyone is ready**, and it will wait until each person presses **I can start now**.
 
-In the player, press `J` to see who is there, copy the invitation and read the messages. `Y` writes one, and keys `1` to `6` send a reaction. Closing the player doesn't take you out of the room, and you can go back to the episode.
+If Candyplay can't find the episode in your library, you can pick the file yourself. If your copy has a different length from the group's, Candyplay tells you, because you may not stay in step.
+
+The chat and the reactions are in the player. Press `Y` to open the chat and write. `Enter` sends the message and `Esc` closes the chat. Keys `1` to `6` send reactions, and repeating one adds to its count. Press `J` to see who is there or copy the code. Closing the player doesn't take you out of the room, and you can go back to the episode.
+
+Each person chooses their own subtitles, volume and picture modes. If you own Lossless Scaling and it doesn't show up, open **More → Picture and performance → Smoothness** in the player to see why.
 
 The speed is the same for everyone and doesn't change the one in your settings. **Play without history** is never shared with the room.
 

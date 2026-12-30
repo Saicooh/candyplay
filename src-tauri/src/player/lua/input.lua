@@ -55,6 +55,8 @@ end
 local function press()
     S.focus, S.keyboard = nil, nil
     local b = under_mouse()
+    -- Whatever is pressed outside, the text stays there and the keys go back to the video.
+    if not chat.over() then chat.rest() end
     if b and b.slide then
         if b.id == SPEED_SLIDER then S.focus = b.id end
         S.drag = {id=b.id, slide=b.slide, update=slide_to, grab=0}
@@ -71,6 +73,7 @@ local function press()
     elseif b then
         b.fn()
         S.wake()
+    elseif chat.over() then S.wake()
     elseif S.card then
         if S.card.kind == 'fluid' then S.card = nil end
     elseif S.panel then
@@ -88,12 +91,13 @@ local function release()
     S.wake()
     S.save()
 end
-mp.add_forced_key_binding('mouse_move', 'candy-move', function()
+local function moved()
     screen.moved = true
     if S.focus then S.wake() end
     if not S.panel and not S.card then S.focus = nil end
     S.dirty = true
-end)
+end
+mp.add_forced_key_binding('mouse_move', 'candy-move', moved)
 -- Later bindings take precedence where mouse areas overlap.
 mp.set_key_bindings({{'mbtn_left', press}, {'mbtn_left_dbl', function() if not S.card and not S.panel then window.fullscreen() end end}}, 'candy-video', 'force')
 mp.enable_key_bindings('candy-video', 'allow-hide-cursor')
@@ -154,6 +158,7 @@ local function escape()
         local from, keyboard = ORIGIN[S.panel], S.keyboard or (S.focus ~= nil and S.focus ~= SPEED_SLIDER)
         panels.close()
         if keyboard then S.focus = from end
+    elseif chat.frame() then chat.close()
     elseif S.focus then S.focus = nil; S.last = -math.huge
     elseif S.floating then window.float()
     elseif S.fullscreen then window.fullscreen()
@@ -247,6 +252,7 @@ for key, dir in pairs({WHEEL_UP=1, WHEEL_DOWN=-1}) do
     bind(key, function()
         if S.panel == 'speed' then A.speed(S.speed+dir*0.05)
         elseif S.panel then S.scroll = math.max(0, S.scroll-dir)
+        elseif chat.wheel(dir) then return
         elseif not S.card then A.volume(dir*5) end
     end, {repeatable=true})
 end
@@ -283,7 +289,7 @@ if room.on then
             screen.draw()
         end, options)
     end
-    for i, kind in ipairs(room.KINDS) do add(tostring(i), function() room.react(kind) end) end
+    for i, kind in ipairs(room.KINDS) do add(tostring(i), function() room.react(kind) end, {repeatable=true}) end
     -- mpv's own shortcuts would only change this player.
     for key, by in pairs({['[']=1/1.1, [']']=1.1, ['{']=0.5, ['}']=2}) do
         add(key, function() A.speed(S.speed*by) end, {repeatable=true})
@@ -299,20 +305,18 @@ if room.on then
             end
         end
     end
-    button_area('candy-door')
-    button_area('candy-force')
+    for _, name in ipairs({'candy-door', 'candy-force', 'candy-chatbox'}) do button_area(name) end
     room.finally(function()
         for _, name in ipairs(names) do mp.remove_key_binding(name) end
-        mp.disable_key_bindings('candy-door')
-        mp.disable_key_bindings('candy-force')
+        for _, name in ipairs({'candy-door', 'candy-force', 'candy-chatbox'}) do mp.disable_key_bindings(name) end
     end)
-    -- The keys of a headset or of a multimedia keyboard don't write.
-    local others = {}
+    -- The mouse and the keys of a headset or of a multimedia keyboard don't write.
+    local others = {MOUSE_MOVE=moved, WHEEL_UP=fixed.WHEEL_UP, WHEEL_DOWN=fixed.WHEEL_DOWN}
     for _, key in ipairs({'PLAYPAUSE', 'PLAY', 'PLAYONLY', 'PAUSE', 'PAUSEONLY', 'STOP'}) do others[key] = fixed[key] end
     chat.bind(cfg.keys.chat, function()
         local letter = S.panel == 'lines' and written(cfg.keys.chat)
         if letter then lines.type(letter) else chat.open() end
         screen.draw()
-    end, others)
+    end, others, {'candy-head', 'candy-bar', 'candy-panel', 'candy-door', 'candy-force', 'candy-chatbox'})
     if type(cfg.draft) == 'string' then chat.resume(cfg.draft) end
 end

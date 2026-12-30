@@ -14,7 +14,7 @@ mod store;
 mod system;
 
 #[cfg(windows)]
-pub use discord::{check_discord, lobby, show_lobby};
+pub use discord::{check_discord, connect_discord, lobby, show_lobby};
 pub use display::{cards, Screen};
 pub use listen::listen;
 pub use lossless::{Engine, Lossless};
@@ -205,7 +205,7 @@ fn settings(
         "ipc":true, "title": e.title, "label": label, "choice": e.choice, "smooth": smooth, "opts": opts,
         "path": e.path, "folder": folder.to_string_lossy(), "remote": remote,
         "delay": e.delay.or(e.shared_delay).unwrap_or(0.), "group": crate::catalog::names::edition(video),
-        "marks": e.marks, "found": e.found, "reached": e.reached(), "mpv": engine.mpv, "lossless": engine.generates(), "announce": opts.announce || system::screen_reader(),
+        "marks": e.marks, "found": e.found, "reached": e.reached(), "mpv": engine.mpv, "lossless": engine.generates(), "losslessWhy": engine.why, "announce": opts.announce || system::screen_reader(),
         "gpu": display::cards(), "texts": texts::section("player"),
     })
 }
@@ -371,7 +371,9 @@ fn watch(
     let _shown = rooms.player();
     let mut player = host::Player::start(window, cmd, video, opts.fullscreen)?;
     #[cfg(windows)]
-    let mut presence = discord::Presence::new(e, opts);
+    let mut presence = rooms
+        .discord_client()
+        .and_then(|client| discord::Presence::new(e, opts, client));
     let mut progress = progress::Progress::new(id, e, opts, joined);
     let active = if opts.private || joined {
         None
@@ -508,12 +510,14 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
     let mut end = watch(db, &window, id, &e, &opts, &engine, &mut report);
     if engine.generates() && !matches!(end, Ok(true)) {
         // A missing report suggests mpv failed before playback started.
-        if report.is_none() && video.is_file() {
+        let tried = report.is_none() && video.is_file();
+        if tried {
             let plain = Engine::plain()?;
             end = watch(db, &window, id, &e, &opts, &plain, &mut report);
         }
-        // If neither attempt produced a report, the file itself may be unreadable.
-        if report.is_some() {
+        // If neither attempt produced a report, the file itself may be unreadable. An error of this program,
+        // with mpv closing as usual, says nothing about frame generation.
+        if report.is_some() && (tried || matches!(end, Ok(false))) {
             Engine::distrust();
         }
     }

@@ -56,8 +56,7 @@
                 {item?.duration ? clock(item.duration) : '23:40'}
               </div>
             {/if}
-            <!-- The same text for everybody, as the rest of the card. -->
-            {#if prefs.discordInvite}<em>Join the room</em>{/if}
+            {#if prefs.discordInvite}<em>{t('settings.playback.discordJoin')}</em>{/if}
           </div>
         {:else}{t('settings.playback.discordNothing')}{/if}
       </div>

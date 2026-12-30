@@ -1,4 +1,7 @@
-use super::{layout::LOGO, APPLICATION_ID};
+use super::{
+    layout::{self, LOGO},
+    APPLICATION_ID,
+};
 use serde_json::{json, Value};
 use std::{io, time::Duration};
 use tokio::{
@@ -17,12 +20,63 @@ pub(super) fn open() -> Option<NamedPipeClient> {
     if let Ok(pipe) = std::env::var("CANDYPLAY_DISCORD") {
         return ClientOptions::new().open(pipe).ok();
     }
-    (0..10).find_map(|i| {
-        ClientOptions::new()
+    // Other clients may own the first pipe but support only SET_ACTIVITY.
+    let mut fallback = None;
+    for i in 0..10 {
+        let Some(pipe) = ClientOptions::new()
             .open(format!(r"\\.\pipe\discord-ipc-{i}"))
             .ok()
             .filter(same_session)
-    })
+        else {
+            continue;
+        };
+        if desktop(&pipe) {
+            return Some(pipe);
+        }
+        fallback.get_or_insert(pipe);
+    }
+    fallback
+}
+
+// A selection hint, not an identity or security check.
+fn desktop(pipe: &NamedPipeClient) -> bool {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::{
+        Foundation::CloseHandle,
+        System::{
+            Pipes::GetNamedPipeServerProcessId,
+            Threading::{
+                OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
+            },
+        },
+    };
+    let mut pid = 0;
+    let mut path = [0u16; 1024];
+    let mut length = path.len() as u32;
+    // The pipe remains open, and the process handle is released even if the query fails.
+    unsafe {
+        if GetNamedPipeServerProcessId(pipe.as_raw_handle() as _, &mut pid) == 0 {
+            return false;
+        }
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if handle.is_null() {
+            return false;
+        }
+        let ok = QueryFullProcessImageNameW(handle, 0, path.as_mut_ptr(), &mut length);
+        CloseHandle(handle);
+        if ok == 0 {
+            return false;
+        }
+    }
+    let path = String::from_utf16_lossy(&path[..length as usize]);
+    matches!(
+        path.rsplit('\\')
+            .next()
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+            .as_str(),
+        "discord.exe" | "discordptb.exe" | "discordcanary.exe" | "discorddevelopment.exe"
+    )
 }
 
 /// Pipe names are shared by the whole computer, so another signed-in user can take Discord's.
@@ -40,12 +94,37 @@ fn same_session(pipe: &NamedPipeClient) -> bool {
     }
 }
 
+/// One RPC connection stays subscribed between episodes, including in the library.
+/// An idle listener must never set an activity.
+pub fn connect(on_join: impl Fn(String) + Send + Sync + 'static) -> watch::Sender<Value> {
+    let (tx, rx) = watch::channel(Value::Null);
+    tauri::async_runtime::spawn(run(rx, open, DEADLINE, on_join));
+    tx
+}
+
 /// Shows the activity after `wait`, until the sender is dropped.
-pub fn publish(activity: Value, wait: Duration) -> watch::Sender<Value> {
-    let (tx, rx) = watch::channel(activity);
+pub fn publish(
+    client: &watch::Sender<Value>,
+    activity: Value,
+    wait: Duration,
+) -> watch::Sender<Value> {
+    let (tx, mut rx) = watch::channel(activity);
+    let client = client.clone();
     tauri::async_runtime::spawn(async move {
+        // The previous episode's cleanup must not clear the next activity.
+        static SESSION: Mutex<()> = Mutex::const_new(());
         sleep(wait).await;
-        run(rx, open, DEADLINE).await;
+        let _session = SESSION.lock().await;
+        if rx.has_changed().is_err() {
+            return;
+        }
+        loop {
+            client.send_replace(rx.borrow_and_update().clone());
+            if rx.changed().await.is_err() {
+                client.send_replace(Value::Null);
+                return;
+            }
+        }
     });
     tx
 }
@@ -54,22 +133,15 @@ async fn run(
     mut rx: watch::Receiver<Value>,
     connect: impl Fn() -> Option<NamedPipeClient>,
     retry_after: Duration,
+    on_join: impl Fn(String) + Send + Sync,
 ) {
-    // Serialize sessions so the previous episode's cleanup cannot clear the new activity.
-    static SESSION: Mutex<()> = Mutex::const_new(());
     let mut delay = retry_after;
     while rx.has_changed().is_ok() {
-        {
-            let _session = SESSION.lock().await;
-            if rx.has_changed().is_err() {
-                return;
-            }
-            if let Some(mut pipe) = connect() {
-                if handshake(&mut pipe).await.is_ok() {
-                    delay = retry_after;
-                    if serve(pipe, &mut rx).await.is_ok() {
-                        return;
-                    }
+        if let Some(mut pipe) = connect() {
+            if handshake(&mut pipe).await.is_ok() {
+                delay = retry_after;
+                if serve(pipe, &mut rx, &on_join).await.is_ok() {
+                    return;
                 }
             }
         }
@@ -79,6 +151,11 @@ async fn run(
         while let Ok(changed) = timeout_at(retry, rx.changed()).await {
             if changed.is_err() {
                 return;
+            }
+            // Discord may have started since the last attempt in the library.
+            if !rx.borrow().is_null() && delay > retry_after * 2 {
+                delay = retry_after;
+                break;
             }
         }
     }
@@ -125,20 +202,63 @@ pub(super) async fn handshake(pipe: &mut NamedPipeClient) -> io::Result<()> {
     }
 }
 
-async fn serve(stream: NamedPipeClient, rx: &mut watch::Receiver<Value>) -> io::Result<()> {
+fn subscribe() -> Value {
+    json!({"cmd":"SUBSCRIBE", "evt":"ACTIVITY_JOIN", "nonce":Uuid::new_v4().to_string()})
+}
+
+/// A successful handshake alone doesn't mean this client supports Discord invites.
+pub(super) async fn check_invites(pipe: &mut NamedPipeClient) -> io::Result<bool> {
+    let packet = subscribe();
+    write(pipe, 1, &packet).await?;
+    let deadline = Instant::now() + DEADLINE;
+    loop {
+        let (op, body) = timeout_at(deadline, read(pipe)).await??;
+        match op {
+            3 => write(pipe, 4, &body).await?,
+            1 if body["nonce"] == packet["nonce"] => {
+                return Ok(body["cmd"] == "SUBSCRIBE" && body["evt"] != "ERROR");
+            }
+            1 | 4 => (),
+            _ => return Err(io::ErrorKind::ConnectionAborted.into()),
+        }
+    }
+}
+
+pub(in crate::player) fn invitation(body: &Value) -> Option<String> {
+    if body["cmd"] != "DISPATCH" || body["evt"] != "ACTIVITY_JOIN" {
+        return None;
+    }
+    let link = body["data"]["secret"].as_str()?;
+    crate::room::discord_link(link).then(|| link.to_owned())
+}
+
+async fn serve(
+    stream: NamedPipeClient,
+    rx: &mut watch::Receiver<Value>,
+    on_join: &impl Fn(String),
+) -> io::Result<()> {
     let mut pipe = BufReader::new(stream);
+    let subscription = subscribe();
+    write(&mut pipe, 1, &subscription).await?;
     let mut pending = None;
     let mut deadline = Instant::now();
-    let mut dirty = true;
+    let mut dirty = !rx.borrow_and_update().is_null();
+    let mut active = false;
+    let mut buttons_only = false;
     let mut text_only = false;
     let mut rejected_poster = None;
     loop {
         if rx.has_changed().is_err() {
-            write(&mut pipe, 1, &command(None)).await?;
+            if active {
+                write(&mut pipe, 1, &command(None)).await?;
+            }
             return Ok(());
         }
         if dirty && pending.is_none() {
             let mut activity = rx.borrow_and_update().clone();
+            if buttons_only {
+                layout::use_button(&mut activity);
+            }
             if text_only {
                 if let Some(obj) = activity.as_object_mut() {
                     obj.remove("assets");
@@ -147,11 +267,19 @@ async fn serve(stream: NamedPipeClient, rx: &mut watch::Receiver<Value>) -> io::
             } else if rejected_poster.as_ref() == Some(&activity["assets"]["large_image"]) {
                 activity["assets"]["large_image"] = json!(LOGO.as_str());
             }
+            active = !activity.is_null();
+            if !active {
+                write(&mut pipe, 1, &command(None)).await?;
+                dirty = false;
+                continue;
+            }
+            let native = activity["secrets"]["join"].is_string();
             let packet = command(Some(activity));
             write(&mut pipe, 1, &packet).await?;
             pending = Some((
                 packet["nonce"].clone(),
                 packet["args"]["activity"]["assets"]["large_image"].clone(),
+                native,
             ));
             deadline = Instant::now() + DEADLINE;
             dirty = false;
@@ -170,9 +298,20 @@ async fn serve(stream: NamedPipeClient, rx: &mut watch::Receiver<Value>) -> io::
                 match op {
                     3 => write(&mut pipe, 4, &body).await?,
                     4 => {}
-                    1 if pending.as_ref().is_some_and(|(nonce, _)| nonce == &body["nonce"]) => {
-                        let (_, poster) = pending.take().unwrap();
+                    1 if body["nonce"] == subscription["nonce"] => {
                         if body["evt"] == "ERROR" {
+                            buttons_only = true;
+                            dirty |= rx.borrow()["secrets"]["join"].is_string();
+                        }
+                    }
+                    1 if pending.as_ref().is_some_and(|(nonce, _, _)| nonce == &body["nonce"]) => {
+                        let (_, poster, native) = pending.take().unwrap();
+                        if body["evt"] == "ERROR" {
+                            if native {
+                                buttons_only = true;
+                                dirty = true;
+                                continue;
+                            }
                             if !poster.is_string() {
                                 return Err(io::ErrorKind::InvalidData.into());
                             }
@@ -184,7 +323,11 @@ async fn serve(stream: NamedPipeClient, rx: &mut watch::Receiver<Value>) -> io::
                             dirty = true;
                         }
                     }
-                    1 => {}
+                    1 => {
+                        if let Some(link) = invitation(&body) {
+                            on_join(link);
+                        }
+                    }
                     _ => return Err(io::ErrorKind::ConnectionAborted.into()),
                 }
             }
@@ -195,7 +338,83 @@ async fn serve(stream: NamedPipeClient, rx: &mut watch::Receiver<Value>) -> io::
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tokio::net::windows::named_pipe::ServerOptions;
+    use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
+
+    const LINK: &str = "https://rooms.example.org/r/ABCDEFGH#JKMNPQRS";
+
+    async fn subscribed(server: &mut NamedPipeServer) {
+        let (op, packet) = read(server).await.unwrap();
+        assert_eq!(op, 1);
+        assert_eq!(packet["cmd"], "SUBSCRIBE");
+        assert_eq!(packet["evt"], "ACTIVITY_JOIN");
+        write(
+            server,
+            1,
+            &json!({"cmd":"SUBSCRIBE","data":{"evt":"ACTIVITY_JOIN"},"nonce":packet["nonce"]}),
+        )
+        .await
+        .unwrap();
+    }
+
+    #[test]
+    fn only_canonical_room_links_from_accepted_invites() {
+        let dispatch = |secret: &str| json!({"cmd":"DISPATCH", "evt":"ACTIVITY_JOIN","data":{"secret":secret}});
+        assert_eq!(invitation(&dispatch(LINK)).as_deref(), Some(LINK));
+        for invalid in [
+            "javascript:alert(1)",
+            "https://example.org",
+            "ABCDEFGHJKMNPQRS",
+            "https://rooms.example.org/r/ABCDEFGH?other=1#JKMNPQRS",
+            "https://rooms.example.org/r/ABCDEFGH#JKMNPQR0",
+            "file://local/r/ABCDEFGH#JKMNPQRS",
+        ] {
+            assert!(invitation(&dispatch(invalid)).is_none());
+        }
+        let mut other = dispatch(LINK);
+        other["evt"] = json!("ACTIVITY_JOIN_REQUEST");
+        assert!(invitation(&other).is_none());
+        other["evt"] = json!("ACTIVITY_JOIN");
+        other["cmd"] = json!("SUBSCRIBE");
+        assert!(invitation(&other).is_none());
+    }
+
+    #[tokio::test]
+    async fn receives_in_library_and_during_playback_without_publishing_at_rest() {
+        let name = format!(r"\\.\pipe\candyplay-test-{}", Uuid::new_v4());
+        let mut server = ServerOptions::new().create(&name).unwrap();
+        let pipe = ClientOptions::new().open(&name).unwrap();
+        server.connect().await.unwrap();
+        let (tx, mut rx) = watch::channel(Value::Null);
+        let (send, mut joins) = tokio::sync::mpsc::unbounded_channel();
+        let client = tokio::spawn(async move {
+            serve(pipe, &mut rx, &move |link| send.send(link).unwrap()).await
+        });
+        timeout(DEADLINE, async {
+            subscribed(&mut server).await;
+            let event = json!({"cmd":"DISPATCH","evt":"ACTIVITY_JOIN","data":{"secret":LINK}});
+            write(&mut server, 1, &event).await.unwrap();
+            assert_eq!(joins.recv().await.as_deref(), Some(LINK));
+            tx.send(json!({"type":0,"secrets":{"join":LINK},"party":{"id":"abc","size":[1,16],"privacy":1}})).unwrap();
+            let (_, activity) = read(&mut server).await.unwrap();
+            assert_eq!(activity["args"]["activity"]["secrets"]["join"], LINK);
+            write(&mut server, 1, &event).await.unwrap();
+            assert_eq!(joins.recv().await.as_deref(), Some(LINK));
+            // If the client rejects a native invite, fall back to the previous profile button.
+            write(&mut server, 1, &json!({"nonce":activity["nonce"],"evt":"ERROR"})).await.unwrap();
+            let (_, fallback) = read(&mut server).await.unwrap();
+            let card = &fallback["args"]["activity"];
+            assert!(card.get("secrets").is_none());
+            assert_eq!(card["buttons"][0]["url"], LINK);
+            write(&mut server, 1, &json!({"nonce":fallback["nonce"]})).await.unwrap();
+            tx.send(Value::Null).unwrap();
+            let (_, cleared) = read(&mut server).await.unwrap();
+            assert_eq!(cleared["args"], json!({"pid":std::process::id()}));
+            write(&mut server, 1, &event).await.unwrap();
+            assert_eq!(joins.recv().await.as_deref(), Some(LINK));
+            drop(tx);
+            client.await.unwrap().unwrap();
+        }).await.unwrap();
+    }
 
     #[tokio::test]
     async fn discord_session() {
@@ -207,7 +426,7 @@ mod tests {
         let (tx, mut rx) = watch::channel(first.clone());
         let client = tokio::spawn(async move {
             handshake(&mut pipe).await?;
-            serve(pipe, &mut rx).await
+            serve(pipe, &mut rx, &|_| {}).await
         });
         timeout(DEADLINE, async {
             assert_eq!(
@@ -217,6 +436,7 @@ mod tests {
             write(&mut server, 1, &json!({"evt":"READY"}))
                 .await
                 .unwrap();
+            subscribed(&mut server).await;
             let (op, msg) = read(&mut server).await.unwrap();
             assert_eq!(op, 1);
             assert_eq!(msg["cmd"], "SET_ACTIVITY");
@@ -250,12 +470,13 @@ mod tests {
         let path = name.clone();
         let connect = move || ClientOptions::new().open(&path).ok();
         let (tx, rx) = watch::channel(json!({"details":"Serie"}));
-        let client = tokio::spawn(run(rx, connect, Duration::from_millis(10)));
+        let client = tokio::spawn(run(rx, connect, Duration::from_millis(10), |_| {}));
         timeout(DEADLINE, async {
             let mut first = ServerOptions::new().create(&name).unwrap();
             first.connect().await.unwrap();
             assert_eq!(read(&mut first).await.unwrap().0, 0);
             write(&mut first, 1, &json!({"evt":"READY"})).await.unwrap();
+            subscribed(&mut first).await;
             assert_eq!(
                 read(&mut first).await.unwrap().1["args"]["activity"]["details"],
                 "Serie"
@@ -269,6 +490,7 @@ mod tests {
             write(&mut second, 1, &json!({"evt":"READY"}))
                 .await
                 .unwrap();
+            subscribed(&mut second).await;
             let (_, packet) = read(&mut second).await.unwrap();
             assert_eq!(packet["args"]["activity"], next);
             write(

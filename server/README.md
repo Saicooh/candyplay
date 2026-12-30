@@ -59,7 +59,8 @@ machine. Oracle warns against using UFW for this on Ubuntu, because the machine 
 Open `https://rooms.example.com/health` to check that it answers, and `https://rooms.example.com/r/` to see the invitation
 page.
 
-Share the rooms on your server with their link. A code typed by hand always goes to Candyplay's default server.
+Share the code with **Copy code** so others can join without changing their settings. It ends in `@` and your server's
+address. If someone types only the letters, Candyplay uses the server they have selected.
 
 ### Update it
 

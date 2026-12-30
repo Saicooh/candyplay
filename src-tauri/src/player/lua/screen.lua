@@ -16,6 +16,7 @@ local image = require 'image'
 local room = require 'room'
 local company = require 'room_screen'
 local chat = require 'chat'
+local floats = require 'floats'
 local G, cfg, session, now = T.G, B.cfg, B.session, B.now
 local t = B.t
 local M = {}
@@ -35,7 +36,7 @@ local function area(name, on, x, y, a, b)
 end
 local subtitle_pos = 100
 local function lift_subtitles(visible)
-    local lift = visible and (T.skin.bar and 146 or 136) or chat.on and 78 or 0
+    local lift = visible and (T.skin.bar and 146 or 136) or chat.line() and 78 or 0
     -- Reserve space for subtitles between the panel and timeline in narrow windows.
     W.caption_space = 0
     if visible and S.panel and D.w < 1120 and tonumber(mp.get_property('sid')) then
@@ -166,16 +167,17 @@ function M.draw()
     local pinned = S.panel ~= nil or S.drag ~= nil or S.focus ~= nil or modal
     local remaining = cfg.hide-(now()-S.last)
     local active = pinned or remaining > 0
-    local visible = not (card and (card.kind == 'next' or card.kind == 'last')) and not S.floating and not chat.on and active
+    local visible = not (card and (card.kind == 'next' or card.kind == 'last')) and not S.floating and not chat.line() and active
     M.visible = visible
-    local skip_x, skip_y = w-SKIP_WIDTH-30, h-(T.skin.bar and 156 or 140)
+    if chat.frame() then room.unread = 0 end
+    local skip_x, skip_y = chat.edge(30)-SKIP_WIDTH, h-(T.skin.bar and 156 or 140)
     local skip, opacity = skip_prompt(card or S.panel or S.floating or room.denied(), skip_x, skip_y)
-    local interactive = active or card ~= nil or skip_hovered or chat.on
+    local interactive = active or card ~= nil or skip_hovered
     if cursor_visible ~= interactive then
         mp.set_property('cursor-autohide', interactive and 'no' or 'always')
         cursor_visible = interactive
     end
-    image.controls(interactive)
+    image.controls(interactive or chat.on or S.moving or floats.moving())
     lift_subtitles(visible)
     local bar_opacity = 1
     if visible then
@@ -261,6 +263,9 @@ function M.draw()
     elseif skip then area('candy-panel', true, skip_x, skip_y, SKIP_WIDTH, SKIP_HEIGHT)
     else area('candy-panel', false) end
     if room.on then
+        S.moving = S.dirty or animating
+        local f = chat.frame()
+        area('candy-chatbox', f, f and f.x, f and f.y, f and f.w, f and f.h)
         for name, b in pairs(company.zones) do area('candy-'..name, b, b and b[1], b and b[2], b and b[3], b and b[4]) end
     end
     overlay.res_x, overlay.res_y = w, h

@@ -60,8 +60,8 @@ también en la máquina. Oracle avisa de que no uses UFW para esto en Ubuntu, po
 Abre `https://salas.example.com/health` para comprobar que responde, y `https://salas.example.com/r/` para ver la página de
 invitación.
 
-Comparte las salas de tu servidor con su enlace. Un código escrito a mano va siempre al servidor predeterminado de
-Candyplay.
+Comparte el código con **Copiar código** para que los demás puedan entrar sin cambiar sus ajustes. Termina en `@` y la
+dirección de tu servidor. Si alguien escribe solo las letras, Candyplay usa el servidor que tenga seleccionado.
 
 ### Actualizarlo
 

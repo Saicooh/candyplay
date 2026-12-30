@@ -72,9 +72,9 @@ For local builds, set the same environment variables or add them to the `[env]` 
 
 ### Room server
 
-**Watch together** needs a [server](../../server/README.md). To include a default server, save its address, without `https://`, as the `CANDYPLAY_ROOMS` secret in GitHub Actions. For local builds, set the environment variable of the same name. In a build without it, each person can enter an address in **Settings → Integrations** or join with a link.
+**Watch together** needs a [server](../../server/README.md). To include a default server, save its address, without `https://`, as the `CANDYPLAY_ROOMS` secret in GitHub Actions. For local builds, set the environment variable of the same name. In a build without it, each person can enter an address in **Settings → Integrations** or join with a code that includes it.
 
-Codes entered by hand use the selected server. Invitation links include the server address.
+**Copy code** adds `@` and the address when the room isn't on the default server. A code without an address uses the selected server. Discord invites carry a link with the address.
 
 ### Signing key
 
@@ -84,6 +84,6 @@ Save the update signing key as `TAURI_SIGNING_PRIVATE_KEY` in a `release` enviro
 
 Update the version in npm and Cargo, add the release notes to [CHANGELOG.md](../../CHANGELOG.md) and push a matching tag, such as `v0.3.0`. GitHub builds and publishes the installer.
 
-Before tagging **every release**, including bug fixes, prepare the **What's new** dialog. In `src/lib/news.ts`, prepend an entry with `version` and `highlights` to `releases`. Use new keys and keep the earlier entries for people who skip versions. Review the `news` text in `locales/es.json` and `locales/en.json`, the icons and shortcuts in `src/dialogs/News.svelte` and the previews in `src/dialogs/NewsPreview.svelte`.
+Before tagging **every release**, including bug fixes, prepare the **What's new** dialog. In `src/lib/news.ts`, prepend an entry with `version` and `highlights` to `releases`. Highlight only what matters to the people using Candyplay, with no fixed number of features. Settings, fixes and minor improvements belong only in `CHANGELOG.md`. Use new keys and keep the earlier entries for people who skip versions. Review the `news` text in `locales/es.json` and `locales/en.json`, the icons and shortcuts in `src/dialogs/News.svelte` and the previews in `src/dialogs/NewsPreview.svelte`.
 
 Test upgrades from the previous release and from an older one. Check that the automatic dialog appears once and groups only the versions since the last update. **Settings → About → See what's new** should show all highlights. **All release notes** reads the bullet points under each release's `### English` and `### Español` headings in `CHANGELOG.md`.

@@ -28,25 +28,25 @@ fn report() -> Report {
 
 #[tokio::test]
 #[ignore = "Requiere Discord de escritorio. No publica actividad."]
-async fn desktop_handshake() {
-    check_discord().await.unwrap()
+async fn desktop_handshake_and_join_subscription() {
+    assert!(check_discord().await.unwrap());
 }
 
 #[test]
 fn only_public_identified_playback() {
     let mut e = episode(&catalog::memory());
     let mut opts = options();
-    assert!(Presence::new(&e, &opts).is_none());
+    assert!(Presence::new(&e, &opts, Default::default()).is_none());
     opts.discord = true;
-    assert!(Presence::new(&e, &opts).is_some());
+    assert!(Presence::new(&e, &opts, Default::default()).is_some());
     opts.private = true;
-    assert!(Presence::new(&e, &opts).is_none());
+    assert!(Presence::new(&e, &opts, Default::default()).is_none());
     opts.private = false;
     e.unsure = true;
-    assert!(Presence::new(&e, &opts).is_none());
+    assert!(Presence::new(&e, &opts, Default::default()).is_none());
     e.unsure = false;
     e.title = e.path.clone();
-    assert!(Presence::new(&e, &opts).is_none());
+    assert!(Presence::new(&e, &opts, Default::default()).is_none());
 }
 
 #[test]
@@ -194,7 +194,7 @@ fn updates_only_for_the_current_season_when_art_arrives() {
     let e = episode(&db);
     let mut opts = options();
     opts.discord = true;
-    let mut presence = Presence::new(&e, &opts).unwrap();
+    let mut presence = Presence::new(&e, &opts, Default::default()).unwrap();
     let (tx, mut rx) = watch::channel(Value::Null);
     presence.sender = Some(tx);
     let r = report();
@@ -228,7 +228,7 @@ fn a_room_can_be_joined_from_the_activity() {
     let e = episode(&db);
     let mut opts = options();
     opts.discord = true;
-    let mut presence = Presence::new(&e, &opts).unwrap();
+    let mut presence = Presence::new(&e, &opts, Default::default()).unwrap();
     let (tx, mut rx) = watch::channel(Value::Null);
     presence.sender = Some(tx);
     let r = report();
@@ -240,9 +240,15 @@ fn a_room_can_be_joined_from_the_activity() {
     };
     presence.update(&db, &r, Some(party.clone()));
     let shown = rx.borrow_and_update().clone();
-    assert_eq!(shown["party"], json!({"id":"abc","size":[1,16]}));
-    assert_eq!(shown["buttons"][0]["url"], json!(party.link));
-    assert!(shown.get("secrets").is_none());
+    assert_eq!(
+        shown["party"],
+        json!({"id":"abc","size":[1,16],"privacy":1})
+    );
+    assert_eq!(shown["type"], 0);
+    assert_eq!(shown["instance"], true);
+    assert_eq!(shown["supported_platforms"], json!(["desktop"]));
+    assert_eq!(shown["secrets"]["join"], json!(party.link));
+    assert!(shown.get("buttons").is_none());
     presence.update(&db, &r, Some(party.clone()));
     assert!(!rx.has_changed().unwrap());
     party.people = 2;
@@ -251,18 +257,29 @@ fn a_room_can_be_joined_from_the_activity() {
     // Nobody else can come in.
     party.link = None;
     presence.update(&db, &r, Some(party.clone()));
-    assert!(rx.borrow_and_update().get("buttons").is_none());
+    assert!(rx.borrow_and_update().get("secrets").is_none());
+    assert_eq!(rx.borrow()["type"], 3);
+    assert!(lobby(&party).get("secrets").is_none());
     presence.update(&db, &r, None);
     assert!(rx.borrow_and_update().get("party").is_none());
 
-    // Discord only takes two buttons.
+    // Discord rejects secrets mixed with custom buttons.
     party.link = Some("https://rooms.example.org/r/ABCDEFGH#JKMNPQRS".into());
     let mut both =
         json!({"buttons":[{"label":"View on AniList","url":"https://anilist.co/anime/1"}]});
     layout::invite(&mut both, &party);
-    assert_eq!(both["buttons"][0]["label"], "Join the room");
-    assert_eq!(both["buttons"][1]["label"], "View on AniList");
-    assert_eq!(lobby(&party)["buttons"].as_array().unwrap().len(), 1);
+    assert!(both.get("buttons").is_none());
+    assert_eq!(both["secrets"], lobby(&party)["secrets"]);
+    assert_eq!(both["secrets"]["join"], json!(party.link));
+    party.link = Some(format!(
+        "https://{}.{}.org/r/ABCDEFGH#JKMNPQRS",
+        "a".repeat(60),
+        "b".repeat(60)
+    ));
+    let long = lobby(&party);
+    assert!(long.get("secrets").is_none());
+    assert_eq!(long["buttons"][0]["url"], json!(party.link));
+    assert!(include_str!("../../../installer.nsh").contains(&format!("discord-{APPLICATION_ID}\"")));
 }
 
 #[test]
@@ -273,7 +290,7 @@ fn hide_during_pause_and_restore_on_resume_unless_hidden_for_the_session() {
     settings["discord"] = json!(true);
     settings["discordHidePaused"] = json!(true);
     let opts = serde_json::from_value(settings).unwrap();
-    let mut presence = Presence::new(&e, &opts).unwrap();
+    let mut presence = Presence::new(&e, &opts, Default::default()).unwrap();
     let mut r = report();
     let (tx, mut rx) = watch::channel(Value::Null);
     presence.sender = Some(tx);
@@ -322,7 +339,7 @@ fn sends_changes_and_clears_on_stop() {
         r.live = true;
         r.hide_discord = false;
         r.paused = false;
-        let mut presence = Presence::new(&e, &opts).unwrap();
+        let mut presence = Presence::new(&e, &opts, Default::default()).unwrap();
         let (tx, mut rx) = watch::channel(Value::Null);
         presence.sender = Some(tx);
         presence.update(&db, &r, None);

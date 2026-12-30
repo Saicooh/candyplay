@@ -15,25 +15,33 @@ local function put(s)
     end
     D.data[#D.data+1] = s
 end
+D.put = put
 local function bgr(hex) return hex:sub(5, 6)..hex:sub(3, 4)..hex:sub(1, 2) end
-local function shape(x, y, path, color, alpha, border, thick)
-    put(string.format('{\\an7\\pos(%.3f,%.3f)\\shad0\\bord%g\\3c&H%s&\\1c&H%s&\\1a&H%02X&\\p1}%s{\\p0}', x, y,
+-- The `_to` functions write to another layer, with its own list.
+function D.shape_to(sink, x, y, path, color, alpha, border, thick)
+    sink(string.format('{\\an7\\pos(%.3f,%.3f)\\shad0\\bord%g\\3c&H%s&\\1c&H%s&\\1a&H%02X&\\p1}%s{\\p0}', x, y,
         border and (thick or 1) or 0, bgr(border or color), bgr(color), alpha or 0, path))
 end
+local function shape(...) D.shape_to(put, ...) end
 D.shape = shape
-function D.rounded(x, y, a, b, r, color, alpha, border, thick)
+function D.rounded_to(sink, x, y, a, b, r, color, alpha, border, thick)
     r = math.min(r, a/2, b/2)
     local k = r*0.45
-    shape(x, y, string.format(
+    D.shape_to(sink, x, y, string.format(
         'm %.1f 0 l %.1f 0 b %.1f 0 %.1f %.1f %.1f %.1f l %.1f %.1f b %.1f %.1f %.1f %.1f %.1f %.1f l %.1f %.1f b %.1f %.1f 0 %.1f 0 %.1f l 0 %.1f b 0 %.1f %.1f 0 %.1f 0',
         r, a-r, a-k, a, k, a, r, a, b-r, a, b-k, a-k, b, a-r, b, r, b, k, b, b-k, b-r, r, k, k, r), color, alpha, border, thick)
 end
+function D.rounded(...) D.rounded_to(put, ...) end
 function D.rect(x, y, a, b, color, alpha)
     shape(x, y, string.format('m 0 0 l %.3f 0 %.3f %.3f 0 %.3f', a, a, b, b), color, alpha)
 end
 function D.label(x, y, text, size, color, align, font)
     put(string.format('{\\an%d\\pos(%.1f,%.1f)\\fn%s\\fs%d\\bord0\\shad0\\1c&H%s&\\q2}%s', align or 5, x, y,
         font or T.BOLD, size or 18, bgr(color or T.C.fg), B.clean(text)))
+end
+function D.label_to(sink, x, y, text, size, color, opacity)
+    sink(string.format('{\\an5\\pos(%.1f,%.1f)\\fn%s\\fs%d\\bord0\\shad0\\1c&H%s&\\1a&H%02X&\\q2}%s', x, y, T.BOLD, size, bgr(color),
+        255-math.floor(255*opacity+0.5), B.clean(text)))
 end
 -- Measure with libass using the same font as the tooltip.
 local ruler

@@ -115,11 +115,7 @@
   {#if room.view && router.page !== 'together'}<button
       class={['company', { away: room.view.status !== 'in' }]}
       title={t('places.together')}
-      aria-label={[
-        t('places.together'),
-        room.on && t('room.people', { n: people.length }),
-        room.unread && t('room.chat.unread', { n: room.unread }),
-      ]
+      aria-label={[t('places.together'), room.on && t('room.people', { n: people.length })]
         .filter(Boolean)
         .join('. ')}
       onclick={() => router.go('together')}
@@ -129,7 +125,6 @@
           size={1.95}
         />{/each}
       {#if people.length > 4}<span>+{people.length - 3}</span>{/if}
-      {#if room.unread}<b>{Math.min(room.unread, 99)}</b>{/if}
     </button>{/if}
   {#if !welcome || queue.items.length}<button
       class="queue"
@@ -137,7 +132,8 @@
       aria-label={t('header.queued', { n: queue.items.length })}
       onclick={() => dialogs.show('queue')}
     >
-      <ListVideo /><span>{t('header.queue')}</span>{#if queue.items.length}<b>{queue.items.length}</b>{/if}
+      <ListVideo /><span>{t('header.queue')}</span>{#if queue.items.length}<b>{queue.items.length}</b
+        >{/if}
     </button>{/if}
   {#if !welcome}<button
       class="open"

@@ -118,10 +118,44 @@ pub(super) fn lobby() -> Value {
     })
 }
 
-/// Discord has invitations of its own, but not every client has them and they leave no room for buttons.
+/// Game invites use a Playing activity. A secret and custom buttons are mutually exclusive.
 pub(super) fn invite(card: &mut Value, party: &Party) {
     card["party"] = json!({"id": party.id, "size": [party.people, party.seats]});
     let Some(link) = &party.link else { return };
+    if crate::room::discord_link(link) {
+        card["type"] = json!(0);
+        card["instance"] = json!(true);
+        card["party"]["privacy"] = json!(1);
+        // Desktop RPC expects platform names, unlike the bit flags used in the Social SDK.
+        card["supported_platforms"] = json!(["desktop"]);
+        card["secrets"] = json!({"join": link});
+        card.as_object_mut().unwrap().remove("buttons");
+    } else {
+        // A long custom hostname can exceed the RPC secret limit. Never truncate a key.
+        link_button(card, link);
+    }
+}
+
+/// Older clients can reject Game Invites. Keep the web invitation available in that case.
+pub(super) fn use_button(card: &mut Value) {
+    let Some(obj) = card.as_object_mut() else {
+        return;
+    };
+    let Some(secrets) = obj.remove("secrets") else {
+        return;
+    };
+    obj.remove("supported_platforms");
+    card["type"] = json!(3);
+    card["instance"] = json!(false);
+    if let Some(party) = card["party"].as_object_mut() {
+        party.remove("privacy");
+    }
+    if let Some(link) = secrets["join"].as_str() {
+        link_button(card, link);
+    }
+}
+
+fn link_button(card: &mut Value, link: &str) {
     let mut buttons = vec![json!({"label": "Join the room", "url": link})];
     buttons.extend(
         card["buttons"]

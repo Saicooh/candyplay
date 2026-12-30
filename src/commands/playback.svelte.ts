@@ -126,7 +126,8 @@ function options(
     volume: carried.volume ?? prefs.volume,
     speed: carried.speed ?? prefs.speed,
     fps: carried.fps ?? prefs.fps,
-    draft: (room !== undefined && carried.draft) || undefined,
+    // An empty one only opens the chat.
+    draft: room === undefined ? undefined : (carried.draft ?? undefined),
     keys: Object.fromEntries(video.map((s) => [s.id, prefs.keys[s.id]])),
     help: video.map((s) => [
       s.id,
@@ -156,6 +157,10 @@ export async function play(media: Media, start: Start = {}) {
   playback.finished = undefined
   let m: Media | undefined = media
   let carried: Partial<Outcome> = {}
+  if (start.room !== undefined) {
+    carried = { draft: room.unsaid }
+    room.unsaid = null
+  }
   let last = media
   let originalFullscreen = false
   try {
@@ -222,8 +227,7 @@ export async function play(media: Media, start: Start = {}) {
         const next = follows(result.open, m)
         m = next?.media
         start.room = next?.n
-        // Without another player to go on in, the message goes to the chat of the page.
-        if (!m && room.on && result.draft) room.rejected = result.draft
+        if (!m && room.on) room.unsaid = result.draft
       }
       if (m) follow(m)
     }

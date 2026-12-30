@@ -174,6 +174,11 @@ fn pair(_: &mut Command) -> io::Result<File> {
     Err(io::ErrorKind::Unsupported.into())
 }
 
+/// ERROR_NO_DATA, ERROR_PIPE_NOT_CONNECTED or a broken pipe: mpv is closing its end.
+fn closing(e: &io::Error) -> bool {
+    matches!(e.raw_os_error(), Some(232 | 233)) || e.kind() == io::ErrorKind::BrokenPipe
+}
+
 impl Channel {
     pub fn attach(cmd: &mut Command) -> Result<Self> {
         Ok(Self {
@@ -196,8 +201,12 @@ impl Channel {
     }
     fn flush(&mut self) -> Result<()> {
         if !self.pending.is_empty() {
-            let n = self.file.write(&self.pending).map_err(err)?;
-            self.pending.drain(..n);
+            match self.file.write(&self.pending) {
+                Ok(n) => drop(self.pending.drain(..n)),
+                // Nobody is left to read it. Whoever watches the process sees it end.
+                Err(e) if closing(&e) => self.pending.clear(),
+                Err(e) => return Err(err(e)),
+            }
         }
         Ok(())
     }
@@ -224,12 +233,8 @@ impl Channel {
                         return Err(io::Error::from(io::ErrorKind::InvalidData).to_string());
                     }
                 }
-                // ERROR_NO_DATA for an idle PIPE_NOWAIT client, broken pipe on shutdown.
-                Err(e)
-                    if e.raw_os_error() == Some(232) || e.kind() == io::ErrorKind::BrokenPipe =>
-                {
-                    break
-                }
+                // An idle PIPE_NOWAIT client answers the same as one that is closing.
+                Err(e) if closing(&e) => break,
                 Err(e) => return Err(err(e)),
             }
         }
@@ -258,6 +263,43 @@ mod tests {
         );
         drop(active);
         assert!(!control_playback(token, Control::Pause(false)).unwrap());
+    }
+
+    /// A room never stops sending, and mpv closes its end a moment before it exits.
+    #[test]
+    fn what_is_sent_while_mpv_closes_is_not_an_error() {
+        let Ok(executable) = super::super::executable() else {
+            return;
+        };
+        for _ in 0..3 {
+            let mut cmd = Command::new(&executable);
+            cmd.args([
+                "--no-config",
+                "--no-terminal",
+                "--idle=yes",
+                "--force-window=no",
+                "--vo=null",
+                "--ao=null",
+            ]);
+            let mut ipc = Channel::attach(&mut cmd).unwrap();
+            let mut child = Worker::spawn(&mut cmd).unwrap();
+            drop(cmd);
+            ipc.send(json!(["quit"])).unwrap();
+            let start = Instant::now();
+            let status = loop {
+                if let Some(status) = child.try_wait().unwrap() {
+                    break status;
+                }
+                ipc.send(json!(["get_property", "time-pos"])).unwrap();
+                ipc.receive().unwrap();
+                assert!(
+                    start.elapsed() < Duration::from_secs(10),
+                    "mpv is still open"
+                );
+            };
+            assert!(status.success());
+            ipc.send(json!(["get_property", "time-pos"])).unwrap();
+        }
     }
 
     #[test]

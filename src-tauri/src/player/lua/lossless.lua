@@ -2,7 +2,8 @@ local B = require 'base'
 local S = require 'state'
 local scaler = require 'scaler'
 local tune = require 'tune'
-local M = {available=B.session.lossless == true}
+-- `why` says what is missing when this computer can't use it.
+local M = {available=B.session.lossless == true, why=B.session.losslessWhy}
 local t = B.t
 -- Retry at 2x with half the flow scale, subject to the 25% minimum.
 local STEPS = 2

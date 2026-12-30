@@ -9,17 +9,21 @@ use std::time::{Duration, SystemTime};
 use tokio::sync::watch;
 
 const APPLICATION_ID: &str = "1586995545975685284";
+pub use ipc::connect as connect_discord;
 
-pub async fn check_discord() -> crate::catalog::Result<()> {
+pub async fn check_discord() -> crate::catalog::Result<bool> {
     let mut pipe = ipc::open().ok_or_else(|| t("discord.offline"))?;
     ipc::handshake(&mut pipe)
+        .await
+        .map_err(|_| t("discord.failed"))?;
+    ipc::check_invites(&mut pipe)
         .await
         .map_err(|_| t("discord.failed"))
 }
 
 /// The room, while nobody here has a player open. It waits a little, because one may be about to open.
-pub fn show_lobby(party: &Party) -> watch::Sender<Value> {
-    ipc::publish(lobby(party), Duration::from_secs(2))
+pub fn show_lobby(client: &watch::Sender<Value>, party: &Party) -> watch::Sender<Value> {
+    ipc::publish(client, lobby(party), Duration::from_secs(2))
 }
 pub fn lobby(party: &Party) -> Value {
     let mut card = layout::lobby();
@@ -35,11 +39,12 @@ pub(super) struct Presence<'a> {
     card: Value,
     timeline: Option<Timeline>,
     party: Option<Party>,
+    client: watch::Sender<Value>,
     sender: Option<watch::Sender<Value>>,
 }
 
 impl<'a> Presence<'a> {
-    pub fn new(e: &'a Episode, opts: &Options) -> Option<Self> {
+    pub fn new(e: &'a Episode, opts: &Options, client: watch::Sender<Value>) -> Option<Self> {
         if !opts.discord || opts.private || e.unsure || artwork::safe_query(&e.title).is_err() {
             return None;
         }
@@ -53,6 +58,7 @@ impl<'a> Presence<'a> {
             card: Value::Null,
             timeline: None,
             party: None,
+            client,
             sender: None,
         })
     }
@@ -116,7 +122,7 @@ impl<'a> Presence<'a> {
         if let Some(sender) = &self.sender {
             sender.send_replace(activity);
         } else {
-            self.sender = Some(ipc::publish(activity, Duration::ZERO));
+            self.sender = Some(ipc::publish(&self.client, activity, Duration::ZERO));
         }
     }
 }
@@ -182,5 +188,7 @@ impl Timeline {
     }
 }
 
+#[cfg(test)]
+pub(super) use ipc::invitation;
 #[cfg(test)]
 mod tests;

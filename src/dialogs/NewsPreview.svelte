@@ -1,22 +1,15 @@
 <script lang="ts">
   import {
     ArrowRight,
-    Bell,
     Check,
-    CircleArrowUp,
-    Download,
+    Copy,
     UsersRound,
     FolderSync,
-    FileSearch,
-    ListVideo,
-    Clapperboard,
-    SkipForward,
     FileVideo,
     History,
     ListFilter,
     ListOrdered,
     Play,
-    Split,
     Star,
     Undo2,
     Upload,
@@ -28,14 +21,44 @@
   import Columns from '../parts/Columns.svelte'
   import Wheel from '../parts/Wheel.svelte'
   import { preferences } from '../state/preferences.svelte'
+  import Face from '../together/Face.svelte'
 
   let { name }: { name: Highlight } = $props()
   const episode = (n: number) => episodeName({ season: 1, episode: n })
+  const guests = [
+    { name: 'Luna', color: '#ff79a6' },
+    { name: 'Sol', color: '#f0bf4c' },
+    { name: 'Leo', color: '#579aff' },
+  ]
   const scores = [0, 0, 1, 2, 4, 8, 16, 23, 14, 6].map((n, i) => ({ value: i + 1, n }))
 </script>
 
 <div class="scene">
-  {#if name === 'party'}
+  {#if name === 'rooms'}
+    <div class="mini">
+      <div class="line">
+        <div class="guests">
+          {#each guests as who}<Face {who} size={2} />{/each}
+        </div>
+        <span class="label"><Copy />ABCD-EFGH-JKMN-PQRS</span>
+      </div>
+      <strong>{t('room.pick.title')}</strong>
+      <div class="picks">
+        {#each [0, 2, 5, 1, 4, 9] as n}<img src={'/art/' + artKey(names[n]) + '.avif'} alt="" />{/each}
+      </div>
+    </div>
+  {:else if name === 'roomChat'}
+    <div class="video">
+      <img src={demoArt.frame} alt="" />
+      <div class="talk">
+        <div>
+          <Face who={guests[0]} size={1.8} />
+          <p><b style:color={guests[0].color}>Luna</b>{t('room.lobby.hello')}</p>
+        </div>
+      </div>
+      <div class="reactions"><i>❤️</i><i>😂</i><i>🔥</i><i>👏</i><i>😮</i></div>
+    </div>
+  {:else if name === 'party'}
     <div class="mini">
       <div class="line">
         <strong>{names[2]} · {episode(7)}</strong><span class="label"><UsersRound />3</span>
@@ -53,51 +76,6 @@
       {#each [11, 12] as n}<div class="line">
           <FileVideo /><strong class="copy">{names[0]} - {n}.mkv</strong><Check />
         </div>{/each}
-    </div>
-  {:else if name === 'libraryReview'}
-    <div class="mini">
-      <div class="line">
-        <FileSearch /><strong class="copy">{t('one.gaps')}</strong><span class="label">{episode(4)}</span
-        >
-      </div>
-      <div class="line">
-        <FileVideo /><strong class="copy">{t('one.extras')}</strong><span>NCOP.mkv</span>
-      </div>
-      <div class="line">
-        <Split /><strong class="copy">{t('one.review')}</strong><span>720p · 1080p</span>
-      </div>
-    </div>
-  {:else if name === 'marathons' || name === 'continuations'}
-    <div class="mini">
-      <div class="line">
-        {#if name === 'marathons'}<ListVideo />{:else}<Clapperboard />{/if}<strong class="copy"
-          >{t(`news.${name}.title`)}</strong
-        >
-      </div>
-      {#each [names[1], names[2]] as title, i}
-        <div class="line">
-          <img class="cover" src={'/art/' + artKey(title) + '.avif'} alt="" />
-          <strong class="copy">{title}</strong><span class="label"
-            >{name === 'marathons' ? episode(i + 1) : seasonName(2)}</span
-          >
-        </div>
-      {/each}
-    </div>
-  {:else if name === 'playerTools'}
-    <div class="mini">
-      <div class="line">
-        <UsersRound /><strong class="copy">{t('player.titles.cast')}</strong><span>AniList</span>
-      </div>
-      <div class="line">
-        <SkipForward /><strong class="copy">{t('one.introWords')}</strong><span class="label"
-          >opening, intro, op</span
-        >
-      </div>
-      <div class="line">
-        <SkipForward /><strong class="copy">{t('one.recapWords')}</strong><span class="label"
-          >recap, resumen</span
-        >
-      </div>
     </div>
   {:else if name === 'episodes' || name === 'watched'}
     <div class="mini">
@@ -124,17 +102,14 @@
         {/each}
       </div>
     </div>
-  {:else if name === 'alerts' || name === 'lists'}
+  {:else if name === 'lists'}
     <div class="mini">
       {#each [names[2], names[5], names[0]] as title, i}
         <div class="line">
           <img class="cover" src={'/art/' + artKey(title) + '.avif'} alt="" />
           <div class="copy"><strong>{title}</strong><small>{episode(7 + i)}</small></div>
           <span class="label">
-            {#if name === 'lists'}<Star fill="currentColor" />{8 + i} / 10
-            {:else if i === 0}<Play />{t('alerts.ready')}{:else}<Bell />{t('alerts.soon', {
-                when: t('discovery.in', { time: i === 1 ? '2 h' : '6 h' }).toLowerCase(),
-              })}{/if}
+            <Star fill="currentColor" />{8 + i} / 10
           </span>
         </div>
       {/each}
@@ -151,36 +126,6 @@
           {#if i < 2}{episode(i + 4)} <ArrowRight />{/if}<span>{episode(7)}</span>
         </div>
       {/each}
-    </div>
-  {:else if name === 'syncHistory'}
-    <div class="mini">
-      <div class="line"><strong>{t('dialogs.syncHistory.title')}</strong><History /></div>
-      {#each ['AniList', 'MyAnimeList'] as service, i}
-        <div class="line">
-          <img class="service" src={i ? '/myanimelist.svg' : '/anilist.png'} alt="" />
-          <div class="copy"><strong>{names[i]}</strong><small>{service} · {i + 4} → {i + 5}</small></div>
-          <span class="label"><Undo2 />{t('tracking.undo')}</span>
-        </div>
-      {/each}
-    </div>
-  {:else if name === 'parts'}
-    <div class="mini">
-      <div class="line"><strong>{t('dialogs.parts.title')}</strong><Split /></div>
-      {#each [0, 1, 2] as i}
-        <div class="line item">
-          <strong>{episode(12 * i + 1)}–{12 * i + 12}</strong><ArrowRight /><span
-            >{seasonName(i + 1)} / 1–12</span
-          >
-        </div>
-      {/each}
-    </div>
-  {:else if name === 'updates'}
-    <div class="mini">
-      <div class="line">
-        <CircleArrowUp />
-        <strong class="copy">{t('updates.available', { version: '0.10.1' })}</strong>
-        <span class="label"><Download />{t('updates.now')}</span>
-      </div>
     </div>
   {:else if name === 'mergeLists'}
     <div class="mini">
@@ -336,6 +281,93 @@
   .service {
     width: 1.55em;
     height: 1.55em;
+  }
+  .guests {
+    display: flex;
+  }
+  .guests > :global(* + *) {
+    margin-left: -0.45rem;
+  }
+  .picks {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.6em;
+  }
+  .picks img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 0.71;
+  }
+  .video {
+    position: relative;
+    width: min(88%, 138cqh);
+    overflow: hidden;
+    border-radius: 1em;
+    box-shadow: 0 0.8em 2.5em #10101b2b;
+  }
+  .video > img {
+    width: 100%;
+    aspect-ratio: 1.78;
+    border-radius: 0;
+  }
+  .talk {
+    position: absolute;
+    left: 1em;
+    bottom: 1em;
+  }
+  .talk > div {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    padding: 0.5em 0.9em 0.5em 0.55em;
+    border-radius: 0.8em;
+    background: #121118d9;
+    color: white;
+  }
+  .talk p {
+    min-height: 0;
+    margin: 0;
+    color: white;
+    line-height: 1.3;
+  }
+  .talk b {
+    position: static;
+    padding: 0;
+    background: none;
+    font-size: 0.85em;
+  }
+  .reactions i {
+    position: absolute;
+    font:
+      2em / 1 'Segoe UI Emoji',
+      sans-serif;
+    filter: drop-shadow(0 0.1em 0.15em #0006);
+  }
+  .reactions i:nth-child(1) {
+    right: 28%;
+    top: 14%;
+    font-size: 2.6em;
+    rotate: -8deg;
+  }
+  .reactions i:nth-child(2) {
+    right: 11%;
+    top: 26%;
+    rotate: 10deg;
+  }
+  .reactions i:nth-child(3) {
+    right: 24%;
+    top: 48%;
+    font-size: 2.3em;
+  }
+  .reactions i:nth-child(4) {
+    right: 8%;
+    top: 58%;
+    rotate: -12deg;
+  }
+  .reactions i:nth-child(5) {
+    right: 19%;
+    top: 76%;
+    font-size: 1.7em;
   }
   .tiles {
     display: grid;

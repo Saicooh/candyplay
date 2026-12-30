@@ -6,66 +6,32 @@ local D = require 'draw'
 local W = require 'widgets'
 local room = require 'room'
 local chat = require 'chat'
+local floats = require 'floats'
+local people = require 'people'
 local speech = require 'speech'
 local G, cfg, now, t = T.G, B.cfg, B.now, B.t
-local M = {COLORS={heart='FF5C8A', laugh='FFC83D', wow='B794FF', cry='5AB0FF', fire='FF8A3D', clap='4FD6A8'},
-    NAMES={heart=t('room.react.heart'), laugh=t('room.react.laugh'), wow=t('room.react.wow'), cry=t('room.react.cry'),
-        fire=t('room.react.fire'), clap=t('room.react.clap')},
-    zones={}} -- Where a double click must not change to full screen
+local M = {zones={}} -- Where a double click must not change to full screen
 local READ = 7 -- Seconds that a message stays
-
-local function light(hex)
-    local sum = 0
-    for i, part in ipairs({0.2126, 0.7152, 0.0722}) do sum = sum+part*(tonumber(hex:sub(i*2-1, i*2), 16)/255)^2.2 end
-    return sum
-end
--- Anyone can choose a color, and it has to be readable on this background.
-local tones = {}
-function M.tone(color, back)
-    local key = tostring(color)..back
-    if not tones[key] then
-        local hex, base = tostring(color):match('^#?(%x%x%x%x%x%x)$') or '9AA0B5', light(back)
-        for i = 0, 10 do
-            tones[key] = T.mix(hex, base > 0.3 and '000000' or 'FFFFFF', i/10)
-            local a, b = light(tones[key]), base
-            if (math.max(a, b)+0.05)/(math.min(a, b)+0.05) >= 4 then break end
-        end
-    end
-    return tones[key]
-end
-local function initial(name)
-    local c = B.chars(B.clean(name))[1] or '?'
-    -- Lua only knows the capital letters of ASCII.
-    return #c == 2 and c:byte() == 195 and c:byte(2) >= 160 and c:byte(2) ~= 183 and '\195'..string.char(c:byte(2)-32) or c:upper()
-end
-function M.face(x, y, size, person, off)
-    local color = (tostring(person.color):match('^#?(%x%x%x%x%x%x)$') or '9AA0B5'):upper()
-    if off then color = T.mix(color, T.C.panel, 0.65) end
-    local ink = off and T.C.dim or light(color) > 0.3 and '17121A' or 'FFFFFF'
-    D.rounded(x-size/2, y-size/2, size, size, size/2, color)
-    D.label(x, y-1, initial(person.name), math.floor(size*0.56), ink)
-end
-function M.off(p) return not p.here or p.player == 'away' end
 
 -- Who is in the room, in the top row. Returns the width it takes from the title.
 function M.people(right)
-    local people = room.people
-    if #people == 0 then return 0 end
-    local shown = math.min(#people, D.w < 760 and 3 or 4)
-    local rest = #people-shown
+    local list = room.people
+    if #list == 0 then return 0 end
+    local shown = math.min(#list, D.w < 760 and 3 or 4)
+    local rest = #list-shown
     local width = 26+(shown-1)*20+(rest > 0 and 28 or 0)
     local x, y, slow = right-width, 40, room.waiting() ~= nil
     local hover, focused = W.hit('bar:room', x-9, y-20, width+18, 40, function() require('panels').open('room') end,
-        t('room.people', {n=#people}))
+        t('room.people', {n=#list}))
     if hover then D.rounded(x-9, y-20, width+18, 40, 9, 'FFFFFF', 218) end
     if focused then W.ring(x-9, y-20, width+18, 40, 9) end
     local late = false
-    for i, p in ipairs(people) do
+    for i, p in ipairs(list) do
         if i > shown then late = late or p.late
         else
             local cx = x+13+(i-1)*20
             D.rounded(cx-15, y-15, 30, 30, 15, slow and p.late and 'FFFFFF' or '17121A')
-            M.face(cx, y, 26, p, M.off(p) or room.lost())
+            people.face(cx, y, 26, p, people.off(p) or room.lost())
         end
     end
     if rest > 0 then D.label(right, y-1, '+'..rest, 15, slow and late and T.C.accent or T.C.dim, 6) end
@@ -73,120 +39,50 @@ function M.people(right)
     return width+24
 end
 
--- Split a message into the lines that fit, as libass measures them. `lead` is the space taken by the name.
-function M.wrap(text, size, wide, limit, lead)
-    local chars, lines, from = B.chars(B.clean(text)), {}, 1
-    local function fits(to, room, tail)
-        return D.advance(table.concat(chars, '', from, to)..(tail or ''), size, T.TEXT) <= room
-    end
-    while from <= #chars and #lines < limit do
-        local space, last = #lines == 0 and wide-lead or wide, #lines == limit-1
-        local low, high = from, math.min(#chars, from+120)
-        while low < high do
-            local mid = math.ceil((low+high)/2)
-            if fits(mid, space) then low = mid else high = mid-1 end
-        end
-        local to = low
-        if to < #chars and last then
-            while to > from and not fits(to, space, '…') do to = to-1 end
-        elseif to < #chars then
-            for i = to+1, from+1, -1 do if chars[i] == ' ' then to = i-1; break end end
-        end
-        lines[#lines+1] = (table.concat(chars, '', from, to):gsub('%s+$', ''))..(last and to < #chars and '…' or '')
-        from = to+1
-        while chars[from] == ' ' do from = from+1 end
-    end
-    return lines
-end
-function M.lay(m, wide, size, limit)
-    if m.wide ~= wide or m.size ~= size then
-        local lead = D.advance(m.name, size)+8
-        m.wide, m.size, m.lines, m.longest = wide, size, M.wrap(m.text, size, wide, limit, lead), 0
-        for i, line in ipairs(m.lines) do
-            m.longest = math.max(m.longest, D.advance(line, size, T.TEXT)+(i == 1 and lead or 0))
-        end
-    end
-    return m
-end
-function M.message(x, y, m, high, back)
-    D.pair(x, y, m.name..'  ', m.size, m.lines[1] or '', m.size, M.tone(m.color, back), T.C.fg)
-    for i = 2, #m.lines do D.label(x, y+(i-1)*high, m.lines[i], m.size, T.C.fg, 4, T.TEXT) end
-end
+-- What the others say while the chat is closed.
 local function messages(visible, active, left)
-    if S.panel == 'room' or left < 200 then return false end
+    if chat.frame() or S.panel == 'room' or left < 200 then return false end
     local bar = T.skin.bar and 10 or 0
     -- Lifted subtitles reach higher than hidden controls.
     local lifted = visible and D.h >= 520 and tonumber(mp.get_property('sid'))
-    local y = D.h-(S.floating and (active and 42 or 16) or chat.on and 82 or lifted and 246+bar or 112+bar)
-    local top, wide, at = S.floating and 58 or 76, math.min(340, left-60, D.w*0.5), now()
-    local fading, count = false, 0
+    local y = D.h-(chat.line() and (S.floating and 64 or 76) or S.floating and (active and 42 or 16) or lifted and 246+bar or 112+bar)
+    local top, wide, at = S.floating and 58 or 76, math.min(300, left-120, D.w*0.5), now()
+    local moving, count = false, 0
     for i = #room.messages, 1, -1 do
         local m = room.messages[i]
-        local rest = m.at+READ-at
-        if rest <= 0 or count == (S.floating and 2 or 4) then break end
-        M.lay(m, wide, 17, 3)
-        local high = #m.lines*22+13
-        if y-high < top then break end
-        local share = cfg.reducedMotion and 1 or math.min(1, rest/0.4, (at-m.at)/0.12+0.2)
-        D.opacity, fading = share, fading or share < 1
-        D.rounded(28, y-high, m.longest+24, high, 9, T.C.panel, 40)
-        M.message(40, y-high+17, m, 22, T.C.panel)
-        y, count = y-high-6, count+1
-    end
-    D.opacity = 1
-    return fading
-end
-
-local LIFE, PITCH = 3, 42
--- Reactions rise in columns and wait for the previous one to leave room. Without motion each one keeps its place.
-local function reactions(skip, right)
-    local list, at, still = room.reactions, now(), cfg.reducedMotion
-    if #list == 0 then return false end
-    local base = S.floating and D.h-60 or chat.on and D.h-130 or D.h-(skip and 200 or 160)
-    local travel = math.max(PITCH, math.min(250, base-(S.floating and 60 or 90)))
-    local columns, rows = right < 860 and 1 or 2, still and math.floor(travel/PITCH) or 1
-    local gap = still and LIFE or LIFE*PITCH/travel
-    for i = #list, 1, -1 do if list[i].start and at-list[i].start >= LIFE then table.remove(list, i) end end
-    local last = {}
-    for _, r in ipairs(list) do if r.start then last[r.slot] = math.max(last[r.slot] or 0, r.start) end end
-    local waiting = 0
-    for i = 1, #list do
-        local r = list[i]
-        for slot = 0, not r.start and columns*rows-1 or -1 do
-            if not last[slot] or at-last[slot] >= gap then
-                r.slot, r.start, last[slot] = slot, at, at
-                break
+        if m.text and not m.mine then
+            local age, rest = at-m.at, m.at+READ-at
+            if rest <= 0 or count == (S.floating and 1 or 3) then break end
+            if m.short ~= wide then
+                m.short, m.brief, m.longest = wide, people.wrap(m.text, 17, wide, 3), D.advance(m.name, 14)
+                for _, line in ipairs(m.brief) do m.longest = math.max(m.longest, D.advance(line, 17, T.TEXT)) end
             end
-        end
-        if not r.start then waiting = waiting+1 end
-    end
-    -- With many people reacting, late ones would arrive when the scene is over.
-    for i = #list, 1, -1 do if waiting > 6 and not list[i].start then table.remove(list, i); waiting = waiting-1 end end
-    for _, r in ipairs(list) do
-        local age = r.start and at-r.start
-        if age then
-            local column, row = r.slot%columns, math.floor(r.slot/columns)
-            local wide = D.advance(r.name, 15)+52
-            local x = right-column*156-wide
-            local y = base-(still and row*PITCH or travel*age/LIFE)
-            D.opacity = math.min(1, (age+0.03)/0.15, (LIFE-age)/0.5)
-            D.rounded(x, y-17, wide, 34, 17, T.C.panel, 50)
-            D.glyph(x+20, y, G[r.kind], 24, M.COLORS[r.kind])
-            D.label(x+38, y-1, r.name, 15, M.tone(r.color, T.C.panel), 4)
+            local high = #m.brief*22+33
+            if y-high < top then break end
+            local share = cfg.reducedMotion and 1 or math.min(1, rest/0.35)
+            local enter = cfg.reducedMotion and 0 or math.max(0, 1-age/0.3)^3
+            D.opacity, moving = share*(1-enter), moving or share < 1 or enter > 0
+            -- It comes in from the side with a little jump.
+            local x = 24-46*enter+7*math.sin(math.min(1, age/0.45)*math.pi)*(cfg.reducedMotion and 0 or 1)
+            moving = moving or not cfg.reducedMotion and age < 0.45
+            D.rounded(x, y-high, m.longest+72, high, 14, T.C.panel, 28)
+            people.face(x+26, y-high+26, 32, m)
+            D.label(x+52, y-high+16, m.name, 14, people.tone(m.color, T.C.panel), 4)
+            for j, line in ipairs(m.brief) do D.label(x+52, y-high+15+j*22, line, 17, T.C.fg, 4, T.TEXT) end
+            y, count = y-high-8, count+1
         end
     end
     D.opacity = 1
-    return not still
+    return moving
 end
 -- Goes under the panels. Returns whether something is moving.
 function M.behind(visible, active, skip)
     local moving = false
-    T.with(T.over, function()
-        local card = S.card and S.card.kind ~= 'stopped'
-        local right = S.panel and (W.beside or D.w-420)-14 or card and D.w-376 or D.w-30
-        moving = messages(visible, active, right)
-        moving = reactions(skip, right) or moving
-    end)
+    local card = S.card and S.card.kind ~= 'stopped'
+    local right = S.panel and (W.beside or D.w-420)-14 or card and chat.edge(28)-346 or chat.edge(30)
+    T.with(T.over, function() moving = messages(visible, active, right) end)
+    local base = S.floating and D.h-64 or chat.frame() and D.h-(visible and 150 or 110) or D.h-(visible and 160 or 100)-(skip and 46 or 0)
+    floats.place(right, base, S.floating and 60 or 96)
     return moving
 end
 
@@ -199,7 +95,7 @@ local function door(visible)
     local x, y = 20, (visible and 76 or S.floating and 58 or 24)+(S.fps and 36 or 0)+(S.toast and D.w < 900 and 46 or 0)
     M.zones.door = {x, y, a, b}
     W.sheet(x, y, a, b)
-    M.face(x+32, y+36, 32, k)
+    people.face(x+32, y+36, 32, k)
     local units = math.floor((a-76)/7.6)
     local more = #knocks > 1
     D.label(x+58, y+(more and 26 or 35), B.fit(t('room.knock', {name=k.name}), units), 17, C.fg, 4)
@@ -251,6 +147,6 @@ end
 -- Whether something here moves by itself.
 function M.lively()
     local last = room.messages[#room.messages]
-    return room.count() ~= nil or #room.reactions > 0 or (last ~= nil and now()-last.at < READ+0.5)
+    return room.count() ~= nil or (last ~= nil and now()-last.at < READ+0.5)
 end
 return M

@@ -5,6 +5,7 @@ local D = require 'draw'
 local W = require 'widgets'
 local episode = require 'episode'
 local room = require 'room'
+local chat = require 'chat'
 local G = T.G
 local t = B.t
 local cards = {}
@@ -15,7 +16,7 @@ function cards.next()
     if not up then S.card = nil; return end
     local gap, opening = card.gap, room.opening()
     local a, b = 332, gap and 172 or 190
-    local x, y = D.w-a-28, D.w < 1120 and 26 or D.h-b-34
+    local x, y = chat.edge(28)-a, D.w < 1120 and 26 or D.h-b-34
     local left = card.till and math.max(0, card.till-B.now())
     W.box(x, y, a, b)
     local title = gap and up.gap or left and t(up.queued and 'next.queuedIn' or 'next.titleIn', {n=math.ceil(left)})
@@ -46,7 +47,7 @@ end
 function cards.last()
     local C = T.C
     local a, b = 332, 148
-    local x, y = D.w-a-28, D.w < 1120 and 26 or D.h-b-34
+    local x, y = chat.edge(28)-a, D.w < 1120 and 26 or D.h-b-34
     W.box(x, y, a, b)
     D.label(x+22, y+31, t('room.lastTitle'), 18, C.fg, 4)
     D.label(x+22, y+62, t('room.lastText'), 16, C.dim, 4, T.TEXT)
@@ -69,7 +70,7 @@ end
 function cards.fluid()
     local C, card = T.C, S.card
     local a, b = 330, card.open and 156 or 130
-    local x, y = D.w-a-28, 26
+    local x, y = chat.edge(28)-a, 26
     W.box(x, y, a, b)
     D.glyph(x+22, y+31, G.info, 19, C.accent, 4)
     D.label(x+52, y+30, t('smooth.unavailable'), 18, C.fg, 4)

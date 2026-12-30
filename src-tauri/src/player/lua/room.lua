@@ -3,11 +3,13 @@
 local B = require 'base'
 local S = require 'state'
 local speech = require 'speech'
+local floats = require 'floats'
 local cfg, now, t = B.cfg, B.now, B.t
-local M = {on=cfg.room ~= nil, people={}, waited={}, messages={}, reactions={},
+-- `messages` has what was said, the reactions and who came and went. `unread` is for the button of the chat.
+local M = {on=cfg.room ~= nil, people={}, waited={}, messages={}, unread=0,
     KINDS={'heart', 'laugh', 'wow', 'cry', 'fire', 'clap'}}
 local OPENING = 8  -- Seconds to give the others before letting the person choose again
-local HISTORY = 100
+local HISTORY = 150
 local view
 
 -- mpv also runs a shortcut when a message has its name, so no shortcut can be called like this one.
@@ -100,22 +102,61 @@ function M.checking() return view and view.check and view.phase ~= 'playing' and
 -- The server takes six messages or reactions at once and then one per second. Stay below it.
 local BURST = 5
 local tokens, filled = BURST, now()
-local function spend()
+local function refill()
     local at = now()
     tokens, filled = math.min(BURST, tokens+at-filled), at
+end
+function M.say(text)
+    if not connected() then return false end
+    refill()
     if tokens < 1 then
         say(t('room.slow'), 2)
         return false
     end
     tokens = tokens-1
-    return true
-end
-function M.say(text)
-    if not connected() or not spend() then return false end
     send({type='say', text=text})
     return true
 end
-function M.react(kind) if connected() and spend() then send({type='react', kind=kind}) end end
+local function remember(m)
+    M.messages[#M.messages+1] = m
+    if #M.messages > HISTORY then table.remove(M.messages, 1) end
+    S.dirty = true
+end
+local function reacted(kind, from, name, color, times, mine)
+    floats.add(kind, {id=from, name=not mine and B.fit(name, 18) or nil, color=color}, times)
+    local last = M.messages[#M.messages]
+    if last and last.react == kind and last.from == from and now()-last.at < 8 then
+        last.times, last.at, S.dirty = last.times+times, now(), true
+    else remember({react=kind, times=times, from=from, name=B.fit(name, 18), color=color, mine=mine, at=now(), stamp=os.time()}) end
+end
+-- Whoever presses many times sees them all at once. The others receive them together, a message per second at
+-- most, and one is always left for what the person writes.
+local TAP, TIMES = 0.07, 20
+local pending, delivery, tapped = {}, nil, nil
+local function deliver()
+    delivery = nil
+    if not M.on or M.lost() then pending = {}; return end
+    refill()
+    while pending[1] and tokens >= 2 do
+        tokens = tokens-1
+        send(table.remove(pending, 1))
+    end
+    if pending[1] then delivery = mp.add_timeout(math.max(0.05, 2-tokens), deliver) end
+end
+function M.react(kind)
+    local at = now()
+    -- Holding the key makes a stream of them.
+    if (tapped and at-tapped < TAP) or not connected() then return end
+    tapped = at
+    local me = M.me or {name='?'}
+    reacted(kind, view.me, me.name, me.color, 1, true)
+    for _, r in ipairs(pending) do
+        if r.kind == kind and r.times < TIMES then r.times = r.times+1; return end
+    end
+    if #pending >= #M.KINDS then return end
+    pending[#pending+1] = {type='react', kind=kind, times=1}
+    if not delivery then deliver() end
+end
 -- The person's own shortcuts come before the ones that a room adds.
 function M.free(key)
     for _, used in pairs(cfg.keys) do if used == key then return false end end
@@ -128,10 +169,10 @@ function M.answer(id, admit)
     S.rows, S.dirty = nil, true
 end
 function M.invite()
-    local link = view and view.link or ''
-    mp.set_property('clipboard/text', link)
-    if link ~= '' and mp.get_property('clipboard/text') == link then S.say(t('room.copied'), 2)
-    else S.say(t('room.notCopied', {code=view and view.code or ''}), 8) end
+    local code = view and view.code or ''
+    mp.set_property('clipboard/text', code)
+    if code ~= '' and mp.get_property('clipboard/text') == code then S.say(t('room.copied'), 2)
+    else S.say(t('room.notCopied', {code=code}), 8) end
 end
 
 -- What the pill is saying about the others, to add to it while it can still be read.
@@ -200,8 +241,12 @@ local function changes(old, known, people)
     for _, p in ipairs(old.people) do
         if p.id ~= v.me and not people[p.id] then table.insert(groups.left, p.name) end
     end
-    for _, key in ipairs({'joined', 'closed', 'left'}) do
-        if #groups[key] > 0 then events[#events+1] = {key=key, names=groups[key]} end
+    for _, kind in ipairs({'joined', 'closed', 'left'}) do
+        local names, key = groups[kind], 'room.'..kind
+        if #names > 0 then
+            events[#events+1] = {key=kind, names=names}
+            if kind ~= 'closed' then remember({note=t(key, {names=join(names), n=#names}), at=now(), stamp=os.time()}) end
+        end
     end
     if v.host ~= old.host then
         events[#events+1] = {key='host', text=M.mine() and t('room.hostYou') or t('room.hostNow', {name=host()})}
@@ -224,7 +269,7 @@ local function receive(v)
         if p.id == v.me then me = p else M.people[#M.people+1] = p end
     end
     M.people[#M.people+1] = me
-    M.host = people[v.host]
+    M.host, M.me = people[v.host], me
     for _, id in ipairs(v.waiting) do
         if people[id] then
             people[id].late = true
@@ -274,8 +319,9 @@ local function over(m)
     M.on, cfg.room = false, nil
     for _, fn in ipairs(parting) do fn() end
     view, picked, asked, waiting_since, count_at = nil, nil, nil, nil, nil
-    M.view, M.cut, M.host = nil, nil, nil
-    M.people, M.waited, M.messages, M.reactions = {}, {}, {}, {}
+    M.view, M.cut, M.host, M.me = nil, nil, nil, nil
+    M.people, M.waited, M.messages, M.unread = {}, {}, {}, 0
+    floats.clear()
     -- Go back to the person's own speed. Rust may have left a correction halfway.
     S.speed, S.own_speed = S.own_speed, nil
     mp.set_property_number('speed', S.speed)
@@ -288,16 +334,16 @@ local HANDLERS = {
     view=receive,
     said=function(m)
         if m.react then
-            if B.contains(M.KINDS, m.react) then
-                M.reactions[#M.reactions+1] = {kind=m.react, name=B.fit(m.name, 12), color=m.color}
-            end
+            -- Their own is already there since they pressed it.
+            if m.mine or not B.contains(M.KINDS, m.react) then return end
+            reacted(m.react, m.from or m.name, m.name, m.color, math.max(1, math.min(TIMES, math.floor(tonumber(m.times) or 1))))
         elseif m.text then
-            M.messages[#M.messages+1] = {name=B.fit(m.name, 18), color=m.color, text=B.clean(m.text), at=m.old and -math.huge or now()}
-            if #M.messages > HISTORY then table.remove(M.messages, 1) end
-            if not m.mine and not m.old then speech.tell(m.name..': '..m.text) end
-            if S.panel == 'room' then S.rows = nil end
+            remember({name=B.fit(m.name, 18), from=m.from or m.name, color=m.color, text=m.text, mine=m.mine, old=m.old,
+                at=m.old and -math.huge or now(), stamp=math.floor((tonumber(m.at) or os.time()*1000)/1000)})
+            if m.mine or m.old then return end
+            M.unread = M.unread+1
+            speech.tell(m.name..': '..m.text)
         end
-        S.dirty = true
     end,
     open=function(m)
         S.open = {id=m.id}

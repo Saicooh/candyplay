@@ -141,8 +141,8 @@ Elige **Reproducir sin historial** en el menú del episodio para verlo sin guard
 | `P`      | Buscar una frase en los subtítulos sin ver diálogos de escenas futuras |
 | `C`      | Guardar el fotograma actual en `Imágenes/Candyplay`                    |
 | `W`      | Cambiar a una ventana flotante                                         |
-| `J`      | Ver a las personas y los mensajes de la sala                           |
-| `Y`      | Escribir un mensaje a la sala                                          |
+| `J`      | Ver a las personas de la sala y copiar el código                       |
+| `Y`      | Abrir el chat de la sala y escribir                                    |
 | `F1`     | Ver todos los atajos del reproductor                                   |
 
 Puedes cambiarlos en **Ajustes → Atajos**. Las teclas para comparar los modos de imagen están en [Modo Fluido y escalado](picture.md).
@@ -151,17 +151,19 @@ Puedes cambiarlos en **Ajustes → Atajos**. Las teclas para comparar los modos 
 
 Varias personas pueden ver un episodio a la vez, cada una en su PC y con su propio archivo. Si alguien pausa, salta o cambia de episodio, pasa lo mismo en los demás reproductores.
 
-Si recibes un enlace de invitación, puedes entrar directamente. Para crear una sala o usar un código, configura la dirección del [servidor de salas](../../server/README.es.md) en **Ajustes → Integraciones**. Quienes usen el código deben elegir el mismo servidor.
-
 1. Abre **Ver en grupo**, escribe tu nombre y pulsa **Crear sala**. También puedes elegir **Ver en grupo** en el menú de un episodio.
-2. Envía el enlace o el código. Quien reciba el enlace lo abre en su navegador, y quien tenga el código lo escribe en **Entrar en una sala**.
-3. Elige un episodio. Candyplay busca en cada PC la copia de esa persona y empieza cuando todos la han cargado.
+2. Pulsa **Copiar código** y envíalo. La otra persona lo pega en **¿Tienes un código?**.
+3. Elige una serie y un episodio en la misma pantalla. Candyplay busca en cada PC la copia de esa persona y empieza cuando todos la han cargado.
 
-Quien crea la sala decide si basta con la invitación para entrar o si tiene que aceptar a cada persona, y si controlan el vídeo todos o solo ella. Con **Cuándo empieza → Cuando todos avisen**, el episodio espera a que cada persona pulse **Ya puedo empezar**.
+Las salas usan el servidor de Candyplay por defecto. Para usar [tu propio servidor](../../server/README.es.md), escribe su dirección en **Ajustes → Integraciones → Servidor de salas**. El código que copies incluirá esa dirección. Para volver al servidor de Candyplay, deja el campo vacío.
 
-Si no tienes el episodio, puedes elegir el archivo a mano o quedarte en el chat. Si tu copia dura distinto que la del grupo, Candyplay te avisa, porque puede que no vayan a la par.
+En **Opciones**, quien lleva la sala decide si basta con el código para entrar o si tiene que aceptar a cada persona, y quién controla el vídeo. Antes de empezar también puede activar **Empezar cuando todos avisen**. Entonces el episodio espera a que cada persona pulse **Ya puedo empezar**.
 
-En el reproductor, pulsa `J` para ver quién está, copiar la invitación y leer los mensajes. Con `Y` escribes uno, y con las teclas del `1` al `6` envías una reacción. Si cierras el reproductor sigues en la sala y puedes volver al episodio.
+Si Candyplay no encuentra el episodio en tu biblioteca, puedes elegir el archivo a mano. Si tu copia dura distinto que la del grupo, Candyplay te avisa, porque puede que no vayan a la par.
+
+El chat y las reacciones están en el reproductor. Pulsa `Y` para abrir el chat y escribir. `Intro` envía el mensaje y `Esc` cierra el chat. Con las teclas del `1` al `6` envías reacciones, y si repites la misma se acumulan. Pulsa `J` para ver quién está o copiar el código. Si cierras el reproductor sigues en la sala y puedes volver al episodio.
+
+Cada persona elige sus subtítulos, su volumen y sus modos de imagen. Si tienes Lossless Scaling y no aparece, abre **Más → Imagen y rendimiento → Fluidez** en el reproductor para ver el motivo.
 
 La velocidad es la misma para todos y no cambia la que tienes en tus ajustes. **Reproducir sin historial** nunca se comparte con la sala.
 

@@ -3,6 +3,8 @@ use super::seal::{Keys, Kind};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// The most times that a reaction counts in a single message.
+pub const TIMES: u32 = 20;
 /// Room for a long title and four more in the 2048 characters that the server allows.
 const INFO: usize = 1400;
 
@@ -103,11 +105,19 @@ pub struct Body {
     pub text: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub react: Option<React>,
+    /// How many times it was pressed. Version 1.0.0 doesn't know about it and shows one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub times: Option<u32>,
 }
 impl Body {
     pub fn clean(self) -> Option<Self> {
         let text = self.text.map(|t| clean(&t, 300)).filter(|t| !t.is_empty());
-        (text.is_some() || self.react.is_some()).then_some(Self { text, ..self })
+        let times = self.react.and(self.times).map(|n| n.clamp(1, TIMES));
+        (text.is_some() || self.react.is_some()).then_some(Self {
+            text,
+            times,
+            ..self
+        })
     }
 }
 
@@ -301,6 +311,29 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn reactions_count_within_reason() {
+        let body = |text: &str| {
+            serde_json::from_str::<Body>(text)
+                .unwrap()
+                .clean()
+                .map(|b| json!(b))
+        };
+        let fire = r#"{"react":"fire"}"#;
+        assert_eq!(body(fire), Some(json!({"react": "fire"})));
+        for (sent, read) in [(0, 1), (7, 7), (9999, TIMES)] {
+            assert_eq!(
+                body(&format!(r#"{{"react":"fire","times":{sent}}}"#)),
+                Some(json!({"react": "fire", "times": read}))
+            );
+        }
+        // Only reactions are counted, and what later versions add is no obstacle.
+        assert_eq!(
+            body(r#"{"text":"hi","times":3,"later":true}"#),
+            Some(json!({"text": "hi"}))
+        );
+    }
+
+    #[test]
     fn texts_from_others_arrive_clean() {
         assert_eq!(clean("  Ana\n\u{202e}\u{7}  B ", 24), "Ana   B");
         assert_eq!(clean("ありがとう", 3), "ありが");
@@ -317,6 +350,7 @@ mod tests {
         let empty = Body {
             text: Some(" \u{200b}".into()),
             react: None,
+            times: None,
         };
         assert_eq!(empty.clean(), None);
     }
@@ -340,6 +374,7 @@ mod tests {
         let body = Body {
             text: Some("🍬".repeat(400)),
             react: Some(React::Fire),
+            times: Some(u32::MAX),
         };
         assert!(keys.seal(Kind::Body, &json!(body.clean())).len() <= 2048);
         let card = Card {

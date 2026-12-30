@@ -24,6 +24,10 @@ for (const f of readdirSync(shaders)) {
   add(f, header.replace(/^\/\/ ?/gm, '').trim())
 }
 
+// The player's icons come from an npm package listed below. The emoji don't.
+const emoji = read('src-tauri/src/player/lua/emoji.lua').match(/--\[\[\n(.*?)\n\]\]/s)
+add('Fluent Emoji', emoji[1])
+
 const { packages } = JSON.parse(read('package-lock.json'))
 for (const [dir, p] of Object.entries(packages)) {
   if (dir && !p.dev && !p.optional) component(dir.split('node_modules/').pop() + ' ' + p.version, dir, p.license)

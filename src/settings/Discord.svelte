@@ -11,8 +11,8 @@
   async function check() {
     checking = true
     try {
-      await invoke('check_discord')
-      result = t('settings.playback.discordConnected')
+      const invites = await invoke<boolean>('check_discord')
+      result = t(invites ? 'settings.playback.discordConnected' : 'settings.playback.discordLimited')
     } catch (e) {
       result = String(e)
     } finally {

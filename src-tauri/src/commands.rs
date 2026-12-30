@@ -540,7 +540,7 @@ async fn measure(
 }
 
 #[tauri::command]
-async fn check_discord() -> Result<()> {
+async fn check_discord() -> Result<bool> {
     #[cfg(windows)]
     return player::check_discord().await;
     #[cfg(not(windows))]

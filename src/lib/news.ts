@@ -1,22 +1,10 @@
-/** Prepend each release, including patches. Keep older highlights for skipped updates. */
+/**
+ * Prepend each release, including patches. Keep older highlights for skipped updates.
+ * Only what matters to the people using Candyplay. The changelog has the rest.
+ */
 export const releases = [
-  {
-    version: '1.0.0',
-    highlights: [
-      'party',
-      'foldersAuto',
-      'libraryReview',
-      'marathons',
-      'continuations',
-      'playerTools',
-      'episodes',
-      'alerts',
-      'merge',
-      'syncHistory',
-      'parts',
-      'updates',
-    ],
-  },
+  { version: '1.0.1', highlights: ['rooms', 'roomChat'] },
+  { version: '1.0.0', highlights: ['party', 'episodes', 'merge', 'foldersAuto'] },
   { version: '0.9.0', highlights: ['mergeLists', 'stats', 'watched', 'identify'] },
   { version: '0.8.0', highlights: ['lists', 'roulette', 'sync', 'copies'] },
 ] as const

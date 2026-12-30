@@ -27,7 +27,7 @@ Candyplay groups the videos on your PC by series and season without moving or re
 
 ### Watch together
 
-- Join with an invitation link. To create a room, set up a [room server](server/README.md) in **Settings → Integrations**.
+- Create a room and send its code to the others.
 - Everyone opens their own file. Pauses, seeks and episode changes reach everyone.
 - Chat and react without leaving the video.
 

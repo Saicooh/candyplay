@@ -8,7 +8,10 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
     process::Command,
-    sync::Mutex,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex,
+    },
 };
 
 const APP: &str = "993090";
@@ -23,6 +26,7 @@ pub struct Lossless {
 impl Lossless {
     pub fn look() -> Self {
         *KNOWN.lock().unwrap() = None;
+        FAILED.store(false, Ordering::Relaxed);
         Self {
             installed: known().is_some(),
             supported: executable().is_ok_and(|mpv| generates(&mpv)),
@@ -32,30 +36,51 @@ impl Lossless {
 
 /// Cache negative results to avoid waking idle Steam library drives on each lookup.
 static KNOWN: Mutex<Option<Option<PathBuf>>> = Mutex::new(None);
+/// mpv crashed with it. Nothing uses it until the next explicit scan.
+static FAILED: AtomicBool = AtomicBool::new(false);
 
 fn known() -> Option<PathBuf> {
-    KNOWN.lock().unwrap().get_or_insert_with(find).clone()
+    let mut known = KNOWN.lock().unwrap();
+    let path = known.get_or_insert_with(find);
+    if path.is_none() {
+        // It may have been installed since then, and asking the registry wakes no drive.
+        *path = listed();
+    }
+    path.clone()
 }
 
 pub struct Engine {
     pub mpv: PathBuf,
     dll: Option<PathBuf>,
+    /// Why it can't generate frames, for the player to say it.
+    pub why: Option<&'static str>,
 }
 impl Engine {
     pub fn pick(lossless: bool) -> Result<Self> {
         let mut engine = Self::plain()?;
-        if lossless && generates(&engine.mpv) {
+        engine.why = if !generates(&engine.mpv) {
+            Some("unsupported")
+        } else if !lossless {
+            Some("off")
+        } else if FAILED.load(Ordering::Relaxed) {
+            Some("failed")
+        } else {
             engine.dll = known().filter(|p| usable(p));
-        }
+            engine.dll.is_none().then_some("missing")
+        };
         Ok(engine)
     }
     /// Disable frame generation until the next explicit scan.
     pub fn distrust() {
-        *KNOWN.lock().unwrap() = Some(None);
+        FAILED.store(true, Ordering::Relaxed);
     }
     pub fn plain() -> Result<Self> {
         let mpv = executable()?;
-        Ok(Self { mpv, dll: None })
+        Ok(Self {
+            mpv,
+            dll: None,
+            why: Some("failed"),
+        })
     }
     pub fn generates(&self) -> bool {
         self.dll.is_some()
@@ -78,8 +103,7 @@ fn find() -> Option<PathBuf> {
         return Some(PathBuf::from(path)).filter(|p| usable(p));
     }
 
-    let listed = uninstaller().map(|dir| dir.join(DLL));
-    listed.filter(|p| usable(p)).or_else(|| {
+    listed().or_else(|| {
         let mut seen = vec![];
         let mut libraries = steam().into_iter().flat_map(|root| libraries(&root));
         libraries.find_map(|library| {
@@ -91,6 +115,13 @@ fn find() -> Option<PathBuf> {
             installed_in(&library)
         })
     })
+}
+
+fn listed() -> Option<PathBuf> {
+    if env::var_os("CANDYPLAY_LOSSLESS_DLL").is_some() {
+        return None;
+    }
+    uninstaller().map(|dir| dir.join(DLL)).filter(|p| usable(p))
 }
 
 fn usable(path: &Path) -> bool {

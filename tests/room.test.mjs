@@ -45,6 +45,8 @@ const prepare = `
   local layers, create = {}, mp.create_osd_overlay
   mp.get_osd_size = function() return 1280, 720 end
   mp.create_osd_overlay = function(kind) local o = create(kind); layers[#layers+1] = o; return o end
+  local after = mp.add_timeout
+  mp.add_timeout = function(...) local timer = after(...); timer.due = clock+timer.after; return timer end
   local statuses, spoken = {}, {}
   B.session.announce = true
   B.write = function(name, data)
@@ -54,6 +56,7 @@ const prepare = `
   require 'player'
   local room, screen, panels, W, A = require 'room', require 'screen', require 'panels', require 'widgets', require 'actions'
   local episode, marks, chat, company = require 'episode', require 'marks', require 'chat', require 'room_screen'
+  local floats, people = require 'floats', require 'people'
   local t = B.t
   local function tell(message) handlers.room(B.util.format_json(message)) end
   local function person(id, name, more)
@@ -77,9 +80,31 @@ const prepare = `
   end
   local function toast() return S.toast and S.toast.text end
   local function hit(id) for _, h in ipairs(W.hits) do if h.id == id then return h end end end
+  local function layer(z)
+    for _, o in ipairs(layers) do if not o.hidden and (o.z or 0) == z then return o.data or '' end end
+    return ''
+  end
   local function drawn()
     screen.draw()
-    for _, o in ipairs(layers) do if not o.hidden then return o.data or '' end end
+    return layer(0)
+  end
+  -- Let the time go by, drawing as the real clock does.
+  local function play(to)
+    while clock < to-1e-6 do
+      clock = math.min(to, clock+0.02)
+      local due = timers
+      timers = {}
+      for _, timer in ipairs(due) do
+        if clock < timer.due then timers[#timers+1] = timer elseif not timer.dead then timer.fn() end
+      end
+      screen.draw()
+    end
+  end
+  local function point(x, y) values['mouse-pos'] = {x=x*require('draw').scale, y=y*require('draw').scale, hover=true} end
+  local function said(from, text, more)
+    local message = {type='said', from=from.id, name=from.name, color=from.color, text=text, mine=from.id == 'me', at=1767052800000+clock*1000}
+    for k, v in pairs(more or {}) do message[k] = v end
+    tell(message)
   end
   local function shows(text) return drawn():find(text, 1, true) ~= nil end
   local function count(command) local n = 0; for _, o in ipairs(orders) do if o[1] == command then n = n+1 end end return n end
@@ -257,43 +282,72 @@ test('Cuenta atrás, puerta de espera y conexión perdida', { skip }, () => {
     assert(toast() == 'De vuelta en la sala' and not shows('Reconectando'))
   `)
 })
-test('Las reacciones se limitan y nunca se pisan', { skip }, () => {
+test('Las reacciones se ven al pulsar y viajan agrupadas', { skip }, () => {
+  room(`
+    view()
+    screen.draw()
+    -- Someone who presses as fast as they can.
+    for i = 1, 60 do
+      keys['1']()
+      play(0.1*i)
+    end
+    local messages, times = 0, 0
+    for _, m in ipairs(sent) do
+      if m.type == 'react' then
+        assert(m.kind == 'heart' and m.times <= 20)
+        messages, times = messages+1, times+m.times
+      end
+    end
+    assert(messages <= 11 and times >= 50, messages..' '..times)
+    assert(not S.toast)
+    -- There is always one left for what the person writes.
+    assert(room.say('hola') and sent[#sent].text == 'hola')
+    play(8)
+    times = 0
+    for _, m in ipairs(sent) do times = times+(m.times or 0) end
+    assert(times == 60)
+    local last = room.messages[#room.messages]
+    assert(last.react == 'heart' and last.times == 60 and #room.messages == 1)
+    -- One's own don't come back.
+    said(me, nil, {react='heart'})
+    assert(last.times == 60)
+    said(ana, nil, {react='poop'})
+    assert(#room.messages == 1)
+  `)
+})
+test('Las reacciones de los demás suben, se cuentan y desaparecen', { skip }, () => {
   const script = (still) => `
     B.cfg.reducedMotion = ${still}
     view()
-    for i = 1, 7 do keys['1']() end
-    local n = 0
-    for _, m in ipairs(sent) do if m.type == 'react' then n = n+1; assert(m.kind == 'heart') end end
-    assert(n == 5 and toast() == t('room.slow'))
-    clock = 1.1
-    keys['6']()
-    assert(sent[#sent].kind == 'clap')
-    tell({type='said', from='a', name='Ana', color='#fff', react='poop', mine=false})
-    assert(#room.reactions == 0)
-    for i = 1, 5 do tell({type='said', from='a', name='Ana', color='#FF7AA8', react='fire', mine=false}) end
-    local seen, D, first = 0, require 'draw', nil
-    local glyph = D.glyph
-    local spots
-    D.glyph = function(x, y, code, size, ...)
-      if size == 24 then spots[#spots+1] = {x=x, y=y} end
-      return glyph(x, y, code, size, ...)
-    end
-    S.last = -math.huge
-    for i = 0, 100 do
-      clock, spots = 2+i*0.05, {}
-      screen.draw()
-      seen = math.max(seen, #spots)
-      for a = 1, #spots do
-        for b = a+1, #spots do assert(math.abs(spots[a].x-spots[b].x) > 60 or math.abs(spots[a].y-spots[b].y) > 36) end
-      end
-      if spots[1] and not first then first = spots[1] end
-      if ${still} and i == 10 then assert(spots[1].x == first.x and spots[1].y == first.y) end
-      if not ${still} and i == 10 then assert(spots[1].y < first.y-20) end
-    end
-    assert(seen >= 3 and #room.reactions == 0)
-    for i = 1, 40 do tell({type='said', from='a', name='Ana', color='#fff', react='wow', mine=false}) end
     screen.draw()
-    assert(#room.reactions <= 16)
+    assert(not floats.moving() and layer(1) == '')
+    said(ana, nil, {react='fire', times=5})
+    play(0.6)
+    assert(floats.moving() and layer(1):find('Ana', 1, true))
+    assert(layer(1):find('×5', 1, true), layer(1))
+    local function heights()
+      local list = {}
+      for y in layer(1):gmatch('\\\\org%([%d%.%-]+,([%d%.%-]+)%)') do list[#list+1] = tonumber(y) end
+      return list
+    end
+    local before = heights()[1]
+    play(1.6)
+    if ${still} then assert(heights()[1] == before) else assert(math.min(unpack(heights())) < before-60) end
+    play(4)
+    assert(not floats.moving() and layer(1) == '')
+    -- A stream of them never hides the video.
+    for i = 1, 40 do said(beto, nil, {react='wow', times=20}) end
+    play(5)
+    local _, shapes = layer(1):gsub('\\n', '')
+    assert(shapes < 700, shapes)
+    play(9)
+    assert(layer(1) == '')
+    -- A version without counts sends them one by one, and nonsense counts as one.
+    said(ana, nil, {react='clap'})
+    said(ana, nil, {react='clap', times=1e9})
+    assert(room.messages[#room.messages].times == 21)
+    tell({type='over', reason='ended'})
+    assert(not floats.moving() and layer(1) == '')
   `
   room(script(false))
   room(script(true))
@@ -321,14 +375,16 @@ test('Mientras se escribe, ninguna tecla llega al reproductor', { skip }, () => 
     press('DEL')
     press('ENTER')
     assert(sent[#sent].type == 'say' and sent[#sent].text == '¡ué frío, ñamd5')
-    assert(not chat.on and not sections['candy-typing'].on)
+    -- The conversation goes on. A second Enter goes back to the video and leaves it in sight.
+    assert(chat.on and chat.frame() and not shows('¡ué'))
+    press('ENTER')
+    assert(not chat.on and chat.frame() and not sections['candy-typing'].on)
 
     keys.y()
     values['clipboard/text'] = string.rep('ñ', 290)..'\\nuno\\tdos y muchas palabras de más'
     press('Ctrl+v')
     press('ENTER')
     assert(B.length(sent[#sent].text) == 300 and not sent[#sent].text:find('%c'))
-    keys.y()
     values['clipboard/text'] = nil
     press('Ctrl+v')
     type_text('   ')
@@ -339,14 +395,21 @@ test('Mientras se escribe, ninguna tecla llega al reproductor', { skip }, () => 
     type_text('hola mundo')
     press('Ctrl+BS')
     assert(shows('hola ') and not shows('mundo'))
+    -- Closing it keeps what was written.
     press('ESC')
+    assert(not chat.on and not chat.frame() and not shows('hola '))
     keys.y()
-    assert(not shows('hola'))
+    assert(shows('hola '))
     press('PLAYPAUSE')
     assert(chat.on and count('cycle') == 1)
     view({can=false, host='a'})
     press('PLAYPAUSE')
     assert(count('cycle') == 1)
+    -- A click on the video leaves the text, without stopping anybody.
+    point(200, 300)
+    press('MBTN_LEFT')
+    assert(not chat.on and chat.frame() and count('cycle') == 1)
+    keys.y()
     press('ESC')
     -- In the search for a phrase it is one more letter.
     panels.open('lines')
@@ -364,7 +427,7 @@ test('Un mensaje sin conexión no se pierde', { skip }, () => {
     assert(chat.on and toast() == t('room.offline'))
     view({lost=false})
     typing['candy-typing-ENTER']()
-    assert(not chat.on and sent[#sent].text == 'x')
+    assert(chat.on and sent[#sent].text == 'x' and not S.draft:find('x'))
   `)
 })
 test('Lo que se escribe sigue en el siguiente reproductor y nunca se vuelve un atajo', { skip }, () => {
@@ -388,6 +451,10 @@ test('Lo que se escribe sigue en el siguiente reproductor y nunca se vuelve un a
     typing['candy-typing-ESC']()
     S.save()
     assert(not statuses[#statuses].draft)
+    -- The next player opens the chat too if it was in sight.
+    chat.show()
+    S.save()
+    assert(statuses[#statuses].draft == '')
     clock = 34
     screen.draw()
     assert(sent[#sent].type == 'pick')
@@ -400,10 +467,11 @@ test('Lo que se escribe sigue en el siguiente reproductor y nunca se vuelve un a
     view()
     assert(shows('casi termino'))
     typing['candy-typing-ENTER']()
-    assert(sent[#sent].text == 'casi termino' and not chat.on)
+    assert(sent[#sent].text == 'casi termino' and chat.frame())
   `,
     { opts: { draft: 'casi termino' } },
   )
+  room(`assert(not chat.on and chat.shown)`, { opts: { draft: '' } })
   room(`
     view()
     keys.y()
@@ -451,58 +519,131 @@ test('Un doble clic no para el vídeo de los demás', { skip }, () => {
     { opts: { room: undefined } },
   )
 })
-test('Los mensajes caben, se van solos y quedan en el panel', { skip }, () => {
+test('Los mensajes caben, se van solos y quedan en el chat', { skip }, () => {
   room(`
     view()
     clock = 1
-    tell({type='said', from='a', name='Ana', color='#FF7AA8', text='{\\\\an5\\\\fs90}hola\\\\N'..string.rep('palabra ', 40), mine=false})
+    said(ana, '{\\\\an5\\\\fs90}hola\\\\N'..string.rep('palabra ', 40))
     assert(not drawn():find('\\\\fs90', 1, true) and not drawn():find('\\\\N', 1, true))
-    assert(#room.messages[1].lines == 3 and room.messages[1].lines[3]:match('…$') and room.messages[1].longest <= 341)
+    local first = room.messages[1]
+    assert(#first.brief == 3 and first.brief[3]:match('…$') and first.longest <= 301)
     assert(spoken[#spoken]:find('Ana: ', 1, true))
-    for i = 1, 6 do tell({type='said', from='b', name='Beto', color='x', text='mensaje '..i, mine=false}) end
+    for i = 1, 6 do said(beto, 'mensaje '..i) end
     clock = 2
-    assert(shows('mensaje 6') and shows('mensaje 3') and not shows('mensaje 2'))
+    S.wake()
+    assert(shows('mensaje 6') and shows('mensaje 4') and not shows('mensaje 3'))
+    assert(room.unread == 7 and hit('bar:chat').name == 'Chat, 7 mensajes sin leer')
     clock = 9
+    S.wake()
     assert(not shows('mensaje 6'))
-    keys.j()
+    hit('bar:chat').fn()
     screen.draw()
-    local text = drawn()
-    assert(text:find('mensaje 6', 1, true) and not text:find('mensaje 2', 1, true))
-    S.focus = 'panel:earlier'
-    screen.draw()
-    hit('panel:earlier').fn()
-    clock = 12
-    for i = 7, 40 do tell({type='said', from='b', name='Beto', color='#fff', text='mensaje '..i, mine=true}) end
-    clock = 13
-    screen.draw()
-    clock = 14
+    assert(chat.on and room.unread == 0 and hit('bar:chat').name == 'Chat')
+    play(10)
+    assert(shows('mensaje 6') and shows('mensaje 1'))
+    -- The text is whole here.
+    assert(#first.parts > 3)
+    typing['candy-typing-ENTER']()
+    for i = 7, 40 do said(beto, 'mensaje '..i) end
+    play(11)
     assert(shows('mensaje 40') and not shows('mensaje 7'))
-    keys.WHEEL_UP()
-    local place = S.scroll
-    tell({type='said', from='b', name='Beto', color='#fff', text='mensaje 41', mine=true})
-    clock = 15
+    -- Whoever reads something from before keeps their place.
+    local f = chat.frame()
+    point(f.x+100, f.y+200)
     screen.draw()
-    clock = 16
-    assert(S.scroll == place and not shows('mensaje 41'))
-    local rows = 0
-    for _, r in ipairs(S.rows) do if (r.id or ''):match('^panel:m') then rows = rows+1 end end
-    assert(rows == 42)
-    for i = 1, 150 do tell({type='said', from='b', name='Beto', color='#fff', text='n'..i, mine=true}) end
-    assert(#room.messages == 100)
+    local volume = values.volume
+    for i = 1, 4 do keys.WHEEL_UP() end
+    play(12)
+    assert(values.volume == volume and not shows('mensaje 40'))
+    local text = layer(0)
+    local reading = text:match('mensaje %d%d')
+    said(beto, 'mensaje 41')
+    play(13)
+    assert(shows(reading) and not shows('mensaje 41') and shows('1 mensaje nuevo'))
+    hit('chat:fresh').fn()
+    play(14)
+    assert(shows('mensaje 41') and not hit('chat:fresh'))
+    -- What the person says is always in sight.
+    for i = 1, 4 do keys.WHEEL_UP() end
+    play(15)
+    said(me, 'lo mío')
+    play(16)
+    assert(shows('lo mío') and room.unread == 0)
+    -- Outside, the wheel is still for the volume.
+    point(200, 300)
+    screen.draw()
+    keys.WHEEL_UP()
+    assert(values.volume ~= volume)
+    keys.ESC()
+    assert(not chat.frame() and not closed())
+    for i = 1, 200 do said(beto, 'n'..i) end
+    assert(#room.messages == 150)
   `)
+})
+test('El chat cuenta quién entra, y a quien está solo le da el código', { skip }, () => {
+  room(`
+    view({people={me}})
+    chat.show()
+    clock = 1
+    screen.draw()
+    assert(shows('Aún no hay nadie más') and shows(current.code))
+    hit('chat:copy').fn()
+    assert(values['clipboard/text'] == current.code)
+    view({people={me, ana}})
+    play(2)
+    assert(shows('Ana entró en la sala') and not hit('chat:copy'))
+    view({people={me}})
+    play(3)
+    assert(shows('Ana salió de la sala'))
+    hit('chat:react-laugh').fn()
+    assert(sent[#sent].kind == 'laugh' and room.messages[#room.messages].react == 'laugh')
+    -- Another panel takes its place for a while.
+    panels.open('more')
+    screen.draw()
+    assert(not chat.frame() and not hit('chat:close'))
+    panels.close()
+    screen.draw()
+    hit('chat:close').fn()
+    assert(not chat.shown)
+  `)
+})
+test('El chat cabe junto a la tarjeta del final y deja sitio a los demás botones', { skip }, () => {
+  room(
+    `
+    S.marks = {intro={from=700, to=800}}
+    view()
+    chat.show()
+    clock = 1
+    screen.draw()
+    local f, skip = chat.frame(), hit('bar:intro')
+    assert(skip.x+skip.w <= f.x)
+    S.position = 1440
+    observed['eof-reached'](nil, true)
+    screen.draw()
+    local card = hit('card:next')
+    assert(card.x+card.w <= f.x and hit('chat:field'))
+    -- The keyboard stays with the text in the floating window, where there is only a line.
+    S.card = nil
+    S.floating = true
+    chat.open()
+    screen.draw()
+    assert(not chat.frame() and chat.line() and hit('chat:field'))
+  `,
+    { opts: { next, skipIntro: true } },
+  )
 })
 test('El siguiente reproductor recuerda la conversación sin volver a anunciarla', { skip }, () => {
   room(`
-    tell({type='said', from='a', name='Ana', color='#FF7AA8', text='hola', mine=false, old=true})
+    said(ana, 'hola', {old=true})
     view()
     clock = 1
-    assert(#room.messages == 1 and #spoken == 0 and not shows('hola') and not company.lively())
-    keys.j()
-    screen.draw()
+    assert(#room.messages == 1 and #spoken == 0 and room.unread == 0 and not shows('hola') and not company.lively())
+    chat.show()
+    clock = 2
     assert(shows('hola'))
   `)
 })
-test('El panel muestra a las personas, copia la invitación y atiende la puerta', { skip }, () => {
+test('El panel muestra a las personas, copia el código y atiende la puerta', { skip }, () => {
   room(`
     local marta = {id='k', name='Marta', color='#00AA88'}
     view({people={me, ana, person('b', 'Beto', {player='loading'}), person('c', 'Carla', {match='missing', player='away'}),
@@ -533,10 +674,8 @@ test('El panel muestra a las personas, copia la invitación y atiende la puerta'
     hit('panel:k1:2').fn()
     assert(#sent == before+1 and sent[#sent].type == 'deny')
     screen.draw()
-    hit('panel:react-laugh').fn()
-    assert(sent[#sent].kind == 'laugh')
     hit('panel:invite').fn()
-    assert(values['clipboard/text'] == current.link and toast() == 'Invitación copiada')
+    assert(values['clipboard/text'] == current.code and toast() == 'Código copiado')
     mp.set_property = function() end
     values['clipboard/text'] = 'otra cosa'
     hit('panel:invite').fn()
@@ -840,16 +979,15 @@ test('Cuando la sala termina, el reproductor sigue solo y sin rastro de ella', {
     observed.pause(nil, true)
     tell({type='said', from='a', name='Ana', color='#fff', text='hola', mine=false})
     tell({type='said', from='a', name='Ana', color='#fff', react='wow', mine=false})
-    keys.j()
     keys.y()
     tell({type='over', reason='ended'})
     assert(toast() == 'La sala terminó. Sigues por tu cuenta.' and values.pause == false)
-    assert(not S.panel and not chat.on)
+    assert(not S.panel and not chat.on and not chat.shown and not floats.moving())
     expire(2)
     assert(not sections['candy-typing'].on)
     assert(not keys.j and not sections['candy-talk'].on and not keys['1'] and not keys['['])
     clock = 5
-    assert(not shows('hola') and not shows('Esperando') and not hit('bar:room') and not hit('room:admit'))
+    assert(not shows('hola') and not shows('Esperando') and not hit('bar:room') and not hit('bar:chat') and not hit('room:admit'))
     local before = #sent
     tell({type='view', phase='paused', people={}, me='me', host='a', can=false})
     A.pause()
@@ -873,12 +1011,14 @@ test('Los nombres y colores de otra persona no rompen la pantalla', { skip }, ()
     clock = 5
     local text = drawn()
     assert(not text:find('{\\\\pos(0,0)}'..'Ñ', 1, true) and not text:find('1c&H0&}', 1, true))
-    assert(#room.messages[1].lines == 3)
-    keys.j()
+    assert(#room.messages[1].brief == 3)
+    chat.show()
     clock = 6
     drawn()
+    keys.j()
+    drawn()
     for _, back in ipairs({'17171D', 'FFF8FA'}) do
-      for _, color in ipairs({'#000000', '#FFFFFF', '#808080', 'x'}) do assert(company.tone(color, back):match('^%x%x%x%x%x%x$')) end
+      for _, color in ipairs({'#000000', '#FFFFFF', '#808080', 'x'}) do assert(people.tone(color, back):match('^%x%x%x%x%x%x$')) end
     end
     handlers.room('no es json')
     handlers.room('3')

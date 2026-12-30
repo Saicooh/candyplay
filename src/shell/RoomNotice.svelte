@@ -31,7 +31,7 @@
     if (room.visited === room.n) return going ? t('room.notice.left', values) : ''
     const { last } = view
     const name = last?.kind === 'media' && last.by !== view.me ? room.nameOf(last.by) : ''
-    return name ? t('room.chat.put', { ...values, name }) : t('room.chat.now', values)
+    return name ? t('room.notice.put', { ...values, name }) : t('room.notice.now', values)
   })
 </script>
 

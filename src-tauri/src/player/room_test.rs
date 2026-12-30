@@ -69,6 +69,7 @@ impl Member {
             playing: false,
             pos: 0.,
             hello: false,
+            chat: false,
         }
     }
 }
@@ -81,11 +82,17 @@ struct Player {
     playing: bool,
     pos: f64,
     hello: bool,
+    chat: bool,
 }
 impl Player {
     fn pump(&mut self) {
         assert!(self.process.try_wait().unwrap().is_none());
         while let Ok(msg) = self.commands.try_recv() {
+            if let Some(line) = msg["command"][3].as_str() {
+                let line = serde_json::from_str::<Value>(line).unwrap_or_default();
+                self.chat |=
+                    line["type"] == "said" && line["name"] == "Host" && line["text"] == "Test";
+            }
             self.pipe.send_message(msg).unwrap();
         }
         for event in self.pipe.receive().unwrap() {
@@ -120,7 +127,15 @@ fn two_players_share_chat_play_and_pause() {
         "Host",
     );
     let view = host.wait(|v| v.status == Status::In);
-    let mut guest = Member::join(Invite::read(&view.link, None).unwrap(), "Guest");
+    // Simulate Discord delivering only the join secret from the host's actual activity.
+    let party = crate::room::Party::of(&view).unwrap();
+    let card = super::discord::lobby(&party);
+    let link = super::discord::invitation(&json!({
+        "cmd":"DISPATCH", "evt":"ACTIVITY_JOIN", "data":{"secret":card["secrets"]["join"]}
+    }))
+    .unwrap();
+    assert_eq!(link, view.link);
+    let mut guest = Member::join(Invite::read(&link, None).unwrap(), "Guest");
     guest.wait(|v| v.people.len() == 2);
     host.wait(|v| v.people.len() == 2);
     let episode = serde_json::from_value(json!({"title":"Test","season":1,"episode":1})).unwrap();
@@ -138,15 +153,12 @@ fn two_players_share_chat_play_and_pause() {
     let start = Instant::now();
     let mut sought = false;
     let mut paused = false;
-    let mut chat = false;
     while start.elapsed() < Duration::from_secs(14) {
         a.pump();
         b.pump();
         while let Ok(event) = guest.news.try_recv() {
-            match event {
-                Event::Said(body) => chat |= body["name"] == "Host" && body["text"] == "Test",
-                Event::Over(why) => panic!("room closed: {why}"),
-                _ => {}
+            if let Event::Over(why) = event {
+                panic!("room closed: {why}");
             }
         }
         if !sought && a.playing && b.playing && a.pos > 0.1 && b.pos > 0.1 {
@@ -165,7 +177,7 @@ fn two_players_share_chat_play_and_pause() {
             a.pipe.send(json!(["set_property", "pause", true])).unwrap();
             paused = true;
         }
-        if paused && !a.playing && !b.playing && chat && a.hello && b.hello {
+        if paused && !a.playing && !b.playing && b.chat && a.hello && b.hello {
             assert!((a.pos - b.pos).abs() < 0.5, "{} vs {}", a.pos, b.pos);
             host.orders.send(Order::Ask(Ask::End)).unwrap();
             return;
@@ -173,7 +185,7 @@ fn two_players_share_chat_play_and_pause() {
         sleep(Duration::from_millis(10));
     }
     panic!(
-        "host={} at {} guest={} at {} sought={sought} paused={paused} chat={chat} hello={}/{}",
-        a.playing, a.pos, b.playing, b.pos, a.hello, b.hello
+        "host={} at {} guest={} at {} sought={sought} paused={paused} chat={} hello={}/{}",
+        a.playing, a.pos, b.playing, b.pos, b.chat, a.hello, b.hello
     );
 }

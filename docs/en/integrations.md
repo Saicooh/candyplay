@@ -95,8 +95,11 @@ To hide your activity while sharing is on:
 
 ### Invite people to a room
 
-Turn on **Let others join my rooms from Discord** in the same section. While you're in a room, your activity shows how many people are there and a **Join the room** button that opens the invitation. It also appears before you choose an episode.
+1. Open Discord on your desktop. In Candyplay, go to **Settings → Integrations → Discord**, turn on **Show what I watch on Discord** and **Let others join my rooms from Discord**, then click **Save changes**.
+2. Create a room in **Watch together**. Choose **With my approval** to decide who gets in. Discord receives the invitation, which people who see your activity can also use.
+3. Open a Discord chat and click **+ → Invite to Play Candyplay**. You can do this before choosing an episode or during playback. Discord shows Candyplay as a game while invites are available.
+4. When someone clicks **Join** in Discord, Candyplay opens on their PC. If they're already watching a video, the invite waits until they close the player. Everyone needs their own copy of the episode.
 
-Discord receives the room's link, and anyone who can see your profile can use it. Create the room with **With my approval** if you want to decide who comes in. The button goes away when you close the room to new people or hide your activity. Discord doesn't show you your own buttons, so ask someone else to check.
+If the option is missing, click **Test connection** in Candyplay. Check that activity sharing is on in Discord and that the room is open and has space. If you use another client, an older version of Candyplay or a server with a very long address, you can also use **Copy code** in the room.
 
 Episodes you watch with **Play without history** never appear on Discord.

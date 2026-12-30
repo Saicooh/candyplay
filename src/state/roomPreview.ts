@@ -147,11 +147,6 @@ async function call(command: string, args: Record<string, unknown> = {}) {
   const { view, position } = room
   await pause(120)
   if (order.type === 'end') return room.receive(null)
-  if (order.type === 'say' || order.type === 'react') {
-    const { name, color } = view.people.find((p) => p.id === 'me')!
-    const what = order.type === 'say' ? { text: order.text } : { react: order.kind }
-    return room.hear({ from: 'me', name, color, at: Date.now(), ...what }, true)
-  }
   room.receive({ ...view, position, ...change(view, order) })
 }
 
@@ -166,25 +161,11 @@ export function preview() {
   if (!preferences.saved.roomName && !wanted.has('new')) room.introduce(me)
   router.go((wanted.get('at') as typeof router.view) ?? 'together')
   const view = scenes[scene]
+  if (wanted.has('wanted')) room.wanted = library.series[0].current
+  if (wanted.has('invited')) room.invite = alone.link
   if (!view) return
-  // The first view has no news. The next one brings what happened meanwhile.
-  room.receive({ ...view, people: view.people.slice(0, 2), episode: null })
   room.answered = view.episode?.n ?? 0
-  if (view.people.length > 2) {
-    const says = (who: Person, what: { text: string } | { react: 'heart' | 'laugh' | 'fire' }) =>
-      room.hear({ from: who.id, name: who.name, color: who.color, at: Date.now(), ...what }, true)
-    room.receive({ ...view, episode: null })
-    says(ana, { text: '¿Ya están todos?' })
-    says(beto, { text: 'Sí, dale' })
-    says(beto, { text: 'Me quedé en el 6, así que justo' })
-    room.receive(view)
-    says(me, { text: 'Esta escena es preciosa' })
-    says(ana, { react: 'heart' })
-    says(beto, { react: 'fire' })
-    says(ana, { react: 'heart' })
-    says(ana, { text: 'No puedo con la música' })
-  } else room.receive(view)
-  if (wanted.has('unread')) room.unread = 2
+  room.receive(view)
   const dialog = wanted.get('dialog') as typeof dialogs.name
   if (dialog) void dialogs.show(dialog, { person: ana, m: library.series[0].current })
 }

@@ -2,19 +2,19 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import './texts.mjs'
 import {
-  blocks,
   cleanName,
+  codeOf,
+  crossings,
   describe,
   findCopy,
   findRenumbered,
   groups,
-  happenings,
   linkOf,
   placeOf,
   readInvite,
   sameEpisode,
   serverName,
-  serverOf,
+  shapeCode,
   stateOf,
 } from '../src/lib/rooms.ts'
 import { group } from '../src/lib/series.ts'
@@ -277,8 +277,40 @@ test('Lee una invitación de un enlace, de un mensaje o escrita a mano', () => {
   assert.equal(linkOf(invite), link)
   assert.equal(linkOf({ ...invite, server: '' }), 'ABCD-EFGH-JKMN-PQRS')
   assert.equal(groups('ABCDEFG'), 'ABCD-EFG')
-  assert.equal(serverOf({ link }), 'rooms.example.org')
-  assert.equal(serverOf({ link: '' }), '')
+})
+
+test('El código solo nombra el servidor cuando no es el de siempre', () => {
+  const plain = 'ABCD-EFGH-JKMN-PQRS'
+  assert.equal(codeOf(invite, 'rooms.example.org'), plain)
+  assert.equal(codeOf({ ...invite, server: '' }, 'other.example.org'), plain)
+  const named = plain + '@rooms.example.org'
+  assert.equal(codeOf(invite, 'other.example.org'), named)
+  assert.equal(codeOf(invite, null), named)
+  for (const text of [
+    named,
+    ' ' + named.toLowerCase() + ' ',
+    'ABCDEFGHJKMNPQRS@https://rooms.example.org/',
+  ])
+    assert.deepEqual(readInvite(text), { invite }, text)
+  assert.equal(readInvite(plain + '@localhost:8787').invite.server, 'localhost:8787')
+})
+
+test('El campo se queda con el código aunque se pegue un enlace', () => {
+  const usual = 'rooms.example.org'
+  const shape = (text, caret = text.length, server = usual) => {
+    const { text: shaped, caret: at } = shapeCode(text, caret, server)
+    return shaped.slice(0, at) + '|' + shaped.slice(at)
+  }
+  assert.equal(shape('Entra: ' + link), 'ABCD-EFGH-JKMN-PQRS|')
+  assert.equal(shape(link, link.length, 'x.org'), 'ABCD-EFGH-JKMN-PQRS@rooms.example.org|')
+  assert.equal(shape('abcde'), 'ABCD-E|')
+  // Deleting goes over the dash, and typing in the middle leaves the caret where it was.
+  assert.equal(shape('ABCD-'), 'ABCD|')
+  assert.equal(shape('ABCDX-EFGH', 5), 'ABCD-X|EFG-H')
+  assert.equal(shape('ABXCD-EFGH', 3), 'ABX|C-DEFG-H')
+  assert.equal(shape(''), '|')
+  // Half an address is left as it is, to see what's wrong.
+  assert.equal(shape('https://roo'), 'https://roo|')
 })
 
 test('Explica qué le falta a una invitación', () => {
@@ -293,6 +325,9 @@ test('Explica qué le falta a una invitación', () => {
     ['https://rooms.example.org/r/ABCDEFG0#JKMNPQRS', 'link'],
     ['https://a@b.example.org/r/ABCDEFGH#JKMNPQRS', 'link'],
     ['https://-x.example.org/r/ABCDEFGH#JKMNPQRS', 'link'],
+    ['ABCD-EFGH-JKMN-PQRS@', 'link'],
+    ['ABCD-EFGH-JKMN-PQRS@a b', 'link'],
+    ['ABCD-EFGH-JKMN-PQRS@a.org@b.org', 'link'],
   ])
     assert.deepEqual(readInvite(text), { problem }, text)
 })
@@ -373,44 +408,15 @@ test('Dice qué hace cada persona', () => {
   assert.equal(stateOf(person('c'), view({ episode: null })), 'here')
 })
 
-test('Cuenta en el chat quién entra, quién sale y qué se pone', () => {
+test('Dice quién entra y quién sale', () => {
   const before = view()
-  assert.deepEqual(happenings(null, before), [])
-  assert.deepEqual(happenings(before, view()), [])
-  assert.deepEqual(happenings(view({ me: 'z' }), before), [])
-  const next = view({
-    host: 'c',
-    people: [person('a'), person('c')],
-    episode: { ...before.episode, n: 2 },
-    last: { n: 7, kind: 'media', by: 'c' },
-  })
-  const told = happenings(before, next).map(({ what, name }) => [what, name])
-  assert.deepEqual(told, [
-    ['came', 'C'],
-    ['went', 'B'],
-    ['host', 'C'],
-    ['episode', 'C'],
-  ])
-})
-
-test('Junta los mensajes seguidos de una persona y las reacciones de todos', () => {
-  let key = 0
-  const say = (from, text, at = 0) => ({ key: ++key, at, said: { from, name: from, text } })
-  const react = (from, kind) => ({ key: ++key, at: 0, said: { from, name: from, react: kind } })
-  const list = blocks([
-    say('a', 'uno'),
-    say('a', 'dos', 1000),
-    say('a', 'tarde', 400000),
-    react('b', 'heart'),
-    react('b', 'heart'),
-    react('c', 'fire'),
-    { key: ++key, at: 0, happened: { what: 'came', name: 'd', color: '' } },
-    react('b', 'heart'),
-  ])
-  assert.deepEqual(
-    list.map((b) => b.reacted?.map((r) => r.name + r.react + r.times) ?? b.happened?.what ?? b.texts),
-    [['uno', 'dos'], ['tarde'], ['bheart2', 'cfire1'], 'came', ['bheart1']],
-  )
+  const nobody = { came: [], went: [] }
+  assert.deepEqual(crossings(null, before), nobody)
+  assert.deepEqual(crossings(before, null), nobody)
+  assert.deepEqual(crossings(before, view()), nobody)
+  assert.deepEqual(crossings(view({ me: 'z' }), before), nobody)
+  const next = view({ people: [person('a'), person('c')] })
+  assert.deepEqual(crossings(before, next), { came: ['C'], went: ['B'] })
 })
 
 test('Reconoce el episodio propio cuando vuelve de la sala', () => {

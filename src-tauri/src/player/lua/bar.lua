@@ -10,6 +10,7 @@ local timeline = require 'timeline'
 local thumbs = require 'thumbs'
 local window = require 'window'
 local room = require 'room'
+local chat = require 'chat'
 local G, cfg = T.G, B.cfg
 local t = B.t
 local WIDTH = {next=42, smooth=158, speed=54, full=42, shot=42, list=42, float=42}
@@ -153,7 +154,7 @@ function M.draw()
         elseif optional[key] and (key ~= 'next' or upcoming) then rest[#rest+1] = key end
     end
     local right = x1+10
-    local room = right-mid-100
+    local free = right-mid-100-(room.on and 44 or 0)
     local tracks_width = 172
     local function needed(segmented, label)
         local sum = 52+(label and tracks_width or 44)
@@ -161,14 +162,14 @@ function M.draw()
         return sum
     end
     -- Budget for compact controls before dropping optional buttons.
-    if with_next and room-65 < 52+44+(with_full and 42 or 0) then with_next = false end
-    if with_next then room = room-65 end
+    if with_next and free-65 < 52+44+(with_full and 42 or 0) then with_next = false end
+    if with_next then free = free-65 end
     for i = #rest, 1, -1 do
-        if needed(false, false) <= room then break end
+        if needed(false, false) <= free then break end
         if rest[i] ~= 'full' then table.remove(rest, i) end
     end
-    local label = needed(false, true) <= room
-    local segmented = needed(true, label) <= room
+    local label = needed(false, true) <= free
+    local segmented = needed(true, label) <= free
 
     local tx = volume(x0, y, mid-100-x0 > 305)
     if mid-tx > 235 then
@@ -189,6 +190,18 @@ function M.draw()
     end
     toggle('bar:more', 46, '', 'more', S.panel == 'more', {icon=G.more, size=20, high=19, name=t('titles.more')})
     x = x-52
+    if room.on then
+        local open, unread = chat.frame() ~= nil, room.unread
+        W.button('bar:chat', x-44, y-19, 42, 38, '', chat.toggle, {icon=G.message, size=19, color=open and C.accent or C.fg,
+            fill=open and T.mix(C.bar or C.panel, C.accent, 0.16) or nil, name=unread > 0 and t('room.unread', {n=unread}) or t('titles.chat')})
+        if unread > 0 then
+            local text = unread > 9 and '9+' or tostring(unread)
+            local wide = #text > 1 and 24 or 17
+            D.rounded(x-13-wide/2, y-20, wide, 17, 8.5, C.accent, 0, C.bar or '0B0B11', 2)
+            D.label(x-13, y-12.5, text, 12, C.on)
+        end
+        x = x-44
+    end
     for i = #rest, 1, -1 do x = x-optional[rest[i]](x, y, segmented) end
     toggle('bar:tracks', label and tracks_width or 44, label and t('bar.tracks') or '', 'tracks',
         S.panel == 'tracks' or S.panel == 'doubt', {icon=G.cc, size=label and 17 or 21, width=144, name=t('bar.tracks')})

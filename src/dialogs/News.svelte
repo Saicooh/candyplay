@@ -1,27 +1,20 @@
 <script lang="ts">
   import {
     ArrowLeftRight,
-    Bell,
     ChartColumn,
     CheckCheck,
-    CircleArrowUp,
     CloudUpload,
     Dices,
     UsersRound,
     FolderSync,
-    FileSearch,
-    ListVideo,
-    Clapperboard,
-    SkipForward,
     Files,
     FileText,
     GitMerge,
     History,
     ListChecks,
     ListFilter,
+    MessageCircle,
     Sparkles,
-    Split,
-    Undo2,
   } from '@lucide/svelte'
   import { onMount, tick, untrack } from 'svelte'
   import { locale, t } from '../lib/i18n'
@@ -46,18 +39,12 @@
   const integrations = () => router.go('settings', 'integrations')
   const openLibrary = () => router.go('library')
   const features = {
+    rooms: { icon: UsersRound, open: () => router.go('together') },
+    roomChat: { icon: MessageCircle, open: () => router.go('together') },
     party: { icon: UsersRound, open: () => router.go('together') },
     foldersAuto: { icon: FolderSync, open: () => router.go('folders') },
-    libraryReview: { icon: FileSearch, open: () => dialogs.show('gaps') },
-    marathons: { icon: ListVideo, open: () => dialogs.show('queue') },
-    continuations: { icon: Clapperboard, open: () => dialogs.show('sequels') },
-    playerTools: { icon: SkipForward, open: () => router.go('settings', 'playback') },
     episodes: { icon: ListFilter, open: () => router.go('settings', 'playback') },
-    alerts: { icon: Bell, open: () => router.go('home') },
     merge: { icon: GitMerge, open: integrations },
-    syncHistory: { icon: Undo2, open: () => dialogs.show('syncHistory') },
-    parts: { icon: Split, open: openLibrary },
-    updates: { icon: CircleArrowUp, open: () => router.go('settings', 'about') },
     mergeLists: { icon: ArrowLeftRight, open: integrations },
     stats: { icon: ChartColumn, open: statistics },
     watched: { icon: CheckCheck, open: openLibrary },
@@ -94,8 +81,7 @@
     router.stats = true
   }
   function visit() {
-    if (!['roulette', 'syncHistory', 'libraryReview', 'marathons', 'continuations'].includes(chosen))
-      dialogs.close()
+    if (chosen !== 'roulette') dialogs.close()
     void features[chosen].open()
   }
 </script>

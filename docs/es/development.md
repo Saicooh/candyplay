@@ -72,9 +72,9 @@ En local, usa las variables de entorno del mismo nombre o la sección `[env]` de
 
 ### Servidor de salas
 
-**Ver en grupo** necesita un [servidor](../../server/README.es.md). Para incluir un servidor predeterminado, guarda su dirección, sin `https://`, como secreto `CANDYPLAY_ROOMS` de GitHub Actions. En local usa la variable de entorno del mismo nombre. Si una compilación no la tiene, cada persona puede escribir la dirección en **Ajustes → Integraciones** o entrar con un enlace.
+**Ver en grupo** necesita un [servidor](../../server/README.es.md). Para incluir un servidor predeterminado, guarda su dirección, sin `https://`, como secreto `CANDYPLAY_ROOMS` de GitHub Actions. En local usa la variable de entorno del mismo nombre. Si una compilación no la tiene, cada persona puede escribir la dirección en **Ajustes → Integraciones** o entrar con un código que la incluya.
 
-Los códigos escritos a mano usan el servidor seleccionado. Los enlaces de invitación incluyen la dirección del servidor.
+**Copiar código** añade `@` y la dirección cuando la sala no está en el servidor predeterminado. Un código sin dirección usa el servidor seleccionado. Las invitaciones de Discord llevan un enlace con la dirección.
 
 ### Clave de firma
 
@@ -84,6 +84,6 @@ Guarda la clave que firma las actualizaciones como `TAURI_SIGNING_PRIVATE_KEY` e
 
 Actualiza la versión en npm y Cargo, añade las novedades a [CHANGELOG.md](../../CHANGELOG.md) y sube la etiqueta correspondiente, por ejemplo `v0.3.0`. GitHub compila y publica el instalador.
 
-Antes de etiquetar **cada versión**, incluidas las de corrección, prepara la ventana de **Novedades**. En `src/lib/news.ts`, añade al principio de `releases` una entrada con `version` y `highlights`. Usa claves nuevas y conserva las anteriores para quienes se salten versiones. Revisa los textos de `news` en `locales/es.json` y `locales/en.json`, los iconos y accesos directos en `src/dialogs/News.svelte` y las vistas previas en `src/dialogs/NewsPreview.svelte`.
+Antes de etiquetar **cada versión**, incluidas las de corrección, prepara la ventana de **Novedades**. En `src/lib/news.ts`, añade al principio de `releases` una entrada con `version` y `highlights`. Destaca solo lo que sea importante para quien usa Candyplay, sin un número fijo de funciones. Los ajustes, las correcciones y las mejoras menores van solo en `CHANGELOG.md`. Usa claves nuevas y conserva las anteriores para quienes se salten versiones. Revisa los textos de `news` en `locales/es.json` y `locales/en.json`, los iconos y accesos directos en `src/dialogs/News.svelte` y las vistas previas en `src/dialogs/NewsPreview.svelte`.
 
 Prueba una actualización desde la versión anterior y otra desde una más antigua. Comprueba que el aviso automático aparece una sola vez y agrupa solo las versiones pendientes. En **Ajustes → Acerca de → Ver novedades** deben aparecer todos los destacados. **Todas las notas** usa las viñetas de cada versión bajo los encabezados `### English` y `### Español` de `CHANGELOG.md`.

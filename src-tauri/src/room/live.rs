@@ -6,7 +6,7 @@ use super::{
     link,
     pipe::{self, Pipe},
     seal::{Keys, Kind},
-    view::{clean, Body, Card, Episode, Knock, Raw, React, Status, View},
+    view::{clean, Body, Card, Episode, Knock, Raw, React, Status, View, TIMES},
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -64,6 +64,9 @@ pub enum Ask {
     },
     React {
         kind: React,
+        /// The player gathers the ones that are pressed quickly.
+        #[serde(default)]
+        times: Option<u32>,
     },
     Check {
         on: bool,
@@ -104,7 +107,6 @@ pub enum Order {
 /// What the window has to know.
 pub enum Event {
     View(Box<View>),
-    Said(Value),
     Refused(Value),
     Pick(i64),
     Over(String),
@@ -167,7 +169,11 @@ pub async fn run(
     let known = !invite.code.is_empty();
     let mut live = Live {
         view: View::new(
-            if known { invite.typed() } else { String::new() },
+            if known {
+                invite.shared(super::usual().as_deref())
+            } else {
+                String::new()
+            },
             if known { invite.link() } else { String::new() },
         ),
         keys,
@@ -279,7 +285,7 @@ impl<T: FnMut(Event)> Live<T> {
                 self.view.me = message["id"].as_str().unwrap_or_default().into();
                 if let Some(code) = message["code"].as_str().and_then(letters) {
                     self.invite.code = code;
-                    self.view.code = self.invite.typed();
+                    self.view.code = self.invite.shared(super::usual().as_deref());
                     self.view.link = self.invite.link();
                 }
                 self.view.status = Status::In;
@@ -356,13 +362,12 @@ impl<T: FnMut(Event)> Live<T> {
         let at = SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as u64);
-        let mut said = json!(body);
-        said["from"] = json!(from);
-        said["name"] = json!(card.name);
-        said["color"] = json!(card.color);
-        said["at"] = json!(at);
-        let mut line = said.clone();
+        let mut line = json!(body);
         line["type"] = json!("said");
+        line["from"] = json!(from);
+        line["name"] = json!(card.name);
+        line["color"] = json!(card.color);
+        line["at"] = json!(at);
         line["mine"] = json!(from == self.view.me);
         if let Some(pipe) = &self.pipe {
             pipe.tell(&line);
@@ -374,7 +379,6 @@ impl<T: FnMut(Event)> Live<T> {
                 self.messages.pop_front();
             }
         }
-        (self.tell)(Event::Said(said));
     }
     fn refuse(&mut self, code: &str, re: &str) {
         let refused = json!({"type": "refused", "code": code, "re": re});
@@ -469,8 +473,12 @@ impl<T: FnMut(Event)> Live<T> {
                 let body = self.keys.seal(Kind::Body, &json!({ "text": text }));
                 json!({"type": "say", "body": body})
             }
-            Ask::React { kind } => {
-                let body = self.keys.seal(Kind::Body, &json!({ "react": kind }));
+            Ask::React { kind, times } => {
+                let mut react = json!({ "react": kind });
+                if let Some(times) = times.filter(|n| *n > 1) {
+                    react["times"] = json!(times.min(TIMES));
+                }
+                let body = self.keys.seal(Kind::Body, &react);
                 json!({"type": "say", "body": body})
             }
             Ask::Check { on } => json!({"type": "check", "on": on}),

@@ -1,0 +1,96 @@
+-- Fluent Emoji by Microsoft, in their flat style, converted to ASS paths on a 32x32 grid with 1/16-unit precision.
+-- libass has no color fonts, so each emoji is a list of shapes from back to front.
+--[[
+MIT License
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE
+]]
+local SHAPES = {
+    heart={
+        {color='F8312F', part=1, path='m 96 96 b 171 59 232 104 256 136 280 104 341 59 416 96 512 144 488 264 416 336 381 371 319 433 274 467 263 475 249 475 239 467 197 433 131 371 96 336 24 264 0 144 96 96'},
+        {color='CA0B4A', part=1, path='m 256 136 l 256 185 b 276 142 327 84 411 93 338 61 279 105 256 136 m 191 89 b 164 79 132 78 96 96 0 144 24 264 96 336 131 371 197 433 239 467 249 475 263 475 274 467 278 464 282 461 286 458 241 423 177 369 142 338 62 267 36 149 142 102 159 94 175 90 191 89'},
+        {color='F37366', part=1, path='m 415 224 b 394 261 359 280 337 268 316 255 315 215 336 179 357 142 392 123 414 135 436 148 436 188 415 224'},
+    },
+    laugh={
+        {color='FFB02E', part=1, path='m 256 480 b 405 480 480 380 480 256 480 132 405 32 256 32 107 32 32 132 32 256 32 380 107 480 256 480'},
+        {color='402A32', part=1, path='m 144 179 b 144 175 146 170 150 167 152 163 158 160 168 160 178 160 183 164 187 167 190 171 192 176 192 179 194 187 202 193 211 192 219 190 225 182 224 173 222 166 219 155 210 145 201 135 187 128 168 128 149 128 135 135 126 145 117 155 114 166 112 173 111 182 116 190 125 192 134 193 142 188 144 179 m 320 179 b 320 175 322 170 326 167 328 163 334 160 344 160 354 160 359 164 363 167 366 171 368 176 368 179 370 187 378 193 387 192 395 190 401 182 400 173 399 166 395 155 386 145 377 135 363 128 344 128 325 128 311 135 302 145 293 155 290 166 288 173 287 182 292 190 301 192 310 193 318 188 320 179'},
+        {color='BB1D80', part=2, path='m 256 400 b 112 400 112 256 112 256 l 400 256 b 400 256 400 400 256 400'},
+        {color='FFFFFF', part=2, path='m 128 264 l 128 256 384 256 384 264 b 384 273 377 280 368 280 l 144 280 b 135 280 128 273 128 264'},
+        {color='3F5FFF', part=3, path='m 74 326 l 128 272 b 141 259 141 237 128 224 115 211 93 211 80 224 l 26 278 b 14 290 13 310 24 324 37 339 60 340 74 326 m 442 326 l 388 272 b 375 259 375 237 388 224 401 211 423 211 436 224 l 490 278 b 502 290 503 310 492 324 479 339 456 340 442 326'},
+    },
+    wow={
+        {color='FFB02E', part=1, path='m 256 480 b 405 480 480 380 480 256 480 132 405 32 256 32 107 32 32 132 32 256 32 380 107 480 256 480'},
+        {color='FFFFFF', part=1, path='m 168 256 b 208 256 240 224 240 184 240 144 208 112 168 112 128 112 96 144 96 184 96 224 128 256 168 256 m 344 256 b 384 256 416 224 416 184 416 144 384 112 344 112 304 112 272 144 272 184 272 224 304 256 344 256'},
+        {color='402A32', part=1, path='m 192 224 b 210 224 224 210 224 192 224 174 210 160 192 160 174 160 160 174 160 192 160 210 174 224 192 224 m 320 224 b 338 224 352 210 352 192 352 174 338 160 320 160 302 160 288 174 288 192 288 210 302 224 320 224'},
+        {color='BB1D80', part=2, path='m 192 352 b 192 317 221 288 256 288 291 288 320 317 320 352 l 320 384 b 320 419 291 448 256 448 221 448 192 419 192 384 l 192 352'},
+    },
+    cry={
+        {color='FFB02E', part=1, path='m 256 480 b 405 480 480 380 480 256 480 132 405 32 256 32 107 32 32 132 32 256 32 380 107 480 256 480'},
+        {color='5092FF', part=1, path='m 176 469 l 176 128 120 128 b 107 128 96 139 96 152 l 96 423 b 117 443 144 459 176 469 m 416 423 b 395 443 368 459 336 469 l 336 128 392 128 b 405 128 416 139 416 152 l 416 423'},
+        {color='402A32', part=1, path='m 111 149 b 112 147 118 136 136 136 154 136 160 147 161 149 164 157 173 162 181 159 189 156 194 147 191 139 187 125 169 104 136 104 103 104 85 125 81 139 78 147 83 156 91 159 99 162 108 157 111 149 m 351 149 b 352 147 358 136 376 136 394 136 400 147 401 149 404 157 413 162 421 159 429 156 434 147 431 139 427 125 409 104 376 104 343 104 325 125 321 139 318 147 323 156 331 159 339 162 348 157 351 149'},
+        {color='BB1D80', part=2, path='m 192 240 b 192 205 221 176 256 176 291 176 320 205 320 240 l 320 272 b 320 307 291 336 256 336 221 336 192 307 192 272 l 192 240'},
+    },
+    fire={
+        {color='FF6723', part=1, path='m 416 309 b 416 407 335 486 238 480 137 474 69 377 82 276 89 215 118 162 149 122 155 115 160 172 166 166 172 159 224 69 242 38 245 32 253 30 258 34 294 62 416 164 416 309'},
+        {color='FFB02E', part=2, path='m 368 350 b 368 414 312 466 243 464 169 461 119 394 129 324 145 224 248 160 248 160 248 160 368 235 368 350'},
+    },
+    clap={
+        {color='F59F00', part=1, path='m 388 359 l 386 209 b 384 195 376 176 350 176 318 177 317 209 317 209 l 270 124 b 258 106 238 105 226 112 214 120 211 135 211 135 l 201 122 b 194 110 172 108 160 115 141 127 139 150 151 164 150 163 141 160 125 169 113 177 109 199 116 211 123 224 124 226 124 226 124 226 113 221 97 232 85 240 81 264 88 276 l 128 343 183 433 b 215 479 284 495 334 464 368 444 391 400 388 359'},
+        {color='D67D00', part=1, path='m 213 137 l 211 135 b 211 134 213 125 220 118 l 226 129 b 232 137 239 149 246 161 262 185 278 212 284 220 286 224 285 229 281 231 278 234 273 233 270 229 265 220 248 194 233 169 225 157 218 146 213 137 m 150 163 b 149 163 148 163 146 162 148 163 149 163 150 163 m 151 163 b 155 165 160 167 166 173 167 173 168 174 170 177 171 179 173 182 175 185 180 192 185 201 190 210 192 215 195 220 198 224 205 237 212 250 216 256 218 260 223 261 227 258 231 256 232 251 229 247 225 241 219 230 212 217 209 212 206 207 204 202 198 193 193 184 189 177 187 173 185 170 183 167 181 165 179 162 177 161 164 149 153 146 144 146 144 153 146 159 151 163 m 123 226 b 121 225 120 225 118 225 120 225 122 225 123 226'},
+        {color='D67D00', part=2, path='m 124 226 b 124 226 125 226 125 226 130 228 135 230 138 233 140 234 143 237 146 242 149 246 152 251 156 257 158 261 161 266 164 271 168 278 172 284 176 289 178 293 183 294 187 292 190 289 191 284 189 281 186 276 182 270 178 263 175 258 172 253 169 248 166 243 162 237 159 232 156 228 152 224 149 221 143 216 136 213 129 211 124 209 119 209 115 209 115 210 115 211 116 211 122 222 123 225 124 226'},
+        {color='FFC83D', part=2, path='m 479 358 l 479 206 b 478 192 467 172 440 172 409 174 408 206 408 206 l 360 120 b 348 102 328 101 316 108 303 116 301 131 301 131 l 291 118 b 283 106 260 104 249 111 230 123 227 147 240 160 239 160 229 156 214 166 201 173 197 196 204 209 211 221 212 223 212 223 212 223 202 218 185 230 173 238 168 262 176 274 l 216 342 272 433 b 305 479 374 495 425 464 459 443 483 399 479 358'},
+        {color='D67D00', part=2, path='m 301 131 l 301 131 b 306 140 313 152 321 164 336 188 353 215 358 223 361 227 366 228 369 226 373 223 374 218 372 215 366 206 350 180 335 155 327 143 320 131 314 123 l 309 114 b 303 121 301 129 301 131 m 238 160 b 236 159 234 159 232 159 235 159 237 159 238 160 m 259 170 b 252 164 245 161 239 160 235 155 233 149 232 143 242 143 256 147 269 158 273 161 277 167 281 173 285 180 290 188 295 196 299 203 303 209 306 215 312 225 317 234 321 239 323 243 322 248 318 250 315 252 310 251 307 248 304 242 298 233 292 222 289 217 285 211 282 205 277 196 272 189 268 182 263 176 260 172 259 170 m 214 224 b 213 223 213 223 212 223 211 222 209 218 204 209 204 208 203 206 203 205 208 205 214 207 220 209 227 212 233 216 239 220 242 223 245 228 249 233 252 238 256 244 259 250 261 254 263 258 265 261 270 270 275 278 279 284 281 288 280 293 276 295 273 297 268 296 265 293 261 286 256 278 251 269 249 265 247 261 245 258 242 252 238 246 235 241 232 237 230 234 228 232 225 229 219 226 214 224 m 422 233 b 420 228 414 218 408 206 408 205 408 195 415 186 424 203 433 218 436 225 439 228 437 233 433 236 430 238 425 236 422 233'},
+        {color='46A4FB', part=3, path='m 129 77 l 109 51 b 106 47 108 41 113 39 l 135 32 b 140 31 144 35 144 40 l 142 73 b 141 80 133 83 129 77 m 91 103 l 61 91 b 57 89 55 83 59 79 l 74 63 b 78 59 84 60 86 64 l 100 93 b 103 99 97 106 91 103 m 40 150 l 73 145 b 80 145 82 136 77 132 l 49 113 b 45 110 39 113 38 118 l 32 141 b 31 146 35 150 40 150'},
+    },
+}
+local M = {}
+local function bgr(hex) return hex:sub(5, 6)..hex:sub(3, 4)..hex:sub(1, 2) end
+local function layer(put, path, color, x, y, left, top, wide, high, angle, alpha, blur)
+    put(string.format('{\\an7\\pos(%.2f,%.2f)\\org(%.2f,%.2f)\\frz%.2f\\fscx%.2f\\fscy%.2f\\bord0\\shad0%s\\1c&H%s&\\1a&H%02X&\\p5}%s{\\p0}',
+        left, top, x, y, angle, wide*100/32, high*100/32, blur or '', bgr(color), 255-math.floor(alpha*255+0.5), path))
+end
+-- `put` receives each shape. `o` can stretch, turn and fade it, move its pieces and give it a shadow.
+function M.draw(put, kind, x, y, size, o)
+    o = o or {}
+    local wide, high, angle, alpha = size*(o.sx or 1), size*(o.sy or 1), o.angle or 0, o.alpha or 1
+    -- A flame stretches from its base, and the rest from the middle.
+    local pivot = o.pivot or 0.5
+    local left, top, unit = x-wide/2, y+size*(pivot-0.5)-high*pivot, size/32
+    if o.shadow then
+        local first = SHAPES[kind][1]
+        layer(put, first.path, '000000', x, y, left, top+size*0.05, wide, high, angle, alpha*0.45, string.format('\\blur%.1f', size*0.06))
+    end
+    for _, s in ipairs(SHAPES[kind]) do
+        local p = o.parts and o.parts[s.part]
+        if not p then layer(put, s.path, s.color, x, y, left, top, wide, high, angle, alpha)
+        elseif (p.alpha or 1) > 0 then
+            -- Each piece grows from its own point, in units of the grid.
+            local k, cx, cy = p.k or 1, p.x or 16, p.y or 16
+            layer(put, s.path, s.color, x, y, left+(cx*(1-k))*wide/32+(p.dx or 0)*unit, top+(cy*(1-k))*high/32+(p.dy or 0)*unit,
+                wide*k, high*k, angle, alpha*(p.alpha or 1))
+        end
+    end
+end
+-- Only the outline, for the small ones that come off.
+function M.plain(put, kind, x, y, size, color, angle, alpha)
+    layer(put, SHAPES[kind][1].path, color, x, y, x-size/2, y-size/2, size, size, angle, alpha)
+end
+return M

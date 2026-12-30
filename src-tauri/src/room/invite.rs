@@ -51,6 +51,14 @@ impl Invite {
         let (code, secret) = (&self.code, &self.secret);
         [&code[..4], &code[4..], &secret[..4], &secret[4..]].join("-")
     }
+    /// What people pass to each other. It only names the server if it isn't the usual one.
+    pub fn shared(&self, usual: Option<&str>) -> String {
+        if usual == Some(self.server.as_str()) {
+            self.typed()
+        } else {
+            format!("{}@{}", self.typed(), self.server)
+        }
+    }
     pub fn socket(&self) -> String {
         socket(&self.server)
     }
@@ -113,6 +121,13 @@ mod tests {
             assert_eq!(Invite::read(text, server).as_ref(), Some(&invite), "{text}");
         }
         assert_eq!(invite.typed(), "K7MX-Q2PA-WERT-YU23");
+        assert_eq!(invite.shared(server), "K7MX-Q2PA-WERT-YU23");
+        for usual in [None, Some("other.example.org")] {
+            assert_eq!(
+                invite.shared(usual),
+                "K7MX-Q2PA-WERT-YU23@rooms.example.org"
+            );
+        }
         assert_eq!(Invite::read(&invite.typed(), None), None);
         assert_eq!(invite.socket(), "wss://rooms.example.org");
         assert_eq!(socket("127.0.0.1:8787"), "ws://127.0.0.1:8787");

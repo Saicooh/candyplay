@@ -15,6 +15,7 @@ local window = require 'window'
 local speech = require 'speech'
 local lines = require 'panel_lines'
 local room = require 'room'
+local chat = require 'chat'
 local G, cfg = T.G, B.cfg
 local M, panels = {}, {}
 local t = B.t
@@ -179,11 +180,15 @@ function panels.more()
     local rows = {}
     local height = D.h < 690 and 36 or 40
     local add = menu(rows, height)
-    if room.on then add('room', G.users, TITLES.room, 'room', tostring(#room.people)) end
+    if room.on then
+        add('room', G.users, TITLES.room, 'room', tostring(#room.people))
+        add('chat', G.message, t('titles.chat'), chat.open)
+    end
     if B.session.cast then add('cast', G.users, TITLES.cast, 'cast') end
     add('tracks', G.cc, TITLES.tracks, 'tracks')
-    if #S.queue > 0 or #(cfg.episodes or {}) > 1 then add('list', G.list, t('more.list'), 'list') end
-    if episode.upcoming() then add('next', G.next, t('actions.next'), episode.next) end
+    -- In a room everybody has the same menu, even if some don't have the next episode.
+    if room.on or #S.queue > 0 or #(cfg.episodes or {}) > 1 then add('list', G.list, t('more.list'), 'list') end
+    if room.on or episode.upcoming() then add('next', G.next, t('actions.next'), episode.next) end
     add('speed', G.speed, TITLES.speed, 'speed', B.rate(S.speed))
     rows[#rows+1] = W.gap
     add('lines', G.search, TITLES.lines, 'lines')
@@ -224,7 +229,9 @@ function panels.smooth()
     local C = T.C
     local a, x, y = 340, D.w-368, 26
     local on = image.on()
-    local options = lossless.available and 46 or 0
+    local key = not lossless.available and lossless.why and 'lossless.why.'..lossless.why
+    local why = key and t(key)
+    local options = lossless.available and 46 or why and 62 or 0
     local models = lossless.available and D.h > 420 and 46 or 0
     local high = 262+options+models-(compare and 0 or 46)
     W.box(x, y, a, high)
@@ -254,7 +261,13 @@ function panels.smooth()
             end, {size=15, fill=chosen and C.accent or C.soft, color=chosen and C.on or C.fg, name=chosen and t('states.selected', {name=choice[2]}) or choice[2]})
         end
     end
-    if options > 0 then
+    if why then
+        -- Saying why it isn't there is more useful than a shorter panel.
+        D.rounded(x+24, y+214, 292, 52, 9, C.soft)
+        D.glyph(x+36, y+240, G.info, 17, C.dim, 4)
+        D.label(x+64, y+230, 'Lossless Scaling', 15, C.fg, 4)
+        D.label(x+64, y+250, why, 13, C.dim, 4, T.TEXT)
+    elseif options > 0 then
         W.button('panel:lsfg', x+24, y+214+models, 292, 38, t('smooth.options'), submenu('lsfg'), {fill=C.soft, icon=G.sliders, width=246})
     end
     W.checkbox('panel:remember', x+18, y+232+options+models, a-40, t('actions.remember'), S.remember, A.toggle_remember)
