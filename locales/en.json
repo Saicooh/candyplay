@@ -407,7 +407,7 @@
         "one": "One series skipped",
         "other": "{n} series skipped"
       },
-      "reason": "The match is uncertain, the episode count is incompatible, or the entry changed after comparison.",
+      "reason": "The match is uncertain, the episode count is incompatible, only one account is rewatching it, or the entry changed after comparison.",
       "saving": "Syncing {current} of {total}…",
       "stop": "Stop",
       "stopping": "Finishing the current change…",

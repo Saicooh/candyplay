@@ -410,7 +410,7 @@
         "one": "Una serie omitida",
         "other": "{n} series omitidas"
       },
-      "reason": "Falta una equivalencia segura, el avance es incompatible o la entrada cambió desde la comparación.",
+      "reason": "Falta una equivalencia segura, el avance es incompatible, solo una cuenta indica que la estás volviendo a ver o la entrada cambió desde la comparación.",
       "saving": "Sincronizando {current} de {total}…",
       "stop": "Detener",
       "stopping": "Terminando el cambio en curso…",

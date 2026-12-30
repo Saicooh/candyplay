@@ -16,6 +16,8 @@ Con ambas cuentas conectadas, abre **Ajustes → Integraciones → Sincronizar l
 
 Candyplay añade las series que faltan y copia el avance y el estado de la cuenta con más episodios vistos. Si el avance coincide, cada lista conserva su estado. Las notas, los comentarios, las fechas, las repeticiones y el historial local se mantienen por separado.
 
+Si solo una cuenta marca una serie como **Volviendo a ver**, Candyplay no cambia ninguna de las dos, porque ese avance cuenta desde el inicio de la repetición.
+
 Si una serie no tiene una equivalencia segura, el número de episodios es incompatible o la entrada de destino cambió desde la comparación, Candyplay la omite. Si detienes la sincronización, los cambios ya guardados se conservan.
 
 ### Elegir qué ver

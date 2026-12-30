@@ -16,6 +16,8 @@ With both accounts connected, open **Settings → Integrations → Sync lists**.
 
 Candyplay adds missing series and copies progress and status from the account with more episodes watched. When the counts match, each list keeps its own status. Scores, notes, dates, rewatch counts and local history stay separate.
 
+If only one account marks a series as **Rewatching**, Candyplay leaves both entries alone because that progress counts from the start of the rewatch.
+
 Candyplay skips uncertain matches, incompatible episode counts and entries that changed on the destination account since the comparison. Stopping the sync keeps any changes already saved.
 
 ### Choose what to watch

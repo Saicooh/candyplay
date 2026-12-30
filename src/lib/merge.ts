@@ -47,6 +47,9 @@ export async function planMerge(mal: Entry[], anilist: Entry[], lookup: Lookup) 
     byMal.delete(entry.id)
     if (!other) missing.push(entry)
     else if (ambiguous.has(entry.id)) skipped.push(entry.title)
+    // A rewatch restarts the episode count, so it can't be compared with a first watch.
+    else if ((entry.status === 'rewatching') !== (other.status === 'rewatching'))
+      skipped.push(entry.title)
     else if (entry.progress > other.progress) copy('anilist', other.id, entry, other)
     else if (other.progress > entry.progress) copy('mal', entry.id, other, entry)
     // With equal counts, keep each account's own status.

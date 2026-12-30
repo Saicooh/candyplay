@@ -37,6 +37,29 @@ test('Se conserva el mayor avance en ambas direcciones y cada cuenta mantiene su
   assert.deepEqual(await planMerge([], [], assert.fail), { changes: [], skipped: [] })
 })
 
+test('Una serie que se vuelve a ver no se compara con la primera vez', async () => {
+  const again = (id, progress) => entry(id, id, progress, 'rewatching')
+  const mal = [again(1, 9), entry(2, 2, 12, 'finished'), again(3, 9), again(4, 2), again(5, 12)]
+  const anilist = [
+    entry(1, 1, 12, 'finished'),
+    again(2, 9),
+    entry(3, 3, 11),
+    again(4, 6),
+    entry(5, 5, 12, 'finished'),
+  ]
+  const plan = await planMerge(mal, anilist, assert.fail)
+  assert.deepEqual(plan.skipped, ['Serie 1', 'Serie 2', 'Serie 3', 'Serie 5'])
+  assert.deepEqual(plan.changes, [
+    {
+      title: 'Serie 4',
+      provider: 'mal',
+      mediaId: 4,
+      before: { status: 'rewatching', progress: 2 },
+      after: { status: 'rewatching', progress: 6 },
+    },
+  ])
+})
+
 test('Se completan las dos listas incluso con pendientes de cero episodios', async () => {
   const mal = [entry(5, 5, 0, 'pending')]
   const anilist = [entry(5, 18, 2)]

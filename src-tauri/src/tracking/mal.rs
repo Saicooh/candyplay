@@ -271,7 +271,8 @@ impl Api {
         let request = self.client.get(url).query(&[
             ("limit", "100"),
             ("offset", &((page - 1) * 100).to_string()),
-            ("nsfw", "false"),
+            // "false" also hides "gray" entries, such as Lycoris Recoil. Adult ones are skipped below.
+            ("nsfw", "true"),
             ("sort", "list_updated_at"),
             ("fields", fields),
         ]);
@@ -676,7 +677,10 @@ mod tests {
                     r#"{"data":[{"node":{"id":901,"title":"Serie","nsfw":"white","num_episodes":12,"average_episode_duration":1440,
                         "genres":[{"id":1,"name":"Action"},{"id":8,"name":"Drama"}],
                         "main_picture":{"large":"https://cdn.myanimelist.net/images/anime/1/2l.jpg","medium":"https://cdn.myanimelist.net/images/anime/1/2.jpg"}},
-                        "list_status":{"status":"watching","num_episodes_watched":5}}],"paging":{"next":"ignored"}}"#,
+                        "list_status":{"status":"watching","num_episodes_watched":5}},
+                        {"node":{"id":903,"title":"Gris","nsfw":"gray","rating":"pg_13"},"list_status":{"status":"completed","num_episodes_watched":12}},
+                        {"node":{"id":904,"title":"Adultos","nsfw":"black","rating":"rx"},"list_status":{"status":"completed","num_episodes_watched":1}}],
+                        "paging":{"next":"ignored"}}"#,
                 ),
                 (
                     200,
@@ -764,6 +768,10 @@ mod tests {
             .is_err());
         let page = api.page(&mut account, &mut cache, 2).unwrap();
         assert!(page.more);
+        assert_eq!(
+            page.items.iter().map(|item| item.id).collect::<Vec<_>>(),
+            [901, 903]
+        );
         assert_eq!(page.items[0].mal_id, Some(901));
         assert_eq!(page.items[0].minutes, Some(24));
         assert_eq!(page.items[0].genres, ["Action", "Drama"]);
@@ -801,7 +809,7 @@ mod tests {
         assert!(requests[17].0.starts_with("GET /anime/902?"));
         assert!(requests[12]
             .0
-            .starts_with("GET /users/@me/animelist?limit=100&offset=100"));
+            .starts_with("GET /users/@me/animelist?limit=100&offset=100&nsfw=true&"));
         assert_eq!(requests[14].1, "num_watched_episodes=6&score=8");
         assert!(requests[9]
             .0
