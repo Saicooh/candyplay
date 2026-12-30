@@ -18,9 +18,13 @@ On **Home**, alerts tell you whether the next episode airs this week, has aired 
 
 For continuously numbered files, choose **Detect seasons** in the series menu. Candyplay checks AniList for prequels and sequels. Review the proposal before applying it. Each part gets its own entry and the numbering is remembered for new files. If data is missing or there are multiple sequels, you can edit the numbers manually.
 
-With automatic series lookup enabled, Candyplay uses the season's MyAnimeList ID to check which episodes are marked **Filler** or **Recap**. It caches labels for seven days and keeps them available offline. Select **Main episodes only** next to the season to hide these episodes and see how many are left. Episodes without labels stay visible.
+Candyplay labels **Filler**, **Mixed** and **Recap** episodes when automatic series lookup is enabled and the season has a MyAnimeList ID. To identify filler and mixed episodes, Candyplay matches titles and air dates with [AnimeFillerList](https://www.animefillerlist.com/shows). MyAnimeList provides recap labels and covers episodes without a clear match. Candyplay caches labels for seven days and keeps them available offline.
 
-Under **Settings → Playback**, turn on **Play the next episode**, then **Skip filler and recaps** to skip them automatically. The queue and the **Next** button keep their usual order. Skipping an episode leaves it unwatched in your library. If you sync your lists, the progress on those services can advance to the number of the next episode you watch.
+Next to the season, choose **All episodes**, **Main episodes only** or **Filler and recaps only**. Mixed episodes contain part of the main story and count as main episodes. Episodes without labels are included too. To hide the labels and filter, turn off **Settings → Library → Label filler and recaps**.
+
+Under **Settings → Playback**, turn on **Play the next episode**, then **Skip filler and recaps** to skip them automatically. Labels can load while you watch. If they are still unavailable when the video ends, autoplay follows the usual order. This setting leaves the queue and the **Next** button unchanged.
+
+Skipping an episode leaves it unwatched in your library. If you sync your lists, the progress on those services can advance to the number of the next episode you watch.
 
 If you've already watched part of a series, open the menu of the last episode you watched and choose **Mark watched up to here**. To complete the season, use **Mark the whole season** in the series menu. Before you confirm, you'll see how many episodes will be marked and can choose whether to update your AniList and MyAnimeList accounts too.
 

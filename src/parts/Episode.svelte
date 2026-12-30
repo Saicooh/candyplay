@@ -38,7 +38,9 @@
 
 {#snippet badge()}
   {#if tag}
-    <span class={['episode-tag', tag]}>{t(`episode.${tag}`)}</span>
+    <span class={['episode-tag', tag]} title={tag === 'mixed' ? t('episode.mixedNote') : undefined}
+      >{t(`episode.${tag}`)}</span
+    >
   {/if}
 {/snippet}
 {#snippet picture()}
@@ -204,6 +206,9 @@
   }
   .recap {
     --ink: color-mix(in srgb, #5699ee 65%, var(--fg));
+  }
+  .mixed {
+    --ink: color-mix(in srgb, #d99a2b 52%, var(--fg));
   }
   .tile .episode-tag {
     position: absolute;

@@ -32,6 +32,7 @@ use std::{
     collections::HashMap,
     path::Path,
     process::Command,
+    sync::Mutex,
     thread::sleep,
     time::{Duration, Instant},
 };
@@ -277,6 +278,24 @@ fn save_progress(
     Ok(first && (r.ended || (r.dur > 0. && r.pos * 100. >= r.dur * f64::from(percent))))
 }
 
+// Candyplay plays one video at a time. The token belongs to one playback,
+// even if the same file is opened again while the previous lookup is pending.
+static AUTOPLAY: Mutex<Option<(String, Option<i64>)>> = Mutex::new(None);
+
+#[tauri::command]
+pub fn update_autoplay(token: String, target: Option<i64>) -> Result<()> {
+    *AUTOPLAY.lock().map_err(err)? = Some((token, target));
+    Ok(())
+}
+
+fn autoplay_target(token: &str) -> Option<Option<i64>> {
+    let mut update = AUTOPLAY.lock().ok()?;
+    if update.as_ref()?.0 != token {
+        return None;
+    }
+    update.take().map(|(_, target)| target)
+}
+
 /// Returns whether mpv exited successfully and leaves the latest status in `report`.
 fn watch(
     db: &Connection,
@@ -319,6 +338,11 @@ fn watch(
     let mut last = Instant::now();
     let mut counted = false;
     let percent = crate::tracking::threshold(opts.sync_percent);
+    let mut guide = opts
+        .rest
+        .get("guideToken")
+        .and_then(Value::as_str)
+        .filter(|_| !opts.private);
     loop {
         let exit = player.child.try_wait().map_err(err)?;
         if report.is_none() || last.elapsed() > Duration::from_secs(2) || exit.is_some() {
@@ -358,6 +382,11 @@ fn watch(
             return Ok(exit.success());
         }
         player.update(&session)?;
+        if let Some(target) = guide.and_then(autoplay_target) {
+            // A missing result must never interrupt playback.
+            let _ = session.write("autoplay.json", &json!({"id":target}));
+            guide = None;
+        }
         if session.take::<Value>("request.json").is_some() {
             let picked = subtitle_dialog(&e.path).set_parent(window).pick_file();
             session.write("answer.json", &json!({"path": picked}))?;
@@ -416,6 +445,16 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
 mod tests {
     use super::*;
     use crate::catalog::{change, memory, Change};
+
+    #[test]
+    fn late_episode_guide_is_only_used_once_by_its_own_player() {
+        update_autoplay("first".into(), Some(10)).unwrap();
+        assert_eq!(autoplay_target("second"), None);
+        assert_eq!(autoplay_target("first"), Some(Some(10)));
+        assert_eq!(autoplay_target("first"), None);
+        update_autoplay("second".into(), None).unwrap();
+        assert_eq!(autoplay_target("second"), Some(None));
+    }
 
     #[test]
     fn private_playback_stays_out_of_the_windows_media_controls() {

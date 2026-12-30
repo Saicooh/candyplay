@@ -37,6 +37,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         crate::artwork::search_art,
         crate::artwork::discovery::discover,
         crate::artwork::episodes::episode_tags,
+        player::update_autoplay,
         crate::artwork::parts::apply_parts,
         crate::artwork::discovery::trailer,
         crate::frames::episode_frame,

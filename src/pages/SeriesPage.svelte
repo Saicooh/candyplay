@@ -1,7 +1,7 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { ArrowLeft, EyeOff, ListFilter } from '@lucide/svelte'
-  import { pagesFor, type Tags } from '../lib/episodeTags'
+  import { isExtra, pagesFor, pick, type Shown, type Tags } from '../lib/episodeTags'
   import { guide, guideId } from '../state/episodeTags'
   import { artwork } from '../state/artwork.svelte'
   import { safeTotal, tintOf } from '../lib/artwork'
@@ -24,18 +24,24 @@
       ? series.current
       : (episodes.find((m) => !m.watched && !library.unavailable(m)) ?? episodes[0] ?? series.current),
   )
-  let id = $derived(guideId(current))
+  let id = $derived(preferences.saved.episodeTags ? guideId(current) : undefined)
   let tags = $state.raw<Tags>({})
-  let onlyMain = $state<number>()
-  let main = $derived(episodes.filter((m) => !tags[m.episode]))
-  let hasExtras = $derived(main.length < episodes.length)
-  let filtered = $derived(hasExtras && onlyMain === id)
-  let visible = $derived(filtered ? main : episodes)
+  // The choice only applies to the season where it was made.
+  let choice = $state.raw<{ id?: number; shown: Shown }>({ shown: 'all' })
+  let hasExtras = $derived(episodes.some((m) => isExtra(tags[m.episode])))
+  let shown = $derived(hasExtras && choice.id === id ? choice.shown : 'all')
+  let filtered = $derived(shown !== 'all')
+  let visible = $derived(pick(episodes, tags, shown))
   let featured = $derived(
-    filtered && tags[current.episode]
-      ? (main.find((m) => !m.watched && !library.unavailable(m)) ?? main[0] ?? current)
-      : current,
+    !filtered || visible.includes(current)
+      ? current
+      : (visible.find((m) => !m.watched && !library.unavailable(m)) ?? visible[0] ?? current),
   )
+  async function show(shown: Shown) {
+    choice = { id, shown }
+    await tick()
+    router.scrollToEpisode()
+  }
   $effect(() => {
     if (id) return guide.watch(id, pagesFor(episodes, current.episode), (data) => (tags = data))
     tags = {}
@@ -85,19 +91,18 @@
     <i style:width={(100 * watched) / Math.max(progressTotal, 1) + '%'}></i>
   </div>
   {#if hasExtras}
-    <button
-      class="filter"
-      title={t('series.hideExtras')}
-      aria-label={t('series.onlyMain')}
-      aria-pressed={filtered}
-      onclick={async () => {
-        onlyMain = filtered ? undefined : id
-        await tick()
-        router.scrollToEpisode()
-      }}
-    >
-      <ListFilter /><span>{t('series.onlyMain')}</span>
-    </button>
+    <div class={['filter', { filtered }]}>
+      <ListFilter />
+      <select
+        aria-label={t('series.show')}
+        title={t('series.showNote')}
+        bind:value={() => shown, (value) => show(value)}
+      >
+        <option value="all">{t('series.allEpisodes')}</option>
+        <option value="main">{t('series.onlyMain')}</option>
+        <option value="extras">{t('series.onlyExtras')}</option>
+      </select>
+    </div>
   {/if}
   <label>
     <EyeOff />{t('series.hideSpoilers')}<input
@@ -136,21 +141,24 @@
   {#each visible as m (m.id)}
     <Episode {m} tag={tags[m.episode]} now={m.id === featured.id} slim={router.slim} />
   {:else}
-    <button class="show-all" onclick={() => (onlyMain = undefined)}>{t('series.showAll')}</button>
+    <button class="show-all" onclick={() => show('all')}>{t('series.showAll')}</button>
   {/each}
 </div>
 
 <style>
   .filter {
+    display: flex;
+    align-items: center;
     flex: none;
-    padding: 0.55rem 0.7rem;
+    gap: 0.4rem;
     color: var(--secondary);
   }
-  .filter:hover {
-    background: var(--hover);
+  .filter select {
+    font-size: 1rem;
+    font-weight: 500;
+    color: inherit;
   }
-  .filter[aria-pressed='true'] {
-    background: var(--active);
+  .filtered {
     color: var(--accent);
   }
   .show-all {
@@ -163,14 +171,22 @@
       display: none;
     }
   }
-  @media (max-width: 980px) {
-    .filter span {
-      display: none;
-    }
-  }
   @media (max-width: 900px) {
     .tagged {
       gap: 0.55rem;
+    }
+    /* Only the icon and the arrow fit here. The open menu keeps its text. */
+    .filter select {
+      width: 1.7rem;
+      padding: 0.55rem 0;
+      gap: 0;
+      font-size: 0;
+    }
+    .filter select::picker-icon {
+      font-size: 1rem;
+    }
+    .filter option {
+      font-size: 1rem;
     }
   }
 </style>

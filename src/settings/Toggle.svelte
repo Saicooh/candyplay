@@ -22,6 +22,7 @@
       | 'metadata'
       | 'manualSync'
       | 'episodeAlerts'
+      | 'episodeTags'
       | 'updates'
     title: string
     note?: string

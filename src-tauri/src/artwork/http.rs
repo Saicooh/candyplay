@@ -114,6 +114,20 @@ pub(super) fn episode_page(id: u32, offset: u32) -> Result<String> {
     String::from_utf8(read(response, 2_000_000, 10)?).map_err(|_| t("mal.response"))
 }
 
+// The site's robots.txt asks for ten seconds between requests. Only the show's address is sent.
+pub(super) fn filler_page(path: &str) -> Result<String> {
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    let mut last = LAST.lock().map_err(err)?;
+    if let Some(at) = *last {
+        std::thread::sleep(Duration::from_secs(10).saturating_sub(at.elapsed()));
+    }
+    let response = client()?
+        .get(format!("https://www.animefillerlist.com/shows{path}"))
+        .send();
+    *last = Some(Instant::now());
+    String::from_utf8(read(response.map_err(err)?, 4_000_000, 15)?).map_err(err)
+}
+
 static NEXT: LazyLock<Mutex<Instant>> = LazyLock::new(|| Mutex::new(Instant::now()));
 const INTERVAL: Duration = Duration::from_millis(2150);
 

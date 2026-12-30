@@ -91,10 +91,29 @@ function M.retry()
     mp.set_property_bool('pause', false)
     mp.command_native({name='loadfile', url=session.path, flags='replace', options={start=string.format('%.3f', at)}})
 end
+local function refresh_target()
+    if not cfg.guideToken or cfg.private then return end
+    local update = B.read('autoplay.json')
+    if not update then return end
+    if not update.id then
+        cfg.autoNext, cfg.autoTarget = false, nil
+        return
+    end
+    -- Only allow a later, available episode from the current season.
+    local after = false
+    for _, item in ipairs(cfg.episodes or {}) do
+        if after and item.id == update.id and not item.missing then
+            cfg.autoNext, cfg.autoTarget = true, item
+            return
+        end
+        if item.now then after = true end
+    end
+end
 local function finished()
     -- A network interruption can also trigger EOF. Check the position against the duration.
     local margin = math.min(math.max(5, S.duration*0.02), S.duration*0.1)
     if S.duration <= 0 or S.position < S.duration-margin then return interrupted() end
+    refresh_target()
     S.ended = true
     S.save()
     local up = M.upcoming()

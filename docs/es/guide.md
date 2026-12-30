@@ -18,9 +18,13 @@ En **Inicio**, los avisos indican si el próximo episodio se estrena esta semana
 
 Si los archivos tienen numeración continua, elige **Detectar temporadas** en el menú de la serie. Candyplay consulta las precuelas y secuelas de AniList. Revisa la propuesta antes de aplicarla. Cada parte se vincula con su ficha y se recuerda la numeración de los archivos nuevos. Si faltan datos o hay varias continuaciones, puedes corregir los números a mano.
 
-Si la temporada tiene una ficha de MyAnimeList y está activa la búsqueda automática de fichas, Candyplay usa el número de la ficha para consultar qué episodios son **Relleno** o **Resumen**. Las etiquetas se guardan durante siete días y puedes seguir viéndolas sin conexión. Pulsa **Solo principales** junto a la temporada para ocultarlos y ver cuántos episodios te quedan. Los episodios sin datos permanecen visibles.
+Candyplay distingue **Relleno**, **Mixto** y **Resumen** cuando la búsqueda automática está activa y la temporada tiene una ficha de MyAnimeList. Para identificar el relleno y los episodios mixtos, compara títulos y fechas de emisión con [AnimeFillerList](https://www.animefillerlist.com/shows). MyAnimeList aporta los resúmenes y cubre los episodios sin una coincidencia clara. Candyplay guarda las etiquetas durante siete días y puedes seguir viéndolas sin conexión.
 
-En **Ajustes → Reproducción**, activa **Reproducir el siguiente episodio** y luego **Omitir relleno y resúmenes** si quieres saltarlos automáticamente. La cola y el botón **Siguiente** mantienen su orden. Los episodios omitidos no se marcan como vistos en tu biblioteca. Si sincronizas tus listas, el avance externo puede pasar al número del siguiente episodio que veas.
+Junto a la temporada, elige **Todos los episodios**, **Solo principales** o **Solo relleno y resúmenes**. Los mixtos contienen parte de la historia original y cuentan como principales. También se incluyen los episodios sin etiqueta. Para ocultar las etiquetas y el filtro, desactiva **Ajustes → Biblioteca → Indicar relleno y resúmenes**.
+
+En **Ajustes → Reproducción**, activa **Reproducir el siguiente episodio** y luego **Omitir relleno y resúmenes** si quieres saltarlos automáticamente. Candyplay puede consultar las etiquetas mientras ves el vídeo. Si al terminar aún faltan datos, reproduce el siguiente episodio en orden. Esta opción no afecta a la cola ni al botón **Siguiente**.
+
+Los episodios omitidos no se marcan como vistos en tu biblioteca. Si sincronizas tus listas, el avance externo puede pasar al número del siguiente episodio que veas.
 
 Si ya viste parte de una serie, abre el menú del último episodio que viste y elige **Marcar vistos hasta aquí**. Para completar la temporada, usa **Marcar toda la temporada** en el menú de la serie. Antes de confirmar verás cuántos episodios se marcan y podrás elegir si también se actualizan tus cuentas de AniList y MyAnimeList.
 

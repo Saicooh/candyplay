@@ -1,12 +1,23 @@
 import type { Media } from './types.ts'
 
-export type Tag = 'filler' | 'recap'
+export type Tag = 'filler' | 'recap' | 'mixed'
 export type Tags = Partial<Record<number, Tag>>
 type Page = { at: number; tags: Tags }
-type Request = (id: number, offset: number) => Promise<Tags>
+/** A partial guide is missing AnimeFillerList, which decides what counts as filler. */
+export type Guide = { tags: Tags; partial?: boolean }
+type Request = (id: number, offset: number) => Promise<Guide>
 type Cache = Pick<Storage, 'getItem' | 'setItem'>
-const week = 7 * 86400000
-const key = 'episodeTags'
+const hour = 3600000
+const week = 168 * hour
+const key = 'episodeGuide'
+const known: unknown[] = ['filler', 'recap', 'mixed'] satisfies Tag[]
+
+/** Mixed episodes belong in the main filter and play during autoplay. */
+export const isExtra = (tag?: Tag) => tag === 'filler' || tag === 'recap'
+
+export type Shown = 'all' | 'main' | 'extras'
+export const pick = (episodes: Media[], tags: Tags, shown: Shown) =>
+  shown === 'all' ? episodes : episodes.filter((m) => isExtra(tags[m.episode]) === (shown === 'extras'))
 
 // MAL serves 100 rows at a time. Don't request every previous page for a partial library.
 export const offsetOf = (episode: number) => Math.floor((episode - 1) / 100) * 100
@@ -30,7 +41,7 @@ export class EpisodeGuide {
         if (
           Number.isFinite(page.at) &&
           page.tags &&
-          Object.values(page.tags).every((v) => v === 'filler' || v === 'recap')
+          Object.values(page.tags).every((v) => known.includes(v))
         )
           this.pages.set(id, page)
       }
@@ -73,9 +84,11 @@ export class EpisodeGuide {
     const active = this.pending.get(page)
     if (active) return active
     const task = this.request(id, offset)
-      .then((tags) => {
+      .then(({ tags, partial }) => {
+        // Keep the complete labels from last week and try again in an hour.
+        if (partial && previous) tags = previous.tags
         this.pages.delete(page)
-        this.pages.set(page, { at: Date.now(), tags })
+        this.pages.set(page, { at: Date.now() - (partial ? week - hour : 0), tags })
         if (this.pages.size > 200) this.pages.delete(this.pages.keys().next().value!)
         try {
           this.storage.setItem(key, JSON.stringify([...this.pages]))
@@ -102,7 +115,7 @@ export function afterExtras(
   for (const m of items) {
     if (m.season !== current.season || m.episode < expected) continue
     if (m.episode !== expected || !usable(m)) break
-    if (!tag(expected) || (m.position && !m.watched)) return m
+    if (!isExtra(tag(expected)) || (m.position && !m.watched)) return m
     expected++
   }
   return undefined

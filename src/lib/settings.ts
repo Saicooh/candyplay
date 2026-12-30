@@ -44,6 +44,7 @@ export const defaults = {
   syncPercent: 80,
   manualSync: false,
   episodeAlerts: true,
+  episodeTags: true,
   discord: false,
   discordHidePaused: false,
   thumbs: 'local',
@@ -72,7 +73,7 @@ export function speedAtPosition(percent: number) {
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 export const sections = {
   appearance: ['language', 'theme', 'skin', 'skinAuto', 'accent', 'size', 'hide', 'controls'],
-  library: ['metadata', 'thumbs', 'spoilers', 'episodeAlerts'],
+  library: ['metadata', 'thumbs', 'spoilers', 'episodeAlerts', 'episodeTags'],
   playback: [
     'resume',
     'fullscreen',
@@ -138,6 +139,7 @@ export function readSettings(text: string | null): Settings {
     saved.skipExtras = saved.skipExtras === true
     saved.manualSync = saved.manualSync === true
     saved.episodeAlerts = saved.episodeAlerts !== false
+    saved.episodeTags = saved.episodeTags !== false
     saved.discordHidePaused = saved.discordHidePaused === true
     delete saved.discordId
     // Version 0.1.0 stored automatic theme selection as a skin.

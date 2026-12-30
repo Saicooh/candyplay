@@ -68,7 +68,7 @@ Si algo no funciona o tienes una idea, [abre una incidencia](https://github.com/
 
 ## Privacidad
 
-Tus vídeos y las rutas de los archivos se quedan en tu equipo. Para buscar portadas y sinopsis, Candyplay lee el título en el nombre del archivo o de la carpeta y lo envía a AniList y, si lo configuras, a TMDB. También lo hace con los vídeos que no son anime. Puedes desactivarlo en **Ajustes → Biblioteca → Buscar fichas automáticamente**.
+Tus vídeos y las rutas de los archivos se quedan en tu equipo. Para buscar portadas y sinopsis, Candyplay lee el título en el nombre del archivo o de la carpeta y lo envía a AniList y, si lo configuras, a TMDB. También lo hace con los vídeos que no son anime. Para indicar el relleno y los resúmenes, consulta las páginas públicas de la serie en MyAnimeList y AnimeFillerList. Puedes desactivarlo en **Ajustes → Biblioteca → Buscar fichas automáticamente**.
 
 Si conectas MyAnimeList o AniList, Candyplay envía a esa plataforma el identificador del anime, el número de episodios vistos y el estado de la serie. Al empezar o terminar un anime por primera vez, también envía la fecha correspondiente si falta en tu lista. **Mis listas** consulta los datos de tu cuenta. Cuando guardas una edición también se envían la nota, las fechas, las repeticiones o los comentarios que hayas cambiado. Las credenciales se guardan en el Administrador de credenciales de Windows. Por defecto, Candyplay no comparte nada en Discord.
 

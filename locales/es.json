@@ -233,11 +233,13 @@
     },
     "library": {
       "search": "Buscar fichas automáticamente",
-      "searchNote": "Envía a AniList y TMDB el título del archivo o de la carpeta, aunque no sea anime. Consulta el relleno y los resúmenes en MyAnimeList por número de ficha. También muestra emisiones y novedades en Inicio.",
+      "searchNote": "Envía a AniList y TMDB el título del archivo o de la carpeta, aunque no sea anime. Consulta el relleno y los resúmenes en MyAnimeList y AnimeFillerList. También muestra emisiones y novedades en Inicio.",
       "remaining": {
         "one": "{n} ficha pendiente",
         "other": "{n} fichas pendientes"
       },
+      "tags": "Indicar relleno y resúmenes",
+      "tagsNote": "Muestra el tipo de cada episodio y permite filtrar la temporada. Omitir el relleno al reproducir se configura aparte.",
       "providers": "Proveedores",
       "anilistNote": "Portadas, sinopsis y géneros.",
       "standard": "Predeterminado",
@@ -271,7 +273,7 @@
       "autoNext": "Reproducir el siguiente episodio",
       "autoNextNote": "Tras una cuenta atrás de 8 segundos.",
       "skipExtras": "Omitir relleno y resúmenes",
-      "skipExtrasNote": "Al pasar de episodio automáticamente, usa las etiquetas de MyAnimeList. No afecta a la cola ni marca los episodios omitidos como vistos.",
+      "skipExtrasNote": "Al pasar de episodio automáticamente, usa las etiquetas de AnimeFillerList y MyAnimeList. Los episodios mixtos sí se reproducen. No afecta a la cola ni marca los episodios omitidos como vistos.",
       "skipIntro": "Ofrecer saltar introducción y créditos",
       "spoilers": "Ocultar spoilers",
       "spoilersNote": "Esconde los títulos y las imágenes de episodios pendientes.",
@@ -1390,6 +1392,8 @@
   "episode": {
     "filler": "Relleno",
     "recap": "Resumen",
+    "mixed": "Mixto",
+    "mixedNote": "Mezcla la historia original con relleno",
     "watched": "Visto",
     "watching": "En curso",
     "pending": "Pendiente",
@@ -1501,8 +1505,14 @@
     },
     "hideSpoilers": "Ocultar spoilers",
     "onlyMain": "Solo principales",
-    "hideExtras": "Ocultar relleno y resúmenes",
-    "remaining": { "one": "{n} pendiente", "other": "{n} pendientes" },
+    "onlyExtras": "Solo relleno y resúmenes",
+    "allEpisodes": "Todos los episodios",
+    "show": "Episodios que se muestran",
+    "showNote": "Los principales incluyen los mixtos y los que no tienen etiqueta",
+    "remaining": {
+      "one": "{n} pendiente",
+      "other": "{n} pendientes"
+    },
     "showAll": "Mostrar todos los episodios",
     "beyond": "{episode} está por encima de los {total} de esta temporada.",
     "renumber": "Corregir la numeración",
@@ -1797,7 +1807,7 @@
     "open": "Ver novedades",
     "episodes": {
       "title": "Relleno y resúmenes",
-      "text": "Activa «Solo principales» en una temporada o salta el relleno y los resúmenes durante la reproducción automática.",
+      "text": "Filtra el relleno y los resúmenes o sáltalos al reproducir. Los episodios mixtos cuentan como principales.",
       "open": "Abrir Reproducción"
     },
     "alerts": {

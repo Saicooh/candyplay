@@ -12,16 +12,17 @@
   {#if name === 'episodes'}
     <div class="mini">
       <div class="line">
-        <strong>{seasonName(1)}</strong><span class="label"><ListFilter />{t('series.onlyMain')}</span>
+        <strong>{seasonName(1)}</strong><span class="label"><ListFilter />{t('series.allEpisodes')}</span
+        >
       </div>
       <div class="tiles">
         {#each [demoArt.frame, demoArt.preview, demoArt.banner] as frame, i}
           <div>
             <div class="still">
               <img src={frame} alt="" />
-              {#if i}<b class={i === 1 ? 'filler' : 'recap'}
-                  >{t(i === 1 ? 'episode.filler' : 'episode.recap')}</b
-                >{/if}
+              {#if i === 0}<b class="mixed">{t('episode.mixed')}</b>
+              {:else if i === 1}<b>{t('episode.filler')}</b>
+              {:else}<b class="recap">{t('episode.recap')}</b>{/if}
             </div>
             <strong>{episode(i + 7)}</strong>
           </div>
@@ -182,5 +183,8 @@
   }
   .recap {
     color: var(--info);
+  }
+  .mixed {
+    color: color-mix(in srgb, #d99a2b 52%, var(--fg));
   }
 </style>
