@@ -16,24 +16,41 @@ const PING: Duration = Duration::from_secs(20);
 const SILENT: Duration = Duration::from_secs(50);
 const ANSWER: Duration = Duration::from_secs(10);
 
+/// How long to insist on a server that has never answered.
+const FIRST: Duration = Duration::from_secs(8);
+
+pub struct Entry {
+    /// `wss://…`, without a path.
+    pub server: String,
+    /// Without a code, a new room is created.
+    pub code: Option<String>,
+    /// The first message: `create` or `enter`.
+    pub first: Value,
+    /// To come in again if the place was lost, for example after the computer slept for a while.
+    pub enter: Value,
+}
 #[derive(Debug)]
 pub enum News {
     /// Goes with the time it arrived.
     Message(Value, std::time::Instant),
     Lost,
-    /// It won't come back: the server's reason, or `no-room`.
+    /// It won't come back: the server's reason, `no-room` or `unreachable`.
     Over(String),
 }
 
-/// `first` is `create` or `enter`. Ends when the room does, or when nobody is left to listen.
+/// Ends when the room does, or when nobody is left to listen.
 pub async fn run(
-    server: String,
-    mut code: Option<String>,
-    mut first: Value,
+    entry: Entry,
     mut orders: mpsc::UnboundedReceiver<Value>,
     news: mpsc::UnboundedSender<News>,
 ) {
-    let mut tries = 0;
+    let Entry {
+        server,
+        mut code,
+        mut first,
+        enter,
+    } = entry;
+    let (mut tries, mut entered, start) = (0, false, Instant::now());
     loop {
         let path = code.as_ref().map(|c| format!("/{c}")).unwrap_or_default();
         let url = format!("{server}/v1/rooms{path}");
@@ -79,7 +96,7 @@ pub async fn run(
                             let Ok(value) = serde_json::from_str::<Value>(&text) else { continue };
                             match value["type"].as_str() {
                                 Some("welcome") => {
-                                    tries = 0;
+                                    (tries, entered) = (0, true);
                                     code = value["code"].as_str().map(Into::into);
                                     first = json!({"type": "resume", "v": 1, "id": value["id"], "token": value["token"]});
                                 }
@@ -88,9 +105,16 @@ pub async fn run(
                                     if matches!(reason, "silent" | "too-fast") {
                                         break;
                                     }
+                                    // The room may still be there, although the place isn't.
+                                    if reason == "no-seat" && first != enter {
+                                        first = enter.clone();
+                                        break;
+                                    }
                                     let _ = news.send(News::Over(reason.into()));
                                     return;
                                 }
+                                // Somebody has to answer the door, so it isn't the server that fails.
+                                Some("knocking") => (tries, entered) = (0, true),
                                 _ => {}
                             }
                             if news.send(News::Message(value, now)).is_err() {
@@ -102,6 +126,10 @@ pub async fn run(
             }
             Ok(Err(Error::Http(answer))) if matches!(answer.status().as_u16(), 403 | 404 | 426) => {
                 let _ = news.send(News::Over("no-room".into()));
+                return;
+            }
+            _ if !entered && start.elapsed() > FIRST => {
+                let _ = news.send(News::Over("unreachable".into()));
                 return;
             }
             _ => {}

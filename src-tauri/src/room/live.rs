@@ -1,0 +1,542 @@
+//! One room, from entering to leaving. It joins the server, the rules in `follow.rs`, the player that is
+//! open and the screens, and outlives every player.
+use super::{
+    follow::{Follower, Out, Player, State},
+    invite::Invite,
+    link,
+    pipe::{self, Pipe},
+    seal::{Keys, Kind},
+    view::{clean, Body, Card, Episode, Knock, Raw, React, Status, View},
+};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::time::{Duration, Instant, SystemTime};
+use tokio::{sync::mpsc, time::sleep_until};
+
+const POLL: Duration = Duration::from_millis(200);
+/// Clocks drift apart slowly, so asking for the time once a minute is enough.
+const CLOCK: Duration = Duration::from_secs(60);
+
+/// How this person comes in.
+pub struct Entry {
+    /// Without a code, a new room is created.
+    pub invite: Invite,
+    pub keys: Keys,
+    pub me: Card,
+    pub door: String,
+    pub control: String,
+}
+
+/// What the screens ask for.
+#[derive(Debug, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+pub enum Ask {
+    Media {
+        after: u64,
+        episode: Episode,
+        /// Seconds.
+        position: Option<f64>,
+    },
+    Away {
+        missing: bool,
+    },
+    Open {
+        id: i64,
+    },
+    Pick {
+        id: i64,
+    },
+    Play,
+    Force,
+    Pause,
+    Rate {
+        rate: f64,
+    },
+    Say {
+        text: String,
+    },
+    React {
+        kind: React,
+    },
+    Check {
+        on: bool,
+    },
+    Prepared {
+        on: bool,
+    },
+    Admit {
+        id: String,
+    },
+    Deny {
+        id: String,
+    },
+    Kick {
+        id: String,
+    },
+    Host {
+        id: String,
+    },
+    Room {
+        door: Option<String>,
+        control: Option<String>,
+    },
+    Card {
+        me: Card,
+    },
+    End,
+}
+pub enum Order {
+    Ask(Ask),
+    /// A player is about to open with this pipe, for the room's episode `n`.
+    Attach(String, u64),
+    Detach,
+    Leave,
+}
+/// What the window has to know.
+pub enum Event {
+    View(Box<View>),
+    Said(Value),
+    Refused(Value),
+    Pick(i64),
+    Over(String),
+}
+
+struct Live<T> {
+    keys: Keys,
+    invite: Invite,
+    follower: Follower,
+    pipe: Option<Pipe>,
+    pipes: mpsc::UnboundedSender<(u64, pipe::News)>,
+    link: mpsc::UnboundedSender<Value>,
+    start: Instant,
+    view: View,
+    /// This person isn't going to open the room's episode, and whether it is because they don't have it.
+    away: Option<bool>,
+    /// The length of the room's copy and of this one say whether they are the same.
+    duration: f64,
+    fits: Option<&'static str>,
+    trip: Option<f64>,
+    clocks: Vec<Instant>,
+    tell: T,
+}
+
+/// Stays in the room until it ends or the person leaves.
+pub async fn run(
+    entry: Entry,
+    mut orders: mpsc::UnboundedReceiver<Order>,
+    tell: impl FnMut(Event),
+) {
+    let Entry {
+        invite,
+        keys,
+        me,
+        door,
+        control,
+    } = entry;
+    let card = keys.seal(Kind::Card, &json!(me));
+    let enter = json!({"type": "enter", "v": 1, "proof": keys.proof, "card": card});
+    let create = json!({"type": "create", "v": 1, "lock": keys.lock, "card": card, "door": door, "control": control});
+    let code = (!invite.code.is_empty()).then(|| invite.code.clone());
+    let (link, from_here) = mpsc::unbounded_channel();
+    let (to_here, mut news) = mpsc::unbounded_channel();
+    tokio::spawn(link::run(
+        link::Entry {
+            server: invite.socket(),
+            first: if code.is_some() {
+                enter.clone()
+            } else {
+                create
+            },
+            enter,
+            code,
+        },
+        from_here,
+        to_here,
+    ));
+    let (pipes, mut players) = mpsc::unbounded_channel();
+    let known = !invite.code.is_empty();
+    let mut live = Live {
+        view: View::new(
+            if known { invite.typed() } else { String::new() },
+            if known { invite.link() } else { String::new() },
+        ),
+        keys,
+        invite,
+        follower: Follower::default(),
+        pipe: None,
+        pipes,
+        link,
+        start: Instant::now(),
+        away: None,
+        duration: 0.,
+        fits: None,
+        trip: None,
+        clocks: vec![],
+        tell,
+    };
+    live.publish();
+    let mut poll = Instant::now();
+    let mut turn = 0;
+    loop {
+        let now = live.now();
+        let wake = live.follower.wake().filter(|at| *at > now);
+        let wake = live.start + Duration::from_secs_f64(wake.unwrap_or(now + 60_000.) / 1000.);
+        let clock = live.clocks.first().copied();
+        tokio::select! {
+            order = orders.recv() => match order {
+                Some(Order::Ask(ask)) => live.ask(ask),
+                Some(Order::Attach(name, n)) => {
+                    turn += 1;
+                    live.pipe = Some(Pipe::open(name, turn, live.pipes.clone()));
+                    live.away = None;
+                    live.duration = 0.;
+                    live.fits = None;
+                    live.follower.attach(n);
+                    live.publish();
+                }
+                Some(Order::Detach) => live.player_left(),
+                Some(Order::Leave) | None => return,
+            },
+            Some((id, event)) = players.recv() => {
+                if live.pipe.as_ref().is_some_and(|p| p.id == id) {
+                    match event {
+                        pipe::News::Line(line, at) => live.hear_player(&line, at),
+                        pipe::News::Closed => live.player_left(),
+                    }
+                }
+            }
+            message = news.recv() => match message {
+                Some(link::News::Message(message, at)) => live.hear_server(&message, at),
+                Some(link::News::Lost) => {
+                    if live.view.status == Status::In {
+                        live.view.status = Status::Lost;
+                        live.publish();
+                    }
+                }
+                Some(link::News::Over(reason)) => {
+                    if let Some(pipe) = &live.pipe {
+                        pipe.tell(&json!({"type": "over", "reason": reason}));
+                    }
+                    (live.tell)(Event::Over(reason));
+                    return;
+                }
+                None => return,
+            },
+            _ = sleep_until(poll.into()), if live.pipe.is_some() => {
+                poll = Instant::now() + POLL;
+                if let Some(pipe) = &mut live.pipe {
+                    pipe.ask();
+                }
+                live.follower.drive(live.now());
+            }
+            _ = sleep_until(wake.into()) => live.follower.drive(live.now()),
+            _ = sleep_until(clock.unwrap_or(wake).into()), if clock.is_some() => live.ask_time(),
+        }
+        live.carry_out();
+    }
+}
+
+impl<T: FnMut(Event)> Live<T> {
+    fn now(&self) -> f64 {
+        self.ms(Instant::now())
+    }
+    fn ms(&self, at: Instant) -> f64 {
+        at.saturating_duration_since(self.start).as_secs_f64() * 1000.
+    }
+    fn send(&self, message: Value) {
+        let _ = self.link.send(message);
+    }
+
+    fn hear_server(&mut self, message: &Value, at: Instant) {
+        let now = self.ms(at);
+        match message["type"].as_str().unwrap_or_default() {
+            "welcome" => {
+                self.view.me = message["id"].as_str().unwrap_or_default().into();
+                if let Some(code) = message["code"].as_str() {
+                    self.invite.code = code.into();
+                    self.view.code = self.invite.typed();
+                    self.view.link = self.invite.link();
+                }
+                self.view.status = Status::In;
+                self.view.knocks.clear();
+                self.follower.connected();
+                self.clocks = (0..5)
+                    .map(|i| Instant::now() + i * Duration::from_millis(150))
+                    .collect();
+                self.state(&message["state"], now);
+                // The server forgot it with the old connection.
+                self.say_away();
+            }
+            "state" => self.state(&message["state"], now),
+            "knocking" => {
+                self.view.status = Status::Knocking;
+                self.publish();
+            }
+            "knock" => {
+                if let Some(knock) = Knock::read(&self.keys, message) {
+                    self.view.knocks.retain(|k| k.id != knock.id);
+                    self.view.knocks.push(knock);
+                    self.publish();
+                }
+            }
+            "knock-over" => {
+                self.view.knocks.retain(|k| message["id"] != k.id);
+                self.publish();
+            }
+            "clock" => {
+                if let (Some(t0), Some(t1)) = (message["t0"].as_f64(), message["t1"].as_f64()) {
+                    let first = self.trip.is_none();
+                    self.trip = Some(self.follower.clock(t0, t1, now));
+                    self.follower.drive(now);
+                    if first {
+                        self.publish();
+                    }
+                }
+            }
+            "say" => self.said(message),
+            "error" => {
+                let re = message["re"].as_str().unwrap_or_default();
+                if matches!(re, "play" | "pause" | "seek" | "rate") {
+                    self.follower.refused(now);
+                }
+                self.refuse(message["code"].as_str().unwrap_or_default(), re);
+            }
+            _ => {}
+        }
+    }
+    fn state(&mut self, state: &Value, now: f64) {
+        let (Ok(rules), Ok(raw)) = (State::deserialize(state), Raw::deserialize(state)) else {
+            return;
+        };
+        if self.follower.n() != rules.media.map(|m| m.n) {
+            // Whoever wasn't going to watch the last one may want this one.
+            self.away = None;
+        }
+        self.view.update(&self.keys, raw);
+        self.follower.room(rules, now);
+        self.publish();
+    }
+    fn said(&mut self, message: &Value) {
+        let from = message["from"].as_str().unwrap_or_default();
+        let body = message["body"]
+            .as_str()
+            .and_then(|body| self.keys.open::<Body>(Kind::Body, body))
+            .and_then(Body::clean);
+        let (Some(body), Some(card)) = (body, self.view.card(from)) else {
+            return;
+        };
+        let at = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis() as u64);
+        let mut said = json!(body);
+        said["from"] = json!(from);
+        said["name"] = json!(card.name);
+        said["color"] = json!(card.color);
+        said["at"] = json!(at);
+        if let Some(pipe) = &self.pipe {
+            let mut said = said.clone();
+            said["type"] = json!("said");
+            said["mine"] = json!(from == self.view.me);
+            pipe.tell(&said);
+        }
+        (self.tell)(Event::Said(said));
+    }
+    fn refuse(&mut self, code: &str, re: &str) {
+        let refused = json!({"type": "refused", "code": code, "re": re});
+        if let Some(pipe) = &self.pipe {
+            pipe.tell(&refused);
+        }
+        (self.tell)(Event::Refused(refused));
+    }
+
+    /// The window receives everything, and the player what fits on top of the video.
+    fn publish(&mut self) {
+        let (starts, position) = self.follower.place(self.now()).unwrap_or_default();
+        self.view.position = position / 1000.;
+        self.view.watching = self.follower.opened();
+        if let Some(pipe) = &self.pipe {
+            let v = &self.view;
+            let last = v.last.as_ref().map(|last| {
+                let mut last = json!(last);
+                last["position"] = json!(v.position);
+                last
+            });
+            pipe.tell(&json!({
+                "type": "view", "phase": v.phase, "startsIn": starts.round(), "rate": v.rate, "me": v.me,
+                "host": v.host, "can": v.can, "lead": v.leads(), "lost": v.status == Status::Lost,
+                "link": v.link, "code": v.code, "check": v.check, "people": v.people, "waiting": v.waiting,
+                "knocks": v.knocks, "last": last,
+            }));
+        }
+        (self.tell)(Event::View(Box::new(self.view.clone())));
+    }
+
+    fn ask(&mut self, ask: Ask) {
+        let n = self.follower.n().unwrap_or(0);
+        if self.view.status != Status::In && !matches!(ask, Ask::Open { .. } | Ask::Pick { .. }) {
+            // The answer to what is asked during a cut would come when it no longer matters.
+            if let Ask::Away { missing } = ask {
+                self.away = Some(missing);
+                return;
+            }
+            return self.refuse("lost", "");
+        }
+        let message = match ask {
+            Ask::Media {
+                after,
+                episode,
+                position,
+            } => {
+                let Some(episode) = episode.clean() else {
+                    return;
+                };
+                let info = self.keys.seal(Kind::Info, &json!(episode));
+                let position = (position.unwrap_or(0.).clamp(0., 604_800.) * 1000.).round();
+                json!({"type": "media", "after": after, "info": info, "position": position, "play": true})
+            }
+            Ask::Away { missing } => {
+                self.away = Some(missing);
+                return self.say_away();
+            }
+            Ask::Open { id } => {
+                if let Some(pipe) = &self.pipe {
+                    pipe.tell(&json!({"type": "open", "id": id}));
+                }
+                return;
+            }
+            Ask::Pick { id } => return (self.tell)(Event::Pick(id)),
+            Ask::Play => json!({"type": "play", "media": n}),
+            Ask::Force => json!({"type": "play", "media": n, "force": true}),
+            Ask::Pause => json!({"type": "pause", "media": n}),
+            Ask::Rate { rate } if rate.is_finite() => {
+                json!({"type": "rate", "media": n, "rate": rate.clamp(0.5, 2.)})
+            }
+            Ask::Rate { .. } => return,
+            Ask::Say { text } => {
+                let text = clean(&text, 300);
+                if text.is_empty() {
+                    return;
+                }
+                let body = self.keys.seal(Kind::Body, &json!({ "text": text }));
+                json!({"type": "say", "body": body})
+            }
+            Ask::React { kind } => {
+                let body = self.keys.seal(Kind::Body, &json!({ "react": kind }));
+                json!({"type": "say", "body": body})
+            }
+            Ask::Check { on } => json!({"type": "check", "on": on}),
+            Ask::Prepared { on } => json!({"type": "prepared", "on": on}),
+            Ask::Admit { id } => json!({"type": "admit", "id": id}),
+            Ask::Deny { id } => json!({"type": "deny", "id": id}),
+            Ask::Kick { id } => json!({"type": "kick", "id": id}),
+            Ask::Host { id } => json!({"type": "host", "id": id}),
+            Ask::Room { door, control } => {
+                let mut message = json!({"type": "room"});
+                if let Some(door) = door {
+                    message["door"] = json!(door);
+                }
+                if let Some(control) = control {
+                    message["control"] = json!(control);
+                }
+                message
+            }
+            Ask::Card { me } => {
+                let Some(me) = me.clean() else { return };
+                json!({"type": "card", "body": self.keys.seal(Kind::Card, &json!(me))})
+            }
+            Ask::End => json!({"type": "end"}),
+        };
+        self.send(message);
+    }
+    fn say_away(&self) {
+        let (Some(missing), Some(state)) = (self.away, self.follower.state()) else {
+            return;
+        };
+        if state.media.is_some() {
+            let mut message = json!({"type": "status", "hold": state.hold, "player": "away"});
+            if missing {
+                message["match"] = json!("missing");
+            }
+            self.send(message);
+        }
+    }
+
+    fn hear_player(&mut self, line: &Value, at: Instant) {
+        if let Some(request) = pipe::request(line) {
+            if let Ok(ask) = Ask::deserialize(request) {
+                self.ask(ask);
+            }
+            return;
+        }
+        let start = self.start;
+        let ms = |at: Instant| at.saturating_duration_since(start).as_secs_f64() * 1000.;
+        let Some(pipe) = &mut self.pipe else { return };
+        if let Some(event) = pipe.event(line, at, ms) {
+            if let Player::Duration(duration) = event {
+                self.duration = duration;
+                // Whoever joins while the others watch has already said that this player is ready.
+                if self.fits() != self.fits {
+                    self.follower.report_again();
+                }
+            }
+            self.follower.player(event, ms(at));
+        }
+    }
+    /// The person closed the player, or it is closing to open another episode.
+    fn player_left(&mut self) {
+        if self.pipe.take().is_none() {
+            return;
+        }
+        if self.follower.opened() == self.follower.n() {
+            self.away = Some(false);
+        }
+        self.follower.detach();
+        self.say_away();
+        self.publish();
+    }
+
+    fn ask_time(&mut self) {
+        self.clocks.remove(0);
+        if self.clocks.is_empty() {
+            self.clocks.push(Instant::now() + CLOCK);
+        }
+        let mut message = json!({"type": "clock", "t0": self.now()});
+        if let Some(trip) = self.trip {
+            message["rtt"] = json!(trip);
+        }
+        self.send(message);
+    }
+    /// Whether this copy lasts as long as the one that the room chose.
+    fn fits(&self) -> Option<&'static str> {
+        let theirs = self.view.episode.as_ref()?.episode.duration * 1000.;
+        (theirs > 0. && self.duration > 0.).then(|| {
+            if (theirs - self.duration).abs() > 2000. {
+                "different"
+            } else {
+                "same"
+            }
+        })
+    }
+    fn carry_out(&mut self) {
+        for out in std::mem::take(&mut self.follower.out) {
+            let command = match out {
+                Out::Room(mut message) => {
+                    if message["type"] == "status" {
+                        self.fits = self.fits();
+                        if let Some(fits) = self.fits {
+                            message["match"] = json!(fits);
+                        }
+                    }
+                    self.send(message);
+                    continue;
+                }
+                Out::Pause(on) => json!(["set_property", "pause", on]),
+                Out::Speed(speed) => json!(["set_property", "speed", speed]),
+                Out::Seek(to) => json!(["seek", to / 1000., "absolute+exact"]),
+            };
+            if let Some(pipe) = &self.pipe {
+                pipe.command(command);
+            }
+        }
+    }
+}

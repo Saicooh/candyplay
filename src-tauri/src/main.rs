@@ -9,6 +9,7 @@ mod covers;
 mod frames;
 mod player;
 mod report;
+mod room;
 mod sound;
 mod texts;
 mod tracking;
@@ -137,6 +138,9 @@ fn main() {
     {
         let _ = std::env::set_current_dir(dir);
     }
+    if room::hand_over() {
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -169,12 +173,18 @@ fn main() {
             }
             *library.trouble.lock().unwrap() = trouble;
             app.manage(library);
+            app.manage(room::Rooms::default());
+            room::listen(app.handle());
             keep_copies(app.handle().clone());
             Ok(())
         })
         .on_window_event(|window, event| {
-            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
-                dropped(window, paths.clone());
+            match event {
+                WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+                    dropped(window, paths.clone());
+                }
+                WindowEvent::Destroyed => room::goodbye(window.app_handle()),
+                _ => {}
             }
         })
         .invoke_handler(commands::handler())

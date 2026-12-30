@@ -4,10 +4,6 @@ mod display;
 mod host;
 mod listen;
 mod lossless;
-// Nothing opens a room yet, so for now only the tests build it.
-#[cfg(all(test, windows))]
-#[allow(dead_code)]
-mod room;
 mod scaler;
 mod session;
 mod store;
@@ -68,6 +64,9 @@ pub struct Options {
     discord_hide_paused: bool,
     #[serde(default)]
     announce: bool,
+    /// The room's episode that this player follows.
+    #[serde(default)]
+    room: Option<u64>,
     /// Forward the remaining options to the Lua controls.
     #[serde(flatten)]
     rest: serde_json::Map<String, Value>,
@@ -254,6 +253,19 @@ fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
     }
 }
 
+/// The room decides when to start and when to stop.
+fn follow_room(cmd: &mut Command, pipe: &str, remote: bool) {
+    cmd.arg(format!("--input-ipc-server={pipe}")).args([
+        "--pause=yes",
+        // Reaching the end isn't a pause that the others have to share.
+        "--keep-open-pause=no",
+    ]);
+    if remote {
+        // Everybody waits for whoever runs out of data, so it is better to wait once and for longer.
+        cmd.args(["--cache-pause-initial=yes", "--cache-pause-wait=3"]);
+    }
+}
+
 fn hex(color: &str) -> &str {
     let valid = color.len() == 7
         && color.starts_with('#')
@@ -273,13 +285,30 @@ fn save_progress(
     private: bool,
     previous: f64,
     percent: u8,
+    joined: Option<Joined>,
 ) -> Result<bool> {
     if private || (r.pos <= 0. && !r.ended) {
         return Ok(false);
     }
     let elapsed = (r.elapsed - previous).max(0.);
-    let first = record_progress(db, id, r.pos.max(0.), r.dur, r.ended, elapsed)?;
-    Ok(first && (r.ended || (r.dur > 0. && r.pos * 100. >= r.dur * f64::from(percent))))
+    let seen = joined.is_none_or(|j| j.has_seen(r, percent));
+    let ended = r.ended && seen;
+    let first = record_progress(db, id, r.pos.max(0.), r.dur, ended, elapsed)?;
+    let passed = r.ended || (r.dur > 0. && r.pos * 100. >= r.dur * f64::from(percent));
+    Ok(first && seen && passed)
+}
+/// In a room, others can take the player to the end of an episode that this person hasn't watched.
+#[derive(Clone, Copy)]
+struct Joined {
+    /// Where this person had got to on their own.
+    from: f64,
+}
+impl Joined {
+    /// Half of the way is enough, because skipping the opening or a recap is still watching it.
+    fn has_seen(self, r: &Report, percent: u8) -> bool {
+        let goal = r.dur * f64::from(percent) / 100.;
+        self.from + r.elapsed * r.speed.max(1.) >= goal / 2.
+    }
 }
 
 // Candyplay plays one video at a time. The token belongs to one playback,
@@ -318,11 +347,20 @@ fn watch(
         .unwrap_or(opts.smooth);
     let remote = remote(video);
     let session = Session::new(&window.state::<crate::Library>().dir())?;
-    let settings = settings(e, opts, engine, smooth, remote);
+    let mut settings = settings(e, opts, engine, smooth, remote);
+    let rooms = window.state::<crate::room::Rooms>();
+    let seat = opts.room.and_then(|n| rooms.sit(n));
+    if seat.is_none() {
+        settings["opts"]["room"] = Value::Null;
+    }
+    let joined = seat.is_some().then_some(Joined { from: e.position });
     let mut cmd = session.command_for(&engine.mpv, &settings, Some(video))?;
     engine.arguments(&mut cmd);
     scaler::cache(&mut cmd, &window.state::<crate::Library>().dir())?;
     arguments(&mut cmd, opts, smooth, remote);
+    if let Some(seat) = &seat {
+        follow_room(&mut cmd, &seat.pipe, remote);
+    }
     if let Some(sub) = e.sub.as_ref().filter(|s| Path::new(s).is_file()) {
         cmd.arg(format!("--sub-files-append={sub}"));
     }
@@ -359,7 +397,7 @@ fn watch(
                 }
                 // Queue the episode once, or again if the user goes back and returns.
                 let previous = report.as_ref().map_or(0., |r| r.elapsed);
-                let counts = save_progress(db, id, &r, opts.private, previous, percent)?;
+                let counts = save_progress(db, id, &r, opts.private, previous, percent, joined)?;
                 if counts && !counted && !e.unsure {
                     for provider in crate::tracking::PROVIDERS {
                         match provider.record(db, id, percent) {
@@ -525,13 +563,13 @@ mod tests {
             "remember":false,"forget":false,"info":{},"fullscreen":false,"volume":80,"speed":1
         }))
         .unwrap();
-        assert!(!save_progress(&db, a, &r, false, 0., 80).unwrap());
-        assert!(save_progress(&db, a, &r, false, 0., 75).unwrap());
-        assert!(!save_progress(&db, a, &r, false, 0., 100).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 0., 80, None).unwrap());
+        assert!(save_progress(&db, a, &r, false, 0., 75, None).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 0., 100, None).unwrap());
         r.pos = 960.;
         r.elapsed = 3.5;
-        assert!(!save_progress(&db, a, &r, true, 0., 80).unwrap());
-        assert!(save_progress(&db, a, &r, false, 1.5, 80).unwrap());
+        assert!(!save_progress(&db, a, &r, true, 0., 80, None).unwrap());
+        assert!(save_progress(&db, a, &r, false, 1.5, 80, None).unwrap());
         let seconds: f64 = db
             .query_row("SELECT seconds FROM media WHERE id=?", [a], |row| {
                 row.get(0)
@@ -542,13 +580,41 @@ mod tests {
         let saved = store::load(&db, a, false).unwrap();
         assert_eq!((saved.watched, saved.position), (false, 960.));
         (r.pos, r.ended) = (1199., true);
-        assert!(!save_progress(&db, a, &r, true, 0., 80).unwrap());
+        assert!(!save_progress(&db, a, &r, true, 0., 80, None).unwrap());
         assert!(!store::load(&db, a, false).unwrap().watched);
-        assert!(save_progress(&db, a, &r, false, 0., 100).unwrap());
-        assert!(!save_progress(&db, a, &r, false, 0., 80).unwrap());
-        assert!(!save_progress(&db, b, &r, false, 0., 80).unwrap());
+        assert!(save_progress(&db, a, &r, false, 0., 100, None).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 0., 80, None).unwrap());
+        assert!(!save_progress(&db, b, &r, false, 0., 80, None).unwrap());
         change(&mut db, a, Change::Reset).unwrap();
         change(&mut db, a, Change::Watched).unwrap();
-        assert!(!save_progress(&db, b, &r, false, 0., 80).unwrap());
+        assert!(!save_progress(&db, b, &r, false, 0., 80, None).unwrap());
+    }
+
+    #[test]
+    fn being_taken_to_the_end_by_the_room_is_not_watching() {
+        let db = memory();
+        let id = upsert(&db, Path::new("D:/Serie - 03.mkv"), None).unwrap();
+        let mut r: Report = serde_json::from_value(json!({
+            "pos":1100,"dur":1200,"ended":false,"choice":{},"changed":false,"elapsed":60,
+            "remember":false,"forget":false,"info":{},"fullscreen":false,"volume":80,"speed":1
+        }))
+        .unwrap();
+        let counts = |r: &Report, from: f64| {
+            save_progress(&db, id, r, false, 0., 80, Some(Joined { from })).unwrap()
+        };
+        assert!(!counts(&r, 0.));
+        r.ended = true;
+        assert!(!counts(&r, 0.));
+        assert!(!store::load(&db, id, false).unwrap().watched);
+        // Most of it had already been seen on their own, or during this evening.
+        assert!(counts(&r, 900.));
+        assert!(store::load(&db, id, false).unwrap().watched);
+        change_back(&db, id);
+        r.elapsed = 700.;
+        assert!(counts(&r, 0.));
+    }
+    fn change_back(db: &Connection, id: i64) {
+        db.execute("UPDATE media SET watched=0,position=0 WHERE id=?", [id])
+            .unwrap();
     }
 }

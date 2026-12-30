@@ -73,6 +73,13 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         lossless,
         measure,
         check_discord,
+        crate::room::room_defaults,
+        crate::room::room_create,
+        crate::room::room_join,
+        crate::room::room_send,
+        crate::room::room_leave,
+        crate::room::room_view,
+        crate::room::room_invite,
         play
     ]
 }
@@ -129,7 +136,8 @@ async fn copies(state: State<'_, Library>) -> Result<Vec<copies::Copy>> {
 async fn startup(state: State<'_, Library>) -> Result<Snapshot> {
     with_db(&state, |db| {
         // The updater can relaunch with the original arguments. Skip files already opened.
-        let updated = std::env::args_os().any(|a| a == "--updated");
+        // An invitation opens nothing else, and anyone can write its address.
+        let updated = std::env::args_os().any(|a| a == "--updated" || a == crate::room::FLAG);
         let paths = std::env::args_os()
             .skip(1)
             .map(PathBuf::from)
