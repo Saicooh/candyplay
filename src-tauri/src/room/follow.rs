@@ -9,14 +9,12 @@ use serde_json::{json, Value};
 const NEAR: f64 = 40.;
 /// A correction goes on until it is this close, so that it doesn't start again straight away.
 const DONE: f64 = 10.;
-/// Beyond this, a jump is better than playing faster.
-const FAR: f64 = 1000.;
-/// The same for whoever has just opened the episode: a jump isn't noticed yet.
+/// Beyond this, a jump is better than playing faster for a long time.
+const FAR: f64 = 600.;
+/// The same right after opening the episode or jumping, when another jump isn't noticed.
 const FAR_AT_FIRST: f64 = 250.;
 /// How much faster or slower a correction can play.
 const PUSH: f64 = 0.05;
-/// mpv still reports the previous value for a moment after an order.
-const ECHO: f64 = 150.;
 /// Someone who drags the bar sends many jumps, and only the last one counts.
 const DRAG: f64 = 250.;
 /// How long the person's action stays while the room answers.
@@ -27,6 +25,8 @@ const SETTLE: f64 = 400.;
 const START: f64 = 1000.;
 /// A jump that ends further than this from its goal wasn't ours, or didn't happen.
 const MISSED: f64 = 500.;
+/// The next jump may well be faster than one that took longer than this.
+const SLOW: f64 = 500.;
 /// A picture that hasn't moved for this long is stuck, whatever the reason.
 const STUCK: f64 = 1500.;
 const CLOCKS: usize = 5;
@@ -68,9 +68,9 @@ pub enum Player {
     /// Whether it has a file open.
     Open(bool),
     Duration(f64),
-    /// And when it was asked: an answer from before the last order says nothing.
+    /// And when it was asked: mpv answers in order, so only what was asked after the last order counts.
     Paused(bool, f64),
-    Speed(f64),
+    Speed(f64, f64),
     Seeking,
     Restarted,
     Starved(bool),
@@ -92,14 +92,14 @@ pub struct Follower {
     duration: f64,
     paused: Order<bool>,
     speed: Order<f64>,
-    /// The last speeds given to mpv, which may still be repeating one of them.
-    given: Vec<f64>,
     /// The room's speed that the player already has.
     rate: f64,
     /// When the player started the jump that is still going on.
     seeking: Option<f64>,
-    /// When this side ordered a jump that mpv hasn't started.
-    ordered: Option<f64>,
+    /// When this side ordered a jump that mpv hasn't started, and to where.
+    ordered: Option<(f64, f64)>,
+    /// The goal of one that took too long to start. A player that was frozen does it when it wakes up.
+    late: Option<f64>,
     /// A jump took too long to start, so it isn't known whether it happened.
     doubt: bool,
     seek_cost: f64,
@@ -115,8 +115,8 @@ pub struct Follower {
     /// The last reading hasn't been compared with the room yet.
     fresh: bool,
     steady_at: f64,
-    /// It has already been in step once since the episode was opened.
-    joined: bool,
+    /// How many more jumps it can take to land in the right place.
+    landing: u8,
     correcting: bool,
     recent: Vec<f64>,
     dragged: Option<f64>,
@@ -127,6 +127,13 @@ pub struct Follower {
 struct Order<T> {
     value: Option<T>,
     at: f64,
+}
+
+impl<T: Copy> Order<T> {
+    /// Whether what mpv answers comes from here, and not from the person.
+    fn explains(&self, asked: f64, same: impl Fn(T) -> bool) -> bool {
+        asked < self.at || self.value.is_none_or(same)
+    }
 }
 
 impl Follower {
@@ -210,13 +217,14 @@ impl Follower {
                 self.duration = duration;
                 self.load();
             }
-            Player::Paused(on, asked) if self.ours(on, asked, now) => {}
-            Player::Paused(on, _) => self.toggled(on, now),
-            Player::Speed(v) => {
-                let is = |s: &f64| (s - v).abs() < 1e-4;
-                let ours = self.speed.value.is_none_or(|s| is(&s));
-                let late = now - self.speed.at < ECHO && self.given.iter().any(is);
-                if !ours && !late && self.follows() {
+            Player::Paused(on, asked) => {
+                if !self.paused.explains(asked, |v| v == on) && self.follows() {
+                    self.toggled(on, now);
+                }
+            }
+            Player::Speed(v, asked) => {
+                let ours = self.speed.explains(asked, |s| (s - v).abs() < 1e-4);
+                if !ours && self.follows() {
                     self.speed = Order {
                         value: Some(v),
                         at: now,
@@ -234,7 +242,7 @@ impl Follower {
             }
             Player::Restarted => {
                 if let Some(start) = self.seeking.take() {
-                    self.seek_cost = now - start;
+                    self.seek_cost = (now - start).min(SLOW);
                 }
                 self.steady_at = now + SETTLE;
                 // A stuck player keeps falling behind and jumping, and that must not hide it.
@@ -267,18 +275,12 @@ impl Follower {
             self.sought = None;
             self.seeking = None;
             self.ordered = None;
-            self.joined = false;
+            self.landing = 2;
         }
     }
     /// Until this player has the room's episode open, the person does as they like.
     fn follows(&self) -> bool {
         self.loaded && self.opened == self.n()
-    }
-    fn ours(&self, on: bool, asked: f64, now: f64) -> bool {
-        !self.follows()
-            || self.paused.value.is_none_or(|v| v == on)
-            || asked < self.paused.at
-            || now - self.paused.at < ECHO
     }
     fn toggled(&mut self, on: bool, now: f64) {
         if on {
@@ -324,15 +326,11 @@ impl Follower {
                 value: Some(speed),
                 at: now,
             };
-            self.given.push(speed);
-            if self.given.len() > 4 {
-                self.given.remove(0);
-            }
             self.out.push(Out::Speed(speed));
         }
     }
     fn seek(&mut self, position: f64, now: f64) {
-        self.ordered = Some(now);
+        self.ordered = Some((now, position));
         self.position = None;
         self.recent.clear();
         self.out.push(Out::Seek(position));
@@ -355,8 +353,8 @@ impl Follower {
     }
 
     pub fn drive(&mut self, now: f64) {
-        if self.ordered.is_some_and(|at| now - at > START) {
-            self.ordered = None;
+        if let Some((_, goal)) = self.ordered.take_if(|(at, _)| now - *at > START) {
+            self.late = Some(goal);
             self.doubt = true;
         }
         let Some(s) = self.state else { return };
@@ -371,9 +369,9 @@ impl Follower {
                 if let Some((position, _)) = self.position {
                     self.dragged = None;
                     // One of ours that mpv was slow to start.
-                    let ours = self
-                        .place(now)
-                        .is_some_and(|(_, goal)| (goal - position).abs() < 2. * DRAG);
+                    let near = |goal: f64| (goal - position).abs() < 2. * DRAG;
+                    let ours = self.place(now).is_some_and(|(_, goal)| near(goal))
+                        || self.late.take().is_some_and(near);
                     if !ours {
                         self.answer_by = now + ANSWER;
                         self.say(json!({"type": "seek", "position": position.round().max(0.)}));
@@ -469,8 +467,9 @@ impl Follower {
         self.recent.remove(0);
         sorted.sort_by(f64::total_cmp);
         let off = sorted[sorted.len() / 2];
-        let first = !std::mem::replace(&mut self.joined, true);
-        if off.abs() > if first { FAR_AT_FIRST } else { FAR } {
+        let landing = std::mem::take(&mut self.landing);
+        if off.abs() > if landing > 0 { FAR_AT_FIRST } else { FAR } {
+            self.landing = if landing > 0 { landing - 1 } else { 1 };
             self.correcting = false;
             self.set_speed(s.rate, now);
             return self.seek(self.within(goal + self.seek_cost * s.rate), now);
@@ -513,19 +512,6 @@ mod tests {
             hold,
         }
     }
-    #[test]
-    fn a_speed_chosen_during_a_correction_is_not_lost() {
-        let mut f = playing();
-        f.set_speed(1.02, 3000.);
-        f.set_speed(1.01, 3050.);
-        take(&mut f);
-        let asked = Out::Room(json!({"type": "rate", "rate": 1.25, "media": 1}));
-        f.player(Player::Speed(1.02), 3060.);
-        assert_eq!(f.speed.value, Some(1.01));
-        assert!(!take(&mut f).contains(&asked));
-        f.player(Player::Speed(1.25), 3080.);
-        assert_eq!(take(&mut f), [asked]);
-    }
     fn say(player: &str) -> Out {
         Out::Room(json!({"type": "status", "hold": 1, "player": player}))
     }
@@ -560,7 +546,7 @@ mod tests {
         assert_eq!(f.place(1200.), Some((0., 5200.)));
         f.drive(1000.);
         assert_eq!(take(&mut f), [Out::Pause(false)]);
-        f.joined = true;
+        f.landing = 0;
         f
     }
     /// Three readings, which is what it takes to believe a difference.
@@ -588,13 +574,15 @@ mod tests {
     }
 
     #[test]
-    fn whoever_has_just_arrived_jumps_once_instead_of_running_for_many_seconds() {
+    fn whoever_has_just_arrived_jumps_instead_of_running_for_many_seconds() {
         let mut f = playing();
-        f.joined = false;
-        assert!(matches!(read(&mut f, -600., 2000.)[..], [Out::Seek(_)]));
-        f.player(Player::Seeking, 2410.);
-        f.player(Player::Restarted, 2440.);
-        assert_eq!(read(&mut f, -600., 3000.), [Out::Speed(1.05)]);
+        f.landing = 2;
+        for at in [2000., 3000.] {
+            assert!(matches!(read(&mut f, -500., at)[..], [Out::Seek(_)]));
+            f.player(Player::Seeking, at + 410.);
+            f.player(Player::Restarted, at + 440.);
+        }
+        assert_eq!(read(&mut f, -500., 4000.), [Out::Speed(1.05)]);
     }
 
     #[test]
@@ -625,6 +613,21 @@ mod tests {
                 Out::Pause(true)
             ]
         );
+    }
+
+    #[test]
+    fn a_speed_chosen_during_a_correction_is_not_lost() {
+        let mut f = playing();
+        f.player(Player::At(6000., 2000.), 2000.);
+        f.set_speed(1.02, 2010.);
+        f.set_speed(1.01, 2050.);
+        take(&mut f);
+        // Asked between both orders.
+        f.player(Player::Speed(1.02, 2040.), 2060.);
+        assert_eq!(f.out, []);
+        f.player(Player::Speed(1.25, 2070.), 2080.);
+        let rate = json!({"type": "rate", "rate": 1.25, "media": 1});
+        assert_eq!(f.out, [Out::Room(rate)]);
     }
 
     #[test]
@@ -681,6 +684,18 @@ mod tests {
         f.player(Player::At(9000., 6400.), 6400.);
         f.drive(6700.);
         assert_eq!(f.out, []);
+
+        // Not even if the room has gone somewhere else by then.
+        let mut f = playing();
+        f.room(state(Phase::Paused, 9000., 0., 2), 5000.);
+        f.drive(6100.);
+        f.room(state(Phase::Playing, 9000., 6200., 2), 6200.);
+        f.player(Player::Seeking, 9000.);
+        f.player(Player::Restarted, 9030.);
+        f.player(Player::At(9100., 9100.), 9100.);
+        f.drive(9400.);
+        let jump = |o: &Out| matches!(o, Out::Room(m) if m["type"] == "seek");
+        assert!(!f.out.iter().any(jump), "{:?}", f.out);
 
         let mut f = playing();
         f.room(state(Phase::Paused, 9000., 0., 2), 5000.);

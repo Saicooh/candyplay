@@ -21,10 +21,13 @@ const WATCHED: [&str; 6] = [
     "paused-for-cache",
     "eof-reached",
 ];
-/// Kinds of question. The number of each request is `4 * turn + kind`.
-const POSITION: u64 = 0;
-const FRAME: u64 = 1;
-const PAUSED: u64 = 2;
+#[derive(Clone, Copy, PartialEq)]
+enum What {
+    Position,
+    Frame,
+    Paused,
+    Speed,
+}
 
 pub enum News {
     Line(Value, Instant),
@@ -35,10 +38,9 @@ pub struct Pipe {
     /// Tells its news apart from those of the player before it.
     pub id: u64,
     to: mpsc::Sender<String>,
-    turn: u64,
-    asked: Instant,
-    /// Answers that are still to come.
-    due: u64,
+    /// Questions without an answer yet: number, what and when.
+    asked: Vec<(u64, What, Instant)>,
+    last: u64,
     /// There is no sound to go by.
     silent: bool,
 }
@@ -55,9 +57,8 @@ impl Pipe {
         let pipe = Self {
             id,
             to,
-            turn: 0,
-            asked: Instant::now(),
-            due: 0,
+            asked: vec![],
+            last: 0,
             silent: false,
         };
         for (i, name) in WATCHED.iter().enumerate() {
@@ -82,20 +83,25 @@ impl Pipe {
     }
     /// Asks for the position. While mpv is busy, one question is enough.
     pub fn ask(&mut self) {
-        if self.due > 0 && self.asked.elapsed() < Duration::from_secs(5) {
-            return;
+        match self.asked.first() {
+            Some((_, _, at)) if at.elapsed() < Duration::from_secs(5) => return,
+            _ => self.asked.clear(),
         }
-        self.turn += 1;
-        self.asked = Instant::now();
-        self.due = 3;
-        for (kind, name) in [
-            (POSITION, "audio-pts/full"),
-            (FRAME, "time-pos/full"),
-            (PAUSED, "pause"),
-        ] {
-            let id = 4 * self.turn + kind;
-            self.send(json!({"command": ["get_property", name], "request_id": id}));
+        for what in [What::Position, What::Frame, What::Paused] {
+            self.question(what);
         }
+    }
+    fn question(&mut self, what: What) {
+        let name = match what {
+            What::Position => "audio-pts/full",
+            What::Frame => "time-pos/full",
+            What::Paused => "pause",
+            What::Speed => "speed",
+        };
+        // Orders have no number, so mpv answers them with 0.
+        self.last += 1;
+        self.asked.push((self.last, what, Instant::now()));
+        self.send(json!({"command": ["get_property", name], "request_id": self.last}));
     }
     /// What a line says about the player. `ms` turns an instant into the follower's time.
     pub fn event(
@@ -106,20 +112,17 @@ impl Pipe {
     ) -> Option<Player> {
         let data = &line["data"];
         let Some(event) = line["event"].as_str() else {
-            // Orders answer with request 0.
-            let id = line["request_id"]
-                .as_u64()
-                .filter(|id| id / 4 == self.turn && *id >= 4)?;
-            self.due = self.due.saturating_sub(1);
-            let (asked, now) = (ms(self.asked), ms(at));
-            if id % 4 == PAUSED {
-                return Some(Player::Paused(data.as_bool()?, asked));
-            }
-            if id % 4 == POSITION {
-                self.silent = !data.is_number();
-            } else if !self.silent {
+            let id = line["request_id"].as_u64()?;
+            let place = self.asked.iter().position(|(n, ..)| *n == id)?;
+            let (_, what, asked) = self.asked.remove(place);
+            let (asked, now) = (ms(asked), ms(at));
+            match what {
+                What::Paused => return Some(Player::Paused(data.as_bool()?, asked)),
+                What::Speed => return Some(Player::Speed(data.as_f64()?, asked)),
+                What::Position => self.silent = !data.is_number(),
                 // Without sound there is only the time of the frame on screen, which moves in steps.
-                return None;
+                What::Frame if !self.silent => return None,
+                What::Frame => {}
             }
             return Some(Player::At(data.as_f64()? * 1000., (asked + now) / 2.));
         };
@@ -129,8 +132,15 @@ impl Pipe {
             "property-change" => match line["name"].as_str()? {
                 "file-format" => Some(Player::Open(data.is_string())),
                 "duration" => Some(Player::Duration(data.as_f64()? * 1000.)),
-                "pause" => Some(Player::Paused(data.as_bool()?, ms(at))),
-                "speed" => Some(Player::Speed(data.as_f64()?)),
+                // It may be about the value before our last order, so ask what it is now.
+                "pause" => {
+                    self.question(What::Paused);
+                    None
+                }
+                "speed" => {
+                    self.question(What::Speed);
+                    None
+                }
                 "paused-for-cache" => Some(Player::Starved(data == true)),
                 "eof-reached" => Some(Player::Ended(data == true)),
                 _ => None,
