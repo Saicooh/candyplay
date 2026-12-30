@@ -206,6 +206,12 @@ test('Ocultar Discord al pausar es opcional y se guarda con los ajustes de integ
   assert.ok(sections.integrations.includes('discordHidePaused'))
   assert.ok(sections.integrations.includes('discordInvite'))
 })
+test('Discord remembers a single anime catalog', () => {
+  assert.equal(readSettings(null).discordCatalog, 'anilist')
+  assert.equal(readSettings('{"discordCatalog":"both"}').discordCatalog, 'anilist')
+  assert.equal(readSettings('{"discordCatalog":"mal"}').discordCatalog, 'mal')
+  assert.ok(sections.integrations.includes('discordCatalog'))
+})
 test('Las miniaturas de Discord son opcionales y se puede impedir que suban fotogramas', () => {
   assert.equal(readSettings('{"discord":true}').discordThumbs, false)
   assert.equal(readSettings('{"discordThumbs":true}').discordThumbs, true)

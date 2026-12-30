@@ -38,6 +38,7 @@ pub fn lobby(party: &Party) -> Value {
 pub(super) struct Presence<'a> {
     episode: &'a Episode,
     hide_when_paused: bool,
+    prefer_mal: bool,
     show_title: bool,
     version: Option<i64>,
     card: Value,
@@ -58,6 +59,7 @@ impl<'a> Presence<'a> {
         Some(Self {
             episode: e,
             hide_when_paused: opts.discord_hide_paused,
+            prefer_mal: opts.rest.get("discordCatalog").and_then(Value::as_str) == Some("mal"),
             show_title: e.watched
                 || e.position > 0.
                 || opts.rest.get("spoilers") == Some(&Value::Bool(false)),
@@ -120,7 +122,7 @@ impl<'a> Presence<'a> {
             self.titles.clear();
             let card = if art.is_object() {
                 self.titles = layout::titles(e, &art);
-                layout::card(e, self.show_title, &art)
+                layout::card(e, self.show_title, &art, self.prefer_mal)
             } else {
                 layout::unmatched()
             };

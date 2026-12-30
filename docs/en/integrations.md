@@ -90,6 +90,8 @@ Your profile shows `S2E5: Episode title` under the series name. If you turn on *
 
 In a room, it shows `S2E5 · In a room` and the number of people. The episode title moves to the image text.
 
+Under **Anime link**, choose **AniList** (default) or **MyAnimeList**. Discord shows one button for the anime. If Candyplay can't find the selected entry, it hides the link. Room invitations take priority. Candyplay dims the paused image in the preview. On Discord, the play icon changes to a pause icon.
+
 Turn on **Show an episode thumbnail** to replace the cover with an image from the episode. Candyplay looks up the series title on TVMaze. If there's no image, the cover stays in place. Only if you enable **Upload a frame if there's no image** will Candyplay send a video frame to a public host (x0.at, Litterbox, freeimage.host, imglink.cc or tempfile.org). Anyone with the link can view it. This option is off by default. If Discord can't show the thumbnail, the cover comes back. Movies always use their cover.
 
 With **Hide spoilers** on, the thumbnail for a new episode appears once you're a fifth of the way through.

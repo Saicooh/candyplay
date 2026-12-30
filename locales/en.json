@@ -333,6 +333,8 @@
       "discordUpload": "Upload a frame if there's no image",
       "discordUploadNote": "Uploads a frame from the video to a public image host so Discord can show it. Anyone with the link can see it.",
       "discordInvite": "Let others join my rooms from Discord",
+      "discordCatalog": "Anime link",
+      "discordCatalogNote": "If the selected site has no matching entry, the link is hidden.",
       "discordJoin": "Join",
       "discordInviteNote": "While in a room, use + in a Discord chat to invite others. People can also join from your profile. Choose “With my approval” to decide who gets in.",
       "discordTest": "Test connection",
@@ -2104,6 +2106,16 @@
       "text": "Choose from 30 emoji for keys 1 to 6. Change them from the chat in the player or in Watch together.",
       "open": "Open Watch together"
     },
+    "photoCrop": {
+      "title": "Frame your photo",
+      "text": "Choose a photo in Watch together. Drag and zoom until it looks right, then click Use photo to confirm.",
+      "open": "Open Watch together"
+    },
+    "discordLink": {
+      "title": "Your Discord link",
+      "text": "AniList or MyAnimeList? Use Anime link to choose which site your friends open from your Discord activity.",
+      "open": "Open Integrations"
+    },
     "photos": {
       "title": "Photos in rooms",
       "text": "Click the circle next to your name and choose a picture. Others will see it in the room and in the chat.",
@@ -2435,6 +2447,11 @@
     "photo": {
       "title": "Your photo",
       "choose": "Choose a photo",
+      "crop": "Adjust profile photo",
+      "move": "Drag the photo or use the arrow keys to position it.",
+      "zoom": "Zoom",
+      "reset": "Reset framing",
+      "apply": "Use photo",
       "change": "Change photo",
       "remove": "Remove photo",
       "look": "Your photo and color",

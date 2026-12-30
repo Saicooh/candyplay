@@ -27,6 +27,19 @@
   note={t('settings.playback.discordNote')}
 />
 {#if preferences.draft?.discord}
+  <label class="described">
+    <span>
+      {t('settings.playback.discordCatalog')}
+      <small>{t('settings.playback.discordCatalogNote')}</small>
+    </span>
+    <select
+      aria-label={t('settings.playback.discordCatalog')}
+      bind:value={preferences.draft.discordCatalog}
+    >
+      <option value="anilist">AniList</option>
+      <option value="mal">MyAnimeList</option>
+    </select>
+  </label>
   <Toggle
     name="discordHidePaused"
     title={t('settings.playback.discordHidePaused')}

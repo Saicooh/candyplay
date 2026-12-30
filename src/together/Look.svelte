@@ -5,6 +5,8 @@
   import { room } from '../state/room.svelte'
   import { colorNames } from './choices'
   import PhotoPicker from './PhotoPicker.svelte'
+  import PhotoCrop from './PhotoCrop.svelte'
+  let pending = $state.raw<File>()
   /** `name` is the one being typed next to it. Without it, this has its own field. */
   let { id, name }: { id: string; name?: string } = $props()
   function rename(e: Event & { currentTarget: HTMLInputElement }) {
@@ -31,7 +33,8 @@
   {/if}
   <PhotoPicker
     who={{ ...room.card, name: name ?? room.card.name }}
-    onchange={(picture) => room.introduce({ ...room.card, picture })}
+    onchoose={(file) => (pending = file)}
+    onremove={() => room.introduce({ ...room.card, picture: '' })}
   />
   <Swatches
     label={t('room.lobby.color')}
@@ -39,6 +42,15 @@
     bind:value={() => room.color, (color) => room.introduce({ ...room.card, color })}
   />
 </div>
+{#if pending}
+  <PhotoCrop
+    file={pending}
+    onfinish={(picture) => {
+      pending = undefined
+      if (picture) room.introduce({ ...room.card, picture })
+    }}
+  />
+{/if}
 
 <style>
   .popup {

@@ -1,5 +1,47 @@
 # Candyplay
 
+## 1.0.3 — 2026-12-30
+
+### English
+
+Frame your profile photo before sharing it and choose where your friends can look up the anime you're watching.
+
+#### ✨ New features
+
+- **Profile photo crop.** In **Watch together**, click the circle next to your name and choose a photo. Drag it or use the arrow keys to frame it, then zoom with the wheel or slider and click **Use photo**.
+- **Anime link on Discord.** In **Settings → Integrations → Discord → Anime link**, choose **AniList** (the default) or **MyAnimeList**. Your activity shows just one anime button and hides it if the selected entry is unavailable.
+
+#### 🎨 Improvements
+
+- **Paused preview.** In **Settings → Integrations**, the Discord preview dims the thumbnail when paused so you can tell the two states apart.
+
+#### 🔒 Privacy and compatibility
+
+- **Photos in rooms.** Candyplay processes the photo on your PC. Only the crop you confirm is shared with the room. Click **Cancel** to keep your current photo.
+
+Download `Candyplay_1.0.3_x64-setup.exe` for 64-bit Windows 10 or 11.
+
+### Español
+
+Encuadra tu foto de perfil antes de compartirla y elige dónde podrán consultar tus amigos la ficha del anime que estás viendo.
+
+#### ✨ Novedades
+
+- **Recorte de la foto de perfil.** En **Ver en grupo**, pulsa el círculo junto a tu nombre y elige una foto. Arrástrala o usa las flechas para encuadrarla, ajusta el zoom con la rueda o la barra y pulsa **Usar foto**.
+- **Enlace del anime en Discord.** En **Ajustes → Integraciones → Discord → Enlace del anime**, elige **AniList** (predeterminado) o **MyAnimeList**. Tu actividad muestra un solo botón para el anime y lo oculta si falta la ficha elegida.
+
+#### 🎨 Mejoras
+
+- **Vista previa en pausa.** En **Ajustes → Integraciones**, la vista previa de Discord oscurece la miniatura en pausa para que distingas los dos estados de un vistazo.
+
+#### 🔒 Privacidad y compatibilidad
+
+- **Fotos en las salas.** Candyplay procesa la foto en tu PC. Solo comparte con la sala el recorte que confirmes. Pulsa **Cancelar** para conservar tu foto actual.
+
+Descarga `Candyplay_1.0.3_x64-setup.exe` para Windows 10 u 11 de 64 bits.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v1.0.2...v1.0.3)
+
 ## 1.0.2 — 2026-12-30
 
 ### English

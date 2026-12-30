@@ -1,26 +1,15 @@
 <script lang="ts">
   import { ImagePlus, Trash2 } from '@lucide/svelte'
   import { t } from '../lib/i18n'
-  import { shrink } from '../lib/photo'
   import type { Card } from '../lib/rooms'
   import Face from './Face.svelte'
-  let { who, onchange }: { who: Card; onchange: (picture: string) => void } = $props()
+  let { who, onchoose, onremove }: { who: Card; onchoose: (file: File) => void; onremove: () => void } =
+    $props()
   let input: HTMLInputElement
-  let failed = $state(false)
-  let busy = $state(false)
-  async function choose() {
+  function choose() {
     const file = input.files?.[0]
     input.value = ''
-    if (!file) return
-    failed = false
-    busy = true
-    try {
-      onchange(await shrink(file))
-    } catch {
-      failed = true
-    } finally {
-      busy = false
-    }
+    if (file) onchoose(file)
   }
 </script>
 
@@ -29,7 +18,7 @@
   <div>
     <span class="title">{t('room.photo.title')}</span>
     <div class="buttons">
-      <button type="button" class="btn" disabled={busy} onclick={() => input.click()}>
+      <button type="button" class="btn" onclick={() => input.click()}>
         <ImagePlus size={18} />{t(who.picture ? 'room.photo.change' : 'room.photo.choose')}
       </button>
       {#if who.picture}
@@ -38,11 +27,10 @@
           class="icon"
           aria-label={t('room.photo.remove')}
           title={t('room.photo.remove')}
-          onclick={() => onchange('')}><Trash2 size={18} /></button
+          onclick={onremove}><Trash2 size={18} /></button
         >
       {/if}
     </div>
-    {#if failed}<small role="alert">{t('room.photo.failed')}</small>{/if}
   </div>
   <input
     bind:this={input}
@@ -83,9 +71,5 @@
     width: 2.5rem;
     height: 2.5rem;
     padding: 0;
-  }
-  small {
-    color: var(--alert);
-    line-height: 1.35;
   }
 </style>

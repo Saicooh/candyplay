@@ -10,6 +10,15 @@
   let item = $derived(library.series[0]?.current)
   let anime = $derived(item && artwork.of(item))
   let title = $derived(anime?.title || item?.title || 'Frieren')
+  let button = $derived.by(() => {
+    if (prefs.discordInvite) return t('settings.playback.discordJoin')
+    const source = anime?.selection.source
+    if (source === 'tv' || source === 'movie') return 'View on TMDB'
+    if (item && source !== 'anilist') return ''
+    if (prefs.discordCatalog !== 'mal') return 'View on AniList'
+    const mal = anime?.malId
+    return !item || (mal && Number.isSafeInteger(mal) && mal > 0) ? 'View on MyAnimeList' : ''
+  })
   let poster = $derived(
     item ? cached(anime?.poster) || item.sample?.poster || '/candy.svg' : demoArt.banner,
   )
@@ -37,7 +46,7 @@
       <small>{label}</small>
       <div class={['box', { empty: !shown }]}>
         {#if shown}
-          <div class="activity-art">
+          <div class={['activity-art', { paused }]}>
             <img src={poster} alt="" />
             <i>
               {#if paused}<Pause fill="currentColor" stroke="none" />
@@ -56,8 +65,8 @@
                 {item?.duration ? clock(item.duration) : '23:40'}
               </div>
             {/if}
-            {#if prefs.discordInvite}<em>{t('settings.playback.discordJoin')}</em>{/if}
           </div>
+          {#if button}<em>{button}</em>{/if}
         {:else}{t('settings.playback.discordNothing')}{/if}
       </div>
     </div>
@@ -67,7 +76,7 @@
 <style>
   .states {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
     gap: 1rem;
   }
   .states > div {
@@ -78,13 +87,15 @@
   }
   .box {
     flex: 1;
-    display: flex;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
-    gap: 0.9rem;
+    gap: 0.75rem;
     min-height: 6.6rem;
     padding: 0.85rem;
   }
   .box.empty {
+    display: flex;
     justify-content: center;
     color: var(--muted);
     background: transparent;
@@ -100,6 +111,9 @@
     height: 4.6rem;
     object-fit: cover;
     border-radius: 0.5rem;
+  }
+  .activity-art.paused img {
+    filter: brightness(0.72);
   }
   .activity-art i {
     position: absolute;
@@ -138,9 +152,10 @@
     color: var(--secondary);
   }
   em {
+    grid-column: 1 / -1;
+    align-self: end;
     display: block;
-    margin-top: 0.55rem;
-    padding: 0.3rem 0.6rem;
+    padding: 0.3rem 0.25rem;
     overflow: hidden;
     font-size: 0.82rem;
     font-style: normal;

@@ -59,6 +59,11 @@
         {/each}
       </div>
     </div>
+  {:else if name === 'photoCrop'}
+    <div class="mini crop">
+      <img src="/art/m3.avif" alt="" style:object-view-box="xywh({faces[0].cut})" />
+      <div class="time">Zoom <progress value={40} max={100}></progress> 2×</div>
+    </div>
   {:else if name === 'photos'}
     <div class="mini photos">
       {#each guests as who, i}
@@ -73,7 +78,7 @@
         </div>
       {/each}
     </div>
-  {:else if name === 'discordThumbs'}
+  {:else if name === 'discordThumbs' || name === 'discordLink'}
     <div class="mini">
       <div class="activity">
         <img src="/art/azumanga-ep02.avif" alt="" />
@@ -81,7 +86,11 @@
           <small>Candyplay</small>
           <strong>Azumanga Daioh</strong>
           <small>{episode(2)}</small>
-          <div class="time">10:18<progress value={43} max={100}></progress>24:00</div>
+          {#if name === 'discordLink'}
+            <span class="label">View on MyAnimeList</span>
+          {:else}
+            <div class="time">10:18<progress value={43} max={100}></progress>24:00</div>
+          {/if}
         </div>
       </div>
     </div>
@@ -372,6 +381,18 @@
   }
   .emojis img {
     width: 1.75em;
+  }
+  .crop {
+    justify-items: center;
+  }
+  .crop .time {
+    width: 75%;
+  }
+  .crop img {
+    width: 7em;
+    height: 7em;
+    border: 0.2em solid var(--accent);
+    border-radius: 50%;
   }
   .photos {
     grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -52,6 +52,44 @@ fn only_public_identified_playback() {
 }
 
 #[test]
+fn anilist_and_myanimelist_use_their_own_episode_metadata() {
+    let e = episode(&catalog::memory());
+    let mut art = json!({"selection":{"source":"anilist","id":123}, "malId":456});
+    for paused in [true, false] {
+        let mut r = report();
+        r.paused = paused;
+        for (prefer_mal, label, url) in [
+            (false, "View on AniList", "https://anilist.co/anime/123"),
+            (
+                true,
+                "View on MyAnimeList",
+                "https://myanimelist.net/anime/456",
+            ),
+        ] {
+            let shown = Timeline::new(&r, 100_000).activity(card(&e, false, &art, prefer_mal));
+            assert_eq!(shown["buttons"], json!([{"label":label,"url":url}]));
+        }
+    }
+    for bad in [json!(0), json!(null), json!("456"), json!(-1)] {
+        art["malId"] = bad;
+        assert!(card(&e, true, &art, true).get("buttons").is_none());
+        assert_eq!(
+            card(&e, true, &art, false)["buttons"]
+                .as_array()
+                .unwrap()
+                .len(),
+            1
+        );
+    }
+    art["malId"] = json!(456);
+    art["selection"]["source"] = json!("tv");
+    assert_eq!(
+        card(&e, true, &art, true)["buttons"][0]["label"],
+        "View on TMDB"
+    );
+}
+
+#[test]
 fn public_poster_and_episode_only() {
     let db = catalog::memory();
     let e = episode(&db);
@@ -60,7 +98,7 @@ fn public_poster_and_episode_only() {
         "selection":{"source":"anilist","id":123}, "posterUrl":poster, "poster":"local.jpg",
         "details":{"7":{"title":"La despedida", "text":"Sinopsis"}}
     });
-    let hidden = card(&e, false, &art);
+    let hidden = card(&e, false, &art, false);
     assert_eq!(hidden["details"], "星空");
     assert_eq!(hidden["state"], "S2E7");
     assert_eq!(hidden["assets"]["large_image"], poster);
@@ -69,12 +107,12 @@ fn public_poster_and_episode_only() {
     for private in ["local.jpg", "Privado", "Grupo", "Sinopsis", "La despedida"] {
         assert!(!hidden.to_string().contains(private));
     }
-    assert_eq!(card(&e, true, &art)["state"], "S2E7: La despedida");
+    assert_eq!(card(&e, true, &art, false)["state"], "S2E7: La despedida");
     art["posterUrl"] = json!("https://image.tmdb.org.ejemplo.com/t/p/a.jpg");
     art["format"] = json!("MOVIE");
     art["year"] = json!(2024);
     art["selection"] = json!({"source":"movie","id":42});
-    let movie = card(&e, true, &art);
+    let movie = card(&e, true, &art, false);
     assert_eq!(movie["assets"]["large_image"], LOGO.as_str());
     assert_eq!(movie["buttons"][0]["label"], "View on TMDB");
     assert_eq!(
@@ -83,7 +121,7 @@ fn public_poster_and_episode_only() {
     );
     assert_eq!(movie["state"], "2024");
     art["year"] = Value::Null;
-    assert!(card(&e, true, &art).get("state").is_none());
+    assert!(card(&e, true, &art, false).get("state").is_none());
     assert!(line("空").chars().count() >= 2);
     assert_eq!(line(&"星空".repeat(80)).encode_utf16().count(), 128);
     assert_eq!(line(&"星空".repeat(60)), "星空".repeat(60));
@@ -102,9 +140,9 @@ fn vlc_rpc_video_layout_keeps_the_same_lines_while_paused() {
     });
     let mut r = report();
     r.info = json!({"width":1920,"height":1080,"tracks":[{"title":"Privado"}]});
-    let playing = Timeline::new(&r, 100_000).activity(card(&e, true, &art));
+    let playing = Timeline::new(&r, 100_000).activity(card(&e, true, &art, false));
     r.paused = true;
-    let paused = Timeline::new(&r, 102_000).activity(card(&e, true, &art));
+    let paused = Timeline::new(&r, 102_000).activity(card(&e, true, &art, false));
     for activity in [&playing, &paused] {
         assert_eq!(activity["type"], 3);
         assert_eq!(activity["status_display_type"], 2);
@@ -139,7 +177,7 @@ fn vlc_rpc_video_layout_keeps_the_same_lines_while_paused() {
 fn avoids_repeating_the_season_or_episode_name() {
     let e = episode(&catalog::memory());
     let mut art = json!({"title":"La noche S02","details":{"7":{"title":"NOCHE"}}});
-    assert_eq!(card(&e, true, &art)["state"], "S2E7");
+    assert_eq!(card(&e, true, &art, false)["state"], "S2E7");
     for (title, expected) in [
         ("La noche S02", "La noche"),
         ("La noche Season 2", "La noche"),
@@ -148,7 +186,7 @@ fn avoids_repeating_the_season_or_episode_name() {
         ("D:/Privado/Archivo.mkv", "星空"),
     ] {
         art["title"] = json!(title);
-        assert_eq!(card(&e, true, &art)["details"], expected);
+        assert_eq!(card(&e, true, &art, false)["details"], expected);
     }
 }
 
@@ -299,6 +337,7 @@ fn a_room_can_be_joined_from_the_activity() {
     party.link = Some("https://rooms.example.org/r/ABCDEFGH#JKMNPQRS".into());
     let mut both =
         json!({"buttons":[{"label":"View on AniList","url":"https://anilist.co/anime/1"}]});
+    let original = both.clone();
     layout::invite(&mut both, &party);
     assert!(both.get("buttons").is_none());
     assert_eq!(both["secrets"], lobby(&party)["secrets"]);
@@ -311,6 +350,11 @@ fn a_room_can_be_joined_from_the_activity() {
     let long = lobby(&party);
     assert!(long.get("secrets").is_none());
     assert_eq!(long["buttons"][0]["url"], json!(party.link));
+    let mut fallback = original;
+    layout::invite(&mut fallback, &party);
+    assert_eq!(fallback["buttons"].as_array().unwrap().len(), 2);
+    assert_eq!(fallback["buttons"][0]["url"], json!(party.link));
+    assert_eq!(fallback["buttons"][1]["label"], "View on AniList");
     assert!(include_str!("../../../installer.nsh").contains(&format!("discord-{APPLICATION_ID}\"")));
 }
 

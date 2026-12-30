@@ -264,7 +264,7 @@ dependencies = [
 
 [[package]]
 name = "candyplay"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "argon2",
  "base64 0.23.1",

@@ -92,7 +92,7 @@ pub(super) fn thumbnail(card: &mut Value, image: &str) {
     card[FALLBACK] = poster;
 }
 
-pub(super) fn card(e: &Episode, show_title: bool, art: &Value) -> Value {
+pub(super) fn card(e: &Episode, show_title: bool, art: &Value, prefer_mal: bool) -> Value {
     let title = public_title(&art["title"]).unwrap_or_else(|| e.title.trim());
     let movie = movie(art);
     let title = if movie {
@@ -126,6 +126,15 @@ pub(super) fn card(e: &Episode, show_title: bool, art: &Value) -> Value {
     let selection = &art["selection"];
     if let (Some(source), Some(id)) = (selection["source"].as_str(), selection["id"].as_u64()) {
         let (name, url) = match source {
+            "anilist" if prefer_mal => {
+                let Some(mal) = art["malId"].as_u64().filter(|n| *n > 0) else {
+                    return card;
+                };
+                (
+                    "MyAnimeList",
+                    format!("https://myanimelist.net/anime/{mal}"),
+                )
+            }
             "anilist" => ("AniList", format!("https://anilist.co/anime/{id}")),
             "tv" | "movie" => ("TMDB", format!("https://www.themoviedb.org/{source}/{id}")),
             _ => return card,

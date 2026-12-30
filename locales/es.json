@@ -336,6 +336,8 @@
       "discordUpload": "Subir un fotograma si no hay imagen",
       "discordUploadNote": "Sube un fotograma del vídeo a un servicio público de imágenes para que Discord pueda mostrarlo. Quien tenga el enlace podrá verlo.",
       "discordInvite": "Permitir que entren a mis salas desde Discord",
+      "discordCatalog": "Enlace del anime",
+      "discordCatalogNote": "Si el sitio elegido no tiene una ficha para este anime, se oculta el enlace.",
       "discordJoin": "Unirse",
       "discordInviteNote": "Desde una sala, usa el + de un chat de Discord para invitar. También pueden unirse desde tu perfil. Elige «Con mi permiso» para decidir quién entra.",
       "discordTest": "Probar conexión",
@@ -2110,6 +2112,16 @@
       "text": "Elige entre 30 emojis para las teclas del 1 al 6. Cámbialos desde el chat del reproductor o en Ver en grupo.",
       "open": "Abrir Ver en grupo"
     },
+    "photoCrop": {
+      "title": "Encuadra tu foto",
+      "text": "Elige una foto en Ver en grupo. Arrástrala y ajusta el zoom hasta que quede como quieres. Pulsa Usar foto para confirmar.",
+      "open": "Abrir Ver en grupo"
+    },
+    "discordLink": {
+      "title": "Tu enlace en Discord",
+      "text": "¿AniList o MyAnimeList? Elige en Enlace del anime qué ficha verán tus amigos al pulsar el botón de tu actividad.",
+      "open": "Abrir Integraciones"
+    },
     "photos": {
       "title": "Foto en las salas",
       "text": "Pulsa el círculo que hay junto a tu nombre y elige una imagen. Los demás la verán en la sala y en el chat.",
@@ -2444,6 +2456,11 @@
     "photo": {
       "title": "Tu foto",
       "choose": "Elegir foto",
+      "crop": "Ajustar foto de perfil",
+      "move": "Arrastra la foto o usa las flechas para encuadrarla.",
+      "zoom": "Zoom",
+      "reset": "Restablecer encuadre",
+      "apply": "Usar foto",
       "change": "Cambiar foto",
       "remove": "Quitar foto",
       "look": "Tu foto y tu color",

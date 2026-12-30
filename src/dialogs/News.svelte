@@ -4,6 +4,8 @@
     ChartColumn,
     CheckCheck,
     CloudUpload,
+    Crop,
+    Link2,
     Dices,
     UsersRound,
     FolderSync,
@@ -43,6 +45,8 @@
   const integrations = () => router.go('settings', 'integrations')
   const openLibrary = () => router.go('library')
   const features = {
+    photoCrop: { icon: Crop, open: () => router.go('together') },
+    discordLink: { icon: Link2, open: integrations },
     reactions: { icon: SmilePlus, open: () => router.go('together') },
     photos: { icon: UserRound, open: () => router.go('together') },
     discordThumbs: { icon: Image, open: integrations },

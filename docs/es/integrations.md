@@ -90,6 +90,8 @@ Debajo del nombre de la serie verás `S2E5: Nombre del episodio`. Si activas **O
 
 En una sala verás `S2E5 · In a room` y el número de personas. El nombre del episodio pasa al texto de la imagen.
 
+En **Enlace del anime**, elige **AniList** (predeterminado) o **MyAnimeList**. Discord muestra un solo botón para el anime. Si Candyplay no encuentra la ficha elegida, oculta el enlace. Las invitaciones a salas tienen prioridad. La vista previa de Candyplay atenúa la imagen en pausa. En Discord cambia el icono de reproducción a pausa.
+
 Activa **Mostrar una miniatura del episodio** para cambiar la portada por una imagen del episodio. Candyplay busca el título de la serie en TVMaze. Si no hay imagen, mantiene la portada. Solo si activas **Subir un fotograma si no hay imagen**, Candyplay enviará un fotograma del vídeo a un servicio público (x0.at, Litterbox, freeimage.host, imglink.cc o tempfile.org). Cualquiera que tenga el enlace podrá verlo. Esta opción viene desactivada. Si Discord no puede mostrar la miniatura, vuelve la portada. Las películas siempre usan su portada.
 
 Con **Ocultar spoilers**, la miniatura de un episodio nuevo aparece cuando ya has visto una quinta parte.

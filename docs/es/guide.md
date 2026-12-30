@@ -161,7 +161,9 @@ Varias personas pueden ver un episodio a la vez, cada una en su PC y con su prop
 2. Pulsa **Copiar código** y envíalo. La otra persona lo pega en **¿Tienes un código?**.
 3. Elige una serie y un episodio en la misma pantalla. Candyplay busca en cada PC la copia de esa persona y empieza cuando todos la han cargado.
 
-Para poner una foto o cambiar tu color, pulsa el círculo que hay junto a tu nombre. Dentro de una sala, pulsa tu nombre en la lista de personas. Candyplay recorta la foto en un cuadrado y la reduce a 320 × 320 píxeles y 16 KB como mucho. Puede tardar unos 20 segundos en llegar a los demás. La ven las personas de la sala, también en el reproductor. A quien espera en la puerta se le ve solo la inicial, y con una versión anterior de Candyplay tampoco se ven las fotos.
+Para poner una foto o cambiar tu color, pulsa el círculo que hay junto a tu nombre. Dentro de una sala, pulsa tu nombre en la lista de personas. Al elegir una foto, arrástrala o usa las flechas para encuadrarla. Ajusta el zoom con la rueda del ratón o el deslizador y pulsa **Usar foto**. **Cancelar** conserva la foto anterior.
+
+Candyplay reduce el recorte cuadrado a 320 × 320 píxeles y 16 KB como mucho. Puede tardar unos 20 segundos en llegar a los demás. La ven las personas de la sala, también en el reproductor. A quien espera en la puerta se le ve solo la inicial, y con una versión anterior de Candyplay tampoco se ven las fotos.
 
 Las salas usan el servidor de Candyplay por defecto. Para usar [tu propio servidor](../../server/README.es.md), pulsa **Servidor de salas** en **Ver en grupo** y escribe su dirección. El código que copies incluirá esa dirección. Para volver al servidor de Candyplay, deja el campo vacío.
 

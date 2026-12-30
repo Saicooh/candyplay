@@ -161,7 +161,9 @@ Several people can watch an episode at the same time, each on their own PC and w
 2. Click **Copy code** and send it. The other person pastes it under **Have a code?**.
 3. Choose a series and an episode on the same screen. Candyplay finds each person's copy on their PC, and playback starts once everyone has loaded it.
 
-To add a photo or change your color, click the circle next to your name. Inside a room, click your name in the list of people. Candyplay crops the photo to a square and shrinks it to 320 × 320 pixels and 16 KB at most. It can take about 20 seconds to reach the others. The people in the room see it, in the player too. Someone waiting at the door shows only as an initial, and earlier versions of Candyplay don't show photos.
+To add a photo or change your color, click the circle next to your name. Inside a room, click your name in the list of people. After choosing a photo, drag it or use the arrow keys to position it. Adjust the zoom with the mouse wheel or slider and click **Use photo**. **Cancel** keeps your previous photo.
+
+Candyplay shrinks the square crop to 320 × 320 pixels and 16 KB at most. It can take about 20 seconds to reach the others. The people in the room see it, in the player too. Someone waiting at the door shows only as an initial, and earlier versions of Candyplay don't show photos.
 
 Rooms use Candyplay's server by default. To use [your own server](../../server/README.md), click **Room server** in **Watch together** and enter its address. The code you copy will include that address. Clear the field to switch back to Candyplay's server.
 

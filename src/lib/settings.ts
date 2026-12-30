@@ -53,6 +53,7 @@ export const defaults = {
   episodeAlerts: true,
   episodeTags: true,
   discord: false,
+  discordCatalog: 'anilist',
   discordHidePaused: false,
   discordInvite: false,
   discordThumbs: false,
@@ -122,6 +123,7 @@ export const sections = {
     'syncPercent',
     'manualSync',
     'discord',
+    'discordCatalog',
     'discordHidePaused',
     'discordInvite',
     'discordThumbs',
@@ -178,6 +180,7 @@ export function readSettings(text: string | null): Settings {
     if (!Number.isInteger(saved.syncPercent) || saved.syncPercent < 10 || saved.syncPercent > 100)
       saved.syncPercent = base.syncPercent
     saved.discord = saved.discord === true
+    saved.discordCatalog = saved.discordCatalog === 'mal' ? 'mal' : 'anilist'
     saved.skipExtras = saved.skipExtras === true
     saved.manualSync = saved.manualSync === true
     saved.episodeAlerts = saved.episodeAlerts !== false
