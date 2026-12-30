@@ -38,6 +38,12 @@ fn key(s: &str) -> String {
 static SEASON: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)(?:\b(?:season|temporada|s)\s*(\d{1,2})|\b(\d{1,2})(?:st|nd|rd|th)\s+season|第\s*(\d{1,2})\s*期)\s*$").unwrap()
 });
+static YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\s*\((?:19|20)\d\d\)\s*$").unwrap());
+/// AniList adds the year when two entries share a name: "False Memory (2026)".
+fn dated(q: &str, alias: &str) -> bool {
+    YEAR.find(alias)
+        .is_some_and(|m| key(&alias[..m.start()]) == q)
+}
 fn score(s: &str, season: u32, a: &Anime) -> u8 {
     let q = key(s);
     if q.is_empty() {
@@ -54,6 +60,10 @@ fn score(s: &str, season: u32, a: &Anime) -> u8 {
         let primary = i < 3;
         if name == q {
             best = best.max(if primary { 96 } else { 92 });
+            continue;
+        }
+        if dated(&q, alias) {
+            best = best.max(90);
             continue;
         }
         let suffix = SEASON.captures(alias);
@@ -102,6 +112,15 @@ pub fn choose(query: &str, season: u32, rows: Vec<Anime>) -> Option<Anime> {
         .map(|a| (score(query, season, &a), a))
         .filter(|(v, _)| *v > 0)
         .collect();
+    // A one-episode pilot can own the plain title while the series carries the year.
+    let q = key(query);
+    let series = |a: &Anime| a.format != "MOVIE" && a.episodes != Some(1);
+    if sorted
+        .iter()
+        .any(|(_, a)| series(a) && a.aliases.iter().any(|n| dated(&q, n)))
+    {
+        sorted.retain(|(_, a)| a.format == "MOVIE" || a.episodes != Some(1));
+    }
     sorted.sort_by_key(|(v, _)| std::cmp::Reverse(*v));
     let (rank, mut first) = sorted.first()?.clone();
     if sorted.get(1).is_some_and(|(v, _)| *v == rank) {
@@ -344,6 +363,38 @@ mod tests {
             Some(80)
         );
         assert!(choose("Serie", 1, vec![row(), row()]).is_none());
+    }
+    #[test]
+    fn a_pilot_does_not_replace_the_dated_series() {
+        let row = |id: u64, title: &str, format: &str, episodes: u64| {
+            anilist(&json!({"id":id,"idMal":id + 100,"title":{"romaji":title},"format":format,"episodes":episodes})).unwrap()
+        };
+        let pick = |rows| choose("False Memory", 1, rows).map(|a| a.selection.id);
+        let pilot = || row(1, "False Memory", "ONA", 1);
+        let series = || row(2, "False Memory (2026)", "ONA", 7);
+        let found = choose("False Memory", 1, vec![pilot(), series()]).unwrap();
+        assert_eq!((found.selection.id, found.mal_id), (2, Some(102)));
+        assert!(matches_cached("False Memory", 1, &json!(found)));
+        assert!(!matches_cached("False Memory", 2, &json!(found)));
+        assert_eq!(pick(vec![pilot()]), Some(1));
+        // Full series and films keep the exact title.
+        assert_eq!(
+            pick(vec![row(3, "False Memory", "TV", 26), series()]),
+            Some(3)
+        );
+        assert_eq!(
+            pick(vec![row(4, "False Memory", "MOVIE", 1), series()]),
+            Some(4)
+        );
+        // Two dated series are ambiguous.
+        assert_eq!(
+            pick(vec![
+                pilot(),
+                series(),
+                row(5, "False Memory (2030)", "TV", 12)
+            ]),
+            None
+        );
     }
     #[test]
     fn unicode_and_seasons() {

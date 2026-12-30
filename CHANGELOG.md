@@ -8,6 +8,7 @@
 - **Next episode.** Check **Home** to see when your next episode airs, whether it is missing or ready to play. Manage alerts in **Settings → Library**.
 - **Sync progress.** In **Settings → Integrations**, compare Candyplay with MyAnimeList and AniList, pick the progress to keep and import watched episodes. Enable **Confirm before sending** to review playback updates for each account.
 - **Seasons and parts.** Choose **Detect seasons** in a series menu. Review where each part starts before Candyplay updates the numbering and remembers it for future scans.
+- **Pilots and series with the same name.** Candyplay no longer picks a one-episode pilot when AniList lists the series under the same title with the year added, as with *False Memory* (2020 and 2026). Progress now goes to the series.
 
 ### Español
 
@@ -15,6 +16,7 @@
 - **Próximo episodio.** En **Inicio** verás cuándo se estrena, si ya se emitió o si está listo para ver. Configura los avisos en **Ajustes → Biblioteca**.
 - **Sincronizar avance.** En **Ajustes → Integraciones**, compara Candyplay con MyAnimeList y AniList, elige qué avance conservar e importa los episodios vistos. Activa **Confirmar antes de enviar** para revisar las actualizaciones de cada cuenta.
 - **Temporadas y partes.** Elige **Detectar temporadas** en el menú de una serie. Revisa dónde empieza cada parte antes de que Candyplay cambie la numeración y la recuerde para nuevos archivos.
+- **Pilotos y series con el mismo nombre.** Candyplay ya no elige el piloto de un episodio cuando AniList tiene la serie con el mismo título y el año añadido, como en *False Memory* (2020 y 2026). El avance se guarda en la serie.
 
 ## 0.9.0 — 2026-12-29
 
