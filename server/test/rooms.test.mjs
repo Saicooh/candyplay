@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { after, before, mock, test } from 'node:test'
 import { PROTOCOL } from '../src/protocol.ts'
 import { RoomServer } from '../src/rooms.ts'
-import { at, Client, closeAll, create, enter, knockHttp, suite } from './suite.mjs'
+import { at, Client, closeAll, create, enter, knockHttp, PROOF, suite } from './suite.mjs'
 
 const data = mkdtempSync(join(tmpdir(), 'rooms-'))
 const options = { host: '127.0.0.1', port: 0, data, maxRooms: 100, maxConnections: 200 }
@@ -109,6 +109,8 @@ test('whoever goes quiet is let go, and their place waits for them', async (t) =
   // Only the host has pinged in the last 50 seconds.
   host.ws.send('ping')
   assert.equal((await guest.get('bye')).reason, 'silent')
+  clock.mock.mockImplementation(() => now() + 55_200)
+  host.ws.send('ping')
   await host.state((s) => s.people.some((p) => !p.here))
   assert.equal((await resume(code, seat).get('welcome')).id, seat.id)
 })
@@ -131,8 +133,8 @@ test('there is a limit for the whole computer and for each network', async () =>
   assert.deepEqual([entered, answer], [30, [429, 'slow-down']])
 
   const other = { 'X-Forwarded-For': '203.0.113.10' }
-  const client = new Client(`/v1/rooms/${code}`, { type: 'enter', v: PROTOCOL }, other)
-  await client.get('knocking')
+  const client = new Client(`/v1/rooms/${code}`, { type: 'enter', v: PROTOCOL, proof: PROOF }, other)
+  await client.get('welcome')
   const from = server.networks.get('203.0.113.10')
   assert.equal(from.open, 1)
   from.open = 64

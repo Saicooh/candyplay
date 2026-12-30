@@ -19,6 +19,7 @@ import {
   type Bucket,
   type Buckets,
 } from './connection.ts'
+import { PAGE, page } from './page.ts'
 import { CODE, PROTOCOL, readFirst, type ByeReason, type ServerMessage } from './protocol.ts'
 import { newId, Room, type Outbox, type Saved } from './room.ts'
 
@@ -71,6 +72,10 @@ export class RoomServer {
   })
   private readonly http = createServer((request, response) => {
     const path = pathOf(request)
+    if (PAGE.test(path)) {
+      const { status, headers, body } = page(request.method, request.headers['if-none-match'])
+      return response.writeHead(status, headers).end(body)
+    }
     const [status, body] =
       path === '/health'
         ? [200, { ok: true, protocol: PROTOCOL }]
@@ -224,9 +229,12 @@ class Place {
   private due = Infinity
   private unsaved = false
   private readonly out: Outbox = {
-    to: (id, message) => {
-      const link = this.named.get(id)
-      if (link) send(link.ws, message)
+    to: (ids, message) => {
+      const text = JSON.stringify(message)
+      for (const id of ids) {
+        const link = this.named.get(id)
+        if (link) send(link.ws, text)
+      }
     },
     drop: (id, reason) => {
       const link = this.named.get(id)
@@ -291,14 +299,16 @@ class Place {
     }
     const message = parse(text)
     if (!link.id) this.greet(link, message, now)
-    else receive(this.room!, link.id, message, link.buckets, now, (answer) => send(link.ws, answer))
+    else
+      receive(this.room!, link.id, message, link.buckets, now, (answer) =>
+        send(link.ws, JSON.stringify(answer)),
+      )
   }
 
   /** The first message says who is on the other side. */
   private greet(link: Link, value: unknown, now: number) {
     const message = readFirst(value)
-    if (!message) return this.dismiss(link, 'invalid')
-    if (message.v !== PROTOCOL) return this.dismiss(link, 'outdated')
+    if (typeof message === 'string') return this.dismiss(link, message)
     // Until the room exists, the only one who can be here is whoever came to create it.
     if (!this.room) {
       if (message.type !== 'create') return this.dismiss(link, 'invalid')
@@ -313,9 +323,9 @@ class Place {
       this.name(link, message.id)
       return this.room.resume(message.id, message.token, now)
     }
-    const { hello, card, proof } = message
-    const linked = this.room.opens(proof)
-    this.room.knock({ id: this.name(link), hello, card, linked, at: now }, now)
+    // Without the invitation they couldn't read a thing, so there is no reason to bother the host.
+    if (!this.room.opens(message.proof)) return this.dismiss(link, 'no-room')
+    this.room.knock({ id: this.name(link), card: message.card, at: now }, now)
   }
 
   private name(link: Link, id = newId()) {
@@ -332,7 +342,7 @@ class Place {
   }
 
   private dismiss(link: Link, reason: ByeReason) {
-    send(link.ws, { type: 'bye', reason })
+    send(link.ws, JSON.stringify({ type: 'bye', reason } satisfies ServerMessage))
     link.ws.close(4000, reason)
     this.links.delete(link)
     if (link.id) this.named.delete(link.id)
@@ -403,9 +413,9 @@ function remove(file: string) {
 const ROUTE = /^\/v1\/rooms(?:\/([^/]+))?$/
 const pathOf = (request: IncomingMessage) => (request.url ?? '').split('?')[0]
 
-function send(ws: WebSocket, message: ServerMessage) {
+function send(ws: WebSocket, text: string) {
   if (ws.bufferedAmount > MAX_UNREAD) ws.terminate()
-  else ws.send(JSON.stringify(message))
+  else ws.send(text)
 }
 
 function refuse(socket: Duplex, [status, error]: Refusal) {

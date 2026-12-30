@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { MAX_GUESTS, MAX_PEOPLE } from '../src/protocol.ts'
-import { Room, WAIT } from '../src/room.ts'
+import { Room, TOGETHER, WAIT } from '../src/room.ts'
 import { Party, watching } from './party.mjs'
 
 test('nobody starts until everybody has loaded the episode, and then all start at the same instant', () => {
@@ -141,6 +141,101 @@ test('the host can start without those who are missing', () => {
   assert.equal(party.state.phase, 'waiting')
   party.send('host', 'play', { media: 1, force: true })
   assert.equal(party.state.phase, 'playing')
+})
+
+test('a full room hears about those who are ready in groups, and starts at once with the last one', () => {
+  const { party, ids } = watching(MAX_PEOPLE - 1)
+  const states = () =>
+    party.inbox
+      .get('host')
+      .filter((m) => m.type === 'state')
+      .map((m) => m.state)
+  party.wait(TOGETHER)
+  const before = states().length
+  party.send('host', 'seek', { media: 1, position: 600_000 })
+  assert.equal(states().length, before + 1)
+  const [last, ...others] = ids
+  party.ready('host', ...others)
+  assert.equal(states().length, before + 1)
+  const { writes } = party
+  party.wait(TOGETHER)
+  assert.equal(states().length, before + 2)
+  assert.equal(party.writes, writes, 'there is nothing new to store')
+  assert.deepEqual(states().at(-1).waitingFor, [last])
+  party.ready(last)
+  assert.equal(states().at(-1).phase, 'playing')
+  party.wait(1000)
+  assert.equal(states().length, before + 3)
+
+  // In a pause, being at the new point changes nothing that the others can see.
+  party.send('host', 'pause', { media: 1 })
+  party.ready()
+  party.wait(1000)
+  assert.equal(states().length, before + 4)
+})
+
+test('a trickle of reports does not put off the news', () => {
+  const { party, ids } = watching(9)
+  party.send('host', 'seek', { media: 1, position: 600_000 })
+  const heard = () => party.inbox.get('host').filter((m) => m.type === 'state').length
+  const before = heard()
+  for (const id of ids.slice(0, 8)) {
+    party.ready(id)
+    party.wait(TOGETHER * 0.6)
+  }
+  assert.equal(heard(), before + 4)
+})
+
+test('a room that comes back from its file counts everybody as dropped from then on', () => {
+  const { party, ids } = watching()
+  party.wait(1000)
+  const now = party.now + 60_000
+  const room = Room.load(JSON.parse(party.stored), [], [], party.out, now)
+  assert.equal(room.deadline(now), now + TOGETHER)
+  room.tick(now + TOGETHER)
+  assert.equal(room.dirty, true)
+  assert.deepEqual(
+    room.saved.people.map(({ id, goneAt }) => [id, goneAt]),
+    ['host', ...ids].map((id) => [id, now]),
+  )
+})
+
+test('what cannot wait takes along what was waiting', () => {
+  const { party, ids } = watching()
+  const heard = () => party.inbox.get('host').filter((m) => m.type === 'state').length
+  const know = () => party.last('host', 'state').state
+  party.send(ids[0], 'status', { hold: party.state.hold, player: 'ready', match: 'different' })
+  party.drop(ids[1])
+  const before = heard()
+  assert.equal(know().people[1].match, 'same')
+  party.send(ids[0], 'status', { hold: party.state.hold, player: 'loading', match: 'different' })
+  assert.equal(know().phase, 'waiting')
+  assert.deepEqual(know().waitingFor, ['host', ids[0]])
+  assert.deepEqual([know().people[1].match, know().people[2].here], ['different', false])
+  party.wait(TOGETHER)
+  assert.equal(heard(), before + 1)
+})
+
+test('everybody dropping and coming back is told and stored in a few steps', () => {
+  const { party, ids } = watching(MAX_PEOPLE - 1)
+  const tokens = ids.map((id) => party.last(id, 'welcome').token)
+  party.wait(1000)
+  const { writes } = party
+  const heard = () => party.inbox.get('host').filter((m) => m.type === 'state').length
+  const before = heard()
+  for (const id of ids) party.drop(id)
+  assert.deepEqual([party.writes, heard()], [writes, before])
+  party.wait(TOGETHER)
+  assert.deepEqual([party.writes, heard()], [writes + 1, before + 1])
+  assert.ok(ids.every((id) => party.room.saved.people.find((p) => p.id === id).goneAt))
+  ids.forEach((id, i) => party.back(id, tokens[i]))
+  party.wait(TOGETHER)
+  assert.deepEqual([party.writes, heard()], [writes + 2, before + 2])
+  assert.ok(party.last('host', 'state').state.people.every((p) => p.here))
+  // What comes next is only told.
+  party.ready()
+  party.wait(TOGETHER)
+  assert.deepEqual([party.writes, heard()], [writes + 2, before + 3])
 })
 
 test('someone stalling stops everybody at the same point', () => {
@@ -417,63 +512,51 @@ test('with the controls reserved for the host, others can still report how they 
   assert.equal(party.state.phase, 'waiting')
 })
 
-test('without the link you have to ask, and the host decides', () => {
-  const party = new Party()
-  const stranger = party.join('stranger', { proof: 'x'.repeat(43), hello: 'hi' })
-  assert.deepEqual(party.last('host', 'knock'), {
-    type: 'knock',
-    id: stranger,
-    linked: false,
-    hello: 'hi',
-  })
-  assert.equal(party.last(stranger, 'welcome'), undefined)
-  assert.equal(party.last(stranger, 'state'), undefined, 'the room stays private until they are let in')
-  party.send(stranger, 'say', { body: 'let-me-in' })
+test('with the door on "ask", the host decides', () => {
+  const party = new Party({ door: 'ask' })
+  const guest = party.join('guest', { card: 'hi' })
+  assert.deepEqual(party.last('host', 'knock'), { type: 'knock', id: guest, card: 'hi' })
+  assert.equal(party.last(guest, 'welcome'), undefined)
+  assert.equal(party.last(guest, 'state'), undefined, 'the room stays private until they are let in')
+  party.send(guest, 'say', { body: 'let-me-in' })
   assert.equal(party.last('host', 'say'), undefined)
-  party.send('host', 'admit', { id: stranger, reply: 'key' })
-  assert.equal(party.last(stranger, 'welcome').reply, 'key')
+  party.send('host', 'admit', { id: guest })
+  assert.ok(party.last(guest, 'welcome'))
   assert.equal(party.state.people.length, 2)
 
-  const other = party.join('other', { proof: null })
+  const other = party.join('other')
   party.send('host', 'deny', { id: other })
   assert.equal(party.gone.get(other), 'denied')
-  const patient = party.join('patient', { proof: null })
+  const patient = party.join('patient')
   party.wait(WAIT.knock)
   assert.equal(party.gone.get(patient), 'expired')
-})
 
-test('with the door on "ask", even the link has to wait for the host', () => {
-  const party = new Party({ door: 'ask' })
-  const a = party.join(undefined, { card: 'name' })
-  assert.deepEqual(party.last('host', 'knock'), { type: 'knock', id: a, linked: true, card: 'name' })
-  assert.equal(party.last(a, 'welcome'), undefined)
+  const last = party.join('last')
   party.send('host', 'room', { door: 'closed' })
-  assert.equal(party.gone.get(a), 'closed')
+  assert.equal(party.gone.get(last), 'closed')
   assert.equal(party.gone.get(party.join()), 'closed')
 })
 
-test('opening the door to the link lets in those who were waiting with it', () => {
+test('opening the door lets in those who were waiting', () => {
   const party = new Party({ door: 'ask' })
   const friend = party.join()
-  const stranger = party.join(undefined, { proof: null })
   party.send('host', 'room', { door: 'link' })
   assert.ok(party.last(friend, 'welcome'))
   assert.equal(party.last('host', 'knock-over').id, friend)
-  assert.equal(party.last(stranger, 'welcome'), undefined)
 })
 
-test('strangers at the door keep out neither the friends nor the ones coming back', () => {
-  const { party, ids } = watching(1, { door: 'ask' })
-  assert.equal(ids.length, 1)
-  for (let i = 0; i < MAX_GUESTS; i++) party.join(undefined, { proof: null })
-  assert.equal(party.gone.get(party.join('ninth', { proof: null })), 'full')
-  const friend = party.join()
-  assert.ok(party.last(friend, 'knocking'))
-  const { token } = party.last('host', 'welcome')
-  party.drop('host')
-  assert.equal(party.back('host', token), true)
+test('a crowd at the door does not keep out the ones coming back', () => {
+  const { party, ids } = watching(1)
+  party.send('host', 'room', { door: 'ask' })
+  for (let i = 0; i < MAX_GUESTS; i++) party.join()
+  assert.equal(party.gone.get(party.join('ninth')), 'full')
+  for (const id of [ids[0], 'host']) {
+    const { token } = party.last(id, 'welcome')
+    party.drop(id)
+    assert.equal(party.back(id, token), true)
+  }
   // The host starts from an empty list, so they hear about everybody again, after the state.
-  assert.equal(party.inbox.get('host').filter((m) => m.type === 'knock').length, MAX_GUESTS + 2)
+  assert.equal(party.inbox.get('host').filter((m) => m.type === 'knock').length, MAX_GUESTS)
   assert.equal(party.inbox.get('host').at(-1).type, 'knock')
 })
 
@@ -528,11 +611,12 @@ test('the room survives its host', () => {
 
 test('a new host sees who is waiting at the door', () => {
   const { party, ids } = watching(1)
-  const stranger = party.join('stranger', { proof: null })
+  party.send('host', 'room', { door: 'ask' })
+  const friend = party.join('friend')
   party.send('host', 'leave')
-  assert.equal(party.last(ids[0], 'knock').id, stranger)
-  party.send(ids[0], 'admit', { id: stranger })
-  assert.ok(party.last(stranger, 'welcome'))
+  assert.equal(party.last(ids[0], 'knock').id, friend)
+  party.send(ids[0], 'admit', { id: friend })
+  assert.ok(party.last(friend, 'welcome'))
 })
 
 test('if everybody drops at once, the episode waits where they left it', () => {
@@ -579,6 +663,13 @@ test('messages reach everybody, including who wrote them', () => {
   }
 })
 
+test('the lock that a client works out opens with its proof', () => {
+  // From the example in PROTOCOL.md.
+  const { room } = new Party({ lock: 'LKtoe-2dG4hTE49BBooER6KuyPlXjT1xRqDEIzMYoo8' })
+  assert.equal(room.opens('vdSBhN5q8dt8LpPzuNYi05Dq1Hj0F0NLOfWMYf6bywY'), true)
+  assert.equal(room.opens('LKtoe-2dG4hTE49BBooER6KuyPlXjT1xRqDEIzMYoo8'), false)
+})
+
 test('nothing secret is shared', () => {
   const { party, ids } = watching()
   const { token } = party.last(ids[0], 'welcome')
@@ -600,8 +691,6 @@ test('random parties never break the room', () => {
     for (let step = 0; step < 150 && !party.room.over; step++) {
       const here = [...party.room.live.keys()]
       for (const id of here) tokens.set(id, party.last(id, 'welcome')?.token ?? tokens.get(id))
-      const stored = JSON.stringify(party.room.saved)
-      const writes = party.writes
       const before = {
         phase: party.state.phase,
         position: party.position,
@@ -612,7 +701,7 @@ test('random parties never break the room', () => {
       const media = (party.state.media?.n ?? 0) - (random() < 0.1 ? 1 : 0)
       const act = random()
       if (act < 0.2) party.wait(random() * pick([200, 3000, 40_000]))
-      else if (act < 0.25) party.join(undefined, { proof: random() < 0.5 ? null : 'p'.repeat(43) })
+      else if (act < 0.25) party.join()
       else if (act < 0.3 && dropped.size) {
         const who = pick([...dropped])
         dropped.delete(who)
@@ -651,8 +740,6 @@ test('random parties never break the room', () => {
         party.send(id, type, fields)
       }
       check(party, before, `seed ${seed}, step ${step}`)
-      if (JSON.stringify(party.room.saved) !== stored)
-        assert.ok(party.writes > writes, `stored: seed ${seed}`)
       if (random() < 0.1) sleepAndWake(party)
     }
   }
@@ -694,16 +781,30 @@ function check(party, before, where) {
       detail,
     )
   }
-  // Everybody connected has the current state.
+  // So does the disk. Only who dropped or fell behind can take a moment to get there.
+  const stored = (text) =>
+    JSON.parse(text, (key, value) =>
+      pending(party) && ['goneAt', 'watchedAt', 'skipUntil', 'stalledAt'].includes(key) ? 0 : value,
+    )
+  assert.deepEqual(stored(party.stored), stored(JSON.stringify(room.saved)), where)
+  // Everybody connected has the current state. Only how each one is doing can be a moment behind.
+  const settled = ({ people, ...rest }) => ({
+    ...rest,
+    waitingFor: 0,
+    people: pending(party) ? people.map(({ id, card }) => ({ id, card })) : people,
+  })
   for (const id of room.live.keys()) {
     const known = party.inbox.get(id).findLast((m) => m.type === 'state' || m.type === 'welcome').state
-    assert.deepEqual({ ...known, waitingFor: 0 }, { ...state, waitingFor: 0 }, where)
+    assert.deepEqual(settled(known), settled(state), where)
   }
 }
 
-/** What happens when Cloudflare puts the room to sleep: only what was stored comes back. */
+/** Something is about to be told and stored. */
+const pending = ({ room }) => room.tellAt !== Infinity
+
+/** What happens when Cloudflare puts the room to sleep: only what was stored comes back. It never does with a timer on. */
 function sleepAndWake(party) {
-  if (party.room.over) return
+  if (party.room.over || pending(party)) return
   const { saved, live, guests } = JSON.parse(
     JSON.stringify({
       saved: party.room.saved,

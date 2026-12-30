@@ -7,7 +7,7 @@ import { newCode } from '../src/address.ts'
 import { CODE, PROTOCOL } from '../src/protocol.ts'
 import { hash } from '../src/room.ts'
 
-const PROOF = 'p'.repeat(43)
+export const PROOF = 'p'.repeat(43)
 /** Each test file runs in its own process, against one server. */
 export const at = { url: '' }
 let address = 0
@@ -107,6 +107,40 @@ export function suite(stored) {
     assert.equal(await stored(missing), false)
   })
 
+  test('an invitation link opens the same page for every room, and nothing can be sent to it', async () => {
+    const ask = (path, options) => fetch(new URL(path, at.url), options)
+    const answer = await ask(`/r/${newCode()}`)
+    const html = await answer.text()
+    assert.equal(answer.status, 200)
+    assert.match(answer.headers.get('Content-Type'), /^text\/html/)
+    assert.match(answer.headers.get('Content-Security-Policy'), /^default-src 'none';/)
+    for (const [name, value] of [
+      ['Referrer-Policy', 'no-referrer'],
+      ['X-Content-Type-Options', 'nosniff'],
+      ['X-Frame-Options', 'DENY'],
+      ['X-Robots-Tag', 'noindex'],
+    ])
+      assert.equal(answer.headers.get(name), value)
+    // Links that arrive cut short get it too, and it says so.
+    for (const path of ['/r', '/r/', '/r/ABC', '/r/ABCDEFGH/', '/r/ABCDEFGH?from=chat'])
+      assert.equal(await (await ask(path)).text(), html, path)
+    assert.equal((await ask('/r/ABCDEFGH/more')).status, 404)
+
+    const head = await ask('/r/ABCDEFGH', { method: 'HEAD' })
+    assert.deepEqual([head.status, await head.text()], [200, ''])
+    assert.equal(head.headers.get('Content-Length'), String(Buffer.byteLength(html)))
+    const tag = head.headers.get('ETag')
+    for (const known of [tag, `"other", W/${tag}`]) {
+      const again = await ask('/r/ABCDEFGH', { headers: { 'If-None-Match': known } })
+      assert.deepEqual([again.status, await again.text(), again.headers.get('ETag')], [304, '', tag])
+    }
+    assert.equal((await ask('/r/ABCDEFGH', { headers: { 'If-None-Match': '"other"' } })).status, 200)
+    for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS']) {
+      const refused = await ask('/r/ABCDEFGH', { method })
+      assert.deepEqual([refused.status, refused.headers.get('Allow')], [405, 'GET, HEAD'], method)
+    }
+  })
+
   test('two people watch an episode together', async () => {
     const { host, code } = await create()
     assert.match(code, CODE)
@@ -130,19 +164,29 @@ export function suite(stored) {
     assert.deepEqual(await host.get('say'), { type: 'say', from: id, body: 'c2VhbGVk' })
   })
 
-  test('without the link, the host has to open the door', async () => {
-    const { host, code } = await create()
-    const guest = enter(code, { hello: 'aGVsbG8' })
+  test('the host can decide who comes in', async () => {
+    const { host, code } = await create({ door: 'ask' })
+    const guest = enter(code, { proof: PROOF, card: 'bmFtZQ' })
     const knock = await host.get('knock')
-    assert.deepEqual([knock.linked, knock.hello], [false, 'aGVsbG8'])
+    assert.equal(knock.card, 'bmFtZQ')
     await guest.get('knocking')
-    host.send('admit', { id: knock.id, reply: 'a2V5' })
-    assert.equal((await guest.get('welcome')).reply, 'a2V5')
+    host.send('admit', { id: knock.id })
+    await guest.get('welcome')
 
-    const other = enter(code, { proof: 'x'.repeat(43) })
+    const other = enter(code)
     host.send('deny', { id: (await other.get('knocking')).id })
     assert.equal((await other.get('bye')).reason, 'denied')
     assert.equal((await other.closed).code, 4000)
+  })
+
+  test('without the whole invitation, the room is as good as gone and the host hears nothing', async () => {
+    const { host, code } = await create({ door: 'ask' })
+    const stranger = enter(code, { proof: 'x'.repeat(43) })
+    assert.equal((await stranger.get('bye')).reason, 'no-room')
+    assert.equal((await enter(code, {}).get('bye')).reason, 'invalid')
+    const guest = enter(code)
+    await guest.get('knocking')
+    assert.equal((await host.get('knock')).id, (await guest.get('knocking')).id)
   })
 
   test('a new connection takes over from the old one', async () => {
@@ -170,21 +214,23 @@ export function suite(stored) {
 
   test('a full door does not keep out those who come back, even all at once', async () => {
     const { host, code } = await create({ door: 'ask' })
+    let open = true
     host.ws.addEventListener('message', ({ data }) => {
       const m = data === 'pong' ? {} : JSON.parse(data)
-      if (m.type === 'knock' && m.linked) host.send('admit', { id: m.id })
+      if (m.type === 'knock' && open) host.send('admit', { id: m.id })
     })
     const seats = [await host.get('welcome')]
     for (let i = 0; i < 11; i++) seats.push(await enter(code).get('welcome'))
-    const strangers = Array.from({ length: 9 }, () => enter(code, {}))
-    const answers = await Promise.all(strangers.map((s) => s.get(['knocking', 'bye'])))
+    open = false
+    const crowd = Array.from({ length: 9 }, () => enter(code))
+    const answers = await Promise.all(crowd.map((s) => s.get(['knocking', 'bye'])))
     assert.equal(answers.filter((m) => m.reason === 'full').length, 1)
 
     const again = seats.map(
       ({ id, token }) => new Client(`/v1/rooms/${code}`, { type: 'resume', v: PROTOCOL, id, token }),
     )
     await Promise.all(again.map((c) => c.get('welcome')))
-    assert.equal((await again[0].get('knock')).linked, false)
+    await again[0].get('knock')
   })
 
   test('a crowd that says nothing cannot fill a room', async () => {

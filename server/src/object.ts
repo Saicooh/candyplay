@@ -10,13 +10,7 @@ import {
   SILENT,
   type Buckets,
 } from './connection.ts'
-import {
-  PROTOCOL,
-  readFirst,
-  type ByeReason,
-  type FirstMessage,
-  type ServerMessage,
-} from './protocol.ts'
+import { readFirst, type ByeReason, type ServerMessage } from './protocol.ts'
 import { newId, Room, type Guest, type Live, type Outbox, type Saved } from './room.ts'
 
 const KEY = `room-${FORMAT}`
@@ -48,9 +42,12 @@ export class RoomObject extends DurableObject {
   private readonly buckets = new WeakMap<WebSocket, Buckets>()
   private timer: ReturnType<typeof setTimeout> | undefined
   private readonly out: Outbox = {
-    to: (id, message) => {
-      const connection = this.connections.get(id)
-      if (connection) send(connection.ws, message)
+    to: (ids, message) => {
+      const text = JSON.stringify(message)
+      for (const id of ids) {
+        const connection = this.connections.get(id)
+        if (connection) send(connection.ws, text)
+      }
     },
     drop: (id, reason) => {
       const connection = this.connections.get(id)
@@ -108,9 +105,9 @@ export class RoomObject extends DurableObject {
     if (!allow(buckets, 'all', now)) this.expel(ws, badge, 'too-fast', now)
     else {
       const message = parse(typeof data === 'string' ? data : null)
-      if (!badge.id) this.greet(ws, badge, readFirst(message), now)
+      if (!badge.id) this.greet(ws, badge, message, now)
       else if (this.room)
-        receive(this.room, badge.id, message, buckets, now, (answer) => send(ws, answer))
+        receive(this.room, badge.id, message, buckets, now, (answer) => send(ws, JSON.stringify(answer)))
     }
     await this.settle(now)
   }
@@ -129,9 +126,9 @@ export class RoomObject extends DurableObject {
   }
 
   /** The first message says who is on the other side. */
-  private greet(ws: WebSocket, { at, create }: Badge, message: FirstMessage | null, now: number) {
-    if (!message) return dismiss(ws, 'invalid')
-    if (message.v !== PROTOCOL) return dismiss(ws, 'outdated')
+  private greet(ws: WebSocket, { at, create }: Badge, value: unknown, now: number) {
+    const message = readFirst(value)
+    if (typeof message === 'string') return dismiss(ws, message)
     if ((message.type === 'create') !== !!create) return dismiss(ws, 'invalid')
     if (message.type === 'create') {
       const id = this.name(ws, at)
@@ -146,9 +143,9 @@ export class RoomObject extends DurableObject {
       this.name(ws, at, message.id)
       return this.room.resume(message.id, message.token, now)
     }
-    const id = this.name(ws, at)
-    const { hello, card, proof } = message
-    this.room.knock({ id, hello, card, linked: this.room.opens(proof), at: now }, now)
+    // Without the invitation they couldn't read a thing, so there is no reason to bother the host.
+    if (!this.room.opens(message.proof)) return dismiss(ws, 'no-room')
+    this.room.knock({ id: this.name(ws, at), card: message.card, at: now }, now)
   }
 
   private name(ws: WebSocket, at: number, id = newId()) {
@@ -231,9 +228,9 @@ export class RoomObject extends DurableObject {
 
 const read = (ws: WebSocket) => ws.deserializeAttachment() as Badge | null
 
-function send(ws: WebSocket, message: ServerMessage) {
+function send(ws: WebSocket, text: string) {
   try {
-    ws.send(JSON.stringify(message))
+    ws.send(text)
   } catch {
     // It is closing, and its close event takes the person out.
   }
@@ -250,7 +247,7 @@ function forget(ws: WebSocket) {
 }
 
 function dismiss(ws: WebSocket, reason: ByeReason) {
-  send(ws, { type: 'bye', reason })
+  send(ws, JSON.stringify({ type: 'bye', reason } satisfies ServerMessage))
   ws.serializeAttachment(null)
   try {
     ws.close(4000, reason)

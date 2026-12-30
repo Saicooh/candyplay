@@ -6,7 +6,7 @@ Un servidor pequeño para que varias personas vean un episodio a la vez, cada un
 reparte los mensajes. El vídeo no pasa por él. Funciona en una máquina tuya con Node.js, o en Cloudflare Workers con un
 Durable Object por sala. Los dos siguen las mismas reglas.
 
-Candyplay todavía no lo usa.
+Lo usan las salas de Candyplay. También tiene la página que se abre al seguir un enlace de invitación.
 
 ## Probarlo en tu ordenador
 
@@ -25,7 +25,8 @@ nada.
 ## En tu propia máquina
 
 Sirve cualquier máquina con Linux que esté siempre encendida, aunque ya tenga otra cosa funcionando. Con 2.000 personas
-en 500 salas, el servidor usó 113 MB de memoria y un 1,5 % de un núcleo. Lo medimos en un PC con Windows, sin el proxy.
+en 500 salas, el servidor usó 110 MB de memoria y un 1,5 % de un núcleo, y envió menos de 1 Mbit/s. Lo medimos en un PC
+con Windows, sin el proxy.
 
 Necesitas un dominio o subdominio que apunte a la máquina, y los puertos 80 y 443 abiertos. Algunos proveedores tienen
 dos cortafuegos, el suyo y el del sistema. En Oracle Cloud, abre los puertos en la lista de seguridad de la red y
@@ -56,10 +57,32 @@ también en la máquina. Oracle avisa de que no uses UFW para esto en Ubuntu, po
    }
    ```
 
-Abre `https://salas.example.com/health` para comprobar que responde.
+Abre `https://salas.example.com/health` para comprobar que responde, y `https://salas.example.com/r/` para ver la página de
+invitación.
 
-Para actualizarlo, ejecuta `sudo git pull`, `sudo npm ci --omit=dev` y `sudo systemctl restart candyplay-rooms`. Las
-salas se conservan, y la conexión se corta un momento.
+Comparte las salas de tu servidor con su enlace. Un código escrito a mano va siempre al servidor predeterminado de
+Candyplay.
+
+### Actualizarlo
+
+```sh
+cd /opt/candyplay
+sudo git fetch --depth 1 origin main
+sudo git reset --hard FETCH_HEAD
+cd server
+sudo npm ci --omit=dev
+sudo cp candyplay-rooms.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl restart candyplay-rooms
+```
+
+Las salas se conservan, y la conexión se corta un momento. El proxy no necesita cambios. Se pierde lo que hayas cambiado
+en `/opt/candyplay`, así que guarda tus ajustes aparte, como se explica a continuación.
+
+### Ajustes
+
+Ejecuta `sudo systemctl edit candyplay-rooms`, escribe `[Service]` y debajo una línea por ajuste, como
+`Environment=MAX_ROOMS=100`. Después, reinícialo con `sudo systemctl restart candyplay-rooms`.
 
 | Variable          | Por defecto | Uso                                                                      |
 | ----------------- | ----------- | ------------------------------------------------------------------------ |
@@ -98,9 +121,10 @@ dirección del servidor puede gastar a propósito lo del día, y aquí nada lo i
 
 ## Privacidad
 
-- El cliente tiene que cifrar los nombres, los títulos y los mensajes, y el servidor los reparte sin tener la clave.
-  Quien entra solo con el código, sin el enlace, recibe la clave a través del servidor, así que tiene que fiarse de
-  quien lo lleva.
+- Candyplay cifra los nombres, los títulos y los mensajes con una clave que sale de la invitación, y el servidor los
+  reparte sin tenerla. El secreto es corto para poder escribirlo, y quien lleva el servidor podría averiguarlo con
+  muchísimo cálculo. La página de invitación también viene del servidor, así que uno modificado podría leer ahí el
+  secreto. Pegar el enlace en Candyplay evita esa página. [Cuánto protege](PROTOCOL.md#what-that-is-worth) (en inglés).
 - Guarda el estado de cada sala hasta que termina: posiciones, horas, ajustes, y los nombres y el título cifrados.
   Los mensajes se reparten sin guardarse. Cloudflare conserva un historial de recuperación de hasta 30 días, con
   el que el dueño del servidor quizá podría restaurar una sala.

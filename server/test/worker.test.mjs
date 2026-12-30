@@ -30,7 +30,9 @@ test('the room sleeps and wakes up as it was', async () => {
   host.ready(waiting)
   guest.ready(waiting)
   const playing = await host.state((s) => s.phase === 'playing')
-  const stranger = enter(code, {})
+  host.send('room', { door: 'ask' })
+  await guest.state((s) => s.door === 'ask')
+  const friend = enter(code)
   const knock = await host.get('knock')
 
   await server.getWorker().evictDurableObject('RoomObject', { name: code, webSockets: 'hibernate' })
@@ -41,7 +43,7 @@ test('the room sleeps and wakes up as it was', async () => {
   assert.deepEqual([awake.phase, awake.at, awake.host], ['playing', playing.at, id])
   assert.ok(awake.people.every((p) => p.here && p.player === 'ready'))
   host.send('admit', { id: knock.id })
-  await stranger.get('welcome')
+  await friend.get('welcome')
 
   // Asleep again, and this time what wakes it is someone leaving.
   await server.getWorker().evictDurableObject('RoomObject', { name: code, webSockets: 'hibernate' })

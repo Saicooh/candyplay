@@ -11,6 +11,7 @@ position and since when, and each client makes its player match. No player is th
 | Address                      | Use                                                      |
 | ---------------------------- | -------------------------------------------------------- |
 | `GET /health`                | `{"ok":true,"protocol":1}`                               |
+| `GET /r/<code>`              | The page that an invitation link opens in a browser.     |
 | WebSocket `/v1/rooms`        | Create a room. The first message is `create`.            |
 | WebSocket `/v1/rooms/<code>` | Enter or go back. The first message is `enter`/`resume`. |
 
@@ -31,7 +32,7 @@ A rejected handshake has a JSON body with `error`:
 Any other status, or a body that isn't JSON, comes from whatever is in front of the server, which isn't answering. Try
 again later.
 
-Every message is a JSON text with a `type`. Yours can have up to 8192 characters. The server's can reach about 13,500
+Every message is a JSON text with a `type`. Yours can have up to 8192 characters. The server's can reach about 12,500
 in a full room. The first one has to arrive within 10 seconds and carries the protocol version in `v`.
 
 Send the text `ping` every 20 seconds, whatever else you send. The server answers `pong`. After 50 seconds without a
@@ -59,31 +60,27 @@ another: close, and go back with `resume`. That way the room knows when you stop
 }
 ```
 
-The invitation link carries a secret `proof` of 32 random bytes in base64url. `lock` is the SHA-256 of that text,
-also in base64url, so the server can check a proof without knowing it beforehand.
+Everybody works out the same `proof` from the secret in the [invitation](#the-invitation). `lock` is its SHA-256 in
+base64url, so the server can check a proof without knowing it beforehand.
 
 `door` decides who gets in:
 
 - `ask` (default): the host accepts each person.
-- `link`: whoever sends the right `proof` enters. The others have to ask.
+- `link`: whoever has the invitation enters.
 - `closed`: nobody else.
 
-A guest sends `enter` with any of `proof`, `card` and `hello`. They receive `welcome` if they are in, or `knocking`
-while the host decides. The host receives `knock`, with the guest's `card` and `hello` if they sent them, and `linked`
-telling whether the proof was right. They answer `admit` or `deny`. The card is what the guest says about themselves:
-it proves nothing.
+A guest sends `enter` with `proof` and an optional `card`. Without the right proof they don't have the key either and
+couldn't read a thing, so they get `bye` with `no-room` and nobody in the room finds out. With it they receive
+`welcome` if they are in, or `knocking` while the host decides. The host receives `knock`, with the guest's `card` if
+they sent it, and answers `admit` or `deny`. The card is what the guest says about themselves: it proves nothing.
 
 `knock-over` tells the host that someone is no longer waiting, for whatever reason. Knocks expire after 2 minutes.
 A new host, or one who comes back, receives the pending ones again after the `state`, so start then from an empty list.
-Changing the door to `link` lets in those who were waiting with the link.
+Changing the door to `link` lets in those who were waiting.
 
 At the door there is no token yet: to give up, close the connection, and if it drops, send `enter` again.
 
-`hello` and the `reply` in `admit` let the two exchange a key when the guest only has the code.
-[What the server can't read](#what-the-server-cant-read) explains what that is worth.
-
-`welcome` has the room's `code`, the person's `id`, a private `token`, the server's time in `now`, the whole `state` and, if
-the host sent one, the `reply`.
+`welcome` has the room's `code`, the person's `id`, a private `token`, the server's time in `now` and the whole `state`.
 
 ### Coming back
 
@@ -96,7 +93,8 @@ you, also if you are `away`, and `prepared` if the waiting room is open. Until t
 `loading` and the next start waits for you. Commands from before the drop must not be sent again: look at the `state` first.
 
 If the server stopped suddenly, the room can come back one step behind. `hold` and `n` may then be lower than the ones you
-had, so check whether they are different, not whether they are higher.
+had, so check whether they are different, not whether they are higher. Any stop can also forget who dropped or came back
+in its last tenth of a second.
 
 After 20 seconds without the host, whoever has been in the room longest becomes the host, preferably someone with
 the episode open. `kick` also changes `link` to `ask`, because that person still has the link. Going back to `link` lets
@@ -104,7 +102,10 @@ them in again.
 
 ## State
 
-The server sends the whole `state` every time something changes, so a client never has to combine messages.
+The server sends the whole `state` every time something changes, so a client never has to combine messages. How each
+person is doing (`here`, `player`, `match`, `waitingFor`) can arrive up to 100 ms late, so that a full room hears it
+once and not sixteen times. Anything else, including someone running out of data, goes out at once and takes those
+changes along. A `status` that changes nothing for the others isn't passed on.
 
 | Field                     | Meaning                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------------- |
@@ -183,7 +184,7 @@ When nobody is left at the player, the room pauses where the last person left it
 | `prepared { on }`                         | Say that you're prepared, in the waiting room.                                                               |
 | `leave`                                   | Go out and give up the place. The room ends when no places are left.                                         |
 | `check { on }`                            | Host. Open or close the waiting room.                                                                        |
-| `admit { id, reply? }`, `deny { id }`     | Host. Answer a knock.                                                                                        |
+| `admit { id }`, `deny { id }`             | Host. Answer a knock.                                                                                        |
 | `kick { id }`, `host { id }`              | Host. Remove someone or give them the room.                                                                  |
 | `room { control?, door? }`                | Host. Change who controls and who gets in.                                                                   |
 | `end`                                     | Host. End the room for everybody.                                                                            |
@@ -205,29 +206,75 @@ before the rest go on. The host's `play` starts it earlier.
 A rejected command gets `error` with a `code` and the `type` it answers in `re`: `invalid`, `stale`, `forbidden`,
 `idle` (there is no episode yet), `checking` (only the host can start now), `slow-down` or `unknown-person`.
 
+## The invitation
+
+A link `https://<server>/r/<code>#<secret>`. The secret has 8 characters from the same alphabet as the code, chosen at
+random by whoever creates the room. It comes after `#`, a part that browsers never send, so opening the link doesn't
+give it to the server. By hand, the two together are a code of 16 characters: `ABCD-EFGH-JKMN-PQRS`. It doesn't say
+which server it is for.
+
+The page at `/r/<code>` is the same for every room and doesn't know whether that one exists. Its script reads the
+secret in the browser and opens `candyplay://join/<server>/<code>#<secret>`.
+
 ## What the server can't read
 
-`card`, `info`, `body`, `hello` and `reply` have to be encrypted by the client and encoded in base64url. The server
-rejects any other character. That catches most text sent by mistake, but not a single word such as a name, so
-test the client's encryption separately. The server does see the code, positions, times, how many people there are, and
-their network addresses while they are connected.
+`card`, `info` and `body` are encrypted by the client with a key that comes from the secret:
 
-The key travels in the part of the invitation link after `#`, never to the server. How it is derived and used
-belongs to the client, and isn't defined yet. Two things are certain:
+1. `K` = Argon2id of the secret, with the salt `candyplay-room-1`, 64 MiB of memory, 3 passes, 1 lane and 64 bytes of output.
+2. `proof` = the first 32 bytes of `K` in base64url. This is what the server receives.
+3. `lock` = the SHA-256 of the text `proof`, in base64url.
+4. The key is the other 32 bytes of `K`. They never leave the client, and `proof` says nothing about them.
 
-- The server receives `proof`, so the key can't be derived from it.
-- Someone who enters with only the code gets the key through the server. A modified server could swap the
-  keys of both sides without either noticing, unless they compare a short number taken from both.
+Each text is JSON in UTF-8, padded with spaces at the end to a multiple of 64 bytes. It is sealed with
+XChaCha20-Poly1305 and a random nonce of 24 bytes. The associated data is the name of the field, `card`, `info` or
+`body`, so a text can't be passed off as another kind. What travels is the nonce followed by the result, in base64url.
+No base64url here has `=` at the end. A `card` has room for 320 bytes of JSON, and `info` and `body` for 1472.
+
+To check a client, with the secret `JKMNPQRS`:
+
+```
+proof  vdSBhN5q8dt8LpPzuNYi05Dq1Hj0F0NLOfWMYf6bywY
+lock   LKtoe-2dG4hTE49BBooER6KuyPlXjT1xRqDEIzMYoo8
+card   AAECAwQFBgcICQoLDA0ODxAREhMUFRYXJIZs0IYAT5KO2ficaA5tvLz-3VyZ-e3B2hW_LfM2Qu3z
+       XZIOCQzY0iz4rWPGF7Je9GAhAzCYKEOVY1Vy75DNCEYgC3XKIoj-Pg3fRkNefto
+```
+
+That `card`, in a single line, opens as `{"name":"Ana","color":"#ff79a6"}`.
+
+The server rejects any character outside base64url. That catches most text sent by mistake, but not a single word such
+as a name, so test the client's encryption separately.
+
+### What that is worth
+
+The secret has about 40 bits, few enough to type by hand. That is less than a normal key, and what makes up for it is
+that each guess is slow and that a room lasts a day at most. Whoever runs the server, or copies its files, can try
+secrets on their own until one matches `lock`. Each try takes 64 MiB and about 0.1 seconds on one core of a desktop
+PC. Trying them all would take that core more than 2,000 years, and someone with many machines, proportionally less.
+The salt is the same for every room, because the lock is sent before the room has a code, so that work would only have
+to be done once for all of them. It is enough for the names and titles of an evening. It isn't for anything that has
+to stay secret for years.
+
+The page behind the link comes from the server too, so a modified server could change its script and read the secret of
+whoever opens it in a browser. Someone who pastes the link or types the code in Candyplay doesn't go through that page.
+
+Even without the key, the server sees:
+
+- Each person's network address while they are connected, and when they come and go.
+- Positions, speed, pauses, who does each thing and the settings of the room.
+- When each text is sent, and its size, rounded to 64 bytes.
+
+It can't write or change a text, but it could drop one, repeat it, or say that it came from someone else in the same
+room. Everybody with the invitation has the same key, also someone who was removed: for a room without them, create
+another one.
 
 ## Limits
 
 | What                    | Limit                                                                                                   |
 | ----------------------- | ------------------------------------------------------------------------------------------------------- |
 | People in a room        | 16, counting the places of those who dropped                                                            |
-| People at the door      | 8 with the link and 8 without it. The next one gets `bye` with `full`                                   |
+| People at the door      | 8. The next one gets `bye` with `full`                                                                  |
 | Life of a room          | 24 hours, or 5 minutes after the last person drops, up to 15 if the connection was lost without closing |
 | Messages per connection | 40 at once and 10 a second. Beyond that, `too-fast`                                                     |
 | `say` per connection    | 6 at once and 1 a second. The rest get `slow-down`                                                      |
 | `info`, `body`          | 2048 characters                                                                                         |
-| `hello`, `reply`        | 1024 characters                                                                                         |
 | `card`                  | 512 characters                                                                                          |

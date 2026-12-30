@@ -6,7 +6,7 @@ A small server that lets several people watch an episode at the same time, each 
 position and passes messages along. The video never goes through it. It runs on a computer of your own with Node.js, or
 on Cloudflare Workers with one Durable Object per room. Both follow the same rules.
 
-Candyplay doesn't use it yet.
+Candyplay's rooms use it. It also has the page that opens when someone follows an invitation link.
 
 ## Try it on your computer
 
@@ -24,7 +24,8 @@ The tests run both versions. The Cloudflare one uses its engine locally, so it n
 ## On your own server
 
 Any Linux machine that is always on will do, even if it already runs something else. With 2,000 people in 500 rooms,
-the server used 113 MB of memory and 1.5% of one core. We measured that on a Windows PC, without the proxy.
+the server used 110 MB of memory and 1.5% of one core, and sent less than 1 Mbit/s. We measured that on a Windows PC,
+without the proxy.
 
 You need a domain or subdomain that points to the machine, and ports 80 and 443 open. Some providers have two
 firewalls, theirs and the system's. On Oracle Cloud, open the ports in the network's security list and also in the
@@ -55,10 +56,31 @@ machine. Oracle warns against using UFW for this on Ubuntu, because the machine 
    }
    ```
 
-Open `https://rooms.example.com/health` to check that it answers.
+Open `https://rooms.example.com/health` to check that it answers, and `https://rooms.example.com/r/` to see the invitation
+page.
 
-To update it, run `sudo git pull`, `sudo npm ci --omit=dev` and `sudo systemctl restart candyplay-rooms`. The rooms are
-kept, and the connection drops for a moment.
+Share the rooms on your server with their link. A code typed by hand always goes to Candyplay's default server.
+
+### Update it
+
+```sh
+cd /opt/candyplay
+sudo git fetch --depth 1 origin main
+sudo git reset --hard FETCH_HEAD
+cd server
+sudo npm ci --omit=dev
+sudo cp candyplay-rooms.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl restart candyplay-rooms
+```
+
+The rooms are kept, and the connection drops for a moment. The proxy needs no changes. Whatever you changed in
+`/opt/candyplay` is lost, so keep your settings apart, as explained below.
+
+### Settings
+
+Run `sudo systemctl edit candyplay-rooms`, write `[Service]` and below it one line for each setting, such as
+`Environment=MAX_ROOMS=100`. Then restart it with `sudo systemctl restart candyplay-rooms`.
 
 | Variable          | Default     | Use                                                                    |
 | ----------------- | ----------- | ---------------------------------------------------------------------- |
@@ -96,8 +118,10 @@ up the day's allowance on purpose, and nothing here prevents it.
 
 ## Privacy
 
-- The client has to encrypt names, titles and messages, and the server passes them on without having the key. Whoever
-  enters with only the code, without the link, receives the key through the server, so they have to trust whoever runs it.
+- Candyplay encrypts names, titles and messages with a key that comes from the invitation, and the server passes them on
+  without having it. The secret is short so that it can be typed, and whoever runs the server could find it out with a
+  great deal of computing. The invitation page comes from the server too, so a modified one could read the secret there.
+  Pasting the link in Candyplay avoids that page. [How much it protects](PROTOCOL.md#what-that-is-worth).
 - It keeps the state of each room until it ends: positions, times, settings, and the encrypted names and title. Messages
   are passed on without being stored. Cloudflare keeps a recovery history of up to 30 days, from which the server's owner
   might be able to restore a room.

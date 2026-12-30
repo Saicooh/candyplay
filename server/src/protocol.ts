@@ -3,7 +3,7 @@
 export const PROTOCOL = 1
 
 /** Longest value of each field, in characters. */
-export const LIMITS = { message: 8192, card: 512, media: 2048, say: 2048, hello: 1024, reply: 1024 }
+export const LIMITS = { message: 8192, card: 512, media: 2048, say: 2048 }
 export const MAX_PEOPLE = 16
 /** People at the door with the invitation link, and as many again without it. */
 export const MAX_GUESTS = 8
@@ -23,7 +23,7 @@ export type Phase = 'idle' | 'paused' | 'waiting' | 'playing'
 
 export type FirstMessage =
   | { type: 'create'; v: number; lock: string; card?: string; control?: Control; door?: Door }
-  | { type: 'enter'; v: number; proof?: string; card?: string; hello?: string }
+  | { type: 'enter'; v: number; proof: string; card?: string }
   | { type: 'resume'; v: number; id: string; token: string }
 
 export type RoomMessage =
@@ -37,8 +37,7 @@ export type RoomMessage =
   | { type: 'prepared'; on: boolean }
   | { type: 'say'; body: string }
   | { type: 'card'; body: string }
-  | { type: 'admit'; id: string; reply?: string }
-  | { type: 'deny' | 'kick' | 'host'; id: string }
+  | { type: 'admit' | 'deny' | 'kick' | 'host'; id: string }
   | { type: 'room'; control?: Control; door?: Door }
   | { type: 'end' }
   | { type: 'leave' }
@@ -92,6 +91,7 @@ export type ByeReason =
   | 'invalid'
   | 'kicked'
   | 'left'
+  | 'no-room'
   | 'no-seat'
   | 'outdated'
   | 'replaced'
@@ -99,18 +99,10 @@ export type ByeReason =
   | 'too-fast'
 
 export type ServerMessage =
-  | {
-      type: 'welcome'
-      code: string
-      id: string
-      token: string
-      now: number
-      reply?: string
-      state: State
-    }
+  | { type: 'welcome'; code: string; id: string; token: string; now: number; state: State }
   | { type: 'state'; state: State }
   | { type: 'knocking'; id: string }
-  | { type: 'knock'; id: string; linked: boolean; card?: string; hello?: string }
+  | { type: 'knock'; id: string; card?: string }
   | { type: 'knock-over'; id: string }
   | { type: 'say'; from: string; body: string }
   | { type: 'clock'; t0: number; t1: number }
@@ -155,9 +147,8 @@ const FIRST: Record<string, Record<string, Rule>> = {
   },
   enter: {
     v: count,
-    proof: maybe(key),
+    proof: key,
     card: maybe(sealed(LIMITS.card)),
-    hello: maybe(sealed(LIMITS.hello)),
   },
   resume: { v: count, id: person, token: key },
 }
@@ -176,7 +167,7 @@ const ROOM: Record<string, Record<string, Rule>> = {
   prepared: { on: flag },
   say: { body: sealed(LIMITS.say) },
   card: { body: sealed(LIMITS.card) },
-  admit: { id: person, reply: maybe(sealed(LIMITS.reply)) },
+  admit: { id: person },
   deny: { id: person },
   kick: { id: person },
   host: { id: person },
@@ -192,6 +183,11 @@ function read(value: unknown, rules: Record<string, Record<string, Rule>>) {
   if (typeof type !== 'string' || !Object.hasOwn(rules, type)) return null
   return Object.entries(rules[type]).every(([name, rule]) => rule(fields![name])) ? fields : null
 }
-export const readFirst = (value: unknown) => read(value, FIRST) as FirstMessage | null
+/** The first message, or why it's no good. Another version may send other fields, so its number comes first. */
+export function readFirst(value: unknown) {
+  const v = (value as Fields | null)?.v
+  if (count(v) && v !== PROTOCOL) return 'outdated'
+  return (read(value, FIRST) as FirstMessage | null) ?? 'invalid'
+}
 export const readRoom = (value: unknown) => read(value, ROOM) as RoomMessage | null
 export const readClock = (value: unknown) => read(value, { clock: CLOCK }) as ClockMessage | null

@@ -11,7 +11,9 @@ export class Party {
   writes = 0
   serial = 0
   out = {
-    to: (id, message) => this.inbox.get(id)?.push(structuredClone(message)),
+    to: (ids, message) => {
+      for (const id of ids) this.inbox.get(id)?.push(structuredClone(message))
+    },
     drop: (id, reason) => {
       this.gone.set(id, reason)
       this.inbox.delete(id)
@@ -32,12 +34,12 @@ export class Party {
   save() {
     if (!this.room.dirty) return
     this.writes++
+    this.stored = JSON.stringify(this.room.saved)
     this.room.dirty = false
   }
-  /** Arrives with the invitation link unless another proof, or null, is given. */
-  join(id = `guest${++this.serial}`, { proof = PROOF, ...rest } = {}) {
+  join(id = `guest${++this.serial}`, rest = {}) {
     this.inbox.set(id, [])
-    this.room.knock({ id, linked: this.room.opens(proof ?? undefined), at: this.now, ...rest }, this.now)
+    this.room.knock({ id, at: this.now, ...rest }, this.now)
     this.save()
     return id
   }

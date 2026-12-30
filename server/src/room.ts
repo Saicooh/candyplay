@@ -42,6 +42,8 @@ const START = { min: 300, max: 1500, unknown: 300 }
 const COUNTDOWN = 3000
 /** A pause this close to the room's position keeps the frame that the person saw. */
 const PAUSE_REACH = 2000
+/** A full room answers each jump with sixteen reports, so the others hear about them in groups. */
+export const TOGETHER = 100
 
 interface Person {
   id: string
@@ -64,10 +66,7 @@ export interface Live {
 }
 export interface Guest {
   id: string
-  hello?: string
   card?: string
-  /** They proved that they have the invitation link. */
-  linked: boolean
   at: number
 }
 export interface Saved {
@@ -96,8 +95,8 @@ export interface Saved {
 }
 
 export interface Outbox {
-  /** `id` is a person or a guest. */
-  to(id: string, message: ServerMessage): void
+  /** To people or guests. They all get the same text, so it is written only once. */
+  to(ids: Iterable<string>, message: ServerMessage): void
   drop(id: string, reason: ByeReason): void
 }
 
@@ -114,7 +113,12 @@ export class Room {
   readonly guests = new Map<string, Guest>()
   readonly saved: Saved
   private readonly out: Outbox
+  /** Something that everybody has to know now. */
   private changed = false
+  /** When they have to know the rest, unless something urgent takes it along before. */
+  private tellAt = Infinity
+  /** Something in `saved` that can wait as long as that. */
+  private behind = false
   /** Somebody became the host, or came back as such, and doesn't know who is at the door. */
   private handover = false
 
@@ -175,7 +179,8 @@ export class Room {
     for (const person of saved.people) {
       if (room.live.has(person.id) || person.goneAt !== null) continue
       person.goneAt = saved.watchedAt = now
-      room.dirty = true
+      room.behind = true
+      room.later(now)
     }
     return room
   }
@@ -215,25 +220,23 @@ export class Room {
     }
   }
 
-  /** Someone at the door. The answer arrives through the outbox. */
+  /** Someone at the door, with the right proof. The answer arrives through the outbox. */
   knock(guest: Guest, now: number) {
     const { door } = this.saved
     if (door === 'closed') return this.out.drop(guest.id, 'closed')
-    if (guest.linked && door === 'link') this.admit(guest, now)
+    if (door === 'link') this.admit(guest, now)
     else {
-      // Counted apart, so strangers who only have the code can't keep out those who have the link.
-      const alike = [...this.guests.values()].filter((g) => g.linked === guest.linked)
-      if (alike.length >= MAX_GUESTS) return this.out.drop(guest.id, 'full')
+      if (this.guests.size >= MAX_GUESTS) return this.out.drop(guest.id, 'full')
       this.guests.set(guest.id, guest)
-      this.out.to(guest.id, { type: 'knocking', id: guest.id })
+      this.out.to([guest.id], { type: 'knocking', id: guest.id })
       this.announce(guest)
     }
     this.finish(now)
   }
 
-  /** Whether the proof belongs to this room's invitation link. */
-  opens(proof: string | undefined) {
-    return proof !== undefined && hash(proof) === this.saved.lock
+  /** Whether the proof belongs to this room's invitation. */
+  opens(proof: string) {
+    return hash(proof) === this.saved.lock
   }
 
   /** Whether the token belongs to that person's place. */
@@ -244,12 +247,12 @@ export class Room {
   /** The person takes their place back, once the token has been checked. */
   resume(id: string, token: string, now: number) {
     this.person(id)!.goneAt = null
-    this.dirty = true
+    this.behind = true
     // Loading rather than away: the room must not stop because they have not reported yet.
     this.live.set(id, fresh(this.saved.media ? 'loading' : 'away'))
     this.welcome(id, token, now)
-    if (id === this.saved.host) this.handover = true
-    this.changed = true
+    if (id === this.saved.host) this.changed = this.handover = true
+    else this.later(now)
     this.finish(now)
   }
 
@@ -265,7 +268,8 @@ export class Room {
     if (live.player !== 'away') this.watched(goneAt)
     this.live.delete(id)
     person.goneAt = goneAt
-    this.dirty = this.changed = true
+    this.behind = true
+    this.later(now)
   }
 
   tick(now: number) {
@@ -275,7 +279,7 @@ export class Room {
   /** When `tick` has to run next. Only looks ahead, so call it after `tick`. */
   deadline(now: number) {
     const { phase, until, people, born } = this.saved
-    const times = [born + WAIT.room]
+    const times = [born + WAIT.room, this.tellAt]
     if (phase === 'waiting') times.push(until)
     for (const { goneAt } of people)
       if (goneAt !== null) times.push(goneAt + WAIT.gone, goneAt + WAIT.seat)
@@ -287,7 +291,7 @@ export class Room {
     const live = this.live.get(id)
     if (!live) return
     const refused = this.handle(id, live, message, now)
-    if (refused) this.out.to(id, { type: 'error', code: refused, re: message.type })
+    if (refused) this.out.to([id], { type: 'error', code: refused, re: message.type })
     this.finish(now)
   }
 
@@ -297,7 +301,7 @@ export class Room {
       case 'status':
         return this.report(id, live, m, now)
       case 'say':
-        for (const other of this.live.keys()) this.out.to(other, { type: 'say', from: id, body: m.body })
+        this.out.to(this.live.keys(), { type: 'say', from: id, body: m.body })
         return
       case 'card':
         this.person(id)!.card = m.body
@@ -335,13 +339,13 @@ export class Room {
         s.door = m.door ?? s.door
         for (const guest of [...this.guests.values()]) {
           if (s.door === 'closed') this.dismiss(guest.id, 'closed')
-          else if (s.door === 'link' && guest.linked) this.admit(guest, now)
+          else if (s.door === 'link') this.admit(guest, now)
         }
         break
       case 'admit': {
         const guest = this.guests.get(m.id)
         if (!guest) return 'unknown-person'
-        this.admit(guest, now, m.reply)
+        this.admit(guest, now)
         break
       }
       case 'deny':
@@ -447,8 +451,9 @@ export class Room {
       s.phase === 'playing' && this.isReady(live) && m.player === 'loading' && m.hold === s.hold
     if (live.player === m.player && live.match === m.match && live.hold === m.hold) return
     if (live.player !== 'away' && m.player === 'away') this.watched(now)
+    // Outside a wait, nobody else can see which stop a report belongs to.
+    if (live.player !== m.player || live.match !== m.match || s.phase === 'waiting') this.later(now)
     Object.assign(live, { player: m.player, match: m.match, hold: m.hold })
-    this.changed = true
     if (!stalled) return
     const person = this.person(id)!
     // One slow computer can stop the others now and then, not all the time.
@@ -456,7 +461,7 @@ export class Room {
       if (this.skipped(id, now)) return
       if (now - person.stalledAt < WAIT.skip) {
         person.skipUntil = now + WAIT.skip
-        this.dirty = true
+        this.behind = true
         return
       }
     }
@@ -464,6 +469,11 @@ export class Room {
     this.stop(this.positionAt(now), 'waiting')
     this.waitFor(WAIT.seek, now)
     this.act('stall', id)
+  }
+
+  /** For what can reach the others a moment later. */
+  private later(now: number) {
+    this.tellAt = Math.min(this.tellAt, now + TOGETHER)
   }
 
   /** Stops the room at a position that everyone has to load again. */
@@ -480,7 +490,7 @@ export class Room {
   /** Somebody was at the player until then. */
   private watched(until: number) {
     this.saved.watchedAt = Math.max(this.saved.watchedAt, until)
-    this.dirty = true
+    this.behind = true
   }
 
   /** Never shortens a wait: opening a new episode takes longer than a seek. */
@@ -562,10 +572,11 @@ export class Room {
         this.dirty = this.changed = true
       }
     }
-    if (!this.changed) return
-    this.changed = false
-    const state = this.state(now)
-    for (const id of this.live.keys()) this.out.to(id, { type: 'state', state })
+    if (!this.changed && now < this.tellAt) return
+    this.dirty ||= this.behind
+    this.changed = this.behind = false
+    this.tellAt = Infinity
+    this.out.to(this.live.keys(), { type: 'state', state: this.state(now) })
     if (!this.handover) return
     this.handover = false
     for (const guest of this.guests.values()) this.announce(guest)
@@ -575,17 +586,11 @@ export class Room {
     return this.saved.people.find((p) => p.id === id)
   }
 
-  private announce({ id, linked, card, hello }: Guest) {
-    this.out.to(this.saved.host, {
-      type: 'knock',
-      id,
-      linked,
-      ...(card && { card }),
-      ...(hello && { hello }),
-    })
+  private announce({ id, card }: Guest) {
+    this.out.to([this.saved.host], { type: 'knock', id, ...(card && { card }) })
   }
 
-  private admit(guest: Guest, now: number, reply?: string) {
+  private admit(guest: Guest, now: number) {
     const { people } = this.saved
     if (people.length >= MAX_PEOPLE) {
       const [oldest] = people.filter((p) => p.goneAt !== null).sort((a, b) => a.goneAt! - b.goneAt!)
@@ -593,35 +598,27 @@ export class Room {
       this.remove(oldest.id, now)
     }
     this.dequeue(guest.id)
-    this.seat(guest.id, guest.card ?? '', now, reply)
+    this.seat(guest.id, guest.card ?? '', now)
   }
 
-  private seat(id: string, card: string, now: number, reply?: string) {
+  private seat(id: string, card: string, now: number) {
     const token = secret()
     this.saved.people.push({ id, card, key: hash(token), goneAt: null, skipUntil: 0, stalledAt: 0 })
     // Until they open the episode, the room doesn't wait for them.
     this.live.set(id, fresh('away'))
     this.dirty = this.changed = true
-    this.welcome(id, token, now, reply)
+    this.welcome(id, token, now)
   }
 
-  private welcome(id: string, token: string, now: number, reply?: string) {
+  private welcome(id: string, token: string, now: number) {
     const { code } = this.saved
-    this.out.to(id, {
-      type: 'welcome',
-      code,
-      id,
-      token,
-      now,
-      ...(reply && { reply }),
-      state: this.state(now),
-    })
+    this.out.to([id], { type: 'welcome', code, id, token, now, state: this.state(now) })
   }
 
   /** Takes someone out of the queue at the door, and tells the host. */
   private dequeue(id: string) {
     const waiting = this.guests.delete(id)
-    if (waiting) this.out.to(this.saved.host, { type: 'knock-over', id })
+    if (waiting) this.out.to([this.saved.host], { type: 'knock-over', id })
     return waiting
   }
 

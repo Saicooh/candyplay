@@ -1,5 +1,6 @@
 import { network, newCode } from './address.ts'
 import { refuse, type RoomObject } from './object.ts'
+import { PAGE, page } from './page.ts'
 import { CODE, PROTOCOL } from './protocol.ts'
 
 export { RoomObject } from './object.ts'
@@ -14,6 +15,10 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url)
     if (pathname === '/health') return Response.json({ ok: true, protocol: PROTOCOL })
+    if (PAGE.test(pathname)) {
+      const { status, headers, body } = page(request.method, request.headers.get('If-None-Match'))
+      return new Response(body, { status, headers })
+    }
     const path = /^\/v1\/rooms(?:\/([^/]+))?$/.exec(pathname)
     if (!path) return refuse(404, 'not-found')
     if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket')
