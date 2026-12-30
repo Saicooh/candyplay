@@ -96,20 +96,41 @@ function M.target()
         if S.position >= s.from and S.position < s.to-0.5 then return s end
     end
 end
-function M.skip()
-    local s = M.target()
-    if not s then return false end
-    if room.blocked() then return true end
-    if S.duration > 0 and s.to > S.duration-END then
+-- Keep each block available on rewind or undo, even after a chapter refresh.
+local skipped = {intro={}, ending={}}
+local function skip(s, position, at_end)
+    local seen = skipped[s.kind.id]
+    if seen then seen[s.from] = true end
+    if at_end then
         mp.commandv('seek', S.duration-0.2, 'absolute+exact')
         if not room.on then mp.set_property_bool('pause', false) end
         return true
     end
-    S.undo = {pos=S.position, till=B.now()+8}
+    S.undo = {pos=position, till=B.now()+8}
     mp.commandv('seek', s.to, 'absolute+exact')
     S.wake()
     S.say(s.kind.done, 2.5)
     return true
+end
+function M.skip()
+    local s = M.target()
+    if not s then return false end
+    if room.blocked() then return true end
+    return skip(s, S.position, S.duration > 0 and s.to > S.duration-END)
+end
+local enabled = {intro=B.cfg.autoSkipIntro, ending=B.cfg.autoSkipEnding}
+if B.cfg.skipIntro and not room.on and (enabled.intro or enabled.ending) then
+    mp.observe_property('time-pos', 'number', function(_, pos)
+        if not pos or not S.ready or not S.live or S.duration <= 0 or S.pause or S.seeking
+            or S.ended or S.card or S.panel == 'marks' or S.compare then return end
+        for _, s in ipairs(M.all()) do
+            local id = s.kind.id
+            if enabled[id] and not skipped[id][s.from] and pos >= s.from and pos < s.to-0.5 then
+                -- Preserve even a short post-credits scene.
+                return skip(s, pos, s.to >= S.duration)
+            end
+        end
+    end)
 end
 function M.undo()
     if not S.undo then return false end

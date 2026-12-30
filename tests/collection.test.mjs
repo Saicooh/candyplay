@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { missingEpisodes, readPlaylists, rememberQueue, recoverQueue } from '../src/lib/collection.ts'
 import { aired, continuations } from '../src/lib/continuations.ts'
 import { readSettings, serializeSettings } from '../src/lib/settings.ts'
+import { playbackSkips, saveSeriesSkips } from '../src/lib/seriesSkips.ts'
 import { run, skip } from './lua.mjs'
 
 test('Faltantes distingue huecos, archivos movidos, discos desconectados y extras', () => {
@@ -109,6 +110,88 @@ test('Las secuelas excluyen títulos locales, pendientes, duplicados, adultos, m
   )
   assert.equal(aired({ status: 'FINISHED', episodes: 12 }, 80000), 12)
   assert.equal(aired({ status: 'NOT_YET_RELEASED', episodes: 12 }, 80000), 0)
+})
+
+test('Los saltos de una serie se aplican a todas sus temporadas y se pueden restablecer', (ctx) => {
+  const saved = new Map()
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  ctx.after(() => {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original)
+    else delete globalThis.localStorage
+  })
+  Object.defineProperty(globalThis, 'localStorage', {
+    configurable: true,
+    value: {
+      setItem: (k, v) => saved.set(k, v),
+      getItem: (k) => saved.get(k),
+      removeItem: (k) => saved.delete(k),
+    },
+  })
+  const prefs = { autoSkipIntro: true, autoSkipEnding: false }
+  const series = { seriesId: 7, season: 1 }
+  saveSeriesSkips(series, { intro: 'manual', ending: 'auto' })
+  assert.deepEqual(playbackSkips({ seriesId: 7, season: 2 }, prefs), {
+    autoSkipIntro: false,
+    autoSkipEnding: true,
+  })
+  assert.deepEqual(playbackSkips({ seriesId: 8 }, prefs), prefs)
+  saveSeriesSkips(series, { intro: 'default', ending: 'auto' })
+  assert.equal(playbackSkips(series, prefs).autoSkipIntro, true)
+  assert.equal(playbackSkips(series, { ...prefs, autoSkipIntro: false }).autoSkipIntro, false)
+  assert.equal(playbackSkips(series, prefs).autoSkipEnding, true)
+  saveSeriesSkips(series, { intro: 'default', ending: 'default' })
+  assert.equal(saved.size, 0)
+  assert.deepEqual(playbackSkips(series, prefs), prefs)
+})
+
+test('Los saltos automáticos son opcionales e independientes', () => {
+  const prefs = readSettings('{"autoSkipIntro":"false","autoSkipEnding":true}')
+  assert.equal(prefs.autoSkipIntro, false)
+  assert.equal(readSettings(serializeSettings(prefs)).autoSkipEnding, true)
+  assert.equal(readSettings(null).autoSkipEnding, false)
+})
+
+test('mpv salta cada tramo elegido una vez y conserva la escena final', { skip }, () => {
+  for (const [opts, expected] of [
+    [{}, []],
+    [{ autoSkipIntro: true }, [30, 10]],
+    [{ autoSkipEnding: true }, [98]],
+    [{ autoSkipIntro: true, autoSkipEnding: true }, [30, 10, 98]],
+    [{ autoSkipIntro: true, skipIntro: false }, []],
+    [{ autoSkipIntro: true, room: {} }, []],
+  ]) {
+    const seeks = run(
+      `
+      local marks = require 'marks'
+      local command, jumps = mp.commandv, {}
+      mp.commandv = function(name, to)
+        assert(name == 'seek')
+        jumps[#jumps+1] = to
+      end
+      S.ready, S.live, S.duration = true, true, 100
+      local chapters = {{title='Recap',time=0},{title='OP',time=10},{title='Story',time=30},
+        {title='ED',time=80},{title='Post-credits',time=98}}
+      observed['chapter-list'](nil, chapters)
+      local move = observed['time-pos']
+      move(nil, 1)
+      S.pause = true
+      move(nil, 10)
+      assert(#jumps == 0)
+      S.pause = false
+      move(nil, 10)
+      if S.undo then assert(marks.undo()) end
+      observed['chapter-list'](nil, chapters)
+      move(nil, 11)
+      move(nil, 81)
+      move(nil, 82)
+      mp.commandv = command
+      B.write('result.json', {count=#jumps, jumps=jumps})
+    `,
+      { opts },
+    )
+    assert.equal(seeks.count, expected.length)
+    if (seeks.count) assert.deepEqual(seeks.jumps, expected)
+  }
 })
 
 test('Los capítulos conservan campos vacíos y recuperan valores inválidos', () => {

@@ -318,6 +318,8 @@
       "skipExtras": "Skip filler and recaps",
       "skipExtrasNote": "Autoplay uses AnimeFillerList and MyAnimeList labels. Mixed episodes still play. Skipped episodes stay unwatched and your queue stays in order.",
       "skipIntro": "Offer to skip intros and credits",
+      "autoSkipIntro": "Automatically skip the opening",
+      "autoSkipEnding": "Automatically skip the ending",
       "spoilers": "Hide spoilers",
       "spoilersNote": "Hides titles and images of later episodes and thumbnails of scenes you haven't reached yet.",
       "fullscreen": "Start in full screen",
@@ -711,6 +713,11 @@
     },
     "marks": {
       "title": "Intro and credits",
+      "series": "Skipping across all seasons of this series",
+      "inherit": "Default ({mode})",
+      "auto": "Automatic",
+      "manual": "Manual",
+      "disabled": "To use these skips, turn on “Offer to skip intros and credits” in Settings → Playback.",
       "sample": "The example series have no videos to listen to.",
       "text": {
         "one": "The audio of {n} file will be compared to find the intro and credits. Your own marks are kept.",
@@ -733,8 +740,8 @@
       },
       "comparing": "Comparing…",
       "found": {
-        "one": "Found the intro in {intros} of {n} episode and the credits in {endings}. The player will offer to skip them.",
-        "other": "Found the intro in {intros} of {n} episodes and the credits in {endings}. The player will offer to skip them."
+        "one": "Found the intro in {intros} of {n} episode and the credits in {endings}.",
+        "other": "Found the intro in {intros} of {n} episodes and the credits in {endings}."
       },
       "none": "No song repeats across these episodes.",
       "intro": "Intro",

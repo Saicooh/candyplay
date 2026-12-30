@@ -117,6 +117,10 @@ To change the size, color and outline, go to **Settings → Subtitles**. **Keep 
 
 ### Intros and credits
 
+Open **Intro and credits** from the series menu. Choose **Automatic**, **Manual**, or **Default** separately for each segment. Choices are saved immediately for all seasons. **Default** follows any changes you make in **Settings → Playback**.
+
+In **Settings → Playback**, enable **Offer to skip intros and credits**. You can turn on **Automatically skip the opening**, **Automatically skip the ending**, or both. Both skips are manual by default. Rewind to watch a skipped segment. In rooms, skipping is always manual.
+
 In **Settings → Playback → Skippable chapters**, enter comma-separated terms for openings, endings, previews and recaps. Clear a field to disable title matching for that category. Short tags like `OP`, `ED` and `PV` can have numbers.
 
 If the video has chapters for the intro or credits, the button to skip them appears on its own. If a chapter identifies a mid-credits or post-credits scene, the skip ends before that scene. If it doesn't, open the series menu and choose **Intro and credits**. Candyplay compares the audio of the season's episodes to find the songs that repeat. It needs at least two episodes, and works better with more.

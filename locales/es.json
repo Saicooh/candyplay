@@ -321,6 +321,8 @@
       "skipExtras": "Omitir relleno y resúmenes",
       "skipExtrasNote": "Al pasar de episodio automáticamente, usa las etiquetas de AnimeFillerList y MyAnimeList. Los episodios mixtos sí se reproducen. No afecta a la cola ni marca los episodios omitidos como vistos.",
       "skipIntro": "Ofrecer saltar introducción y créditos",
+      "autoSkipIntro": "Saltar el opening automáticamente",
+      "autoSkipEnding": "Saltar el ending automáticamente",
       "spoilers": "Ocultar spoilers",
       "spoilersNote": "Oculta los títulos e imágenes de episodios posteriores y las miniaturas de escenas a las que aún no has llegado.",
       "fullscreen": "Iniciar en pantalla completa",
@@ -720,6 +722,11 @@
     },
     "marks": {
       "title": "Introducción y créditos",
+      "series": "Saltos en todas las temporadas de esta serie",
+      "inherit": "General ({mode})",
+      "auto": "Automático",
+      "manual": "Manual",
+      "disabled": "Para usar estos saltos, activa «Ofrecer saltar introducción y créditos» en Ajustes → Reproducción.",
       "sample": "Las series del ejemplo no tienen vídeos que escuchar.",
       "text": {
         "one": "Se comparará el audio de {n} archivo para detectar la introducción y los créditos. Tus marcas se conservan.",
@@ -742,8 +749,8 @@
       },
       "comparing": "Comparando…",
       "found": {
-        "one": "Introducción en {intros} de {n} episodio y créditos en {endings}. El reproductor ofrecerá saltarlos.",
-        "other": "Introducción en {intros} de {n} episodios y créditos en {endings}. El reproductor ofrecerá saltarlos."
+        "one": "Introducción en {intros} de {n} episodio y créditos en {endings}.",
+        "other": "Introducción en {intros} de {n} episodios y créditos en {endings}."
       },
       "none": "No se repite ninguna canción en estos episodios.",
       "intro": "Introducción",

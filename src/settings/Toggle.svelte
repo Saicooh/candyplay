@@ -10,6 +10,8 @@
       | 'autoNext'
       | 'skipExtras'
       | 'skipIntro'
+      | 'autoSkipIntro'
+      | 'autoSkipEnding'
       | 'spoilers'
       | 'discord'
       | 'discordHidePaused'

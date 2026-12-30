@@ -5,12 +5,32 @@
   import { filesOf, findMarks, savedMarks, stopListening } from '../commands/sound'
   import { clock, episodeName, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
+  import { readSeriesSkips, saveSeriesSkips, skipKinds, type SkipKind } from '../lib/seriesSkips'
   import type { Marked } from '../lib/types'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { notices } from '../state/notices.svelte'
+  import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   const m = dialogs.media!
+  let modes = $state(readSeriesSkips(m))
+  function defaultLabel(kind: SkipKind) {
+    const prefs = preferences.saved
+    const auto = kind === 'intro' ? prefs.autoSkipIntro : prefs.autoSkipEnding
+    return t('dialogs.marks.inherit', {
+      mode: t(auto ? 'dialogs.marks.auto' : 'dialogs.marks.manual'),
+    })
+  }
+  function changeMode(kind: SkipKind, select: HTMLSelectElement) {
+    const next = { ...modes, [kind]: select.value }
+    try {
+      saveSeriesSkips(m, next)
+      modes = next
+    } catch (e) {
+      select.value = modes[kind]
+      notices.fail(e)
+    }
+  }
   const season = router.selected ? router.season : m.season
   const turn = dialogs.turn
   let all = $derived((library.ownerOf(m)?.items ?? []).filter((e) => e.season === season))
@@ -70,6 +90,22 @@
   })
 </script>
 
+{#if m.seriesId != null}
+  <fieldset class="series-skips">
+    <legend>{t('dialogs.marks.series')}</legend>
+    {#each skipKinds as kind}
+      <label>
+        {t(`dialogs.marks.${kind}`)}
+        <select value={modes[kind]} onchange={(event) => changeMode(kind, event.currentTarget)}>
+          <option value="default">{defaultLabel(kind)}</option>
+          <option value="auto">{t('dialogs.marks.auto')}</option>
+          <option value="manual">{t('dialogs.marks.manual')}</option>
+        </select>
+      </label>
+    {/each}
+  </fieldset>
+  {#if !preferences.saved.skipIntro}<p>{t('dialogs.marks.disabled')}</p>{/if}
+{/if}
 <p class="crumbs">{m.title} / {seasonName(season)}</p>
 {#if skipped && !loading}<p class="tight">{t('dialogs.marks.skipped', { n: skipped })}</p>{/if}
 {#if loading}
@@ -137,7 +173,9 @@
     {/if}
     <button class="btn primary" onclick={dialogs.close}>{t('dialogs.marks.done')}</button>
   {:else}
-    <button class="btn plain" onclick={dialogs.close}>{t('common.cancel')}</button>
+    <button class="btn plain" onclick={dialogs.close}
+      >{t(running ? 'common.cancel' : 'common.close')}</button
+    >
     {#if episodes.length > 1 && !running && !loading}
       <button class="btn primary" onclick={() => search(false)}>
         <AudioLines />{t('dialogs.marks.search')}
@@ -147,6 +185,15 @@
 </div>
 
 <style>
+  .series-skips {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+  .series-skips select {
+    width: 100%;
+  }
   :global(dialog[open]):has(.marks-table) {
     display: flex;
     flex-direction: column;

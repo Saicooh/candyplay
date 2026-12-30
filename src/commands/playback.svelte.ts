@@ -3,6 +3,7 @@ import { offsetOf } from '../lib/episodeTags'
 import { guide, guideId, overrides } from '../state/episodeTags.svelte'
 import { t } from '../lib/i18n'
 import { playbackPlan } from '../lib/playbackPlan'
+import { playbackSkips } from '../lib/seriesSkips'
 import { shortcuts } from '../lib/shortcuts'
 import { tuning } from '../lib/tuning'
 import type { Media } from '../lib/types'
@@ -113,6 +114,7 @@ function options(
   const prefs = preferences.saved
   return {
     ...prefs,
+    ...playbackSkips(m, prefs),
     // The room gives the player the photos.
     roomPhoto: undefined,
     discord: prefs.discord && !hidden && !m.unsure,

@@ -117,6 +117,10 @@ Para cambiar el tamaño, el color y el borde, ve a **Ajustes → Subtítulos**. 
 
 ### Introducción y créditos
 
+En el menú de una serie, abre **Introducción y créditos**. Para cada tramo puedes elegir **Automático**, **Manual** o **General**. La elección se guarda al instante para todas las temporadas. **General** sigue los cambios que hagas en **Ajustes → Reproducción**.
+
+En **Ajustes → Reproducción**, activa **Ofrecer saltar introducción y créditos**. Puedes elegir **Saltar el opening automáticamente**, **Saltar el ending automáticamente** o ambos. Por defecto los dos saltos son manuales. Si retrocedes, podrás ver el tramo que se saltó. En las salas los saltos siempre son manuales.
+
 En **Ajustes → Reproducción → Capítulos que se pueden saltar**, separa con comas las palabras que indican una introducción, créditos, avance o resumen. Deja el campo vacío para desactivar la detección de ese tipo por título. Las etiquetas cortas como `OP`, `ED` y `PV` admiten números.
 
 Si el vídeo tiene capítulos para la introducción o los créditos, el botón para saltarlos aparece solo. Si hay un capítulo identificado como escena entre créditos o poscréditos, el salto automático termina antes de la escena. Si no los tiene, abre el menú de la serie y elige **Introducción y créditos**. Candyplay compara el audio de los episodios de la temporada para encontrar las canciones que se repiten. Necesita al menos dos episodios y acierta más si hay más.

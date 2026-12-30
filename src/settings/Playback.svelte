@@ -32,6 +32,8 @@
     <Toggle name="skipIntro" title={t('settings.playback.skipIntro')} />
     {#if prefs.skipIntro}
       <div class="dependent" transition:unfold>
+        <Toggle name="autoSkipIntro" title={t('settings.playback.autoSkipIntro')} />
+        <Toggle name="autoSkipEnding" title={t('settings.playback.autoSkipEnding')} />
         <details class="chapters">
           <summary>{t('one.chapters')}<ChevronDown /></summary>
           <p>{t('one.chapterHint')}</p>

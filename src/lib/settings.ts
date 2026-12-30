@@ -28,6 +28,8 @@ export const defaults = {
   autoNext: false,
   skipExtras: false,
   skipIntro: true,
+  autoSkipIntro: false,
+  autoSkipEnding: false,
   introWords: 'opening, intro, op',
   endingWords: 'ending, credit, crédit, cierre, ed',
   previewWords: 'preview, avance, next episode, próximo episodio, pv',
@@ -98,6 +100,8 @@ export const sections = {
     'autoNext',
     'skipExtras',
     'skipIntro',
+    'autoSkipIntro',
+    'autoSkipEnding',
     'introWords',
     'endingWords',
     'previewWords',
@@ -182,6 +186,8 @@ export function readSettings(text: string | null): Settings {
     saved.discord = saved.discord === true
     saved.discordCatalog = saved.discordCatalog === 'mal' ? 'mal' : 'anilist'
     saved.skipExtras = saved.skipExtras === true
+    saved.autoSkipIntro = saved.autoSkipIntro === true
+    saved.autoSkipEnding = saved.autoSkipEnding === true
     saved.manualSync = saved.manualSync === true
     saved.episodeAlerts = saved.episodeAlerts !== false
     saved.episodeTags = saved.episodeTags !== false
