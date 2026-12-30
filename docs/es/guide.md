@@ -121,9 +121,29 @@ Elige **Reproducir sin historial** en el menú del episodio para verlo sin guard
 | `P`      | Buscar una frase en los subtítulos sin ver diálogos de escenas futuras |
 | `C`      | Guardar el fotograma actual en `Imágenes/Candyplay`                    |
 | `W`      | Cambiar a una ventana flotante                                         |
+| `J`      | Ver a las personas y los mensajes de la sala                           |
+| `Y`      | Escribir un mensaje a la sala                                          |
 | `F1`     | Ver todos los atajos del reproductor                                   |
 
 Puedes cambiarlos en **Ajustes → Atajos**. Las teclas para comparar los modos de imagen están en [Modo Fluido y escalado](picture.md).
+
+## Ver en grupo
+
+Varias personas pueden ver un episodio a la vez, cada una en su PC y con su propio archivo. Si alguien pausa, salta o cambia de episodio, pasa lo mismo en los demás reproductores.
+
+1. Abre **Ver en grupo**, escribe tu nombre y pulsa **Crear sala**. También puedes elegir **Ver en grupo** en el menú de un episodio.
+2. Envía el enlace o el código. Quien reciba el enlace lo abre en su navegador, y quien tenga el código lo escribe en **Entrar en una sala**.
+3. Elige un episodio. Candyplay busca en cada PC la copia de esa persona y empieza cuando todos la han cargado.
+
+Quien crea la sala decide si basta con la invitación para entrar o si tiene que aceptar a cada persona, y si controlan el vídeo todos o solo ella. Con **Cuándo empieza → Cuando todos avisen**, el episodio espera a que cada persona pulse **Ya puedo empezar**.
+
+Si no tienes el episodio, puedes elegir el archivo a mano o quedarte en el chat. Si tu copia dura distinto que la del grupo, Candyplay te avisa, porque puede que no vayan a la par.
+
+En el reproductor, pulsa `J` para ver quién está, copiar la invitación y leer los mensajes. Con `Y` escribes uno, y con las teclas del `1` al `6` envías una reacción. Si cierras el reproductor sigues en la sala y puedes volver al episodio.
+
+La velocidad es la misma para todos y no cambia la que tienes en tus ajustes. **Reproducir sin historial** nunca se comparte con la sala.
+
+Una sala termina cuando la cierra quien la lleva, a los pocos minutos de quedarse vacía o al cabo de 24 horas. Para usar [tu propio servidor](../../server/README.es.md), escribe su dirección en **Ajustes → Integraciones**.
 
 ## Personalización
 

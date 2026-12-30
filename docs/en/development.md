@@ -46,6 +46,12 @@ To enable sign-in, register each client once and save its public client ID as a 
 
 For local builds, set the same environment variables or add them to the `[env]` section of `.cargo/config.toml`. Never include a Client Secret or personal tokens in a build.
 
+### Room server
+
+**Watch together** needs a [server](../../server/README.md). Save its address, without `https://`, as the `CANDYPLAY_ROOMS` secret in GitHub Actions. For local builds, set the environment variable of the same name. In a build without it, each person can enter an address in **Settings → Integrations** or join with a link.
+
+Codes entered by hand always go to that address. If you change it, codes from earlier versions stop working in the new ones.
+
 ### Signing key
 
 Save the update signing key as `TAURI_SIGNING_PRIVATE_KEY` in a `release` environment that only accepts `v*` tags and requires your approval. Don't keep a copy in the repository secrets.

@@ -46,6 +46,12 @@ Para incluir el inicio de sesión, registra cada cliente una vez y configura su 
 
 En local, usa las variables de entorno del mismo nombre o la sección `[env]` de `.cargo/config.toml`. Nunca incluyas el Client Secret ni tokens personales en la compilación.
 
+### Servidor de salas
+
+**Ver en grupo** necesita un [servidor](../../server/README.es.md). Guarda su dirección, sin `https://`, como secreto `CANDYPLAY_ROOMS` de GitHub Actions. En local usa la variable de entorno del mismo nombre. Si una compilación no la tiene, cada persona puede escribir la dirección en **Ajustes → Integraciones** o entrar con un enlace.
+
+Los códigos escritos a mano van siempre a esa dirección. Si la cambias, los de las versiones anteriores dejan de servir para las nuevas.
+
 ### Clave de firma
 
 Guarda la clave que firma las actualizaciones como `TAURI_SIGNING_PRIVATE_KEY` en un entorno `release` que solo acepte etiquetas `v*` y requiera tu aprobación. No dejes una copia en los secretos del repositorio.

@@ -24,6 +24,11 @@ Candyplay agrupa los vídeos de tu PC por serie y temporada sin moverlos ni reno
 - Pon episodios en cola, usa la ventana flotante, cambia la velocidad entre 0,5× y 2× y guarda fotogramas como imágenes.
 - **Ocultar spoilers** esconde los títulos y las imágenes de los episodios que aún no has empezado, y **Reproducir sin historial** no guarda tu progreso ni comparte el episodio.
 
+### Ver en grupo
+
+- Crea una sala, envía el enlace y ve el mismo episodio con otras personas, cada una con su archivo. Las pausas, los saltos y los cambios de episodio llegan a todos.
+- Habla y reacciona sin salir del vídeo.
+
 ### Descubrir y llevar la cuenta
 
 - Explora anime por temporada, género o ranking, lee la sinopsis y abre el tráiler. No necesitas una cuenta.
@@ -71,6 +76,8 @@ Si algo no funciona o tienes una idea, [abre una incidencia](https://github.com/
 Tus vídeos y las rutas de los archivos se quedan en tu equipo. Para buscar portadas y sinopsis, Candyplay lee el título en el nombre del archivo o de la carpeta y lo envía a AniList y, si lo configuras, a TMDB. También lo hace con los vídeos que no son anime. Para indicar el relleno y los resúmenes, consulta las páginas públicas de la serie en MyAnimeList y AnimeFillerList. Puedes desactivarlo en **Ajustes → Biblioteca → Buscar fichas automáticamente**.
 
 Si conectas MyAnimeList o AniList, Candyplay envía a esa plataforma el identificador del anime, el número de episodios vistos y el estado de la serie. Al empezar o terminar un anime por primera vez, también envía la fecha correspondiente si falta en tu lista. **Mis listas** consulta los datos de tu cuenta. Cuando guardas una edición también se envían la nota, las fechas, las repeticiones o los comentarios que hayas cambiado. Las credenciales se guardan en el Administrador de credenciales de Windows. Por defecto, Candyplay no comparte nada en Discord.
+
+Al ver en grupo, Candyplay se conecta al servidor de la sala. Tu nombre, los títulos y los mensajes viajan cifrados con una clave que sale de la invitación. El servidor sí ve tu dirección IP, el punto del vídeo y cuándo hace algo cada persona. [Aquí se explica cuánto protege](server/README.es.md#privacidad).
 
 Con **Reproducir sin historial**, el episodio no aparece en Discord ni en los controles multimedia de Windows, y tampoco cuenta para MyAnimeList o AniList.
 

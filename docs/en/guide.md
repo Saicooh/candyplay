@@ -121,9 +121,29 @@ Choose **Play without history** in the episode menu to watch without saving your
 | `P`      | Search the subtitles without seeing dialogue from later scenes |
 | `C`      | Save the current frame to `Pictures/Candyplay`                 |
 | `W`      | Switch to a floating window                                    |
+| `J`      | See the people and messages in the room                        |
+| `Y`      | Write a message to the room                                    |
 | `F1`     | See all the player shortcuts                                   |
 
 You can change them in **Settings → Shortcuts**. The keys for comparing picture modes are in [Smooth mode and upscaling](picture.md).
+
+## Watch together
+
+Several people can watch an episode at the same time, each on their own PC and with their own file. When someone pauses, skips or changes the episode, the other players do the same.
+
+1. Open **Watch together**, enter your name and press **Create room**. You can also choose **Watch together** in an episode's menu.
+2. Send the link or the code. The link opens in a browser, and the code goes in **Join a room**.
+3. Choose an episode. Candyplay finds each person's copy on their PC, and playback starts once everyone has loaded it.
+
+Whoever creates the room decides whether the invitation is enough to get in or each person needs approval, and whether everyone controls the video or only they do. With **When it starts → When everyone says so**, the episode waits until each person presses **I can start now**.
+
+If you don't have the episode, you can pick the file yourself or stay in the chat. If your copy has a different length from the group's, Candyplay tells you, because you may not stay in step.
+
+In the player, press `J` to see who is there, copy the invitation and read the messages. `Y` writes one, and keys `1` to `6` send a reaction. Closing the player doesn't take you out of the room, and you can go back to the episode.
+
+The speed is the same for everyone and doesn't change the one in your settings. **Play without history** is never shared with the room.
+
+A room ends when its host closes it, a few minutes after it empties, or after 24 hours. To use [your own server](../../server/README.md), enter its address in **Settings → Integrations**.
 
 ## Customization
 
