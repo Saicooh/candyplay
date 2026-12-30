@@ -3,14 +3,25 @@ local S = require 'state'
 local T = require 'tracks'
 local image = require 'image'
 local speech = require 'speech'
+local room = require 'room'
 local cfg = B.cfg
 local t = B.t
 local A = {}
 
-function A.pause() if not S.card then mp.commandv('cycle', 'pause') end end
+function A.pause() if not S.card and not room.blocked() then mp.commandv('cycle', 'pause') end end
 local function tell_time() speech.later(function() return speech.time(S.position, S.duration) end) end
-function A.seek(d) mp.commandv('seek', d, 'relative+exact'); S.wake(); tell_time() end
-function A.seek_to(v) mp.commandv('seek', math.max(0, math.min(v, S.duration)), 'absolute+exact'); S.wake(); tell_time() end
+function A.seek(d)
+    if room.blocked() then return end
+    mp.commandv('seek', d, 'relative+exact')
+    S.wake()
+    tell_time()
+end
+function A.seek_to(v)
+    if room.blocked() then return end
+    mp.commandv('seek', math.max(0, math.min(v, S.duration)), 'absolute+exact')
+    S.wake()
+    tell_time()
+end
 function A.mute()
     mp.commandv('cycle', 'mute')
     S.say(mp.get_property_bool('mute') and t('sound.muted') or S.volume == 0 and t('sound.volume', {n=0}) or t('sound.on'), 1)
@@ -28,8 +39,10 @@ function A.volume(d)
 end
 local function speed_label() return t('speed.set', {rate=B.rate(S.speed)}) end
 function A.speed(value)
+    if room.blocked() then return end
     local rate = math.max(B.min_speed, math.min(B.max_speed, math.floor(value*100+0.5)/100))
-    if S.speed ~= rate then
+    if S.speed ~= rate and room.on then room.rate(rate)
+    elseif S.speed ~= rate then
         mp.set_property_number('speed', rate)
         S.speed = mp.get_property_number('speed', rate)
     end

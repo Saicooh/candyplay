@@ -5,6 +5,21 @@ local D = require 'draw'
 local G = T.G
 local t = B.t
 local W = {hits={}, mx=0, my=0, mouse_in=false}
+local notices, measured = {}, 0
+function W.pill(text, y, icon)
+    if not notices[text] then
+        if measured > 20 then notices, measured = {}, 0 end
+        notices[text], measured = D.text_width(text, 17), measured+1
+    end
+    local a = notices[text]+28+(icon and 26 or 0)
+    local mid = S.panel and math.max(a/2+12, (D.w-400)/2) or D.w/2
+    -- Move long notices below the title and the FPS counter when a panel limits the available width.
+    if y < 60 and mid-a/2 < 240 then y = y+(S.fps and 80 or 46) end
+    D.rounded(mid-a/2, y, a, 38, 9, T.over.panel, 12)
+    if icon then D.glyph(mid-a/2+18, y+20, icon, 17, 'FFFFFF', 4) end
+    D.label(mid+(icon and 13 or 0), y+18, text, 17, 'FFFFFF')
+    return mid, y
+end
 
 function W.over(x, y, a, b)
     return a > 0 and W.mouse_in and W.mx >= x and W.mx <= x+a and W.my >= y and W.my <= y+b
@@ -75,7 +90,10 @@ function W.checkbox(id, x, y, a, text, on, fn)
     if focused then W.ring(x, y-17, a, 34, 6) end
 end
 function W.box(x, y, a, b)
-    if S.panel then W.panel = {x=x, y=y, w=a, h=b} end
+    if S.panel then W.panel, W.beside = {x=x, y=y, w=a, h=b}, x end
+    W.sheet(x, y, a, b)
+end
+function W.sheet(x, y, a, b)
     D.rounded(x-5, y, a+10, b+12, 18, '000000', 226)
     D.rounded(x-2, y, a+4, b+5, 15, '000000', 215)
     D.rounded(x, y, a, b, 13, T.C.panel, 0, T.C.edge)

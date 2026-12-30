@@ -10,10 +10,15 @@ use super::{
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::time::{Duration, Instant, SystemTime};
+use std::{
+    collections::VecDeque,
+    time::{Duration, Instant, SystemTime},
+};
 use tokio::{sync::mpsc, time::sleep_until};
 
 const POLL: Duration = Duration::from_millis(200);
+/// The messages that a new player gets, from the ones before it.
+const RECENT: usize = 30;
 /// Clocks drift apart slowly, so asking for the time once a minute is enough.
 const CLOCK: Duration = Duration::from_secs(60);
 
@@ -43,6 +48,8 @@ pub enum Ask {
     Open {
         id: i64,
     },
+    /// The room went on to an episode that this person doesn't have.
+    Close,
     Pick {
         id: i64,
     },
@@ -84,6 +91,8 @@ pub enum Ask {
         me: Card,
     },
     End,
+    /// The controls have just loaded, and what was sent before got lost.
+    Hello,
 }
 pub enum Order {
     Ask(Ask),
@@ -117,6 +126,7 @@ struct Live<T> {
     fits: Option<&'static str>,
     trip: Option<f64>,
     clocks: Vec<Instant>,
+    messages: VecDeque<Value>,
     tell: T,
 }
 
@@ -172,6 +182,7 @@ pub async fn run(
         fits: None,
         trip: None,
         clocks: vec![],
+        messages: VecDeque::new(),
         tell,
     };
     live.publish();
@@ -192,6 +203,8 @@ pub async fn run(
                     live.duration = 0.;
                     live.fits = None;
                     live.follower.attach(n);
+                    // The room has to know that someone is coming before it is asked to start.
+                    live.follower.drive(live.now());
                     live.publish();
                 }
                 Some(Order::Detach) => live.player_left(),
@@ -333,11 +346,18 @@ impl<T: FnMut(Event)> Live<T> {
         said["name"] = json!(card.name);
         said["color"] = json!(card.color);
         said["at"] = json!(at);
+        let mut line = said.clone();
+        line["type"] = json!("said");
+        line["mine"] = json!(from == self.view.me);
         if let Some(pipe) = &self.pipe {
-            let mut said = said.clone();
-            said["type"] = json!("said");
-            said["mine"] = json!(from == self.view.me);
-            pipe.tell(&said);
+            pipe.tell(&line);
+        }
+        if line["text"].is_string() {
+            line["old"] = json!(true);
+            self.messages.push_back(line);
+            if self.messages.len() > RECENT {
+                self.messages.pop_front();
+            }
         }
         (self.tell)(Event::Said(said));
     }
@@ -373,7 +393,15 @@ impl<T: FnMut(Event)> Live<T> {
 
     fn ask(&mut self, ask: Ask) {
         let n = self.follower.n().unwrap_or(0);
-        if self.view.status != Status::In && !matches!(ask, Ask::Open { .. } | Ask::Pick { .. }) {
+        if let Ask::Hello = ask {
+            if let Some(pipe) = &self.pipe {
+                self.messages.iter().for_each(|line| pipe.tell(line));
+            }
+            return self.publish();
+        }
+        if self.view.status != Status::In
+            && !matches!(ask, Ask::Open { .. } | Ask::Close | Ask::Pick { .. })
+        {
             // The answer to what is asked during a cut would come when it no longer matters.
             if let Ask::Away { missing } = ask {
                 self.away = Some(missing);
@@ -401,6 +429,12 @@ impl<T: FnMut(Event)> Live<T> {
             Ask::Open { id } => {
                 if let Some(pipe) = &self.pipe {
                     pipe.tell(&json!({"type": "open", "id": id}));
+                }
+                return;
+            }
+            Ask::Close => {
+                if let Some(pipe) = &self.pipe {
+                    pipe.tell(&json!({"type": "close"}));
                 }
                 return;
             }
@@ -445,6 +479,7 @@ impl<T: FnMut(Event)> Live<T> {
                 json!({"type": "card", "body": self.keys.seal(Kind::Card, &json!(me))})
             }
             Ask::End => json!({"type": "end"}),
+            Ask::Hello => return,
         };
         self.send(message);
     }
@@ -522,6 +557,10 @@ impl<T: FnMut(Event)> Live<T> {
             let command = match out {
                 Out::Room(mut message) => {
                     if message["type"] == "status" {
+                        // The room doesn't wait for whoever stays with the last episode.
+                        if self.away.is_some() && self.follower.opened() != self.follower.n() {
+                            continue;
+                        }
                         self.fits = self.fits();
                         if let Some(fits) = self.fits {
                             message["match"] = json!(fits);

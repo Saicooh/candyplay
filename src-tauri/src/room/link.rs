@@ -8,7 +8,7 @@ use tokio::{
 };
 use tokio_tungstenite::{
     connect_async_with_config,
-    tungstenite::{protocol::WebSocketConfig, Error, Message},
+    tungstenite::{http::Response, protocol::WebSocketConfig, Error, Message},
 };
 
 const PING: Duration = Duration::from_secs(20);
@@ -34,8 +34,14 @@ pub enum News {
     /// Goes with the time it arrived.
     Message(Value, std::time::Instant),
     Lost,
-    /// It won't come back: the server's reason, `no-room` or `unreachable`.
+    /// It won't come back. The server's reason, or why it couldn't be reached.
     Over(String),
+}
+
+/// Whatever is in front of the server also answers with an error when the server is down.
+fn is_ours(answer: &Response<Option<Vec<u8>>>) -> bool {
+    let body = answer.body().as_deref().unwrap_or_default();
+    serde_json::from_slice::<Value>(body).is_ok_and(|v| v["error"].is_string())
 }
 
 /// Ends when the room does, or when nobody is left to listen.
@@ -51,6 +57,8 @@ pub async fn run(
         enter,
     } = entry;
     let (mut tries, mut entered, start) = (0, false, Instant::now());
+    // What to say if it never works.
+    let mut why = "unreachable";
     loop {
         let path = code.as_ref().map(|c| format!("/{c}")).unwrap_or_default();
         let url = format!("{server}/v1/rooms{path}");
@@ -124,15 +132,23 @@ pub async fn run(
                     }
                 }
             }
-            Ok(Err(Error::Http(answer))) if matches!(answer.status().as_u16(), 403 | 404 | 426) => {
-                let _ = news.send(News::Over("no-room".into()));
-                return;
+            Ok(Err(Error::Http(answer))) => {
+                why = match answer.status().as_u16() {
+                    404 if code.is_some() => {
+                        let _ = news.send(News::Over("no-room".into()));
+                        return;
+                    }
+                    409 => "full",
+                    429 => "slow-down",
+                    503 if is_ours(&answer) => "busy",
+                    _ => "unreachable",
+                };
             }
-            _ if !entered && start.elapsed() > FIRST => {
-                let _ = news.send(News::Over("unreachable".into()));
-                return;
-            }
-            _ => {}
+            _ => why = "unreachable",
+        }
+        if !entered && start.elapsed() > FIRST {
+            let _ = news.send(News::Over(why.into()));
+            return;
         }
         if news.send(News::Lost).is_err() {
             return;

@@ -27,7 +27,7 @@ function S.save()
     B.write('status.json', {pos=S.position, dur=S.duration, ended=S.ended, open=S.open, queue=S.queue, choice=S.choice,
         live=S.live, paused=S.pause, elapsed=elapsed, buffering=S.starved == true, hideDiscord=S.hideDiscord,
         changed=S.changed, remember=S.remember, forget=S.forget, sub=S.external, info=S.info, fullscreen=S.fullscreen,
-        delay=S.new_delay, marks=S.new_marks, defects=S.defects, volume=S.volume, speed=S.speed, fps=S.fps})
+        delay=S.new_delay, marks=S.new_marks, defects=S.defects, volume=S.volume, speed=S.own_speed or S.speed, fps=S.fps})
 end
 function S.say(text, seconds)
     S.toast = {text=text, till=now()+(seconds or 1.6)}
@@ -42,6 +42,8 @@ end
 
 for name, kind in pairs({mute='bool', volume='number', speed='number'}) do
     mp.observe_property(name, kind, function(_, v)
+        -- In a room, mpv plays a little faster or slower to stay with the others.
+        if name == 'speed' and cfg.room then return end
         -- mpv's built-in speed shortcuts bypass the panel.
         if name == 'speed' and v and (v < B.min_speed or v > B.max_speed) then
             v = math.max(B.min_speed, math.min(B.max_speed, v))
@@ -57,9 +59,10 @@ end)
 mp.observe_property('duration', 'number', function(_, v) if v and v > 0 then S.duration = v end end)
 mp.observe_property('pause', 'bool', function(_, on)
     S.pause = on == true
-    if S.pause then S.wake() else S.dirty = true end
+    -- A room also pauses mpv to wait for the others, and tells the pauses itself.
+    if S.pause and not cfg.room then S.wake() else S.dirty = true end
     S.save()
-    if S.ready and not S.card then
+    if S.ready and not S.card and not cfg.room then
         speech.tell(on and B.t('time.paused', {time=speech.time(S.position, S.duration)}) or B.t('time.playing'))
     end
 end)

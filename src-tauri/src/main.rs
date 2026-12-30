@@ -150,9 +150,12 @@ fn main() {
         )
         .register_asynchronous_uri_scheme_protocol("cover", covers::serve)
         .setup(|app| {
-            if let Some(window) = app.get_webview_window("main") {
-                fit(&window);
-            }
+            // Without this, pasting an invitation asks for permission to see the clipboard.
+            let config = &app.config().app.windows[0];
+            let window = tauri::WebviewWindowBuilder::from_config(app, config)?
+                .enable_clipboard_access()
+                .build()?;
+            fit(&window);
             let dir = match std::env::var_os("CANDYPLAY_DATA_DIR") {
                 Some(d) => PathBuf::from(d),
                 None => app.path().app_local_data_dir()?,
@@ -178,14 +181,12 @@ fn main() {
             keep_copies(app.handle().clone());
             Ok(())
         })
-        .on_window_event(|window, event| {
-            match event {
-                WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
-                    dropped(window, paths.clone());
-                }
-                WindowEvent::Destroyed => room::goodbye(window.app_handle()),
-                _ => {}
+        .on_window_event(|window, event| match event {
+            WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
+                dropped(window, paths.clone());
             }
+            WindowEvent::Destroyed => room::goodbye(window.app_handle()),
+            _ => {}
         })
         .invoke_handler(commands::handler())
         .run(tauri::generate_context!())

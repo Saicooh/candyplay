@@ -2,6 +2,7 @@
 local B = require 'base'
 local S = require 'state'
 local T = require 'tracks'
+local room = require 'room'
 local M = {}
 local LEAD = 1 -- Seconds of lead-in when replaying a line
 local FORMAT = {ass='ass', ssa='ass', subrip='srt', webvtt='vtt'}
@@ -114,8 +115,13 @@ function M.lines()
     return list, n
 end
 function M.at(l) return l.from+S.delay end
-function M.go(l) mp.commandv('seek', math.max(0, M.at(l)-LEAD), 'absolute+exact'); S.wake() end
+function M.go(l)
+    if room.blocked() then return end
+    mp.commandv('seek', math.max(0, M.at(l)-LEAD), 'absolute+exact')
+    S.wake()
+end
 function M.again()
+    if room.shared() then return end
     local problem = M.problem()
     if problem then return S.say(problem, 2.5) end
     local function back()

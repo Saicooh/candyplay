@@ -168,14 +168,12 @@ pub struct Knock {
     pub id: String,
     #[serde(flatten)]
     pub card: Card,
-    pub linked: bool,
 }
 impl Knock {
     pub fn read(keys: &Keys, message: &Value) -> Option<Self> {
         Some(Self {
             id: message["id"].as_str()?.into(),
             card: Card::open(keys, message["card"].as_str().unwrap_or_default()),
-            linked: message["linked"] == true,
         })
     }
 }

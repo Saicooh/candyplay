@@ -72,6 +72,7 @@
     "lists": "Mis listas",
     "explore": "Explorar",
     "calendar": "Calendario",
+    "together": "Ver en grupo",
     "home": "Inicio",
     "library": "Biblioteca",
     "folders": "Carpetas",
@@ -180,6 +181,7 @@
       "orange": "Naranja",
       "white": "Blanco",
       "yellow": "Amarillo",
+      "green": "Verde",
       "skyBlue": "Celeste",
       "black": "Negro",
       "plum": "Ciruela",
@@ -391,6 +393,32 @@
     }
   },
   "dialogs": {
+    "roomAlone": {
+      "title": "Esto solo lo verás tú",
+      "text": "En esta sala, {host} elige lo que se ve.",
+      "lost": "Se cortó la conexión con la sala, así que los demás no se enterarán.",
+      "confirm": "Verlo por mi cuenta"
+    },
+    "roomChange": {
+      "title": "Cambiar de sala",
+      "text": "Saldrás de la sala en la que estás para entrar en la de la invitación.",
+      "confirm": "Cambiar de sala"
+    },
+    "roomEnd": {
+      "title": "Terminar la sala",
+      "text": "Saldrán todos y la invitación dejará de funcionar.",
+      "confirm": "Terminar para todos"
+    },
+    "roomHost": {
+      "title": "Dar la sala a {name}",
+      "text": "{name} decidirá quién entra, quién controla el vídeo y cuándo termina la sala.",
+      "confirm": "Dar la sala"
+    },
+    "roomKick": {
+      "title": "Sacar a {name}",
+      "text": "Si quiere volver, {name} tendrá que pedir permiso.",
+      "confirm": "Sacar de la sala"
+    },
     "roulette": {
       "title": "Sorpréndeme",
       "all": "Pendientes y en curso",
@@ -923,7 +951,9 @@
     "hide": "Ocultar los controles",
     "diagnosis": "Diagnóstico",
     "help": "Ayuda del reproductor",
-    "quit": "Volver a la biblioteca"
+    "quit": "Volver a la biblioteca",
+    "room": "Sala: personas y mensajes",
+    "chat": "Sala: escribir un mensaje"
   },
   "keys": {
     "space": "Espacio",
@@ -1070,7 +1100,8 @@
       "marks": "Introducción y créditos",
       "lines": "Buscar una frase",
       "scale": "Escalado",
-      "tune": "Opciones de escalado"
+      "tune": "Opciones de escalado",
+      "room": "Sala"
     },
     "actions": {
       "play": "Reproducir",
@@ -1352,6 +1383,107 @@
       "more": "{name}, más",
       "previous": "{name}, {value}, anterior",
       "next": "{name}, {value}, siguiente"
+    },
+    "room": {
+      "people": {
+        "one": "Sala, {n} persona",
+        "other": "Sala, {n} personas"
+      },
+      "connecting": "Entrando en la sala…",
+      "and": "{a} y {b}",
+      "others": "{n} más",
+      "you": "{name} (tú)",
+      "host": "lleva la sala",
+      "state": {
+        "watching": "viendo",
+        "loading": "cargando",
+        "away": "fuera",
+        "missing": "sin este episodio",
+        "different": "otra versión",
+        "offline": "sin conexión"
+      },
+      "hostControls": "Solo {name} controla la reproducción",
+      "everyone": "Ahora todos controlan la reproducción",
+      "hostYou": "Ahora la sala es tuya",
+      "hostNow": "Ahora la sala es de {name}",
+      "joined": {
+        "one": "{names} entró en la sala",
+        "other": "{names} entraron en la sala"
+      },
+      "left": {
+        "one": "{names} salió de la sala",
+        "other": "{names} salieron de la sala"
+      },
+      "closed": {
+        "one": "{names} cerró el vídeo",
+        "other": "{names} cerraron el vídeo"
+      },
+      "paused": "{name} pausó en {time}",
+      "resumed": "{name} reanudó el vídeo",
+      "jumped": "{name} saltó a {time}",
+      "forward": "{name} avanzó {n} s",
+      "back": "{name} retrocedió {n} s",
+      "skipped": {
+        "intro": "{name} saltó la introducción",
+        "ending": "{name} saltó los créditos",
+        "preview": "{name} saltó el avance"
+      },
+      "rated": "{name} puso la velocidad en {rate}",
+      "changed": "{name} cambió de episodio",
+      "stalled": "{name} se quedó sin datos",
+      "waiting": "Esperando a {names}…",
+      "waitingAll": "Esperando a la sala…",
+      "waitingYou": "La sala te espera…",
+      "force": "Empezar sin esperar",
+      "checkHost": "Sala de espera. Reproduce para empezar",
+      "checkGuest": "Sala de espera. Falta que todos estén listos",
+      "hostStarts": "Ahora solo {name} puede empezar",
+      "lost": "Reconectando con la sala…",
+      "returned": "De vuelta en la sala",
+      "offline": "Sin conexión con la sala. Prueba en un momento.",
+      "slow": "Espera un momento antes de enviar otro",
+      "onlyLibrary": "En una sala solo se pueden elegir episodios de la biblioteca",
+      "opening": "Abriendo el episodio para la sala…",
+      "shared": "No disponible en una sala, porque movería el vídeo de los demás",
+      "onlyYou": "Este cambio solo se aplica a tu vídeo.",
+      "noCompare": "En una sala no se puede repetir la escena.",
+      "react": {
+        "heart": "Corazón",
+        "laugh": "Risa",
+        "wow": "Sorpresa",
+        "cry": "Llanto",
+        "fire": "Fuego",
+        "clap": "Aplauso"
+      },
+      "reactions": "Enviar una reacción",
+      "knock": "{name} quiere entrar",
+      "more": "{n} más",
+      "admit": "Aceptar",
+      "deny": "Rechazar",
+      "admitName": "Aceptar a {name}",
+      "denyName": "Rechazar a {name}",
+      "copy": "Copiar la invitación",
+      "copied": "Invitación copiada",
+      "notCopied": "No se pudo copiar. El código es {code}",
+      "write": "Escribir un mensaje",
+      "hint": "Escribe un mensaje",
+      "typing": "{send} para enviar, {close} para cerrar",
+      "empty": "Aún no hay mensajes",
+      "earlier": {
+        "one": "Ver {n} mensaje anterior",
+        "other": "Ver {n} mensajes anteriores"
+      },
+      "lastTitle": "Fin del episodio",
+      "lastText": "No tienes un episodio siguiente.",
+      "forAll": "Se abrirá para toda la sala",
+      "hostPicks": "Lo elige {name}",
+      "over": {
+        "ended": "La sala terminó. Sigues por tu cuenta.",
+        "kicked": "Te sacaron de la sala. Sigues por tu cuenta.",
+        "left": "Saliste de la sala. Sigues por tu cuenta.",
+        "replaced": "Entraste en la sala desde otro lugar. Aquí sigues por tu cuenta.",
+        "lost": "Se perdió la conexión con la sala. Sigues por tu cuenta."
+      }
     }
   },
   "app": {
@@ -1409,6 +1541,7 @@
     "of": "Opciones de {title}",
     "ofEpisode": "Opciones del episodio {episode}",
     "playFromStart": "Reproducir desde el inicio",
+    "together": "Ver en grupo",
     "playPrivately": "Reproducir sin historial",
     "queue": "Añadir a la cola",
     "unqueue": "Quitar de la cola",
@@ -1748,6 +1881,13 @@
       "unknownScreen": "Windows no indica en qué pantalla está Candyplay.",
       "needsWindows": "La reproducción integrada necesita Windows."
     },
+    "room": {
+      "noName": "Escribe tu nombre para entrar en la sala.",
+      "badServer": "Esa dirección de servidor no es válida.",
+      "noServer": "Esta compilación de Candyplay no incluye un servidor de salas. Indica uno en Ajustes.",
+      "badInvite": "La invitación está incompleta o tiene algún carácter equivocado.",
+      "none": "Ya no estás en ninguna sala."
+    },
     "library": {
       "newer": "Una versión más nueva de Candyplay cambió esta biblioteca. Cierra esta ventana y actualiza.",
       "closed": "La biblioteca está cerrada hasta que se resuelva el problema.",
@@ -1896,5 +2036,195 @@
     "next": "Aviso siguiente",
     "previous": "Aviso anterior",
     "new": "Hay {n} avisos de episodios en Inicio."
+  },
+  "room": {
+    "choosing": "Preparando el episodio…",
+    "badLink": "Esa invitación no es válida. Pide que te la manden otra vez.",
+    "people": {
+      "one": "{n} persona",
+      "other": "{n} personas"
+    },
+    "you": "{name} (tú)",
+    "host": "Lleva la sala",
+    "give": "Dar la sala a {name}",
+    "kick": "Sacar a {name}",
+    "leave": "Salir",
+    "end": "Terminar para todos",
+    "choose": "Elegir qué ver",
+    "change": "Cambiar de episodio",
+    "options": "Opciones de la sala",
+    "lobby": {
+      "name": "Tu nombre",
+      "placeholder": "¿Cómo te llamas?",
+      "needName": "Escribe tu nombre para que sepan quién eres.",
+      "color": "Tu color",
+      "seen": "Así te ven los demás",
+      "hello": "Ya estoy aquí",
+      "create": "Crear una sala",
+      "start": "Crear sala",
+      "wanted": "Para ver juntos",
+      "unwanted": "Quitar este episodio",
+      "join": "Entrar en una sala",
+      "invited": "Te han invitado a una sala",
+      "enter": "Entrar",
+      "draft": "Enlace o código",
+      "hint": "Pega el enlace que te han mandado o escribe el código.",
+      "paste": "Pegar",
+      "pasteHere": "Pulsa Ctrl + V para pegar la invitación.",
+      "short": {
+        "one": "Falta un carácter.",
+        "other": "Faltan {n} caracteres."
+      },
+      "long": "Sobran caracteres. El código tiene 16.",
+      "letters": "Revisa el código. Nunca lleva 0, 1, I, L ni O.",
+      "wrongLink": "Ese enlace no es una invitación completa.",
+      "right": "La invitación está completa.",
+      "elsewhere": "Esta sala está en otro servidor: {server}",
+      "noServer": "Esta versión de Candyplay no trae un servidor de salas. Indica uno en Ajustes o entra con un enlace.",
+      "noServerCode": "Para entrar con un código hace falta un servidor en Ajustes. Con el enlace completo no.",
+      "toSettings": "Abrir Ajustes"
+    },
+    "door": {
+      "title": "Quién entra",
+      "link": "Con el enlace",
+      "ask": "Con mi permiso",
+      "closed": "Nadie más"
+    },
+    "control": {
+      "title": "Quién controla el vídeo",
+      "everyone": "Todos",
+      "host": "Solo yo"
+    },
+    "check": {
+      "title": "Cuándo empieza",
+      "off": "En cuanto cargue",
+      "on": "Cuando todos avisen"
+    },
+    "entering": {
+      "creating": "Creando la sala…",
+      "connecting": "Entrando en la sala…",
+      "knocking": "Esperando a que te abran",
+      "knockingText": "Quien lleva la sala tiene que aceptarte."
+    },
+    "states": {
+      "gone": "Se desconectó",
+      "here": "En la sala",
+      "prepared": "Ya puede empezar",
+      "missing": "No tiene el episodio",
+      "away": "No lo está viendo",
+      "loading": "Cargando…",
+      "different": "Viendo otra versión",
+      "watching": "Viendo el episodio"
+    },
+    "mood": {
+      "lost": "Se cortó la conexión. Volviendo a entrar…",
+      "ready": {
+        "one": "{n} de {total} ya puede empezar",
+        "other": "{n} de {total} ya pueden empezar"
+      },
+      "waiting": "Esperando a {names}",
+      "waitingMany": "Esperando a {n} personas",
+      "starting": "Empezando…",
+      "playing": "Reproduciendo, {time}",
+      "untouched": "Todo listo para empezar",
+      "paused": "En pausa en {time}"
+    },
+    "action": {
+      "start": "Empezar",
+      "join": "Ver con el grupo",
+      "back": "Volver al episodio",
+      "ready": "Ya puedo empezar",
+      "find": "Buscar el archivo",
+      "looking": "Buscando el episodio…",
+      "opening": "Abriendo…",
+      "pause": "Pausar para todos",
+      "play": "Reproducir para todos",
+      "force": "Empezar sin esperar"
+    },
+    "idle": {
+      "title": "¿Qué vemos?",
+      "choose": "Elige un episodio y se abrirá para todos.",
+      "empty": "Abre un vídeo y se abrirá para todos.",
+      "wait": "{host} elegirá el episodio."
+    },
+    "note": {
+      "missing": "No encuentro este episodio en tu biblioteca. Si lo tienes, elige el archivo.",
+      "unavailable": "Tu copia de este episodio no está disponible ahora.",
+      "different": "Tu copia no dura lo mismo que la del grupo. Puede que no vayan a la par."
+    },
+    "notice": {
+      "missing": "El grupo verá {episode}, pero no lo encuentro en tu biblioteca.",
+      "left": "El grupo sigue viendo {episode}."
+    },
+    "knock": {
+      "text": "{name} quiere entrar",
+      "admit": "Aceptar",
+      "deny": "Rechazar"
+    },
+    "invite": {
+      "title": "Invitar",
+      "link": "Copiar enlace",
+      "code": "Copiar código",
+      "copied": "Copiado",
+      "closed": "Ahora no puede entrar nadie más."
+    },
+    "chat": {
+      "title": "Chat",
+      "empty": "Todavía no hay mensajes.",
+      "write": "Escribe un mensaje",
+      "send": "Enviar",
+      "latest": "Ir al final",
+      "reactions": "Reacciones",
+      "unread": {
+        "one": "{n} mensaje sin leer",
+        "other": "{n} mensajes sin leer"
+      },
+      "came": "{name} entró en la sala",
+      "went": "{name} salió de la sala",
+      "host": "{name} lleva ahora la sala",
+      "put": "{name} puso {episode}",
+      "now": "Ahora en la sala: {episode}"
+    },
+    "reactions": {
+      "heart": "Me encanta",
+      "laugh": "Qué risa",
+      "wow": "Vaya",
+      "cry": "Qué pena",
+      "fire": "Brutal",
+      "clap": "Aplausos"
+    },
+    "server": {
+      "title": "Servidor de salas",
+      "note": "Déjalo vacío para usar el de Candyplay.",
+      "needed": "Esta versión no trae uno. Escribe la dirección del que uses.",
+      "usual": "El de Candyplay",
+      "wrong": "Esa dirección no es válida."
+    },
+    "refused": {
+      "forbidden": "En esta sala, solo {host} puede hacer eso.",
+      "stale": "Alguien eligió otro episodio antes que tú.",
+      "idle": "Primero hay que elegir un episodio.",
+      "checking": "Todavía faltan personas por avisar.",
+      "lost": "La sala no responde. Prueba otra vez en un momento.",
+      "slowDown": "Vas demasiado rápido. Espera un momento.",
+      "unknown": "La sala no pudo hacer eso."
+    },
+    "over": {
+      "ended": "La sala terminó.",
+      "expired": "La sala se cerró sola porque ya no la usaba nadie.",
+      "kicked": "Te sacaron de la sala.",
+      "denied": "No te dejaron entrar en la sala.",
+      "closed": "En esa sala ya no entra nadie más.",
+      "full": "La sala está llena.",
+      "busy": "El servidor está lleno. Prueba dentro de unos minutos.",
+      "outdated": "Para entrar en esa sala hay que actualizar Candyplay.",
+      "invalid": "La sala no aceptó la invitación. Pide que te la manden otra vez.",
+      "replaced": "Entraste en la sala desde otro sitio.",
+      "unreachable": "No se pudo llegar al servidor de la sala. Revisa la conexión y prueba otra vez.",
+      "noRoom": "Esa sala ya terminó o la invitación no es correcta.",
+      "noSeat": "Pasaste demasiado tiempo sin conexión. Entra otra vez con la invitación.",
+      "slowDown": "Demasiados intentos seguidos. Espera un momento y prueba otra vez.",
+      "unknown": "La sala se cerró."
+    }
   }
 }

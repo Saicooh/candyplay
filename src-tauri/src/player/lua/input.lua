@@ -12,6 +12,8 @@ local panels = require 'panels'
 local screen = require 'screen'
 local speech = require 'speech'
 local window = require 'window'
+local room = require 'room'
+local chat = require 'chat'
 local cfg = B.cfg
 local SPEED_SLIDER = 'panel:speed-slider'
 
@@ -79,11 +81,12 @@ end)
 -- Later bindings take precedence where mouse areas overlap.
 mp.set_key_bindings({{'mbtn_left', press}, {'mbtn_left_dbl', function() if not S.card and not S.panel then window.fullscreen() end end}}, 'candy-video', 'force')
 mp.enable_key_bindings('candy-video', 'allow-hide-cursor')
-for _, name in ipairs({'candy-head', 'candy-bar', 'candy-panel'}) do
+local function button_area(name)
     mp.set_key_bindings({{'mbtn_left', release, press}, {'mbtn_left_dbl', 'ignore'}}, name, 'force')
     mp.set_mouse_area(0, 0, 0, 0, name)
     mp.enable_key_bindings(name)
 end
+for _, name in ipairs({'candy-head', 'candy-bar', 'candy-panel'}) do button_area(name) end
 mp.add_forced_key_binding('mbtn_right', 'candy-menu', function()
     if not S.card and not S.floating then panels.open('more') end
 end)
@@ -122,11 +125,13 @@ local function dismiss()
     if S.card.resume then mp.set_property_bool('pause', false) end
     S.card = nil
 end
-local ORIGIN = {tracks='bar:tracks', doubt='bar:tracks', more='bar:more', list='bar:list', speed='bar:speed'}
+local ORIGIN = {tracks='bar:tracks', doubt='bar:tracks', more='bar:more', list='bar:list', speed='bar:speed', room='bar:room'}
 local WRITTEN = {SPACE=' ', SHARP='#'}
+local function written(key) return WRITTEN[key] or (B.length(key) == 1 and key) end
 local function escape()
     local card = S.card
     if card and (card.kind == 'fluid' or (card.kind == 'next' and not card.done)) then dismiss()
+    elseif card and card.till and room.on then card.till, card.held = nil, true
     elseif card then S.quit()
     elseif S.panel and S.parent then S.parent()
     elseif S.panel then
@@ -173,17 +178,22 @@ local actions = {
     marks=function() panels.open('marks') end, phrase=function() panels.open('lines') end, again=dialogue.again,
     smooth=function() if not S.compare then image.set(not image.on()) end end,
     scale=scaler.toggle,
-    compare=function() panels.compare(); image.replay(not image.on()) end,
+    compare=function()
+        if room.shared() then return end
+        panels.compare()
+        image.replay(not image.on())
+    end,
     full=window.fullscreen, shot=A.capture, diagnosis=function() panels.open('diagnosis') end, help=function() panels.open('help') end,
     hide=function() panels.close(); S.focus = nil; S.last = -math.huge end, quit=S.quit,
+    room=function() panels.open('room') end,
 }
 local quiet = {hide=true, shot=true, time=true, defect=true}
 local always = {pause=true, back=true, forward=true, louder=true, quieter=true, full=true, quit=true, mute=true, time=true}
 local repeated = {back=true, forward=true, louder=true, quieter=true}
 for name, fn in pairs(actions) do
     local key = cfg.keys[name]
-    if key and key ~= '' then
-        local letter = WRITTEN[key] or (B.length(key) == 1 and key)
+    if key and key ~= '' and (room.on or name ~= 'room') then
+        local letter = written(key)
         mp.add_forced_key_binding(key, 'candy-'..name, function()
             if S.panel == 'lines' and letter then lines.type(letter); return screen.draw() end
             if S.card and S.card.kind ~= 'fluid' and not always[name] then return end
@@ -193,7 +203,9 @@ for name, fn in pairs(actions) do
         end, {repeatable=repeated[name] or false})
     end
 end
+local fixed = {}
 local function bind(key, fn, options)
+    fixed[key] = fn
     mp.add_forced_key_binding(key, 'candy-fixed-'..key, function() fn(); screen.draw() end, options)
 end
 bind('TAB', function() move_focus(1) end, {repeatable=true})
@@ -223,7 +235,13 @@ for key, dir in pairs({WHEEL_UP=1, WHEEL_DOWN=-1}) do
     end, {repeatable=true})
 end
 
-local function hold(on) if not S.card then mp.set_property_bool('pause', on) end end
+local function hold(on)
+    if S.card or room.blocked() then return end
+    -- The room already keeps mpv paused while it waits, and any change means giving up the wait.
+    if room.on and S.pause and not room.still() then
+        if on then A.pause() end
+    else mp.set_property_bool('pause', on) end
+end
 bind('PLAYPAUSE', A.pause)
 for _, key in ipairs({'PLAY', 'PLAYONLY'}) do bind(key, function() hold(false) end) end
 for _, key in ipairs({'PAUSE', 'PAUSEONLY', 'STOP'}) do bind(key, function() hold(true) end) end
@@ -238,3 +256,46 @@ bind('NEXT', function() media(1) end)
 bind('PREV', function() media(-1) end)
 bind('FORWARD', function() if mode ~= 'off' then A.seek(cfg.seek) end end)
 bind('REWIND', function() if mode ~= 'off' then A.seek(-cfg.seek) end end)
+
+if room.on then
+    local names = {'candy-room'}
+    local function add(key, fn, options)
+        if not room.free(key) then return end
+        names[#names+1] = 'candy-room-'..key
+        mp.add_forced_key_binding(key, names[#names], function()
+            if S.panel == 'lines' and #key == 1 then lines.type(key) else fn() end
+            screen.draw()
+        end, options)
+    end
+    for i, kind in ipairs(room.KINDS) do add(tostring(i), function() room.react(kind) end) end
+    -- mpv's own shortcuts would only change this player.
+    for key, by in pairs({['[']=1/1.1, [']']=1.1, ['{']=0.5, ['}']=2}) do
+        add(key, function() A.speed(S.speed*by) end, {repeatable=true})
+    end
+    add('BS', function() A.speed(1) end)
+    -- The rest of mpv's own keys: jumps and pauses need permission, and what only this player would do is off.
+    for _, b in ipairs(mp.get_property_native('input-bindings', {})) do
+        local command = b.cmd or ''
+        if b.section == 'default' and not fixed[b.key] and not command:find('^script') then
+            if B.has(command, {'frame-', 'loop', 'playlist-'}) then add(b.key, room.shared)
+            elseif B.has(command, {'seek', 'chapter', 'pause'}) then
+                add(b.key, function() if not room.blocked() then mp.command(command) end end, {repeatable=true})
+            end
+        end
+    end
+    button_area('candy-door')
+    button_area('candy-force')
+    room.finally(function()
+        for _, name in ipairs(names) do mp.remove_key_binding(name) end
+        mp.disable_key_bindings('candy-door')
+        mp.disable_key_bindings('candy-force')
+    end)
+    -- The keys of a headset or of a multimedia keyboard don't write.
+    local others = {}
+    for _, key in ipairs({'PLAYPAUSE', 'PLAY', 'PLAYONLY', 'PAUSE', 'PAUSEONLY', 'STOP'}) do others[key] = fixed[key] end
+    chat.bind(cfg.keys.chat, function()
+        local letter = S.panel == 'lines' and written(cfg.keys.chat)
+        if letter then lines.type(letter) else chat.open() end
+        screen.draw()
+    end, others)
+end

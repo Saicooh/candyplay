@@ -131,6 +131,24 @@ mod tests {
         assert_eq!((&ana.lock, &ana.proof), (&beto.lock, &beto.proof));
     }
 
+    /// The page and the server's documents count on these same numbers.
+    #[test]
+    fn the_example_in_the_protocol_opens() {
+        let keys = Keys::new("JKMNPQRS");
+        let protocol = include_str!("../../../server/PROTOCOL.md");
+        let example = |name| {
+            let (_, rest) = protocol.split_once(name).expect("the example");
+            let lines = rest.lines().take_while(|l| !l.starts_with("```"));
+            lines.map(str::trim).collect::<String>()
+        };
+        assert!(example("\nproof  ").starts_with(&keys.proof));
+        assert!(example("\nlock   ").starts_with(&keys.lock));
+        assert_eq!(
+            keys.open::<Value>(Kind::Card, &example("\ncard   ")),
+            Some(json!({"name": "Ana", "color": "#ff79a6"}))
+        );
+    }
+
     #[test]
     fn secrets_use_the_whole_alphabet() {
         let all: String = (0..200).map(|_| new_secret()).collect();

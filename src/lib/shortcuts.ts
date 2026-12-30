@@ -28,6 +28,8 @@ const actions = [
   { id: 'defect', where: 'video', key: 'b' },
   { id: 'time', where: 'video', key: 't' },
   { id: 'hide', where: 'video', key: 'h' },
+  { id: 'room', where: 'video', key: 'j' },
+  { id: 'chat', where: 'video', key: 'y' },
   { id: 'diagnosis', where: 'video', key: 'd' },
   { id: 'help', where: 'video', key: 'F1' },
   { id: 'quit', where: 'video', key: 'q' },

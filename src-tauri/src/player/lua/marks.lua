@@ -1,6 +1,7 @@
 -- Use manual marks first, then chapters, then audio matches.
 local B = require 'base'
 local S = require 'state'
+local room = require 'room'
 local M = {}
 local t = B.t
 local LENGTH = 90 -- Default span in seconds until the other boundary is set
@@ -58,9 +59,10 @@ end
 function M.skip()
     local s = M.target()
     if not s then return false end
+    if room.blocked() then return true end
     if S.duration > 0 and s.to > S.duration-END then
         mp.commandv('seek', S.duration-0.2, 'absolute+exact')
-        mp.set_property_bool('pause', false)
+        if not room.on then mp.set_property_bool('pause', false) end
         return true
     end
     S.undo = {pos=S.position, till=B.now()+8}
@@ -71,6 +73,7 @@ function M.skip()
 end
 function M.undo()
     if not S.undo then return false end
+    if room.blocked() then return true end
     mp.commandv('seek', S.undo.pos, 'absolute+exact')
     S.undo = nil
     S.wake()

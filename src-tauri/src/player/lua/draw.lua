@@ -48,6 +48,30 @@ function D.text_width(text, size)
     if box and box.x1 > box.x0 then return math.ceil(box.x1-box.x0) end
     return math.ceil(B.length(text)*size*0.46)
 end
+-- libass rounds that box up to its own tiles. Where a mark after the text falls is exact, and it counts the last
+-- space too. A text wider than the window measures at least the window.
+local exact, widths, measured = nil, {}, 0
+local function mark(text, size, font)
+    exact.data = string.format('{\\an7\\pos(0,0)\\fn%s\\fs%d\\bord0\\shad0\\q2}%s |', font, size, text)
+    local box = exact:update()
+    return box and box.x1 > box.x0 and box.x1
+end
+function D.advance(text, size, font)
+    font = font or T.BOLD
+    local key = table.concat({D.scale, size, font, text}, ' ')
+    if not widths[key] then
+        if not exact then
+            exact = mp.create_osd_overlay('ass-events')
+            exact.hidden, exact.compute_bounds = true, true
+        end
+        if measured > 300 then widths, measured = {}, 0 end
+        exact.res_x, exact.res_y = D.w, D.h
+        local full = mark(B.clean(text), size, font)
+        widths[key] = full and (full >= D.w-1 and D.w or full-mark('', size, font)) or B.length(text)*size*0.46
+        measured = measured+1
+    end
+    return widths[key]
+end
 -- Icon size includes the original SVG padding.
 function D.glyph(x, y, code, size, color, align)
     size = size or 21

@@ -155,7 +155,7 @@ pub fn request(line: &Value) -> Option<Value> {
         .as_array()
         .filter(|_| line["event"] == "client-message")?;
     match &args[..] {
-        [name, message] if name == "candy-room" => serde_json::from_str(message.as_str()?).ok(),
+        [name, message] if name == "candy-ask" => serde_json::from_str(message.as_str()?).ok(),
         _ => None,
     }
 }
