@@ -105,7 +105,8 @@ them in again.
 The server sends the whole `state` every time something changes, so a client never has to combine messages. How each
 person is doing (`here`, `player`, `match`, `waitingFor`) can arrive up to 100 ms late, so that a full room hears it
 once and not sixteen times. Anything else, including someone running out of data, goes out at once and takes those
-changes along. A `status` that changes nothing for the others isn't passed on.
+changes along. After 20 of those in a row, with 5 more a second, they also wait up to 100 ms. A `status` that changes
+nothing for the others isn't passed on.
 
 | Field                     | Meaning                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------------- |
@@ -274,7 +275,9 @@ another one.
 | People in a room        | 16, counting the places of those who dropped                                                            |
 | People at the door      | 8. The next one gets `bye` with `full`                                                                  |
 | Life of a room          | 24 hours, or 5 minutes after the last person drops, up to 15 if the connection was lost without closing |
-| Messages per connection | 40 at once and 10 a second. Beyond that, `too-fast`                                                     |
+| Messages per connection | 40 at once and 10 a second, counting ping and pong frames. Beyond that, `too-fast`                      |
+| Pieces of a message     | 16 frames. Send each message whole                                                                      |
+| Waiting to be read      | 256 KB or 200 messages for each person. Beyond that, the connection is cut                              |
 | `say` per connection    | 6 at once and 1 a second. The rest get `slow-down`                                                      |
 | `info`, `body`          | 2048 characters                                                                                         |
 | `card`                  | 512 characters                                                                                          |

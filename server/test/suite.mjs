@@ -313,6 +313,6 @@ export function suite(stored) {
     } while (answer[0] === 101 && ++created < 25)
     assert.deepEqual(answer, [429, 'slow-down'])
     assert.ok(created >= 10 && created <= 20, String(created))
-    assert.deepEqual(await knockHttp('/v1/rooms', from('2001:db8:1:3::1')), [101])
+    assert.deepEqual(await knockHttp('/v1/rooms', from('2001:db8:1:103::1')), [101])
   })
 }

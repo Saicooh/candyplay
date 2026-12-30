@@ -10,12 +10,13 @@ export function newCode() {
   return code
 }
 
-/** An IPv6 home gets a whole /64, so counting single addresses would limit nobody. */
+/** An IPv6 home gets up to a whole /56, so counting single addresses, or even each /64, would limit nobody. */
 export function network(address: string) {
   // How a server that listens on IPv6 sees an IPv4 address.
   const ip = address.replace(/^::ffff:(?=\d+\.)/i, '')
   if (!ip.includes(':')) return ip
   const [left, right = []] = ip.split('::').map((half) => half.split(':').filter(Boolean))
   const zeros = Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0')
-  return [...left, ...zeros, ...right].slice(0, 4).join(':')
+  const [a, b, c, d] = [...left, ...zeros, ...right].map((group) => parseInt(group, 16))
+  return [a, b, c, d & 0xff00].map((group) => group.toString(16)).join(':')
 }

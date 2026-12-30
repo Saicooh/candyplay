@@ -5,7 +5,7 @@ export const PROTOCOL = 1
 /** Longest value of each field, in characters. */
 export const LIMITS = { message: 8192, card: 512, media: 2048, say: 2048 }
 export const MAX_PEOPLE = 16
-/** People at the door with the invitation link, and as many again without it. */
+/** People at the door, waiting for the host. */
 export const MAX_GUESTS = 8
 /** Seven days, in milliseconds. */
 export const MAX_POSITION = 604_800_000

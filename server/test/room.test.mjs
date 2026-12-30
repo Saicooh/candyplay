@@ -200,6 +200,34 @@ test('a room that comes back from its file counts everybody as dropped from then
   )
 })
 
+test('changes without end go out in groups, and nothing is lost', () => {
+  const p = new Party()
+  p.join()
+  p.send('host', 'media', { after: 0, info: 'episode1' })
+  const told = () => p.inbox.get('guest1').filter((m) => m.type === 'state').length
+  const before = told()
+  const writes = p.writes
+  // Two people dragging the position as fast as the server lets them, for ten seconds.
+  for (let i = 1; i <= 200; i++) {
+    p.send('host', 'seek', { media: 1, position: i * 1000 })
+    p.wait(50)
+  }
+  p.wait(200)
+  assert.ok(told() - before <= 160, `${told() - before} states`)
+  assert.ok(p.writes - writes <= 160, `${p.writes - writes} writes`)
+  assert.equal(p.inbox.get('guest1').at(-1).state.position, 200_000)
+  assert.equal(JSON.parse(p.stored).position, 200_000)
+
+  // By hand, everything goes out at once.
+  p.wait(10_000)
+  for (let i = 0; i < 10; i++) {
+    const seen = told()
+    p.send('host', 'seek', { media: 1, position: i })
+    assert.equal(told(), seen + 1)
+    p.wait(150)
+  }
+})
+
 test('what cannot wait takes along what was waiting', () => {
   const { party, ids } = watching()
   const heard = () => party.inbox.get('host').filter((m) => m.type === 'state').length

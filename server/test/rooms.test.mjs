@@ -153,6 +153,70 @@ test('someone who does not read is let go before they fill the memory', async ()
   host.send('card', { body: 'bmFtZQ' })
   assert.equal((await guest.closed).code, 1006)
   await host.state((s) => s.people.some((p) => !p.here))
+
+  // Many short texts take more memory than their length says.
+  const other = enter(code)
+  const seat = await other.get('welcome')
+  const link = server.places.get(code).named.get(seat.id)
+  while (link.unread) await new Promise(setImmediate)
+  link.unread = 200
+  other.ws.send('ping')
+  assert.equal((await other.closed).code, 1006)
+})
+
+/** A connection that can break the rules that every WebSocket client keeps. */
+async function raw(code) {
+  const socket = connect(new URL(at.url).port, '127.0.0.1').on('error', () => {})
+  socket.setNoDelay(true)
+  socket.write(
+    `GET /v1/rooms/${code} HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n` +
+      `Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n`,
+  )
+  await once(socket, 'data')
+  let heard = Buffer.alloc(0)
+  socket.on('data', (data) => (heard = Buffer.concat([heard, data])))
+  return {
+    socket,
+    heard: () => heard,
+    /** With a mask of zeros, which leaves the content as it is. */
+    frame: (first, content = '') =>
+      socket.write(
+        Buffer.concat([Buffer.from([first, 0x80 | content.length, 0, 0, 0, 0]), Buffer.from(content)]),
+      ),
+  }
+}
+const [TEXT, MORE, PING, PONG] = [0x01, 0x00, 0x89, 0x8a]
+
+test('a message in too many pieces closes the connection', async () => {
+  const { code } = await create()
+  const pieces = await raw(code)
+  pieces.frame(TEXT, '{')
+  for (let i = 0; i < 40; i++) pieces.frame(MORE)
+  await once(pieces.socket, 'close')
+  assert.ok(pieces.heard().includes(Buffer.from([0x88, 2, 1008 >> 8, 1008 & 255])))
+
+  // The beginning of a message of 32 KiB, and then its content byte by byte.
+  const { socket } = await raw(code)
+  socket.write(Buffer.from([0x81, 0xfe, 0x80, 0, 0, 0, 0, 0]))
+  let bytes = 0
+  while (!socket.destroyed && bytes < 2000) {
+    socket.write('a')
+    bytes++
+    await new Promise((resolve) => setTimeout(resolve, 1))
+  }
+  assert.ok(bytes < 2000, 'it still listens')
+})
+
+test('control frames count as messages', async () => {
+  const { code } = await create()
+  const pings = await raw(code)
+  pings.frame(PING, 'hi')
+  while (!pings.heard().includes('hi')) await once(pings.socket, 'data')
+  for (let i = 0; i < 60; i++) pings.frame(i % 2 ? PING : PONG)
+  while (!pings.heard().includes('too-fast')) await once(pings.socket, 'data')
+  // They were answered until then, and not after.
+  assert.ok(pings.heard().toString('latin1').split('\x8a').length < 25)
+  pings.socket.destroy()
 })
 
 test('broken connections and nonsense do not stop the server', async () => {

@@ -28,8 +28,8 @@ const CREATE = { burst: 10, perSecond: 10 / 60 }
 const JOIN = { burst: 30, perSecond: 30 / 60 }
 /** Connections open at once from one network. */
 const MAX_FROM_NETWORK = 64
-/** Someone who doesn't read what they are sent must not fill the memory. */
-const MAX_UNREAD = 1 << 20
+/** Someone who doesn't read what they are sent must not fill the memory. Each text also costs some, however short. */
+const MAX_UNREAD = { bytes: 256 * 1024, texts: 200 }
 /** Time for the clients to close their side when the server stops. */
 const FAREWELL = 1000
 
@@ -69,6 +69,13 @@ export class RoomServer {
     noServer: true,
     maxPayload: 32 * 1024,
     perMessageDeflate: false,
+    // Every piece of an unfinished message costs far more memory than its bytes. Clients send each one whole.
+    maxFragments: 16,
+    maxBufferedChunks: 64,
+    // They count as messages, and so do their answers.
+    autoPong: false,
+    // The types don't have it yet.
+    ...({ closeTimeout: 5000 } as object),
   })
   private readonly http = createServer((request, response) => {
     const path = pathOf(request)
@@ -207,6 +214,9 @@ export class RoomServer {
 
 interface Link {
   ws: WebSocket
+  /** Texts that are still waiting to go out. */
+  unread: number
+  sent: () => void
   /** When it connected. */
   at: number
   /** Its last ping. */
@@ -233,7 +243,7 @@ class Place {
       const text = JSON.stringify(message)
       for (const id of ids) {
         const link = this.named.get(id)
-        if (link) send(link.ws, text)
+        if (link) send(link, text)
       }
     },
     drop: (id, reason) => {
@@ -258,11 +268,28 @@ class Place {
 
   connect(ws: WebSocket) {
     const now = Date.now()
-    const link: Link = { ws, at: now, seen: now, buckets: newBuckets(now) }
+    const link: Link = {
+      ws,
+      unread: 0,
+      sent: () => link.unread--,
+      at: now,
+      seen: now,
+      buckets: newBuckets(now),
+    }
     const on = (event: (now: number) => void) => {
       if (this.links.has(link)) this.run((now) => this.links.has(link) && event(now))
     }
     ws.on('message', (data, binary) => on((now) => this.hear(link, binary ? null : String(data), now)))
+    // Browsers and proxies can send these, but nobody needs many.
+    const control = (answer?: Buffer) => (now: number) => {
+      if (!allow(link.buckets, 'all', now)) this.expel(link, 'too-fast', now)
+      else if (answer && link.unread < MAX_UNREAD.texts) {
+        link.unread++
+        ws.pong(answer, false, link.sent)
+      }
+    }
+    ws.on('ping', (data) => on(control(data)))
+    ws.on('pong', () => on(control()))
     ws.on('close', () => on((now) => this.lose(link, now)))
     // A close always follows.
     ws.on('error', () => {})
@@ -295,13 +322,13 @@ class Place {
     if (!allow(link.buckets, 'all', now)) return this.expel(link, 'too-fast', now)
     if (text === 'ping') {
       link.seen = now
-      return link.ws.send('pong')
+      return send(link, 'pong')
     }
     const message = parse(text)
     if (!link.id) this.greet(link, message, now)
     else
       receive(this.room!, link.id, message, link.buckets, now, (answer) =>
-        send(link.ws, JSON.stringify(answer)),
+        send(link, JSON.stringify(answer)),
       )
   }
 
@@ -342,7 +369,7 @@ class Place {
   }
 
   private dismiss(link: Link, reason: ByeReason) {
-    send(link.ws, JSON.stringify({ type: 'bye', reason } satisfies ServerMessage))
+    send(link, JSON.stringify({ type: 'bye', reason } satisfies ServerMessage))
     link.ws.close(4000, reason)
     this.links.delete(link)
     if (link.id) this.named.delete(link.id)
@@ -399,6 +426,8 @@ class Place {
     for (const link of [...this.links]) this.dismiss(link, 'ended')
     this.closed()
     remove(this.file)
+    // Only left behind by a disk that was full.
+    if (this.unsaved) remove(`${this.file}.tmp`)
   }
 }
 
@@ -413,9 +442,11 @@ function remove(file: string) {
 const ROUTE = /^\/v1\/rooms(?:\/([^/]+))?$/
 const pathOf = (request: IncomingMessage) => (request.url ?? '').split('?')[0]
 
-function send(ws: WebSocket, text: string) {
-  if (ws.bufferedAmount > MAX_UNREAD) ws.terminate()
-  else ws.send(text)
+function send(link: Link, text: string) {
+  const { ws } = link
+  if (ws.bufferedAmount > MAX_UNREAD.bytes || link.unread >= MAX_UNREAD.texts) return ws.terminate()
+  link.unread++
+  ws.send(text, link.sent)
 }
 
 function refuse(socket: Duplex, [status, error]: Refusal) {

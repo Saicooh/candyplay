@@ -6,6 +6,7 @@
  * The room owns the clock. Nobody's player is the reference, so one that freezes can't stop the others.
  */
 import { createHash, randomBytes } from 'node:crypto'
+import { fill, take } from './connection.ts'
 import {
   MAX_GUESTS,
   MAX_PEOPLE,
@@ -44,6 +45,8 @@ const COUNTDOWN = 3000
 const PAUSE_REACH = 2000
 /** A full room answers each jump with sixteen reports, so the others hear about them in groups. */
 export const TOGETHER = 100
+/** The changes that go out at once. Beyond what people can do by hand, they also go in groups. */
+const AT_ONCE = { burst: 20, perSecond: 5 }
 
 interface Person {
   id: string
@@ -121,6 +124,7 @@ export class Room {
   private behind = false
   /** Somebody became the host, or came back as such, and doesn't know who is at the door. */
   private handover = false
+  private readonly atOnce = fill(AT_ONCE, 0)
 
   private constructor(saved: Saved, out: Outbox) {
     this.saved = saved
@@ -571,6 +575,11 @@ export class Room {
         })
         this.dirty = this.changed = true
       }
+    }
+    if (this.changed && now < this.tellAt && !take(this.atOnce, AT_ONCE, now)) {
+      this.behind ||= this.dirty
+      this.changed = this.dirty = false
+      this.later(now)
     }
     if (!this.changed && now < this.tellAt) return
     this.dirty ||= this.behind
