@@ -23,6 +23,10 @@ const ANSWER: f64 = 1500.;
 const SETTLE: f64 = 400.;
 /// mpv starts a jump well before this, unless it is stuck.
 const START: f64 = 1000.;
+/// Two orders in a row can become a single jump, and then the first one never starts.
+const JOINED: f64 = 100.;
+/// By now, a jump that hasn't started won't.
+const LOST: f64 = 10_000.;
 /// A jump that ends further than this from its goal wasn't ours, or didn't happen.
 const MISSED: f64 = 500.;
 /// The next jump may well be faster than one that took longer than this.
@@ -96,12 +100,14 @@ pub struct Follower {
     rate: f64,
     /// When the player started the jump that is still going on.
     seeking: Option<f64>,
-    /// When this side ordered a jump that mpv hasn't started, and to where.
-    ordered: Option<(f64, f64)>,
-    /// The goal of one that took too long to start. A player that was frozen does it when it wakes up.
-    late: Option<f64>,
-    /// A jump took too long to start, so it isn't known whether it happened.
+    /// Jumps ordered here that mpv hasn't started: when, and to where.
+    ordered: Vec<(f64, f64)>,
+    /// The ones that should have started already. A player that was frozen does them when it wakes up.
+    late: Vec<(f64, f64)>,
+    /// One of them is the last, so it isn't known where the player is.
     doubt: bool,
+    /// How many more times to look for the place of this stop.
+    tries: u8,
     seek_cost: f64,
     /// The stop whose position has already been looked for.
     sought: Option<u64>,
@@ -236,7 +242,9 @@ impl Follower {
             Player::Seeking => {
                 self.seeking = Some(now);
                 self.position = None;
-                if self.ordered.take().is_none() && self.follows() {
+                if !self.ordered.is_empty() {
+                    self.ordered.remove(0);
+                } else if self.follows() {
                     self.dragged = Some(now);
                 }
             }
@@ -244,6 +252,7 @@ impl Follower {
                 if let Some(start) = self.seeking.take() {
                     self.seek_cost = (now - start).min(SLOW);
                 }
+                self.overdue(now, JOINED);
                 self.steady_at = now + SETTLE;
                 // A stuck player keeps falling behind and jumping, and that must not hide it.
                 self.moved_at = self.moved_at.max(now - STUCK / 2.);
@@ -274,7 +283,8 @@ impl Follower {
             self.ended = false;
             self.sought = None;
             self.seeking = None;
-            self.ordered = None;
+            self.ordered.clear();
+            self.late.clear();
             self.landing = 2;
         }
     }
@@ -330,10 +340,22 @@ impl Follower {
         }
     }
     fn seek(&mut self, position: f64, now: f64) {
-        self.ordered = Some((now, position));
+        self.ordered.push((now, position));
         self.position = None;
         self.recent.clear();
         self.out.push(Out::Seek(position));
+    }
+    fn overdue(&mut self, now: f64, limit: f64) -> bool {
+        let before = self.ordered.len();
+        let late = &mut self.late;
+        self.ordered.retain(|order| {
+            let waits = now - order.0 <= limit;
+            if !waits {
+                late.push(*order);
+            }
+            waits
+        });
+        self.ordered.len() < before
     }
     /// Where the player is now, going by the last time it said so.
     fn here(&self, now: f64) -> Option<f64> {
@@ -353,10 +375,10 @@ impl Follower {
     }
 
     pub fn drive(&mut self, now: f64) {
-        if let Some((_, goal)) = self.ordered.take_if(|(at, _)| now - *at > START) {
-            self.late = Some(goal);
+        if self.overdue(now, START) {
             self.doubt = true;
         }
+        self.late.retain(|(at, _)| now - at < LOST);
         let Some(s) = self.state else { return };
         if s.media.is_none() || self.opened.is_none() {
             return;
@@ -370,8 +392,9 @@ impl Follower {
                     self.dragged = None;
                     // One of ours that mpv was slow to start.
                     let near = |goal: f64| (goal - position).abs() < 2. * DRAG;
-                    let ours = self.place(now).is_some_and(|(_, goal)| near(goal))
-                        || self.late.take().is_some_and(near);
+                    let late = self.late.iter().position(|(_, goal)| near(*goal));
+                    let ours = late.map(|i| self.late.remove(i)).is_some()
+                        || self.place(now).is_some_and(|(_, goal)| near(goal));
                     if !ours {
                         self.answer_by = now + ANSWER;
                         self.say(json!({"type": "seek", "position": position.round().max(0.)}));
@@ -400,20 +423,22 @@ impl Follower {
         if self.sought != Some(s.hold) {
             self.sought = Some(s.hold);
             self.doubt = false;
+            self.tries = 3;
             self.seek(goal, now);
         }
-        if self.seeking.is_some() || self.ordered.is_some() {
+        if self.moving() {
             return;
         }
-        if self.doubt {
+        match self.position {
             // mpv ignores a jump to where it already is, but it could also have lost it.
-            let Some((position, _)) = self.position else {
-                return;
-            };
-            self.doubt = false;
-            if (position - goal).abs() > MISSED {
+            None if self.doubt => return,
+            // Something got in the way: another jump at the same time, or a player that woke up late.
+            Some((position, _)) if (position - goal).abs() > MISSED && self.tries > 0 => {
+                self.tries -= 1;
+                self.doubt = false;
                 return self.seek(goal, now);
             }
+            _ => self.doubt = false,
         }
         self.report(if self.starved { "loading" } else { "ready" }, s.hold);
     }
@@ -444,7 +469,7 @@ impl Follower {
                 .is_some_and(|(p, _)| p < self.duration - 5000_f64.max(self.duration * 0.02));
             return self.report(if cut { "loading" } else { "ready" }, s.hold);
         }
-        let moving = self.seeking.is_some() || self.ordered.is_some();
+        let moving = self.moving();
         let stuck = !moving && now - self.moved_at > STUCK;
         if self.starved || stuck {
             return self.report("loading", s.hold);
@@ -488,6 +513,9 @@ impl Follower {
             push
         };
         self.set_speed(s.rate * (1. - push), now);
+    }
+    fn moving(&self) -> bool {
+        self.seeking.is_some() || !self.ordered.is_empty()
     }
     fn within(&self, position: f64) -> f64 {
         if self.duration > 0. {
