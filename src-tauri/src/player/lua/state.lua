@@ -13,11 +13,14 @@ local S = {
     hideDiscord=cfg.hideDiscord == true,
 }
 function S.wake() S.last = now(); S.dirty = true end
--- Count elapsed playing time independently of seeks, speed and resume position.
-local elapsed, last, playing = 0, now(), false
+-- Count elapsed playing time independently of seeks, speed and resume position, and the video that went by.
+local elapsed, played, last, playing = 0, 0, now(), false
 function S.measure()
     local at = now()
-    if playing then elapsed = elapsed + math.max(0, math.min(3, at - last)) end
+    if playing then
+        local step = math.max(0, math.min(3, at - last))
+        elapsed, played = elapsed + step, played + step*S.speed
+    end
     last = at
     playing = S.ready and S.live and not S.pause and not S.starved and not S.seeking and not S.ended
 end
@@ -25,7 +28,7 @@ function S.save()
     S.measure()
     if not S.ready then return end
     B.write('status.json', {pos=S.position, dur=S.duration, ended=S.ended, open=S.open, queue=S.queue, choice=S.choice,
-        live=S.live, paused=S.pause, elapsed=elapsed, buffering=S.starved == true, hideDiscord=S.hideDiscord,
+        live=S.live, paused=S.pause, elapsed=elapsed, played=played, draft=S.draft, buffering=S.starved == true, hideDiscord=S.hideDiscord,
         changed=S.changed, remember=S.remember, forget=S.forget, sub=S.external, info=S.info, fullscreen=S.fullscreen,
         delay=S.new_delay, marks=S.new_marks, defects=S.defects, volume=S.volume, speed=S.own_speed or S.speed, fps=S.fps})
 end

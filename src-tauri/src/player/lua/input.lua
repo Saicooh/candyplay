@@ -36,6 +36,22 @@ local function slide_to(done)
         s.set(value, done)
     end
 end
+-- mpv tells the first click of a double one as any other, and in a room it would stop everybody for a moment.
+local DOUBLE = mp.get_property_number('input-doubleclick-time', 300)/1000
+local click
+local function press_video()
+    if not room.on then return A.pause() end
+    if click then
+        click:kill()
+        click = nil
+    else
+        click = mp.add_timeout(DOUBLE, function()
+            click = nil
+            A.pause()
+            screen.draw()
+        end)
+    end
+end
 local function press()
     S.focus, S.keyboard = nil, nil
     local b = under_mouse()
@@ -61,7 +77,7 @@ local function press()
         if not contains(W.panel) then panels.close() end
     elseif S.floating or (not S.fullscreen and W.my < 76) then S.wake(); window.drag()
     elseif screen.near then S.wake()
-    else A.pause() end
+    else press_video() end
     screen.draw()
 end
 local function release()
@@ -298,4 +314,5 @@ if room.on then
         if letter then lines.type(letter) else chat.open() end
         screen.draw()
     end, others)
+    if type(cfg.draft) == 'string' then chat.resume(cfg.draft) end
 end

@@ -41,7 +41,8 @@ local function speed_label() return t('speed.set', {rate=B.rate(S.speed)}) end
 function A.speed(value)
     if room.blocked() then return end
     local rate = math.max(B.min_speed, math.min(B.max_speed, math.floor(value*100+0.5)/100))
-    if S.speed ~= rate and room.on then room.rate(rate)
+    if S.speed ~= rate and room.on then
+        if not room.rate(rate) then return end
     elseif S.speed ~= rate then
         mp.set_property_number('speed', rate)
         S.speed = mp.get_property_number('speed', rate)

@@ -12,7 +12,11 @@ local SECTION, OPENING, LIMIT = 'candy-typing', 'candy-talk', 300
 local chars, at, first = {}, 0, 1
 local box
 
-local function changed() S.dirty = true end
+-- If the episode changes, the next player goes on with what was being written.
+local function changed()
+    S.draft = M.on and #chars > 0 and table.concat(chars) or nil
+    S.dirty = true
+end
 local function insert(text)
     -- A copied text can have several lines, and the ones that don't fit are not worth reading.
     for _, c in ipairs(B.chars((text:sub(1, 4*LIMIT+8):gsub('%c+', ' ')))) do
@@ -100,6 +104,11 @@ function M.open()
     speech.tell(t('room.write'))
     changed()
 end
+-- The text that was being written in the previous player.
+function M.resume(text)
+    insert(text)
+    M.open()
+end
 
 local SIZE = 18
 local function width(from, to)
@@ -146,7 +155,12 @@ function M.draw()
     D.rect(left+line.cursor, y+11, 1.5, 22, C.accent)
 end
 room.finally(function()
+    local writing = M.on
     M.close()
     mp.input_disable_section(OPENING)
+    if not writing then return end
+    -- Nobody stops typing at once, and the next letters would be shortcuts.
+    mp.input_enable_section(SECTION, 'exclusive')
+    mp.add_timeout(2, function() mp.input_disable_section(SECTION) end)
 end)
 return M

@@ -154,6 +154,8 @@ function M.draw()
     end
     S.dirty = false
     local card = S.card
+    -- Not while this person is still writing.
+    if card and card.till and chat.on then card.till = math.max(card.till, now()+3) end
     if card and card.till and now() >= card.till then card.till = nil; return episode.go_next() end
     if S.undo and now() > S.undo.till then S.undo = nil end
     -- A pointer parked on the pause button must not keep the frame covered.

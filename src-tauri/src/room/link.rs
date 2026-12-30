@@ -12,7 +12,7 @@ use tokio_tungstenite::{
 };
 
 const PING: Duration = Duration::from_secs(20);
-/// The server lets go of whoever is quiet for longer.
+/// The server lets go of whoever is quiet for longer. `ASLEEP` in `follow.rs` depends on it.
 const SILENT: Duration = Duration::from_secs(50);
 const ANSWER: Duration = Duration::from_secs(10);
 
@@ -81,6 +81,9 @@ pub async fn run(
                     }
                     tokio::select! {
                         _ = ping.tick() => {
+                            if pinged.elapsed() > SILENT {
+                                break;
+                            }
                             (pinged, answered) = (Instant::now(), false);
                             sent = socket.send(Message::text("ping")).await;
                         }
@@ -134,7 +137,7 @@ pub async fn run(
             }
             Ok(Err(Error::Http(answer))) => {
                 why = match answer.status().as_u16() {
-                    404 if code.is_some() => {
+                    404 if code.is_some() && is_ours(&answer) => {
                         let _ = news.send(News::Over("no-room".into()));
                         return;
                     }

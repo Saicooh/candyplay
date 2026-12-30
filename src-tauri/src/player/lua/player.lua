@@ -20,7 +20,7 @@ mp.register_event('file-loaded', function()
     S.info = tracks.information()
     S.wake()
     S.save()
-    if S.open then return S.quit() end
+    if S.open or S.leaving then return S.quit() end
     if image.wanted then image.verify() end
     scaler.verify()
     if not first then return end

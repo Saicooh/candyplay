@@ -2,7 +2,7 @@
 //! open and the screens, and outlives every player.
 use super::{
     follow::{Follower, Out, Player, State},
-    invite::Invite,
+    invite::{letters, Invite},
     link,
     pipe::{self, Pipe},
     seal::{Keys, Kind},
@@ -191,15 +191,22 @@ pub async fn run(
     loop {
         let now = live.now();
         let wake = live.follower.wake().filter(|at| *at > now);
-        let wake = live.start + Duration::from_secs_f64(wake.unwrap_or(now + 60_000.) / 1000.);
+        // A server can say any number, and a time too far away doesn't fit.
+        let wake = wake.unwrap_or(f64::MAX).min(now + 60_000.);
+        let wake = live.start + Duration::from_secs_f64(wake / 1000.);
         let clock = live.clocks.first().copied();
         tokio::select! {
             order = orders.recv() => match order {
+                // The window only wants the room as it is. The player already has the messages.
+                Some(Order::Ask(Ask::Hello)) => live.publish(),
                 Some(Order::Ask(ask)) => live.ask(ask),
                 Some(Order::Attach(name, n)) => {
                     turn += 1;
                     live.pipe = Some(Pipe::open(name, turn, live.pipes.clone()));
-                    live.away = None;
+                    // One that opens late, for an episode already left behind, says nothing about this one.
+                    if live.follower.n() == Some(n) {
+                        live.away = None;
+                    }
                     live.duration = 0.;
                     live.fits = None;
                     live.follower.attach(n);
@@ -221,12 +228,17 @@ pub async fn run(
             message = news.recv() => match message {
                 Some(link::News::Message(message, at)) => live.hear_server(&message, at),
                 Some(link::News::Lost) => {
+                    live.follower.lost();
                     if live.view.status == Status::In {
                         live.view.status = Status::Lost;
                         live.publish();
                     }
                 }
-                Some(link::News::Over(reason)) => {
+                Some(link::News::Over(mut reason)) => {
+                    // The server says the same when a room gets too old, and this one is still there.
+                    if reason == "expired" && live.view.status == Status::Knocking {
+                        reason = "unanswered".into();
+                    }
                     if let Some(pipe) = &live.pipe {
                         pipe.tell(&json!({"type": "over", "reason": reason}));
                     }
@@ -265,8 +277,8 @@ impl<T: FnMut(Event)> Live<T> {
         match message["type"].as_str().unwrap_or_default() {
             "welcome" => {
                 self.view.me = message["id"].as_str().unwrap_or_default().into();
-                if let Some(code) = message["code"].as_str() {
-                    self.invite.code = code.into();
+                if let Some(code) = message["code"].as_str().and_then(letters) {
+                    self.invite.code = code;
                     self.view.code = self.invite.typed();
                     self.view.link = self.invite.link();
                 }
@@ -321,6 +333,9 @@ impl<T: FnMut(Event)> Live<T> {
         let (Ok(rules), Ok(raw)) = (State::deserialize(state), Raw::deserialize(state)) else {
             return;
         };
+        if !rules.makes_sense() {
+            return;
+        }
         if self.follower.n() != rules.media.map(|m| m.n) {
             // Whoever wasn't going to watch the last one may want this one.
             self.away = None;
@@ -383,7 +398,7 @@ impl<T: FnMut(Event)> Live<T> {
             });
             pipe.tell(&json!({
                 "type": "view", "phase": v.phase, "startsIn": starts.round(), "rate": v.rate, "me": v.me,
-                "host": v.host, "can": v.can, "lead": v.leads(), "lost": v.status == Status::Lost,
+                "host": v.host, "can": v.can, "lead": v.leads(), "lost": v.status != Status::In,
                 "link": v.link, "code": v.code, "check": v.check, "people": v.people, "waiting": v.waiting,
                 "knocks": v.knocks, "last": last,
             }));

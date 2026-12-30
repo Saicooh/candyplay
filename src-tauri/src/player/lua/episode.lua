@@ -144,7 +144,8 @@ mp.observe_property('eof-reached', 'bool', function(_, v)
         if v and S.ready and not card and not S.compare then finished() end
     elseif v and S.ready and (not card or (card.kind == 'next' and not card.done)) then finished()
     -- Someone took the room back to an earlier point.
-    elseif not v and card and card.done then
+    -- When mpv closes there is no value, and the episode is still over.
+    elseif v == false and card and card.done then
         S.card, S.ended, S.dirty = nil, false, true
         S.save()
     end

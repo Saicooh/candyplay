@@ -26,6 +26,11 @@ const prepare = `
   mp.input_define_section = function(name, text) sections[name] = {text=text} end
   mp.input_enable_section = function(name, flags) sections[name].on = flags or true end
   mp.input_disable_section = function(name) sections[name].on = nil end
+  local clicks, set_bindings = {}, mp.set_key_bindings
+  mp.set_key_bindings = function(list, name, ...)
+    for _, b in ipairs(list) do clicks[name..':'..b[1]] = b[2] end
+    set_bindings(list, name, ...)
+  end
   -- Several modules watch the same property.
   local watch = mp.observe_property
   mp.observe_property = function(name, kind, fn)
@@ -362,6 +367,90 @@ test('Un mensaje sin conexión no se pierde', { skip }, () => {
     assert(not chat.on and sent[#sent].text == 'x')
   `)
 })
+test('Lo que se escribe sigue en el siguiente reproductor y nunca se vuelve un atajo', { skip }, () => {
+  const opts = { next, autoNext: true }
+  room(
+    `
+    view()
+    S.position = 1440
+    observed['eof-reached'](nil, true)
+    clock = 7
+    keys.y()
+    typing['candy-typed']({event='down', key_text='h'})
+    typing['candy-typed']({event='down', key_text='o'})
+    clock = 30
+    screen.draw()
+    assert(#sent == 1 and S.card.till == 33)
+    S.save()
+    assert(statuses[#statuses].draft == 'ho')
+    tell({type='open', id=8})
+    assert(closed() and statuses[#statuses].draft == 'ho')
+    typing['candy-typing-ESC']()
+    S.save()
+    assert(not statuses[#statuses].draft)
+    clock = 34
+    screen.draw()
+    assert(sent[#sent].type == 'pick')
+  `,
+    { opts },
+  )
+  room(
+    `
+    assert(chat.on and sections['candy-typing'].on == 'exclusive')
+    view()
+    assert(shows('casi termino'))
+    typing['candy-typing-ENTER']()
+    assert(sent[#sent].text == 'casi termino' and not chat.on)
+  `,
+    { opts: { draft: 'casi termino' } },
+  )
+  room(`
+    view()
+    keys.y()
+    typing['candy-typed']({event='down', key_text='l'})
+    tell({type='over', reason='ended'})
+    assert(not chat.on and sections['candy-typing'].on == 'exclusive')
+    typing['candy-typed']({event='down', key_text='q'})
+    S.save()
+    assert(not closed() and not statuses[#statuses].draft)
+    expire(2)
+    assert(not sections['candy-typing'].on)
+  `)
+  room(`
+    view()
+    tell({type='over', reason='ended'})
+    assert(not sections['candy-typing'].on)
+  `)
+})
+test('Un doble clic no para el vídeo de los demás', { skip }, () => {
+  const press = `
+    local press = clicks['candy-video:mbtn_left']
+    screen.near = false
+    W.mx, W.my = 640, 360
+    screen.pointer = function() end
+  `
+  room(`${press}
+    view()
+    screen.draw()
+    press()
+    press()
+    clicks['candy-video:mbtn_left_dbl']()
+    expire(0.3)
+    assert(count('cycle') == 0 and S.fullscreen)
+    press()
+    assert(count('cycle') == 0)
+    expire(0.3)
+    assert(count('cycle') == 1 and orders[#orders][2] == 'pause')
+  `)
+  room(
+    `${press}
+    screen.draw()
+    press()
+    assert(count('cycle') == 1 and orders[#orders][2] == 'pause')
+  `,
+    { opts: { room: undefined } },
+  )
+})
 test('Los mensajes caben, se van solos y quedan en el panel', { skip }, () => {
   room(`
     view()
@@ -520,6 +609,37 @@ test('Elegir un episodio lo pide a la sala y el reproductor espera la respuesta'
     { opts: { next, episodes: [{ id: 6, label: '6' }, { id: 7, label: '7', now: true }, { ...next }] } },
   )
 })
+test('Dos personas que pulsan «siguiente» a la vez avanzan un solo episodio', { skip }, () => {
+  room(
+    `
+    view()
+    did('media', 'a')
+    clock = 0.1
+    keys.n()
+    assert(#sent == 1 and not room.opening())
+    clock = 2.1
+    keys.n()
+    assert(sent[#sent].type == 'pick')
+  `,
+    { opts: { next } },
+  )
+  room(
+    `
+    view({last={n=4, kind='media', by='a', position=0}})
+    keys.n()
+    assert(#sent == 1)
+  `,
+    { opts: { next } },
+  )
+  room(
+    `
+    view({last={n=4, kind='media', by='me', position=0}})
+    keys.n()
+    assert(#sent == 2)
+  `,
+    { opts: { next } },
+  )
+})
 test(
   'Si la sala pasa a un episodio que falta aquí, el reproductor guarda el punto y se cierra',
   { skip },
@@ -544,6 +664,12 @@ test('Un cambio de episodio antes de cargar el vídeo no se pierde', { skip }, (
     assert(not closed())
     loaded()
     assert(closed() and statuses[#statuses].open.id == 12)
+
+    orders, S.open, S.ready = {}, nil, false
+    tell({type='close'})
+    assert(not closed())
+    loaded()
+    assert(closed() and not statuses[#statuses].open)
   `)
 })
 test('Al terminar solo un reproductor pasa al siguiente', { skip }, () => {
@@ -586,6 +712,9 @@ test('Al terminar solo un reproductor pasa al siguiente', { skip }, () => {
     assert(sent[#sent].type == 'pick')
     view({lead=true})
     assert(S.card.till)
+    -- As mpv closes, the property goes away, and the episode is still over.
+    observed['eof-reached'](nil, nil)
+    assert(S.card and S.ended)
     -- Someone goes back to watch the end again.
     S.position = 1200
     observed['eof-reached'](nil, false)
@@ -631,6 +760,42 @@ test('Nada detiene ni repite el vídeo solo para una persona', { skip }, () => {
     { opts: { next: { ...next, gap: 'Falta el 8' }, keys: { next: 'n', compare: 'r' } } },
   )
 })
+test('El lector de pantalla dice por qué no se mueve el vídeo', { skip }, () => {
+  room(`
+    view()
+    spoken = {}
+    did('play', 'me', {position=754})
+    assert(spoken[#spoken] == 'Reproduciendo')
+    spoken = {}
+    current.phase, current.waiting = 'waiting', {'a', 'b'}
+    did('play', 'me')
+    assert(#spoken == 0)
+    clock = 1
+    screen.draw()
+    screen.draw()
+    assert(#spoken == 1 and spoken[1] == 'Esperando a Ana y Beto…')
+    view({waiting={'b'}})
+    screen.draw()
+    assert(#spoken == 1)
+    view({phase='playing', waiting={}, lost=true})
+    screen.draw()
+    assert(#spoken == 1)
+    clock = 3
+    screen.draw()
+    screen.draw()
+    assert(#spoken == 2 and spoken[2] == 'Reconectando con la sala…')
+    -- The reason why nothing happens isn't covered by a speed that wasn't applied.
+    keys[']']()
+    assert(toast() == t('room.offline') and S.speed == 1)
+  `)
+})
+test('Volver desde el final cuenta los segundos del vídeo, no los de la sala', { skip }, () => {
+  room(`
+    view()
+    did('seek', 'b', {from=1460, position=1439})
+    assert(toast() == 'Beto retrocedió 1 s')
+  `)
+})
 test('La velocidad es la de la sala y la propia vuelve al salir', { skip }, () => {
   room(
     `
@@ -673,7 +838,9 @@ test('Cuando la sala termina, el reproductor sigue solo y sin rastro de ella', {
     keys.y()
     tell({type='over', reason='ended'})
     assert(toast() == 'La sala terminó. Sigues por tu cuenta.' and values.pause == false)
-    assert(not S.panel and not chat.on and not sections['candy-typing'].on)
+    assert(not S.panel and not chat.on)
+    expire(2)
+    assert(not sections['candy-typing'].on)
     assert(not keys.j and not sections['candy-talk'].on and not keys['1'] and not keys['['])
     clock = 5
     assert(not shows('hola') and not shows('Esperando') and not hit('bar:room') and not hit('room:admit'))

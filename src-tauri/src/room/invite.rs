@@ -60,7 +60,8 @@ fn after<'a>(text: &'a str, start: &str) -> Option<&'a str> {
     head.eq_ignore_ascii_case(start)
         .then(|| &text[start.len()..])
 }
-fn letters(text: &str) -> Option<String> {
+/// A code or a secret, in capitals.
+pub fn letters(text: &str) -> Option<String> {
     let text = text.to_ascii_uppercase();
     (text.len() == 8 && text.bytes().all(|b| ALPHABET.contains(&b))).then_some(text)
 }

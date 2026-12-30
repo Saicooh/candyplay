@@ -47,9 +47,11 @@ local function connected()
     return false
 end
 
-local picked
+local picked, moved
 function M.opening() return picked ~= nil and now()-picked < OPENING end
 function M.pick(target)
+    -- Two people press "next" almost at once, and only one episode has to go by.
+    if moved and now()-moved < 2 then return end
     if M.blocked() or M.opening() or not connected() then return end
     if not target.id then return S.say(t('room.onlyLibrary'), 3) end
     picked = now()
@@ -64,13 +66,14 @@ local function settle()
 end
 -- A drag changes the speed many times a second. Only the last one is for the others.
 function M.rate(rate)
-    if not connected() then return end
+    if not connected() then return false end
     S.speed, asked = rate, {rate=rate, till=now()+3}
     if asking then asking:kill() end
     asking = mp.add_timeout(0.25, function()
         asking = nil
         if M.on then send({type='rate', rate=rate}) end
     end)
+    return true
 end
 
 local waiting_since, forced, count_at
@@ -160,6 +163,8 @@ end
 local function jump(last, name)
     local to, from = last.position or 0, last.from or last.position or 0
     local limit = S.duration > 0 and S.duration-1 or math.huge
+    -- The room's clock goes on after the end of the file.
+    if S.duration > 0 then from = math.min(from, S.duration) end
     for _, s in ipairs(require('marks').all()) do
         if from >= s.from-1 and from < s.to and (math.abs(to-s.to) < 1 or (to >= limit and s.to >= limit)) then
             local key = 'room.skipped.'..s.kind.id
@@ -231,6 +236,7 @@ local function receive(v)
     local events, fresh = {}, true
     if old then events, fresh = changes(old, known, people) end
     known = people
+    if fresh and v.last and v.last.kind == 'media' and v.last.by ~= v.me then moved = now() end
     if v.phase ~= 'waiting' then waiting_since, forced = nil, nil
     elseif not waiting_since or fresh then waiting_since = now() end
     local starts = (v.startsIn or 0)/1000
@@ -241,7 +247,7 @@ local function receive(v)
     local own = fresh and old and v.last and v.last.by == v.me and v.last.kind
     if v.phase == 'paused' and (not old or old.phase ~= 'paused') then S.wake() end
     if own == 'pause' then speech.tell(t('time.paused', {time=speech.time(S.position, S.duration)}))
-    elseif own == 'play' then speech.tell(t('time.playing')) end
+    elseif own == 'play' and v.phase ~= 'waiting' then speech.tell(t('time.playing')) end
     -- Undoing one's own skip after someone else has moved the room would take everybody to another place.
     if fresh and v.last and v.last.kind == 'seek' and not own then S.undo = nil end
     if old and old.lost and not v.lost and M.cut then table.insert(events, 1, {key='action', text=t('room.returned')}) end
@@ -300,7 +306,10 @@ local HANDLERS = {
         if S.ready then S.quit() end
     end,
     -- The others went on to an episode that isn't here. The window explains it.
-    close=function() S.quit() end,
+    close=function()
+        S.leaving = true
+        if S.ready then S.quit() end
+    end,
     over=over,
     refused=function(m)
         if m.re == 'media' then picked = nil end

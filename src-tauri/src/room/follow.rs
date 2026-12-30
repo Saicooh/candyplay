@@ -33,6 +33,8 @@ const MISSED: f64 = 500.;
 const SLOW: f64 = 500.;
 /// A picture that hasn't moved for this long is stuck, whatever the reason.
 const STUCK: f64 = 1500.;
+/// With a player open, nothing here takes this long unless the computer was asleep. `link.rs` then connects again.
+const ASLEEP: f64 = 50_000.;
 const CLOCKS: usize = 5;
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
@@ -56,6 +58,12 @@ pub struct State {
     pub at: f64,
     pub rate: f64,
     pub hold: u64,
+}
+impl State {
+    /// Within what the protocol allows.
+    pub fn makes_sense(&self) -> bool {
+        (0.5..=2.).contains(&self.rate) && (0. ..=604_800_000.).contains(&self.position)
+    }
 }
 
 #[derive(Debug, PartialEq)]
@@ -127,6 +135,11 @@ pub struct Follower {
     recent: Vec<f64>,
     dragged: Option<f64>,
     answer_by: f64,
+    /// Nobody would hear what this person does, or say what the others do.
+    cut: bool,
+    /// During the cut they paused, played or jumped, so the player is left as they want it.
+    own: bool,
+    driven: Option<f64>,
 }
 /// The last value given to mpv, and when.
 #[derive(Default)]
@@ -155,6 +168,18 @@ impl Follower {
     pub fn connected(&mut self) {
         self.clocks.clear();
         self.reported = None;
+        self.cut = false;
+        if std::mem::take(&mut self.own) {
+            // Back to the others, wherever they are and at their speed.
+            self.sought = None;
+            self.rate = 0.;
+            self.recent.clear();
+        }
+    }
+    /// Until the next `connected`, the player goes on as if nothing else happened in the room.
+    pub fn lost(&mut self) {
+        self.cut = true;
+        self.answer_by = 0.;
     }
     /// A player opens for the room's episode `n`. Whatever the previous one said no longer counts.
     pub fn attach(&mut self, n: u64) {
@@ -165,6 +190,7 @@ impl Follower {
         *self = Self {
             state: self.state,
             clocks: std::mem::take(&mut self.clocks),
+            cut: self.cut,
             ..Self::default()
         };
     }
@@ -235,6 +261,7 @@ impl Follower {
                         value: Some(v),
                         at: now,
                     };
+                    self.own = self.cut;
                     self.answer_by = now + ANSWER;
                     self.say(json!({"type": "rate", "rate": v.clamp(0.5, 2.)}));
                 }
@@ -293,7 +320,13 @@ impl Follower {
         self.loaded && self.opened == self.n()
     }
     fn toggled(&mut self, on: bool, now: f64) {
-        if on {
+        if self.cut {
+            self.own = true;
+            self.paused = Order {
+                value: Some(on),
+                at: now,
+            };
+        } else if on {
             self.paused = Order {
                 value: Some(true),
                 at: now,
@@ -310,6 +343,9 @@ impl Follower {
         }
     }
     fn say(&mut self, mut message: Value) {
+        if self.cut {
+            return;
+        }
         message["media"] = json!(self.n());
         self.out.push(Out::Room(message));
     }
@@ -379,6 +415,15 @@ impl Follower {
             self.doubt = true;
         }
         self.late.retain(|(at, _)| now - at < LOST);
+        // Without a player there can be a minute between one time and the next.
+        let before = self.driven.take();
+        if self.opened.is_some() {
+            self.driven = Some(now);
+            if before.is_some_and(|before| now - before > ASLEEP) {
+                // What was going on in the room no longer says where it is.
+                (self.cut, self.own) = (true, true);
+            }
+        }
         let Some(s) = self.state else { return };
         if s.media.is_none() || self.opened.is_none() {
             return;
@@ -396,6 +441,7 @@ impl Follower {
                     let ours = late.map(|i| self.late.remove(i)).is_some()
                         || self.place(now).is_some_and(|(_, goal)| near(goal));
                     if !ours {
+                        self.own = self.cut;
                         self.answer_by = now + ANSWER;
                         self.say(json!({"type": "seek", "position": position.round().max(0.)}));
                     }
@@ -403,7 +449,7 @@ impl Follower {
             }
             return;
         }
-        if now < self.answer_by {
+        if now < self.answer_by || self.own {
             return;
         }
         let Some(offset) = self.offset() else { return };
@@ -668,6 +714,72 @@ mod tests {
         assert_eq!(f.out, []);
         f.refused(2160.);
         assert_eq!(f.out, [Out::Pause(false)]);
+    }
+
+    #[test]
+    fn during_a_cut_the_person_decides_and_then_goes_back_to_the_others() {
+        let mut f = playing();
+        f.player(Player::At(6000., 2000.), 2000.);
+        f.lost();
+        // Until they touch something, the player goes on.
+        assert_eq!(read(&mut f, 80., 2000.), [Out::Speed(0.95)]);
+        f.player(Player::Paused(true, 3000.), 3000.);
+        f.drive(9000.);
+        assert_eq!(f.out, []);
+        f.player(Player::Paused(false, 9100.), 9100.);
+        f.player(Player::Seeking, 9200.);
+        f.player(Player::Restarted, 9230.);
+        f.player(Player::At(40_000., 9240.), 9240.);
+        f.player(Player::Speed(1.5, 9250.), 9250.);
+        f.drive(12_000.);
+        f.player(Player::Paused(true, 12_100.), 12_100.);
+        f.drive(15_000.);
+        assert_eq!(f.out, []);
+
+        f.connected();
+        f.room(state(Phase::Playing, 5000., 2000., 1), 15_000.);
+        assert_eq!(f.out, []);
+        f.clock(15_000., 16_010., 15_020.);
+        f.drive(15_020.);
+        assert_eq!(take(&mut f)[..2], [Out::Pause(false), Out::Speed(1.)]);
+        f.player(Player::At(40_000., 15_100.), 15_100.);
+        assert!(matches!(read(&mut f, 21_000., 16_000.)[..], [Out::Seek(_)]));
+    }
+
+    #[test]
+    fn after_the_computer_sleeps_nothing_moves_until_the_server_speaks() {
+        let mut f = playing();
+        f.player(Player::At(6000., 2000.), 2000.);
+        for i in 0..4 {
+            let at = 482_000. + f64::from(i) * 200.;
+            f.player(Player::At(6000. + f64::from(i) * 200., at), at);
+        }
+        assert_eq!(f.out, []);
+        f.connected();
+        f.room(state(Phase::Paused, 7000., 0., 2), 484_000.);
+        f.clock(484_000., 485_010., 484_020.);
+        f.drive(484_020.);
+        assert_eq!(take(&mut f)[..], [Out::Pause(true), Out::Seek(7000.)]);
+    }
+
+    #[test]
+    fn a_long_wait_without_a_player_is_not_a_cut() {
+        let mut f = Follower::default();
+        f.clock(0., 1010., 20.);
+        f.room(state(Phase::Paused, 5000., 0., 1), 20.);
+        for minute in 1..=3 {
+            f.drive(f64::from(minute) * 60_000.);
+        }
+        f.attach(1);
+        f.drive(200_000.);
+        f.player(Player::Duration(60_000.), 200_000.);
+        f.player(Player::Paused(true, 200_000.), 200_000.);
+        f.player(Player::At(5000., 200_010.), 200_010.);
+        take(&mut f);
+        // What they do still reaches the others.
+        f.player(Player::Paused(false, 201_000.), 201_000.);
+        f.drive(201_000.);
+        assert!(take(&mut f).contains(&Out::Room(json!({"type": "play", "media": 1}))));
     }
 
     #[test]

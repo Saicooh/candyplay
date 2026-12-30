@@ -6,6 +6,7 @@ local D = require 'draw'
 local W = require 'widgets'
 local room = require 'room'
 local chat = require 'chat'
+local speech = require 'speech'
 local G, cfg, now, t = T.G, B.cfg, B.now, B.t
 local M = {COLORS={heart='FF5C8A', laugh='FFC83D', wow='B794FF', cry='5AB0FF', fire='FF8A3D', clap='4FD6A8'},
     NAMES={heart=t('room.react.heart'), laugh=t('room.react.laugh'), wow=t('room.react.wow'), cry=t('room.react.cry'),
@@ -209,6 +210,12 @@ local function door(visible)
     W.button('room:admit', x+24+half, y+72, half, 36, t('room.admit'), function() room.answer(k.id, true) end,
         {size=16, fill=C.solid, color=C.solid_fg, name=t('room.admitName', {name=k.name})})
 end
+-- The screen reader hears once why the video isn't moving.
+local spoken = {}
+local function announce(kind, text)
+    if text and not spoken[kind] then speech.tell(text) end
+    spoken[kind] = text ~= nil
+end
 -- Goes over everything. Returns whether it already explains why the video isn't moving.
 function M.front(visible, loading, free)
     local told = false
@@ -224,6 +231,7 @@ function M.front(visible, loading, free)
         end
         if alone and loading then text = nil end
         if not text and room.checking() then text = t(room.mine() and 'room.checkHost' or 'room.checkGuest') end
+        announce('wait', text)
         if not text or (S.floating and S.toast) then return end
         local mid, y = W.pill(text, S.floating and 28 or D.h/2-19, G.clock)
         told = true
@@ -234,6 +242,7 @@ function M.front(visible, loading, free)
         end
     end)
     local cut = room.cut and now()-room.cut or 0
+    announce('lost', cut > 1 and t('room.lost') or nil)
     if cut > 1 and (visible or cut < 8) then W.pill(t('room.lost'), free or 28, G.unplug) end
     door(visible)
     chat.draw()

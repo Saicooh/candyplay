@@ -96,6 +96,9 @@ struct Report {
     paused: bool,
     #[serde(default)]
     elapsed: f64,
+    /// Seconds of video that went by, whatever the speed.
+    #[serde(default)]
+    played: f64,
     #[serde(default)]
     buffering: bool,
     #[serde(default, rename = "hideDiscord")]
@@ -120,6 +123,9 @@ struct Report {
     speed: f64,
     #[serde(default)]
     fps: bool,
+    /// The message to the room that was being written.
+    #[serde(default)]
+    draft: Option<String>,
 }
 #[derive(Serialize)]
 pub struct Outcome {
@@ -134,6 +140,7 @@ pub struct Outcome {
     volume: f64,
     speed: f64,
     fps: bool,
+    draft: Option<String>,
 }
 
 pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
@@ -293,7 +300,12 @@ fn save_progress(
     let elapsed = (r.elapsed - previous).max(0.);
     let seen = joined.is_none_or(|j| j.has_seen(r, percent));
     let ended = r.ended && seen;
-    let first = record_progress(db, id, r.pos.max(0.), r.dur, ended, elapsed)?;
+    // A point that they were taken to isn't where they had got to, and next time it would count as watched.
+    let pos = match joined {
+        Some(joined) if !seen => r.pos.min(joined.reached(r)),
+        _ => r.pos,
+    };
+    let first = record_progress(db, id, pos.max(0.), r.dur, ended, elapsed)?;
     let passed = r.ended || (r.dur > 0. && r.pos * 100. >= r.dur * f64::from(percent));
     Ok(first && seen && passed)
 }
@@ -304,10 +316,13 @@ struct Joined {
     from: f64,
 }
 impl Joined {
+    fn reached(self, r: &Report) -> f64 {
+        self.from + r.played
+    }
     /// Half of the way is enough, because skipping the opening or a recap is still watching it.
     fn has_seen(self, r: &Report, percent: u8) -> bool {
         let goal = r.dur * f64::from(percent) / 100.;
-        self.from + r.elapsed * r.speed.max(1.) >= goal / 2.
+        self.reached(r) >= goal / 2.
     }
 }
 
@@ -480,6 +495,7 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
         volume: r.volume,
         speed: r.speed,
         fps: r.fps,
+        draft: r.draft.filter(|_| success),
     })
 }
 
@@ -595,7 +611,7 @@ mod tests {
         let db = memory();
         let id = upsert(&db, Path::new("D:/Serie - 03.mkv"), None).unwrap();
         let mut r: Report = serde_json::from_value(json!({
-            "pos":1100,"dur":1200,"ended":false,"choice":{},"changed":false,"elapsed":60,
+            "pos":1100,"dur":1200,"ended":false,"choice":{},"changed":false,"elapsed":60,"played":60,
             "remember":false,"forget":false,"info":{},"fullscreen":false,"volume":80,"speed":1
         }))
         .unwrap();
@@ -606,11 +622,21 @@ mod tests {
         r.ended = true;
         assert!(!counts(&r, 0.));
         assert!(!store::load(&db, id, false).unwrap().watched);
+        // Nor is it the next time, with others or alone: what is left of this evening is a minute.
+        let left = store::load(&db, id, false).unwrap().position;
+        assert_eq!(left, 60.);
+        assert!(!counts(&r, left));
+        (r.pos, r.ended) = (left, false);
+        assert!(!save_progress(&db, id, &r, false, 0., 80, None).unwrap());
+        (r.pos, r.ended) = (1100., true);
         // Most of it had already been seen on their own, or during this evening.
         assert!(counts(&r, 900.));
         assert!(store::load(&db, id, false).unwrap().watched);
         change_back(&db, id);
-        r.elapsed = 700.;
+        // The speed that this person usually plays at isn't the room's, so only the video that went by counts.
+        (r.elapsed, r.played, r.speed) = (460., 460., 2.);
+        assert!(!counts(&r, 0.));
+        r.played = 700.;
         assert!(counts(&r, 0.));
     }
     fn change_back(db: &Connection, id: i64) {
