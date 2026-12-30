@@ -10,16 +10,16 @@
     const used = new Set([detail.id])
     const valid = (a?: Related | null): a is Related =>
       !!a && a.type === 'ANIME' && discovery.visible(a) && !used.has(a.id)
+    const prequels: Related[] = []
     const sequels: Related[] = []
     const related: Related[] = []
     const recommended: Related[] = []
     for (const edge of detail.relations?.edges ?? []) {
       if (!edge || !valid(edge.node)) continue
       used.add(edge.node.id)
-      if (edge.relationType === 'SEQUEL') sequels.push(edge.node)
-      else if (
-        ['PREQUEL', 'SIDE_STORY', 'PARENT', 'ALTERNATIVE', 'SPIN_OFF'].includes(edge.relationType)
-      )
+      if (edge.relationType === 'PREQUEL') prequels.push(edge.node)
+      else if (edge.relationType === 'SEQUEL') sequels.push(edge.node)
+      else if (['SIDE_STORY', 'PARENT', 'ALTERNATIVE', 'SPIN_OFF'].includes(edge.relationType))
         related.push(edge.node)
     }
     for (const node of detail.recommendations?.nodes ?? []) {
@@ -29,9 +29,9 @@
       recommended.push(a)
     }
     sequels.sort((a, b) => Number(discovery.local.has(b.id)) - Number(discovery.local.has(a.id)))
-    return { sequels, related, recommended }
+    return { prequels, sequels, related, recommended }
   })
-  const groups = ['sequels', 'related', 'recommended'] as const
+  const groups = ['prequels', 'sequels', 'related', 'recommended'] as const
 </script>
 
 {#each groups as group}

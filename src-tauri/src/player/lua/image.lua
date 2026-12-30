@@ -2,6 +2,7 @@ local B = require 'base'
 local S = require 'state'
 local scaler = require 'scaler'
 local lossless = require 'lossless'
+local room = require 'room'
 local M = {wanted=B.session.smooth}
 local t = B.t
 
@@ -81,6 +82,8 @@ function M.replay(on)
     mp.set_property_bool('pause', false)
 end
 function M.open_compare()
+    -- Repeating the scene would take the others with it, so a room only lets you choose.
+    if room.on then S.panel, S.scroll = 'smooth', 0; return end
     local b = S.position
     S.compare = {a=math.max(0, b-10), b=b, resume=not S.pause}
     S.panel, S.scroll = 'smooth', 0

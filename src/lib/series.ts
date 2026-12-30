@@ -5,8 +5,22 @@ import type { Media, Series, SeriesNote } from './types.ts'
 
 // Season zero denotes specials, which sort after regular episodes.
 const rank = (m: Media) => (m.season ? m.season : Infinity)
+export const sameEpisode = (a: Media, b: Media) =>
+  a.episodeId != null || b.episodeId != null
+    ? a.episodeId === b.episodeId
+    : a.unsure || b.unsure
+      ? a.id === b.id
+      : a.season === b.season &&
+        a.episode === b.episode &&
+        a.kind === b.kind &&
+        a.title?.toLowerCase() === b.title?.toLowerCase()
+
 const order = (a: Media, b: Media) =>
-  (a.season === b.season ? 0 : rank(a) - rank(b)) || a.episode - b.episode || a.id - b.id
+  (a.season === b.season ? 0 : rank(a) - rank(b)) ||
+  a.episode - b.episode ||
+  (a.kind ?? '').localeCompare(b.kind ?? '') ||
+  (a.episodeId ?? 0) - (b.episodeId ?? 0) ||
+  a.id - b.id
 export type Next = { media: Media; gap?: string }
 
 export function nextEpisode(
@@ -19,7 +33,7 @@ export function nextEpisode(
   for (const e of episodes) {
     if (Boolean(e.season) !== Boolean(m.season)) continue
     if (e.season === m.season) {
-      if (e.episode <= m.episode) continue
+      if (sameEpisode(e, m) || order(e, m) <= 0) continue
       if (!skipped || e.episode < skipped.episode) skipped = e
     } else if (e.season < m.season) continue
     if ((!media || order(e, media) < 0) && usable(e)) media = e
@@ -42,7 +56,9 @@ export function nextEpisode(
 }
 /** Episodes of the season still to be marked, up to and including this one. */
 export const unwatched = (episodes: Media[], m: Media) =>
-  episodes.filter((e) => e.season === m.season && e.episode <= m.episode && !e.watched)
+  episodes.filter(
+    (e) => e.season === m.season && e.kind === m.kind && e.episode <= m.episode && !e.watched,
+  )
 export const started = (m: Media) => m.watched || m.played > 0 || m.position > 0
 /** Unstarted episodes that come before a started one. Expects the order used by `group`. */
 export function passed(episodes: Media[]) {
@@ -96,9 +112,8 @@ function rowsOf(files: Media[], usable: (m: Media) => boolean) {
   const home = latest.played ? dirname(latest.path) : ''
   const rows: Media[] = []
   for (let i = 0; i < files.length;) {
-    const { season, episode } = files[i]
     let end = i + 1
-    while (end < files.length && files[end].season === season && files[end].episode === episode) end++
+    while (end < files.length && sameEpisode(files[i], files[end])) end++
     rows.push(end - i === 1 ? files[i] : merge(files.slice(i, end), usable, home))
     i = end
   }
@@ -106,20 +121,20 @@ function rowsOf(files: Media[], usable: (m: Media) => boolean) {
 }
 export function group(items: Media[], notes: SeriesNote[] = [], usable = usableFile): Series[] {
   const paused = new Set(notes.filter((n) => n.paused).map((n) => n.title.toLocaleLowerCase()))
-  const map = new Map<string, Media[]>()
-  let previous: string | undefined
+  const map = new Map<string | number, Media[]>()
+  let previous: string | number | undefined
   let list: Media[] = []
   for (const m of items) {
     if (m.unsure) continue
-    if (m.title !== previous) {
-      previous = m.title
-      const k = m.title.toLocaleLowerCase()
+    const k = m.seriesId ?? m.title.toLocaleLowerCase()
+    if (k !== previous) {
+      previous = k
       list = map.get(k) ?? []
       if (!list.length) map.set(k, list)
     }
     list.push(m)
   }
-  return Array.from(map, ([slug, files]): Series => {
+  return Array.from(map, ([, files]): Series => {
     const episodes = rowsOf(files, usable)
     const latest = episodes.reduce((a, b) => (b.played > a.played ? b : a))
     // Specials count toward completion only in series without regular episodes.
@@ -142,7 +157,7 @@ export function group(items: Media[], notes: SeriesNote[] = [], usable = usableF
       played: latest.played,
       status: !first
         ? 'finished'
-        : paused.has(slug)
+        : paused.has(current.title.toLocaleLowerCase())
           ? 'paused'
           : episodes.some(started)
             ? 'watching'

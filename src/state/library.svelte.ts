@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
 import { example } from '../lib/example'
-import { group, indexFiles, passed, started } from '../lib/series'
+import { mergeCatalog } from '../lib/catalog'
+import { group, indexFiles, passed, sameEpisode, started } from '../lib/series'
 import { indexTitles } from '../lib/titles'
 import type { Choice, Media, Series, Snapshot } from '../lib/types'
 import { notices } from './notices.svelte'
@@ -18,7 +19,7 @@ function readHidden(key: string): Set<string> {
   return new Set()
 }
 
-/** Updates replace the whole snapshot, so nested fields need no reactive proxies. */
+/** Merge changes immutably so untouched files need no reactive proxies. */
 class Library {
   starting = $state(false)
   own = $state.raw(empty)
@@ -101,8 +102,7 @@ class Library {
   /** Whether the user has started this episode or a later one, so it no longer needs hiding. */
   reached = (m: Media) => started(m) || this.passed(m)
   ownerOf = (m: Media) => this.#owner.get(m.id)
-  sameEpisode = (m: Media) =>
-    this.ownerOf(m)?.items.find((e) => e.season === m.season && e.episode === m.episode)
+  sameEpisode = (m: Media) => this.ownerOf(m)?.items.find((e) => sameEpisode(e, m))
   totalOf = (title: string, season: number) => this.#totals.get(slug(title) + '/' + season) ?? 0
   coverOf = (title: string) => this.#covers.get(slug(title)) ?? undefined
   choiceOf = (m: Media): Choice =>
@@ -122,21 +122,33 @@ class Library {
     else this.own = swap(this.own)
   }
   receive(data: Snapshot) {
-    this.own = data
+    this.own = mergeCatalog(this.own, data) ?? this.own
     this.sample = false
     if (data.warnings?.length) notices.show(data.warnings.join(' '))
   }
   async reload() {
-    this.own = await invoke<Snapshot>('library')
+    const update = await invoke<Snapshot>('library', { since: this.own.revision })
+    await this.apply(update)
+  }
+  private async apply(update: Snapshot) {
+    const merged = mergeCatalog(this.own, update)
+    if (merged) this.own = merged
+    else {
+      const full = await invoke<Snapshot>('library')
+      this.own = mergeCatalog(this.own, full) ?? this.own
+    }
   }
 
   async run(label: string, command: string, args: Record<string, unknown>) {
     if (notices.busy) return null
     notices.busy = label
     try {
-      const result = await invoke<Snapshot | null>(command, args)
-      if (result) this.receive(result)
-      return result
+      const result = await invoke<Snapshot | null>(command, { ...args, since: this.own.revision })
+      if (!result) return null
+      await this.apply(result)
+      this.sample = false
+      if (result.warnings?.length) notices.show(result.warnings.join(' '))
+      return { ...this.own, opened: result.opened, warnings: result.warnings }
     } catch (e) {
       notices.fail(e)
       return null

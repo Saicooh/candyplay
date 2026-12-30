@@ -1,6 +1,7 @@
 -- Use manual marks first, then chapters, then audio matches.
 local B = require 'base'
 local S = require 'state'
+local room = require 'room'
 local M = {}
 local t = B.t
 local LENGTH = 90 -- Default span in seconds until the other boundary is set
@@ -13,7 +14,24 @@ M.KINDS = {
         words={'ending', 'credit', 'crédit', 'cierre'}, short='^ed%d*%s*$'},
     {id='preview', skip=t('marks.preview.skip'), done=t('marks.preview.skipped'), width=122, chapters=true,
         words={'preview', 'avance', 'next episode', 'próximo episodio'}, short='^pv%d*%s*$'},
+    {id='recap', skip=t('marks.recap.skip'), done=t('marks.recap.skipped'), width=158, chapters=true,
+        words={'recap','resumen','anteriormente','previously'}},
 }
+-- Short tags such as OP2 match whole titles. User terms are always literal.
+for _, kind in ipairs(M.KINDS) do
+    local configured = B.cfg[kind.id..'Words']
+    if type(configured) == 'string' then
+        kind.words, kind.tags, kind.short = {}, {}, nil
+        for word in configured:gmatch('[^,]+') do
+            word = word:lower():match('^%s*(.-)%s*$')
+            if word == 'op' or word == 'ed' or word == 'pv' then
+                kind.tags[word] = true
+            elseif word ~= '' then
+                kind.words[#kind.words+1] = word
+            end
+        end
+    end
+end
 local found = B.session.found or {}
 local chapters, known, length = {}, nil, nil
 local function refresh() known = nil; S.dirty = true end
@@ -25,7 +43,8 @@ local function from_chapters(kind)
     for i, c in ipairs(chapters) do
         local title = (c.title or ''):lower()
         local to = chapters[i+1] and chapters[i+1].time or S.duration
-        if (B.has(title, kind.words) or title:match(kind.short)) and to > c.time then
+        local short = kind.tags and kind.tags[title:match('^(%a+)%d*%s*$')] or (kind.short and title:match(kind.short))
+        if (B.has(title, kind.words) or short) and to > c.time then
             list[#list+1] = {kind=kind, from=c.time, to=to, source='chapter'}
         end
     end
@@ -58,9 +77,10 @@ end
 function M.skip()
     local s = M.target()
     if not s then return false end
+    if room.blocked() then return true end
     if S.duration > 0 and s.to > S.duration-END then
         mp.commandv('seek', S.duration-0.2, 'absolute+exact')
-        mp.set_property_bool('pause', false)
+        if not room.on then mp.set_property_bool('pause', false) end
         return true
     end
     S.undo = {pos=S.position, till=B.now()+8}
@@ -71,6 +91,7 @@ function M.skip()
 end
 function M.undo()
     if not S.undo then return false end
+    if room.blocked() then return true end
     mp.commandv('seek', S.undo.pos, 'absolute+exact')
     S.undo = nil
     S.wake()

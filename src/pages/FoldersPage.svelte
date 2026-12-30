@@ -99,6 +99,22 @@
         <span>{t('counts.episodes', { n: available })}</span>
         {#if !f.deep}<span>{t('folders.shallow')}</span>{/if}
       </p>
+      {#if !library.sample}
+        <label class="auto-watch">
+          <input
+            type="checkbox"
+            checked={f.watching}
+            disabled={busy}
+            onchange={(e) => {
+              const input = e.currentTarget
+              const enabled = input.checked
+              input.checked = !!f.watching
+              void library.run(t('notices.saving'), 'watch_folder', { id: f.id, enabled })
+            }}
+          />
+          {t('one.watch')}
+        </label>
+      {/if}
     </div>
     <div class="state">
       <span class={['status', { offline: !f.online }]}>
@@ -215,6 +231,18 @@
 {/if}
 
 <style>
+  .auto-watch {
+    margin: 0.5rem 0 0;
+    font-size: 0.95rem;
+    justify-content: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+  }
+  .auto-watch input {
+    accent-color: var(--accent);
+  }
   .place {
     justify-content: start;
     margin: 0;

@@ -16,3 +16,8 @@
 !/docs/es/
 /public/art/
 .DS_Store
+
+# Room server
+/server/node_modules
+/server/data
+/server/.wrangler

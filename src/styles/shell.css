@@ -72,6 +72,48 @@ header {
   color: var(--accent);
   font-size: 0.84rem;
 }
+.company {
+  position: relative;
+  margin-left: auto;
+  height: 2.5rem;
+  padding: 0 0.5rem;
+  gap: 0;
+}
+.company > span {
+  margin-left: -0.5rem;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.company > span:first-child {
+  margin-left: 0;
+}
+.company > span:last-of-type:not([style]) {
+  display: grid;
+  place-items: center;
+  min-width: 1.95rem;
+  height: 1.95rem;
+  border-radius: 1rem;
+  background: var(--hover);
+  color: var(--secondary);
+  font-size: 0.84rem;
+}
+.company b {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 1.2rem;
+  padding: 0 0.3rem;
+  border-radius: 1rem;
+  background: var(--pink);
+  color: #19181f;
+  font-size: 0.76rem;
+  line-height: 1.2rem;
+}
+.company.away > span {
+  filter: grayscale(0.8);
+  opacity: 0.6;
+}
+.company + .queue,
+.company + .open,
 .queue + .open {
   margin-left: 0;
 }
@@ -176,6 +218,19 @@ nav button.active:before {
   height: 2.94rem;
   background: var(--pink-line, var(--pink));
   border-radius: 0 5px 5px 0;
+}
+nav .live {
+  position: absolute;
+  top: 0.6rem;
+  left: calc(50% + 0.75rem);
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--info);
+  box-shadow: 0 0 0 3px var(--bg);
+}
+nav .live.lost {
+  background: var(--alert);
 }
 nav svg {
   width: 1.5rem;
@@ -310,6 +365,10 @@ main:has(> .settings-foot) ~ .toast {
   .queue {
     height: 3.2rem;
   }
+  .company {
+    height: 3.2rem;
+  }
+  .company + .open,
   .queue + .open {
     margin-left: 0;
   }
@@ -356,6 +415,10 @@ main:has(> .settings-foot) ~ .toast {
   nav .update {
     width: 100%;
   }
+  nav .live {
+    position: static;
+    margin-left: auto;
+  }
 }
 @media (max-width: 900px) and (max-height: 650px) {
   .shell {
@@ -385,6 +448,11 @@ main:has(> .settings-foot) ~ .toast {
   }
   nav {
     top: var(--top);
+    padding-block: 0.5rem;
+    gap: 0.15rem;
+  }
+  nav button {
+    min-height: clamp(2.5rem, 8vh, 3.2rem);
   }
 }
 @media (prefers-reduced-motion: reduce) {

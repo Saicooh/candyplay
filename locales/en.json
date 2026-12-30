@@ -1,4 +1,48 @@
 {
+  "one": {
+    "watch": "Refresh automatically",
+    "name": "Playlist name",
+    "save": "Save playlist",
+    "rename": "Rename",
+    "replace": "Replace playlist",
+    "delete": "Delete playlist",
+    "confirmDelete": "Yes, delete",
+    "saved": "Saved playlists",
+    "unlinked": "Unavailable files ({n}). They stay in the saved playlist.",
+    "load": "Load into queue",
+    "append": "Append to queue",
+    "gaps": "Missing episodes",
+    "extras": "Extras",
+    "review": "Review versions",
+    "search": "Find a series",
+    "partial": "AniList is unavailable. Showing gaps from your library.",
+    "retry": "Try again",
+    "checking": "Checking AniList…",
+    "gap": "Missing from folder",
+    "lost": "File not found",
+    "offline": "Folder offline",
+    "locate": "Locate",
+    "refresh": "Refresh",
+    "noGaps": "No missing episodes detected.",
+    "noExtras": "No extras to show.",
+    "reviewHint": "Confirm which files are versions of the same episode. If one belongs to a different episode, separate it and edit its details.",
+    "include": "Include confirmed versions",
+    "reopen": "Review again",
+    "versions": "Confirm versions",
+    "separate": "Separate",
+    "noReview": "No versions to review.",
+    "needSeries": "Sequels to shows you finished will appear here. Enable metadata and link those shows to AniList.",
+    "listsError": "Could not check your lists. Check your account connections.",
+    "because": "Sequel to {title}",
+    "plan": "Save for later",
+    "noSequels": "No released sequels are missing from your library and lists.",
+    "chapters": "Skippable chapters",
+    "chapterHint": "Separate terms with commas. Leave a field empty to ignore those chapters. Manual marks and audio detection still work.",
+    "introWords": "Opening",
+    "endingWords": "Ending",
+    "previewWords": "Preview",
+    "recapWords": "Recap"
+  },
   "language": "English",
   "common": {
     "cancel": "Cancel",
@@ -58,6 +102,7 @@
     "favorites": "My favorites",
     "most": "Most watched",
     "average": "Mean score",
+    "prequels": "Prequels",
     "sequels": "Sequels",
     "related": "Related anime",
     "recommended": "You might also like",
@@ -72,6 +117,7 @@
     "lists": "My lists",
     "explore": "Explore",
     "calendar": "Calendar",
+    "together": "Watch together",
     "home": "Home",
     "library": "Library",
     "folders": "Folders",
@@ -180,6 +226,7 @@
       "orange": "Orange",
       "white": "White",
       "yellow": "Yellow",
+      "green": "Green",
       "skyBlue": "Sky blue",
       "black": "Black",
       "plum": "Plum",
@@ -281,6 +328,8 @@
       "discordNote": "Shares the series, episode and progress with the Discord desktop app. Videos without series info don't show their title. Playing without history keeps everything private.",
       "discordHidePaused": "Hide activity when paused",
       "discordHidePausedNote": "Your activity reappears on Discord when you resume playback.",
+      "discordInvite": "Let others join my rooms from Discord",
+      "discordInviteNote": "While you're in a room, your activity shows a button with the invitation. Anyone who can see your profile can use it.",
       "discordTest": "Test connection",
       "discordTestNote": "Check the connection without showing activity on your profile.",
       "discordChecking": "Connecting to Discord…",
@@ -388,6 +437,41 @@
     }
   },
   "dialogs": {
+    "extras": {
+      "title": "Extras and versions"
+    },
+    "gaps": {
+      "title": "Missing episodes"
+    },
+    "sequels": {
+      "title": "Unseen sequels"
+    },
+    "roomAlone": {
+      "title": "Only you will see this",
+      "text": "In this room, {host} chooses what to watch.",
+      "lost": "The connection to the room dropped, so the others won't know.",
+      "confirm": "Watch on my own"
+    },
+    "roomChange": {
+      "title": "Change rooms",
+      "text": "You will leave the room you are in to join the one in the invitation.",
+      "confirm": "Change rooms"
+    },
+    "roomEnd": {
+      "title": "End the room",
+      "text": "Everyone will leave and the invitation will stop working.",
+      "confirm": "End for everyone"
+    },
+    "roomHost": {
+      "title": "Give the room to {name}",
+      "text": "{name} will decide who gets in, who controls the video and when the room ends.",
+      "confirm": "Give the room"
+    },
+    "roomKick": {
+      "title": "Remove {name}",
+      "text": "If {name} wants to come back, they will have to ask first.",
+      "confirm": "Remove from the room"
+    },
     "roulette": {
       "title": "Surprise me",
       "all": "Planned and watching",
@@ -575,8 +659,8 @@
     "queue": {
       "title": "Playback queue",
       "count": {
-        "one": "{n} episode. The queue is cleared when you close Candyplay.",
-        "other": "{n} episodes. The queue is cleared when you close Candyplay."
+        "one": "{n} episode. Only saved playlists are kept when you close Candyplay.",
+        "other": "{n} episodes. Only saved playlists are kept when you close Candyplay."
       },
       "up": "Move {title} up",
       "down": "Move {title} down",
@@ -698,7 +782,9 @@
       "title": "Getting started"
     },
     "news": {
-      "title": "What's new in version {version}"
+      "title": "What's new in version {version}",
+      "range": "What's new in versions {from} through {to}",
+      "history": "What's new in Candyplay"
     },
     "copies": {
       "title": "Restore a backup",
@@ -940,7 +1026,9 @@
     "hide": "Hide the controls",
     "diagnosis": "Diagnostics",
     "help": "Player help",
-    "quit": "Back to the library"
+    "quit": "Back to the library",
+    "room": "Room: people and messages",
+    "chat": "Room: write a message"
   },
   "keys": {
     "space": "Space",
@@ -1015,6 +1103,10 @@
     "endingText": "Stark and Genau face Revolte in the village. In the forest, Frieren and her companions run into two more demons."
   },
   "player": {
+    "cast": {
+      "loading": "Loading characters…",
+      "retry": "No characters found. Try again"
+    },
     "decimal": ".",
     "units": {
       "seconds": "{n} s",
@@ -1077,6 +1169,7 @@
       "sharp": "Sharp"
     },
     "titles": {
+      "cast": "Characters",
       "picture": "Picture and performance",
       "more": "More options",
       "speed": "Speed",
@@ -1087,7 +1180,8 @@
       "marks": "Intro and credits",
       "lines": "Find a line",
       "scale": "Upscaling",
-      "tune": "Upscaling options"
+      "tune": "Upscaling options",
+      "room": "Room"
     },
     "actions": {
       "play": "Play",
@@ -1251,6 +1345,10 @@
       "saved": "Use the values saved in Settings"
     },
     "marks": {
+      "recap": {
+        "skip": "Skip recap",
+        "skipped": "Recap skipped"
+      },
       "intro": {
         "name": "Intro",
         "skip": "Skip intro",
@@ -1369,6 +1467,107 @@
       "more": "{name}, increase",
       "previous": "{name}, {value}, previous",
       "next": "{name}, {value}, next"
+    },
+    "room": {
+      "people": {
+        "one": "Room, {n} person",
+        "other": "Room, {n} people"
+      },
+      "connecting": "Joining the room…",
+      "and": "{a} and {b}",
+      "others": "{n} more",
+      "you": "{name} (you)",
+      "host": "host",
+      "state": {
+        "watching": "watching",
+        "loading": "loading",
+        "away": "away",
+        "missing": "no copy of this episode",
+        "different": "different version",
+        "offline": "disconnected"
+      },
+      "hostControls": "Only {name} controls playback",
+      "everyone": "Everyone controls playback now",
+      "hostYou": "You are the host now",
+      "hostNow": "{name} is the host now",
+      "joined": {
+        "one": "{names} joined the room",
+        "other": "{names} joined the room"
+      },
+      "left": {
+        "one": "{names} left the room",
+        "other": "{names} left the room"
+      },
+      "closed": {
+        "one": "{names} closed the video",
+        "other": "{names} closed the video"
+      },
+      "paused": "{name} paused at {time}",
+      "resumed": "{name} resumed the video",
+      "jumped": "{name} jumped to {time}",
+      "forward": "{name} skipped ahead {n} s",
+      "back": "{name} went back {n} s",
+      "skipped": {
+        "intro": "{name} skipped the intro",
+        "ending": "{name} skipped the credits",
+        "preview": "{name} skipped the preview"
+      },
+      "rated": "{name} set the speed to {rate}",
+      "changed": "{name} changed the episode",
+      "stalled": "{name} ran out of data",
+      "waiting": "Waiting for {names}…",
+      "waitingAll": "Waiting for the room…",
+      "waitingYou": "The room is waiting for you…",
+      "force": "Start without waiting",
+      "checkHost": "Waiting room. Press play to start",
+      "checkGuest": "Waiting room. Not everyone is ready yet",
+      "hostStarts": "Only {name} can start now",
+      "lost": "Reconnecting to the room…",
+      "returned": "Back in the room",
+      "offline": "Not connected to the room. Try again in a moment.",
+      "slow": "Wait a moment before sending another",
+      "onlyLibrary": "In a room you can only choose episodes from the library",
+      "opening": "Opening the episode for the room…",
+      "shared": "Not available in a room, because it would move the video for everyone",
+      "onlyYou": "This only changes your video.",
+      "noCompare": "Scenes can’t be replayed in a room.",
+      "react": {
+        "heart": "Heart",
+        "laugh": "Laugh",
+        "wow": "Wow",
+        "cry": "Cry",
+        "fire": "Fire",
+        "clap": "Clap"
+      },
+      "reactions": "Send a reaction",
+      "knock": "{name} wants to join",
+      "more": "{n} more",
+      "admit": "Accept",
+      "deny": "Decline",
+      "admitName": "Accept {name}",
+      "denyName": "Decline {name}",
+      "copy": "Copy the invitation",
+      "copied": "Invitation copied",
+      "notCopied": "Couldn’t copy it. The code is {code}",
+      "write": "Write a message",
+      "hint": "Write a message",
+      "typing": "{send} to send, {close} to close",
+      "empty": "No messages yet",
+      "earlier": {
+        "one": "Show {n} earlier message",
+        "other": "Show {n} earlier messages"
+      },
+      "lastTitle": "End of the episode",
+      "lastText": "You have no next episode.",
+      "forAll": "It will open for the whole room",
+      "hostPicks": "{name} chooses it",
+      "over": {
+        "ended": "The room has ended. You’re watching on your own.",
+        "kicked": "You were removed from the room. You’re watching on your own.",
+        "left": "You left the room. You’re watching on your own.",
+        "replaced": "You joined the room from another place. Here you’re watching on your own.",
+        "lost": "The connection to the room was lost. You’re watching on your own."
+      }
     }
   },
   "app": {
@@ -1427,6 +1626,7 @@
     "of": "Options for {title}",
     "ofEpisode": "Options for episode {episode}",
     "playFromStart": "Play from the start",
+    "together": "Watch together",
     "playPrivately": "Play without history",
     "queue": "Add to queue",
     "unqueue": "Remove from queue",
@@ -1770,6 +1970,13 @@
       "unknownScreen": "Windows doesn't report which display Candyplay is on.",
       "needsWindows": "Built-in playback requires Windows."
     },
+    "room": {
+      "noName": "Enter your name to join the room.",
+      "badServer": "That server address is not valid.",
+      "noServer": "This build of Candyplay does not include a room server. Add one in Settings.",
+      "badInvite": "The invitation is incomplete or has a wrong character.",
+      "none": "You are no longer in a room."
+    },
     "library": {
       "newer": "A newer version of Candyplay changed this library. Close this window and update.",
       "closed": "The library is closed until the problem is solved.",
@@ -1783,8 +1990,8 @@
   },
   "updates": {
     "title": "Updates",
-    "auto": "Check for updates on startup",
-    "autoNote": "It only asks GitHub for the latest version number.",
+    "auto": "Check for updates automatically",
+    "autoNote": "When Candyplay opens and every 6 hours while it stays open. It only asks GitHub for the latest version number.",
     "look": "Check now",
     "looking": "Checking…",
     "latest": "You have the latest version.",
@@ -1826,12 +2033,45 @@
     }
   },
   "news": {
+    "party": {
+      "title": "Watch together",
+      "text": "Join with an invitation link or set a server in Settings → Integrations to create a room. Everyone opens their own file.",
+      "open": "Open rooms"
+    },
+    "foldersAuto": {
+      "title": "Folder updates",
+      "text": "Turn on automatic updates for individual folders. New episodes appear once the files settle.",
+      "open": "Open folders"
+    },
+    "libraryReview": {
+      "title": "Check your library",
+      "text": "Find missing episodes and extras in Library. Confirm alternate versions of an episode or separate files grouped by mistake.",
+      "open": "Check library"
+    },
+    "marathons": {
+      "title": "Saved playlists",
+      "text": "Name and save your queue. Next time, load a playlist or append it to your current queue.",
+      "open": "Open queue"
+    },
+    "continuations": {
+      "title": "Unseen sequels",
+      "text": "Explore shows released sequels to your linked AniList series that are missing from your library and lists.",
+      "open": "Find sequels"
+    },
+    "playerTools": {
+      "title": "During playback",
+      "text": "Open More → Characters on titles linked to AniList. In Playback, choose which chapter titles bring up the skip button.",
+      "open": "Open playback"
+    },
     "open": "See what's new",
     "syncHistory": {
       "title": "Undo changes",
       "text": "Review updates and imports from this session. Undo changes separately for each account or your library.",
       "open": "Open sync history"
     },
+    "release": "Release notes for {version}",
+    "allNotes": "All release notes",
+    "highlights": "View highlights",
     "episodes": {
       "title": "Filler and recaps",
       "text": "See how many main episodes are left. Edit labels in the episode menu and choose whether to skip filler.",
@@ -1851,6 +2091,51 @@
       "title": "Seasons and parts",
       "text": "Continuous episode numbers? Choose “Detect seasons” in the series menu and review where each part starts.",
       "open": "Open Library"
+    },
+    "updates": {
+      "title": "Update alerts",
+      "text": "Candyplay checks for updates every 6 hours while it is open and tells you when there is one. You choose when to install it.",
+      "open": "Open About"
+    },
+    "mergeLists": {
+      "title": "Sync lists",
+      "text": "On episode 7 in MyAnimeList but only 4 in AniList? Bring both lists up to episode 7. You choose which series to sync.",
+      "open": "Open Integrations"
+    },
+    "stats": {
+      "title": "Statistics",
+      "text": "Which series have you spent the most time on? My lists also shows your most watched genres and charts by score and release year.",
+      "open": "View statistics"
+    },
+    "watched": {
+      "title": "Watched episodes",
+      "text": "Open an episode's menu to mark it and all earlier episodes as watched. You can also mark a whole season at once.",
+      "open": "Open Library"
+    },
+    "identify": {
+      "title": "Identify files",
+      "text": "Select several videos under Files to identify. Choose the series once and number the episodes in order.",
+      "open": "Open Folders"
+    },
+    "lists": {
+      "title": "My lists",
+      "text": "Edit episode counts and rate your series on MyAnimeList and AniList. The Statistics tab sums up each account.",
+      "open": "Open My lists"
+    },
+    "roulette": {
+      "title": "Surprise me",
+      "text": "Can't decide what to watch? Spin the wheel to choose a series you can play from your library right now.",
+      "open": "Open the wheel"
+    },
+    "sync": {
+      "title": "Automatic list sync",
+      "text": "Choose the point in an episode when your lists are updated. If one was sent by mistake, you can undo it.",
+      "open": "Choose when"
+    },
+    "copies": {
+      "title": "Automatic backups",
+      "text": "Candyplay backs up your library once a day while it is open. If you lose your progress, recover it from History.",
+      "open": "Go to History"
     }
   },
   "copies": {
@@ -1923,5 +2208,197 @@
     "next": "Next alert",
     "previous": "Previous alert",
     "new": "You have {n} episode alerts on Home."
+  },
+  "room": {
+    "choosing": "Preparing the episode…",
+    "badLink": "That invitation is not valid. Ask for a new one.",
+    "people": {
+      "one": "{n} person",
+      "other": "{n} people"
+    },
+    "you": "{name} (you)",
+    "host": "Runs the room",
+    "give": "Give the room to {name}",
+    "kick": "Remove {name}",
+    "leave": "Leave",
+    "end": "End for everyone",
+    "choose": "Choose what to watch",
+    "change": "Change episode",
+    "options": "Room options",
+    "lobby": {
+      "name": "Your name",
+      "placeholder": "What should we call you?",
+      "needName": "Enter your name so they know who you are.",
+      "color": "Your color",
+      "seen": "How others see you",
+      "hello": "I made it",
+      "create": "Create a room",
+      "start": "Create room",
+      "wanted": "To watch together",
+      "unwanted": "Remove this episode",
+      "join": "Join a room",
+      "invited": "You are invited to a room",
+      "enter": "Join",
+      "draft": "Link or code",
+      "hint": "Paste the link you were sent or enter the code.",
+      "paste": "Paste",
+      "pasteHere": "Press Ctrl + V to paste the invitation.",
+      "short": {
+        "one": "One character left.",
+        "other": "{n} characters left."
+      },
+      "long": "Too many characters. The code has 16.",
+      "letters": "Check the code. It never has 0, 1, I, L or O.",
+      "wrongLink": "That link is not a complete invitation.",
+      "right": "The invitation is complete.",
+      "elsewhere": "This room is on another server: {server}",
+      "noServer": "This version of Candyplay does not include a room server. Add one in Settings or join with a link.",
+      "noServerCode": "Joining with a code needs a server in Settings. The full link does not.",
+      "toSettings": "Open Settings"
+    },
+    "door": {
+      "title": "Who gets in",
+      "link": "With the link",
+      "ask": "With my approval",
+      "closed": "Nobody else"
+    },
+    "control": {
+      "title": "Who controls the video",
+      "everyone": "Everyone",
+      "host": "Only me"
+    },
+    "check": {
+      "title": "When it starts",
+      "off": "As soon as it loads",
+      "on": "When everyone says so"
+    },
+    "entering": {
+      "creating": "Creating the room…",
+      "connecting": "Joining the room…",
+      "knocking": "Waiting to be let in",
+      "knockingText": "Whoever runs the room has to accept you."
+    },
+    "states": {
+      "gone": "Disconnected",
+      "here": "In the room",
+      "prepared": "Can start now",
+      "missing": "Doesn't have it",
+      "away": "Not watching",
+      "loading": "Loading…",
+      "different": "Another version",
+      "watching": "Watching"
+    },
+    "mood": {
+      "lost": "The connection dropped. Rejoining…",
+      "ready": "{n} of {total} can start now",
+      "waiting": "Waiting for {names}",
+      "waitingMany": "Waiting for {n} people",
+      "starting": "Starting…",
+      "playing": "Playing, {time}",
+      "untouched": "Ready to start",
+      "paused": "Paused at {time}"
+    },
+    "action": {
+      "start": "Start",
+      "join": "Watch with the group",
+      "back": "Back to the episode",
+      "ready": "I can start now",
+      "find": "Find the file",
+      "looking": "Finding the episode…",
+      "opening": "Opening…",
+      "pause": "Pause for everyone",
+      "play": "Play for everyone",
+      "force": "Start without waiting"
+    },
+    "idle": {
+      "title": "What are we watching?",
+      "choose": "Choose an episode and it will open for everyone.",
+      "empty": "Open a video and it will open for everyone.",
+      "wait": "{host} will choose the episode."
+    },
+    "note": {
+      "missing": "This episode is not in your library. If you have it, choose the file.",
+      "unavailable": "Your copy of this episode is not available right now.",
+      "different": "Your copy has a different length than the group's. It may not stay in step."
+    },
+    "notice": {
+      "missing": "The group is going to watch {episode}, but it is not in your library.",
+      "left": "The group is still watching {episode}."
+    },
+    "knock": {
+      "text": "{name} wants to join",
+      "admit": "Accept",
+      "deny": "Decline"
+    },
+    "invite": {
+      "title": "Invite",
+      "link": "Copy link",
+      "code": "Copy code",
+      "copied": "Copied",
+      "closed": "Nobody else can join right now.",
+      "discordOn": "Your Discord activity has a button to join the room.",
+      "discordChange": "Change",
+      "discordOff": "You can also put a button to join on your Discord profile.",
+      "discordTurnOn": "Turn on in Settings"
+    },
+    "chat": {
+      "title": "Chat",
+      "empty": "No messages yet.",
+      "write": "Write a message",
+      "send": "Send",
+      "latest": "Go to the end",
+      "reactions": "Reactions",
+      "unread": {
+        "one": "{n} unread message",
+        "other": "{n} unread messages"
+      },
+      "came": "{name} joined the room",
+      "went": "{name} left the room",
+      "host": "{name} runs the room now",
+      "put": "{name} chose {episode}",
+      "now": "Now in the room: {episode}"
+    },
+    "reactions": {
+      "heart": "Love it",
+      "laugh": "So funny",
+      "wow": "Wow",
+      "cry": "So sad",
+      "fire": "Amazing",
+      "clap": "Applause"
+    },
+    "server": {
+      "title": "Room server",
+      "note": "Leave it empty to use Candyplay's.",
+      "needed": "This version does not include one. Enter the address of yours.",
+      "usual": "Candyplay's",
+      "wrong": "That address is not valid."
+    },
+    "refused": {
+      "forbidden": "In this room, only {host} can do that.",
+      "stale": "Someone chose another episode before you.",
+      "idle": "Choose an episode first.",
+      "checking": "Some people have not said they can start yet.",
+      "lost": "The room is not responding. Try again in a moment.",
+      "slowDown": "You are going too fast. Wait a moment.",
+      "unknown": "The room could not do that."
+    },
+    "over": {
+      "ended": "The room ended.",
+      "expired": "The room reached its 24-hour limit. Create another one to go on.",
+      "unanswered": "Nobody let you in. Try again.",
+      "kicked": "You were removed from the room.",
+      "denied": "You were not let into the room.",
+      "closed": "Nobody else can join that room.",
+      "full": "The room is full.",
+      "busy": "The server is full. Try again in a few minutes.",
+      "outdated": "You need to update Candyplay to join that room.",
+      "invalid": "The room did not accept the invitation. Ask for a new one.",
+      "replaced": "You joined the room from somewhere else.",
+      "unreachable": "The room's server could not be reached. Check your connection and try again.",
+      "noRoom": "That room has ended or the invitation is not right.",
+      "noSeat": "You were offline for too long. Join again with the invitation.",
+      "slowDown": "Too many attempts in a row. Wait a moment and try again.",
+      "unknown": "The room closed."
+    }
   }
 }

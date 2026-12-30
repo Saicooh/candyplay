@@ -1,3 +1,4 @@
+pub(crate) mod cast;
 pub(crate) mod discovery;
 pub(crate) mod episodes;
 mod filler;

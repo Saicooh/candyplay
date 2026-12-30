@@ -3,14 +3,25 @@ local S = require 'state'
 local T = require 'tracks'
 local image = require 'image'
 local speech = require 'speech'
+local room = require 'room'
 local cfg = B.cfg
 local t = B.t
 local A = {}
 
-function A.pause() if not S.card then mp.commandv('cycle', 'pause') end end
+function A.pause() if not S.card and not room.blocked() then mp.commandv('cycle', 'pause') end end
 local function tell_time() speech.later(function() return speech.time(S.position, S.duration) end) end
-function A.seek(d) mp.commandv('seek', d, 'relative+exact'); S.wake(); tell_time() end
-function A.seek_to(v) mp.commandv('seek', math.max(0, math.min(v, S.duration)), 'absolute+exact'); S.wake(); tell_time() end
+function A.seek(d)
+    if room.blocked() then return end
+    mp.commandv('seek', d, 'relative+exact')
+    S.wake()
+    tell_time()
+end
+function A.seek_to(v)
+    if room.blocked() then return end
+    mp.commandv('seek', math.max(0, math.min(v, S.duration)), 'absolute+exact')
+    S.wake()
+    tell_time()
+end
 function A.mute()
     mp.commandv('cycle', 'mute')
     S.say(mp.get_property_bool('mute') and t('sound.muted') or S.volume == 0 and t('sound.volume', {n=0}) or t('sound.on'), 1)
@@ -28,8 +39,11 @@ function A.volume(d)
 end
 local function speed_label() return t('speed.set', {rate=B.rate(S.speed)}) end
 function A.speed(value)
+    if room.blocked() then return end
     local rate = math.max(B.min_speed, math.min(B.max_speed, math.floor(value*100+0.5)/100))
-    if S.speed ~= rate then
+    if S.speed ~= rate and room.on then
+        if not room.rate(rate) then return end
+    elseif S.speed ~= rate then
         mp.set_property_number('speed', rate)
         S.speed = mp.get_property_number('speed', rate)
     end
@@ -97,24 +111,21 @@ end)
 local waiting
 function A.add_subtitle()
     if waiting then return end
-    os.remove('answer.json')
-    B.write('request.json', {subtitle=true})
-    waiting = mp.add_periodic_timer(0.2, function()
-        local answer = B.read('answer.json')
-        if not answer then return end
-        waiting:kill()
-        waiting = nil
-        os.remove('answer.json')
-        if not answer.path then return end
-        if mp.commandv('sub-add', answer.path, 'select') then
-            S.external = answer.path
-            S.info = T.information()
-            local track = T.selected('sub')
-            if track then A.pick(track) end
-            S.say(t('subtitles.added'))
-        else
-            S.say(t('subtitles.unreadable'), 3)
-        end
-    end)
+    waiting = true
+    B.notify('subtitle', true)
 end
+mp.register_script_message('candy-subtitle-picked', function(path)
+    if not waiting then return end
+    waiting = nil
+    if not path or path == '' then return end
+    if mp.commandv('sub-add', path, 'select') then
+        S.external = path
+        S.info = T.information()
+        local track = T.selected('sub')
+        if track then A.pick(track) end
+        S.say(t('subtitles.added'))
+    else
+        S.say(t('subtitles.unreadable'), 3)
+    end
+end)
 return A

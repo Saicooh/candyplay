@@ -4,7 +4,9 @@
 
 When you first open Candyplay with an empty library, a tutorial shows you how to add a folder, resume an episode and save an anime for later. You can replay it under **Settings → About → View tutorial**.
 
-After an update with new features, Candyplay shows them once when it opens. To see them again, select **See what's new** in the same section.
+Candyplay checks for a new version when it opens and every 6 hours while it stays open. If there is one, it tells you and keeps an **Update** button in the sidebar. You can turn this off in **Settings → About**.
+
+After an update, Candyplay shows you what's new once, including highlights from any releases you skipped. **Settings → About → See what's new** shows all highlights, newest first. Choose **All release notes** to read the changes for each version, including releases before 0.8.0.
 
 ## Your library
 
@@ -50,6 +52,14 @@ If a new version changes the library in a way that earlier ones can't use, they 
 
 Add folders from your PC or your network in **Folders**. If a folder goes offline, your progress is still saved. If you moved it, select **Change location**. For a single file, open the episode menu and choose **Locate file**.
 
+Enable **Refresh automatically** on each folder to monitor changes while Candyplay is open. The setting respects your choice of subfolders. Candyplay waits for files to stop changing and periodically checks disconnected drives.
+
+### Missing episodes, extras and versions
+
+Use **Library → Missing episodes** to find gaps by series and season. Locate moved files or retry disconnected folders. A season total you entered takes priority. Otherwise, with metadata enabled, Candyplay checks AniList for the latest aired episode of linked seasons.
+
+In **Extras and versions**, find specials, OVAs, trailers, openings and endings. Use **Review versions** to confirm alternate copies of an episode or choose **Separate** and edit a file’s details. The files stay where they are.
+
 ### Fix a series
 
 These options are in the series menu:
@@ -73,6 +83,8 @@ If you turn off **Find series info automatically** in the same section, Home sto
 
 ## Explore and Calendar
 
+In **Explore → Unseen sequels**, find released sequels to completed shows in your library linked to AniList. Candyplay excludes titles you already have, saved for later or added to a connected list. Select the bookmark to save a sequel.
+
 **Explore** searches AniList by title and lets you browse by season, genre or rating, or see what is trending and coming soon. Open an anime to see your episodes, or select **Add folder** if Candyplay hasn't found any. **Plan to watch** saves it to a local list that is separate from your connected accounts.
 
 If a search in your library finds nothing, you can run it again in Explore from the same screen.
@@ -84,6 +96,8 @@ Under **Top rated** you can switch between the AniList and MyAnimeList rankings 
 Candyplay requests MyAnimeList rankings without using your account. When you open an anime, it looks up the MyAnimeList ID on AniList to show a trailer and characters when available.
 
 ## Player
+
+Open **More → Characters** for names and portraits during playback. Candyplay requests them from AniList when you open the panel. This requires a linked series, metadata enabled and private playback off.
 
 Press `S` to choose the audio and subtitles. **Remember for this series** keeps those choices for future episodes.
 
@@ -97,6 +111,8 @@ To change the size, color and outline, go to **Settings → Subtitles**. **Keep 
 
 ### Intros and credits
 
+In **Settings → Playback → Skippable chapters**, enter comma-separated terms for openings, endings, previews and recaps. Clear a field to disable title matching for that category. Short tags like `OP`, `ED` and `PV` can have numbers.
+
 If the video has chapters for the intro or credits, the button to skip them appears on its own. If it doesn't, open the series menu and choose **Intro and credits**. Candyplay compares the audio of the season's episodes to find the songs that repeat. It needs at least two episodes, and works better with more.
 
 You can also mark the start and end yourself by pressing `K` in the player. Your marks take priority over the chapters and the audio.
@@ -105,7 +121,7 @@ You can also mark the start and end yourself by pressing `K` in the player. Your
 
 When an episode ends, Candyplay shows you the next one, or tells you which one is missing. Turn on **Play the next episode** in **Settings → Playback** to start it after an 8-second countdown.
 
-To choose your own order, use **Add to queue** in the episode menu or drop videos onto the player. The queue is cleared when you close Candyplay.
+To choose your own order, use **Add to queue** in the episode menu or drop videos onto the player. The queue is cleared when you close Candyplay. To keep it, open the queue, enter a name and choose **Save playlist**. Later you can load a playlist, append it to your queue or rename it. If a file is missing, the rest of the playlist is still available.
 
 ### Play without history
 
@@ -125,9 +141,31 @@ Choose **Play without history** in the episode menu to watch without saving your
 | `P`      | Search the subtitles without seeing dialogue from later scenes |
 | `C`      | Save the current frame to `Pictures/Candyplay`                 |
 | `W`      | Switch to a floating window                                    |
+| `J`      | See the people and messages in the room                        |
+| `Y`      | Write a message to the room                                    |
 | `F1`     | See all the player shortcuts                                   |
 
 You can change them in **Settings → Shortcuts**. The keys for comparing picture modes are in [Smooth mode and upscaling](picture.md).
+
+## Watch together
+
+Several people can watch an episode at the same time, each on their own PC and with their own file. When someone pauses, skips or changes the episode, the other players do the same.
+
+If you receive an invitation link, you can join directly. To create a room or enter a code, set the [room server](../../server/README.md) address in **Settings → Integrations**. Anyone joining by code needs to select the same server.
+
+1. Open **Watch together**, enter your name and press **Create room**. You can also choose **Watch together** in an episode's menu.
+2. Send the link or the code. The link opens in a browser, and the code goes in **Join a room**.
+3. Choose an episode. Candyplay finds each person's copy on their PC, and playback starts once everyone has loaded it.
+
+Whoever creates the room decides whether the invitation is enough to get in or each person needs approval, and whether everyone controls the video or only they do. With **When it starts → When everyone says so**, the episode waits until each person presses **I can start now**.
+
+If you don't have the episode, you can pick the file yourself or stay in the chat. If your copy has a different length from the group's, Candyplay tells you, because you may not stay in step.
+
+In the player, press `J` to see who is there, copy the invitation and read the messages. `Y` writes one, and keys `1` to `6` send a reaction. Closing the player doesn't take you out of the room, and you can go back to the episode.
+
+The speed is the same for everyone and doesn't change the one in your settings. **Play without history** is never shared with the room.
+
+A room ends when its host closes it, a few minutes after it empties, or after 24 hours.
 
 ## Customization
 

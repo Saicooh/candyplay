@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Playlists from './Playlists.svelte'
   import { ChevronDown, ChevronUp, Play, X } from '@lucide/svelte'
   import { playQueue } from '../commands/playback.svelte'
   import { place } from '../lib/format'
@@ -8,6 +9,7 @@
   let list = $derived(queue.items)
 </script>
 
+<Playlists />
 {#if list.length}
   <p>{t('dialogs.queue.count', { n: list.length })}</p>
   <ol class="list">

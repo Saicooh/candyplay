@@ -2,7 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { tick } from 'svelte'
 import { t } from '../lib/i18n'
-import { edition, unread } from '../lib/news'
+import { edition, pendingNews } from '../lib/news'
 import type { Snapshot } from '../lib/types'
 import { dialogs } from '../state/dialogs.svelte'
 import { library } from '../state/library.svelte'
@@ -14,17 +14,17 @@ import { preferences } from '../state/preferences.svelte'
 import { router } from '../state/router.svelte'
 import { updates } from '../state/updates.svelte'
 import { needsApp } from './episodes'
-import { play } from './playback.svelte'
+import { play, playback } from './playback.svelte'
+import { connectRoom, openedWith } from './room.svelte'
 
 // App stores preferences on mount, including on the first launch.
 const firstVisit = localStorage.getItem('prefs') === null
 
 function welcome() {
-  const news = unread(localStorage.getItem('news'), firstVisit)
   if (router.page !== 'home' || dialogs.element.open || notices.busy) return
-  if (news) {
-    localStorage.setItem('news', edition)
-    void dialogs.show('news')
+  const pending = pendingNews(localStorage.getItem('news'), firstVisit)
+  if (pending.length) {
+    void dialogs.show('news', { pendingNews: pending })
   } else if (firstVisit && !library.db.items.length && !library.db.folders.length) {
     void dialogs.show('guide')
   }
@@ -59,6 +59,7 @@ export function start() {
   const later = preferences.reloaded()
   const resume = () => router.go(later?.view ?? 'settings', later?.section)
   if (later) resume()
+  const disconnect = connectRoom()
   if (!native) return welcome()
   library.starting = true
   if (preferences.saved.updates) updates.look()
@@ -69,6 +70,9 @@ export function start() {
     return land(data)
   }
   const events = [
+    listen('folders-changed', () => {
+      void library.reload().then(() => library.scans++).catch(notices.fail)
+    }),
     listen('scanning', () => (notices.busy = t('notices.findingVideos'))),
     listen<Snapshot>('imported', (e) => {
       dialogs.close()
@@ -82,12 +86,13 @@ export function start() {
   ]
   shareTexts()
     .then(async () => {
+      const invited = await openedWith()
       for (const list of lists) void list.run('status')
       if (!later) {
         const data = await invoke<Snapshot>('startup')
         await receive(data)
-        // Someone who opened a video did not come for the news. Leave it for the next start.
-        if (!data.opened) welcome()
+        // Someone who opened a video or an invitation did not come for the news. Leave it for the next start.
+        if (!data.opened && !invited) welcome()
         return
       }
       await library.reload()
@@ -104,8 +109,13 @@ export function start() {
     for (const list of lists) if (list.pending.length) list.sync()
   }
   window.addEventListener('online', retry)
+  const watching = setInterval(() => {
+    if (!playback.active) void updates.watch()
+  }, 60000)
   return () => {
+    clearInterval(watching)
     window.removeEventListener('online', retry)
+    disconnect()
     events.forEach((f) => f.then((remove) => remove()))
   }
 }

@@ -13,6 +13,9 @@ local thumbs = require 'thumbs'
 local window = require 'window'
 local fps = require 'fps'
 local image = require 'image'
+local room = require 'room'
+local company = require 'room_screen'
+local chat = require 'chat'
 local G, cfg, session, now = T.G, B.cfg, B.session, B.now
 local t = B.t
 local M = {}
@@ -32,7 +35,7 @@ local function area(name, on, x, y, a, b)
 end
 local subtitle_pos = 100
 local function lift_subtitles(visible)
-    local lift = visible and (T.skin.bar and 146 or 136) or 0
+    local lift = visible and (T.skin.bar and 146 or 136) or chat.on and 78 or 0
     -- Reserve space for subtitles between the panel and timeline in narrow windows.
     W.caption_space = 0
     if visible and S.panel and D.w < 1120 and tonumber(mp.get_property('sid')) then
@@ -69,17 +72,6 @@ local function shade()
         gradient = {w=w, h=h, scale=D.scale, short=short, text=table.concat(D.data, '\n', start)}
     end
 end
-local notice, notice_width
-local function pill(text, y, icon)
-    if text ~= notice then notice, notice_width = text, D.text_width(text, 17) end
-    local a = notice_width+28+(icon and 26 or 0)
-    local mid = S.panel and math.max(a/2+12, (D.w-400)/2) or D.w/2
-    -- Move long notices below the title and the FPS counter when a panel limits the available width.
-    if y < 60 and mid-a/2 < 240 then y = y+(S.fps and 80 or 46) end
-    D.rounded(mid-a/2, y, a, 38, 9, T.over.panel, 12)
-    if icon then D.glyph(mid-a/2+18, y+20, icon, 17, 'FFFFFF', 4) end
-    D.label(mid+(icon and 13 or 0), y+18, text, 17, 'FFFFFF')
-end
 local function floating(active)
     local w, h = D.w, D.h
     T.with(T.over, function()
@@ -87,7 +79,8 @@ local function floating(active)
         W.button('float:back', w-52, 10, 42, 38, '', window.float, {icon=G.window, size=15, fill='1B1B21', name=t('window.unfloat')})
         if active then
             W.button('float:close', 10, 10, 42, 38, '', S.quit, {icon=G.back, size=15, fill='1B1B21', name=t('actions.quit')})
-            W.button('float:pause', w/2-32, h/2-30, 64, 60, '', require('actions').pause, {icon=S.pause and G.play or G.pause, size=30, name=t(S.pause and 'actions.play' or 'actions.pause')})
+            local still = room.still()
+            W.button('float:pause', w/2-32, h/2-30, 64, 60, '', require('actions').pause, {icon=still and G.play or G.pause, size=30, name=t(still and 'actions.play' or 'actions.pause')})
             D.label(14, h-24, B.clock(S.position)..' / '..B.clock(S.duration), 16, 'FFFFFF', 4)
         end
         local ratio = S.duration > 0 and math.min(1, S.position/S.duration) or 0
@@ -161,6 +154,8 @@ function M.draw()
     end
     S.dirty = false
     local card = S.card
+    -- Not while this person is still writing.
+    if card and card.till and chat.on then card.till = math.max(card.till, now()+3) end
     if card and card.till and now() >= card.till then card.till = nil; return episode.go_next() end
     if S.undo and now() > S.undo.till then S.undo = nil end
     -- A pointer parked on the pause button must not keep the frame covered.
@@ -171,11 +166,11 @@ function M.draw()
     local pinned = S.panel ~= nil or S.drag ~= nil or S.focus ~= nil or modal
     local remaining = cfg.hide-(now()-S.last)
     local active = pinned or remaining > 0
-    local visible = not (card and card.kind == 'next') and not S.floating and active
+    local visible = not (card and (card.kind == 'next' or card.kind == 'last')) and not S.floating and not chat.on and active
     M.visible = visible
     local skip_x, skip_y = w-SKIP_WIDTH-30, h-(T.skin.bar and 156 or 140)
-    local skip, opacity = skip_prompt(card or S.panel or S.floating, skip_x, skip_y)
-    local interactive = active or card ~= nil or skip_hovered
+    local skip, opacity = skip_prompt(card or S.panel or S.floating or room.denied(), skip_x, skip_y)
+    local interactive = active or card ~= nil or skip_hovered or chat.on
     if cursor_visible ~= interactive then
         mp.set_property('cursor-autohide', interactive and 'no' or 'always')
         cursor_visible = interactive
@@ -195,6 +190,7 @@ function M.draw()
             W.icon('bar:quit', 42, 40, G.back, S.quit, t('actions.quit'), 20)
             local reserve = S.panel and 630 or (S.fullscreen and 255 or 360)
             if cfg.private then reserve = reserve+120 end
+            if room.on and not S.panel and not card then reserve = reserve+company.people(w-(S.fullscreen and 28 or 164)) end
             D.pair(72, 39, B.fit(session.title, math.max(8, math.floor((w-reserve)/11)))..'   ', 22, session.label..(cfg.private and '    '..t('window.noHistory') or ''), 17, 'FFFFFF', 'C4C4CE')
             if not S.fullscreen and not S.panel and not card then
                 W.icon('window:minimize', w-132, 40, G.minimize, window.minimize, t('window.minimize'), 14)
@@ -222,12 +218,13 @@ function M.draw()
     D.opacity = bar_opacity
     bar.hint(visible and not card and not S.panel, skip)
     D.opacity = 1
+    if room.on then animating = company.behind(visible, active, skip) or animating end
     if S.panel then
         -- The bar remains clickable while keyboard navigation stays inside the panel.
         for _, b in ipairs(W.hits) do b.under = true end
         if not cfg.reducedMotion and S.opened_at then
             local elapsed = now()-S.opened_at
-            animating = elapsed < 0.16
+            animating = animating or elapsed < 0.16
             D.opacity = math.min(1, elapsed/0.14)
         end
         panels.draw()
@@ -237,12 +234,18 @@ function M.draw()
         if modal then W.hits = {} end
         cards[card.kind]()
     end
+    local free
     if S.toast then
-        if now() > S.toast.till then S.toast = nil else pill(S.toast.text, 28) end
+        if now() > S.toast.till then S.toast = nil
+        else
+            local _, y = W.pill(S.toast.text, 28)
+            free = y+44
+        end
     end
-    if timeline.waiting() then
+    local loading = timeline.waiting()
+    if not (room.on and company.front(visible, loading, free)) and loading then
         local percent = S.starved and mp.get_property_number('cache-buffering-state', 0)
-        pill(t(percent and 'time.waitingAt' or 'time.waiting', {n=percent}), h/2-19, G.clock)
+        W.pill(t(percent and 'time.waitingAt' or 'time.waiting', {n=percent}), h/2-19, G.clock)
     end
     if S.focus then
         local found = false
@@ -257,6 +260,9 @@ function M.draw()
     elseif S.panel or card then area('candy-panel', true, w-450, 0, 450, h)
     elseif skip then area('candy-panel', true, skip_x, skip_y, SKIP_WIDTH, SKIP_HEIGHT)
     else area('candy-panel', false) end
+    if room.on then
+        for name, b in pairs(company.zones) do area('candy-'..name, b, b and b[1], b and b[2], b and b[3], b and b[4]) end
+    end
     overlay.res_x, overlay.res_y = w, h
     local text = table.concat(D.data, '\n')
     if text ~= shown or shown_w ~= w or shown_h ~= h then
@@ -277,7 +283,7 @@ mp.register_idle(function()
     local delay = 0.25
     if S.dirty or animating then
         delay = frame
-    elseif M.visible or S.floating or S.card or S.toast or S.undo or timeline.pending() then
+    elseif M.visible or S.floating or S.card or S.toast or S.undo or timeline.pending() or (room.on and company.lively()) then
         delay = 1/30
     end
     -- Wake for the fade even when the toolbar is hidden and draws are infrequent.

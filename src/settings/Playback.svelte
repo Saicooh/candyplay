@@ -5,6 +5,7 @@
   import Segments from './Segments.svelte'
   import SpeedControl from './SpeedControl.svelte'
   import Toggle from './Toggle.svelte'
+  const chapterKeys = ['introWords', 'endingWords', 'previewWords', 'recapWords'] as const
   let prefs = $derived(preferences.draft!)
 </script>
 
@@ -25,6 +26,18 @@
       />
     {/if}
     <Toggle name="skipIntro" title={t('settings.playback.skipIntro')} />
+    {#if prefs.skipIntro}
+      <details class="box chapters">
+        <summary>{t('one.chapters')}</summary>
+        <p>{t('one.chapterHint')}</p>
+        {#each chapterKeys as key}
+          <label
+            >{t(`one.${key}`)}
+            <input maxlength="240" bind:value={prefs[key]} />
+          </label>
+        {/each}
+      </details>
+    {/if}
     <Toggle name="fullscreen" title={t('settings.playback.fullscreen')} />
     <Toggle
       name="remember"
@@ -77,3 +90,33 @@
     </div>
   </div>
 </section>
+
+<style>
+  .chapters summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .chapters label {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    width: 100%;
+    gap: 4px;
+    margin: 10px 0;
+  }
+  .chapters input {
+    min-width: 0;
+    width: 100%;
+    user-select: text;
+    padding: 0 0.85rem;
+    height: 2.7rem;
+    background: var(--control);
+    border: 1px solid var(--line);
+    border-radius: 0.55rem;
+    font-weight: 400;
+  }
+  .chapters p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+</style>

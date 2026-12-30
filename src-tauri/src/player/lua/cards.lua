@@ -4,6 +4,7 @@ local T = require 'theme'
 local D = require 'draw'
 local W = require 'widgets'
 local episode = require 'episode'
+local room = require 'room'
 local G = T.G
 local t = B.t
 local cards = {}
@@ -12,7 +13,7 @@ function cards.next()
     local C, card = T.C, S.card
     local up = episode.upcoming()
     if not up then S.card = nil; return end
-    local gap = card.gap
+    local gap, opening = card.gap, room.opening()
     local a, b = 332, gap and 172 or 190
     local x, y = D.w-a-28, D.w < 1120 and 26 or D.h-b-34
     local left = card.till and math.max(0, card.till-B.now())
@@ -25,16 +26,31 @@ function cards.next()
     if left then
         D.rounded(x+22, y+118, a-44, 3, 1.5, C.rail, 120)
         D.rounded(x+22, y+118, math.max(3, (a-44)*left/8), 3, 1.5, C.accent)
+    elseif room.on and not gap then
+        D.label(x+22, y+121, opening and t('room.opening') or room.denied() and t('room.hostPicks', {name=room.host and room.host.name or '?'})
+            or t('room.forAll'), 15, C.dim, 4, T.TEXT)
     end
     local by = y+b-52
     W.button('card:cancel', x+22, by, card.done and 126 or 100, 36, t(card.done and not left and 'actions.series' or 'next.cancel'), function()
+        if room.on and left then card.till, card.held = nil, true; return end
         if card.done then return S.quit() end
         if card.resume then mp.set_property_bool('pause', false) end
         S.card = nil
     end, {size=16, fill=C.soft})
+    if opening or room.denied() then return end
     local px = x+22+(card.done and 134 or 108)
     W.button('card:next', px, by, x+a-22-px, 36, t(left and 'next.now' or 'next.play'), episode.go_next,
         {size=16, fill=C.solid, color=C.solid_fg, icon=G.play, width=left and 144 or 100})
+end
+-- The others can still choose something, so the player stays open.
+function cards.last()
+    local C = T.C
+    local a, b = 332, 148
+    local x, y = D.w-a-28, D.w < 1120 and 26 or D.h-b-34
+    W.box(x, y, a, b)
+    D.label(x+22, y+31, t('room.lastTitle'), 18, C.fg, 4)
+    D.label(x+22, y+62, t('room.lastText'), 16, C.dim, 4, T.TEXT)
+    W.button('card:back', x+22, y+b-52, 196, 36, t('actions.quit'), S.quit, {size=16, fill=C.soft, icon=G.back, width=172})
 end
 function cards.stopped()
     local C, card = T.C, S.card

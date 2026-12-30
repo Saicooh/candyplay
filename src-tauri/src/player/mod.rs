@@ -2,15 +2,19 @@
 mod discord;
 mod display;
 mod host;
+pub(crate) mod ipc;
 mod listen;
 mod lossless;
+mod progress;
+#[cfg(all(test, windows))]
+mod room_test;
 mod scaler;
 mod session;
 mod store;
 mod system;
 
 #[cfg(windows)]
-pub use discord::check_discord;
+pub use discord::{check_discord, lobby, show_lobby};
 pub use display::{cards, Screen};
 pub use listen::listen;
 pub use lossless::{Engine, Lossless};
@@ -19,7 +23,7 @@ pub use store::{defects, remember, Defect};
 pub use system::{machine, remote, subtitle_dialog};
 
 use crate::{
-    catalog::{absent, err, path_of, record_progress, upsert, Result},
+    catalog::{absent, err, path_of, upsert, Result},
     child::Worker,
     texts::{self, t, t_with},
 };
@@ -64,6 +68,9 @@ pub struct Options {
     discord_hide_paused: bool,
     #[serde(default)]
     announce: bool,
+    /// The room's episode that this player follows.
+    #[serde(default)]
+    room: Option<u64>,
     /// Forward the remaining options to the Lua controls.
     #[serde(flatten)]
     rest: serde_json::Map<String, Value>,
@@ -93,6 +100,9 @@ struct Report {
     paused: bool,
     #[serde(default)]
     elapsed: f64,
+    /// Seconds of video that went by, whatever the speed.
+    #[serde(default)]
+    played: f64,
     #[serde(default)]
     buffering: bool,
     #[serde(default, rename = "hideDiscord")]
@@ -117,6 +127,9 @@ struct Report {
     speed: f64,
     #[serde(default)]
     fps: bool,
+    /// The message to the room that was being written.
+    #[serde(default)]
+    draft: Option<String>,
 }
 #[derive(Serialize)]
 pub struct Outcome {
@@ -131,6 +144,7 @@ pub struct Outcome {
     volume: f64,
     speed: f64,
     fps: bool,
+    draft: Option<String>,
 }
 
 pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
@@ -175,7 +189,9 @@ fn settings(
     smooth: bool,
     remote: bool,
 ) -> Value {
-    let label = if e.season == 0 {
+    let label = if e.season == 0 && !e.kind.is_empty() {
+        format!("{} {}", e.kind, e.episode)
+    } else if e.season == 0 {
         t_with("label.special", "episode", e.episode)
     } else {
         t_with("label.episode", "season", e.season).replace("{episode}", &e.episode.to_string())
@@ -186,7 +202,7 @@ fn settings(
         .and_then(|p| p.file_name())
         .unwrap_or_default();
     json!({
-        "title": e.title, "label": label, "choice": e.choice, "smooth": smooth, "opts": opts,
+        "ipc":true, "title": e.title, "label": label, "choice": e.choice, "smooth": smooth, "opts": opts,
         "path": e.path, "folder": folder.to_string_lossy(), "remote": remote,
         "delay": e.delay.or(e.shared_delay).unwrap_or(0.), "group": crate::catalog::names::edition(video),
         "marks": e.marks, "found": e.found, "reached": e.reached(), "mpv": engine.mpv, "lossless": engine.generates(), "announce": opts.announce || system::screen_reader(),
@@ -250,6 +266,19 @@ fn arguments(cmd: &mut Command, opts: &Options, smooth: bool, remote: bool) {
     }
 }
 
+/// The room decides when to start and when to stop.
+fn follow_room(cmd: &mut Command, remote: bool) {
+    cmd.args([
+        "--pause=yes",
+        // Reaching the end isn't a pause that the others have to share.
+        "--keep-open-pause=no",
+    ]);
+    if remote {
+        // Everybody waits for whoever runs out of data, so it is better to wait once and for longer.
+        cmd.args(["--cache-pause-initial=yes", "--cache-pause-wait=3"]);
+    }
+}
+
 fn hex(color: &str) -> &str {
     let valid = color.len() == 7
         && color.starts_with('#')
@@ -259,23 +288,6 @@ fn hex(color: &str) -> &str {
     } else {
         "#FFFFFF"
     }
-}
-
-/// Returns true while a first viewing is past the point where lists count the episode.
-fn save_progress(
-    db: &Connection,
-    id: i64,
-    r: &Report,
-    private: bool,
-    previous: f64,
-    percent: u8,
-) -> Result<bool> {
-    if private || (r.pos <= 0. && !r.ended) {
-        return Ok(false);
-    }
-    let elapsed = (r.elapsed - previous).max(0.);
-    let first = record_progress(db, id, r.pos.max(0.), r.dur, r.ended, elapsed)?;
-    Ok(first && (r.ended || (r.dur > 0. && r.pos * 100. >= r.dur * f64::from(percent))))
 }
 
 // Candyplay plays one video at a time. The token belongs to one playback,
@@ -314,11 +326,33 @@ fn watch(
         .unwrap_or(opts.smooth);
     let remote = remote(video);
     let session = Session::new(&window.state::<crate::Library>().dir())?;
-    let settings = settings(e, opts, engine, smooth, remote);
+    let mut settings = settings(e, opts, engine, smooth, remote);
+    use crate::artwork::cast;
+    let cast_id = if !opts.private
+        && !e.unsure
+        && opts.rest.get("metadata").and_then(Value::as_bool) == Some(true)
+    {
+        crate::artwork::anilist_id(db, &e.title, e.season as u32)
+            .ok()
+            .flatten()
+    } else {
+        None
+    };
+    settings["cast"] = json!(cast_id.is_some());
+    let mut cast_updates: Option<std::sync::mpsc::Receiver<cast::Update>> = None;
+    let rooms = window.state::<crate::room::Rooms>();
+    let mut seat = opts.room.and_then(|n| rooms.sit(n));
+    if seat.is_none() {
+        settings["opts"]["room"] = Value::Null;
+    }
+    let joined = seat.is_some();
     let mut cmd = session.command_for(&engine.mpv, &settings, Some(video))?;
     engine.arguments(&mut cmd);
     scaler::cache(&mut cmd, &window.state::<crate::Library>().dir())?;
     arguments(&mut cmd, opts, smooth, remote);
+    if joined {
+        follow_room(&mut cmd, remote);
+    }
     if let Some(sub) = e.sub.as_ref().filter(|s| Path::new(s).is_file()) {
         cmd.arg(format!("--sub-files-append={sub}"));
     }
@@ -332,12 +366,18 @@ fn watch(
     if let Some(start) = opts.start.or(resumed) {
         cmd.arg(format!("--start={start:.3}"));
     }
+    let mut ipc = ipc::Channel::attach(&mut cmd)?;
+    // What Discord shows is about this player, or nothing if it is private.
+    let _shown = rooms.player();
     let mut player = host::Player::start(window, cmd, video, opts.fullscreen)?;
     #[cfg(windows)]
     let mut presence = discord::Presence::new(e, opts);
-    let mut last = Instant::now();
-    let mut counted = false;
-    let percent = crate::tracking::threshold(opts.sync_percent);
+    let mut progress = progress::Progress::new(id, e, opts, joined);
+    let active = if opts.private || joined {
+        None
+    } else {
+        Some(ipc::Active::new()?)
+    };
     let mut guide = opts
         .rest
         .get("guideToken")
@@ -345,33 +385,90 @@ fn watch(
         .filter(|_| !opts.private);
     loop {
         let exit = player.child.try_wait().map_err(err)?;
-        if report.is_none() || last.elapsed() > Duration::from_secs(2) || exit.is_some() {
-            if let Some(r) = session.read::<Report>("status.json") {
+        let mut latest = None;
+        if let Some(seat) = seat.as_mut() {
+            while let Ok(message) = seat.commands.try_recv() {
+                if exit.is_none() {
+                    ipc.send_message(message)?;
+                }
+            }
+        }
+        if let Some(updates) = cast_updates.as_ref().filter(|_| exit.is_none()) {
+            for update in updates.try_iter() {
+                let packet = match update {
+                    cast::Update::Names(names) => json!({"names":names}),
+                    cast::Update::Photo(index, bytes) if session.portrait(index, &bytes) => {
+                        json!({"photo":index})
+                    }
+                    _ => continue,
+                };
+                ipc.send(json!([
+                    "script-message-to",
+                    "candy",
+                    "candy-cast",
+                    packet.to_string()
+                ]))?;
+            }
+        }
+        for event in ipc.receive()? {
+            match event {
+                ipc::Event::Cast if exit.is_none() => {
+                    if let Some(id) = cast_id {
+                        cast_updates = Some(cast::load(
+                            id,
+                            window.state::<crate::Library>().dir().join("characters"),
+                        ));
+                    }
+                }
+                ipc::Event::Room(line) => {
+                    if let Some(seat) = &seat {
+                        let _ = seat.events.try_send((line, Instant::now()));
+                    }
+                }
+                ipc::Event::Status(r) => latest = Some(*r),
+                ipc::Event::Window(view) if exit.is_none() => player.view(view)?,
+                ipc::Event::Title(text) if exit.is_none() => {
+                    let _ = window.set_title(&text);
+                }
+                ipc::Event::Subtitle if exit.is_none() => {
+                    let picked = subtitle_dialog(&e.path).set_parent(window).pick_file();
+                    let path = picked.as_deref().and_then(Path::to_str).unwrap_or("");
+                    ipc.send(json!([
+                        "script-message-to",
+                        "candy",
+                        "candy-subtitle-picked",
+                        path
+                    ]))?;
+                }
+                _ => (),
+            }
+        }
+        if exit.is_some() {
+            latest = session.read::<Report>("status.json").or(latest);
+        }
+        let changed = latest.is_some();
+        if let Some(r) = latest {
+            if exit.is_none() {
                 #[cfg(windows)]
                 if let Some(presence) = &mut presence {
-                    if exit.is_none() {
-                        presence.update(db, &r);
-                    }
+                    let party = seat.as_ref().and_then(|_| rooms.party());
+                    presence.update(db, &r, party);
                 }
-                // Queue the episode once, or again if the user goes back and returns.
-                let previous = report.as_ref().map_or(0., |r| r.elapsed);
-                let counts = save_progress(db, id, &r, opts.private, previous, percent)?;
-                if counts && !counted && !e.unsure {
-                    for provider in crate::tracking::PROVIDERS {
-                        match provider.record(db, id, percent) {
-                            Ok(true) => {
-                                let _ = window.emit("tracking-pending", provider);
-                            }
-                            Err(error) => {
-                                let _ = window.emit("tracking-error", (provider, error));
-                            }
-                            Ok(false) => (),
-                        }
-                    }
+                if let Some(active) = &active {
+                    let _ = window.emit(
+                        "playback-state",
+                        json!({
+                            "token":active.token,"id":id,"position":r.pos,"duration":r.dur,
+                            "paused":r.paused,"speed":r.speed,"buffering":r.buffering
+                        }),
+                    );
                 }
-                counted = counts;
-                *report = Some(r);
-                last = Instant::now();
+            }
+            *report = Some(r);
+        }
+        if let Some(r) = report.as_ref() {
+            if changed || exit.is_some() {
+                progress.observe(db, window, r, exit.is_some())?;
             }
         }
         if let Some(exit) = exit {
@@ -381,17 +478,23 @@ fn watch(
             }
             return Ok(exit.success());
         }
-        player.update(&session)?;
-        if let Some(target) = guide.and_then(autoplay_target) {
-            // A missing result must never interrupt playback.
-            let _ = session.write("autoplay.json", &json!({"id":target}));
-            guide = None;
+        player.update()?;
+        // Wait for Lua's first report before delivering messages to its handlers.
+        if report.is_some() {
+            if let Some(active) = &active {
+                active.forward(&mut ipc)?;
+            }
+            if let Some(target) = guide.and_then(autoplay_target) {
+                let _ = ipc.send(json!([
+                    "script-message-to",
+                    "candy",
+                    "candy-autoplay",
+                    json!({"id":target}).to_string()
+                ]));
+                guide = None;
+            }
         }
-        if session.take::<Value>("request.json").is_some() {
-            let picked = subtitle_dialog(&e.path).set_parent(window).pick_file();
-            session.write("answer.json", &json!({"path": picked}))?;
-        }
-        sleep(Duration::from_millis(50));
+        sleep(Duration::from_millis(if joined { 10 } else { 50 }));
     }
 }
 pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Result<Outcome> {
@@ -438,11 +541,13 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
         volume: r.volume,
         speed: r.speed,
         fps: r.fps,
+        draft: r.draft.filter(|_| success),
     })
 }
 
 #[cfg(test)]
 mod tests {
+    use super::progress::{save_progress, Joined};
     use super::*;
     use crate::catalog::{change, memory, Change};
 
@@ -521,13 +626,13 @@ mod tests {
             "remember":false,"forget":false,"info":{},"fullscreen":false,"volume":80,"speed":1
         }))
         .unwrap();
-        assert!(!save_progress(&db, a, &r, false, 0., 80).unwrap());
-        assert!(save_progress(&db, a, &r, false, 0., 75).unwrap());
-        assert!(!save_progress(&db, a, &r, false, 0., 100).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 0., 80, None).unwrap());
+        assert!(save_progress(&db, a, &r, false, 0., 75, None).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 0., 100, None).unwrap());
         r.pos = 960.;
         r.elapsed = 3.5;
-        assert!(!save_progress(&db, a, &r, true, 0., 80).unwrap());
-        assert!(save_progress(&db, a, &r, false, 1.5, 80).unwrap());
+        assert!(!save_progress(&db, a, &r, true, 0., 80, None).unwrap());
+        assert!(save_progress(&db, a, &r, false, 1.5, 80, None).unwrap());
         let seconds: f64 = db
             .query_row("SELECT seconds FROM media WHERE id=?", [a], |row| {
                 row.get(0)
@@ -538,13 +643,51 @@ mod tests {
         let saved = store::load(&db, a, false).unwrap();
         assert_eq!((saved.watched, saved.position), (false, 960.));
         (r.pos, r.ended) = (1199., true);
-        assert!(!save_progress(&db, a, &r, true, 0., 80).unwrap());
+        assert!(!save_progress(&db, a, &r, true, 0., 80, None).unwrap());
         assert!(!store::load(&db, a, false).unwrap().watched);
-        assert!(save_progress(&db, a, &r, false, 0., 100).unwrap());
-        assert!(!save_progress(&db, a, &r, false, 0., 80).unwrap());
-        assert!(!save_progress(&db, b, &r, false, 0., 80).unwrap());
+        assert!(save_progress(&db, a, &r, false, 0., 100, None).unwrap());
+        assert!(!save_progress(&db, a, &r, false, 0., 80, None).unwrap());
+        assert!(!save_progress(&db, b, &r, false, 0., 80, None).unwrap());
         change(&mut db, a, Change::Reset).unwrap();
         change(&mut db, a, Change::Watched).unwrap();
-        assert!(!save_progress(&db, b, &r, false, 0., 80).unwrap());
+        assert!(!save_progress(&db, b, &r, false, 0., 80, None).unwrap());
+    }
+
+    #[test]
+    fn being_taken_to_the_end_by_the_room_is_not_watching() {
+        let db = memory();
+        let id = upsert(&db, Path::new("D:/Serie - 03.mkv"), None).unwrap();
+        let mut r: Report = serde_json::from_value(json!({
+            "pos":1100,"dur":1200,"ended":false,"choice":{},"changed":false,"elapsed":60,"played":60,
+            "remember":false,"forget":false,"info":{},"fullscreen":false,"volume":80,"speed":1
+        }))
+        .unwrap();
+        let counts = |r: &Report, from: f64| {
+            save_progress(&db, id, r, false, 0., 80, Some(Joined { from })).unwrap()
+        };
+        assert!(!counts(&r, 0.));
+        r.ended = true;
+        assert!(!counts(&r, 0.));
+        assert!(!store::load(&db, id, false).unwrap().watched);
+        // Nor is it the next time, with others or alone: what is left of this evening is a minute.
+        let left = store::load(&db, id, false).unwrap().position;
+        assert_eq!(left, 60.);
+        assert!(!counts(&r, left));
+        (r.pos, r.ended) = (left, false);
+        assert!(!save_progress(&db, id, &r, false, 0., 80, None).unwrap());
+        (r.pos, r.ended) = (1100., true);
+        // Most of it had already been seen on their own, or during this evening.
+        assert!(counts(&r, 900.));
+        assert!(store::load(&db, id, false).unwrap().watched);
+        change_back(&db, id);
+        // The speed that this person usually plays at isn't the room's, so only the video that went by counts.
+        (r.elapsed, r.played, r.speed) = (460., 460., 2.);
+        assert!(!counts(&r, 0.));
+        r.played = 700.;
+        assert!(counts(&r, 0.));
+    }
+    fn change_back(db: &Connection, id: i64) {
+        db.execute("UPDATE media SET watched=0,position=0 WHERE id=?", [id])
+            .unwrap();
     }
 }

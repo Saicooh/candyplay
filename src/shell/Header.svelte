@@ -10,8 +10,11 @@
   import { win } from '../state/native'
   import { preferences } from '../state/preferences.svelte'
   import { queue } from '../state/queue.svelte'
+  import { room } from '../state/room.svelte'
   import { router } from '../state/router.svelte'
+  import Face from '../together/Face.svelte'
   import WindowButtons from './WindowButtons.svelte'
+  let people = $derived(room.on ? room.view!.people : [room.card])
   let welcome = $derived(router.page === 'home' && !library.db.items.length)
   let exploring = $derived(router.page === 'explore')
   let personal = $derived(router.page === 'lists' && !router.stats)
@@ -109,13 +112,32 @@
         >{keyCaps(preferences.saved.keys.search).join(' + ')}</kbd
       >{/if}
   </div>
-  {#if queue.items.length}<button
+  {#if room.view && router.page !== 'together'}<button
+      class={['company', { away: room.view.status !== 'in' }]}
+      title={t('places.together')}
+      aria-label={[
+        t('places.together'),
+        room.on && t('room.people', { n: people.length }),
+        room.unread && t('room.chat.unread', { n: room.unread }),
+      ]
+        .filter(Boolean)
+        .join('. ')}
+      onclick={() => router.go('together')}
+    >
+      {#each people.slice(0, people.length > 4 ? 3 : 4) as person}<Face
+          who={person}
+          size={1.95}
+        />{/each}
+      {#if people.length > 4}<span>+{people.length - 3}</span>{/if}
+      {#if room.unread}<b>{Math.min(room.unread, 99)}</b>{/if}
+    </button>{/if}
+  {#if !welcome || queue.items.length}<button
       class="queue"
       title={t('dialogs.queue.title')}
       aria-label={t('header.queued', { n: queue.items.length })}
       onclick={() => dialogs.show('queue')}
     >
-      <ListVideo /><span>{t('header.queue')}</span><b>{queue.items.length}</b>
+      <ListVideo /><span>{t('header.queue')}</span>{#if queue.items.length}<b>{queue.items.length}</b>{/if}
     </button>{/if}
   {#if !welcome}<button
       class="open"

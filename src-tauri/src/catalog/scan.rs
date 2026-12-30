@@ -1,6 +1,6 @@
 use super::{
     err,
-    names::{filename, infer, video},
+    names::{filename, infer, kind, video},
     rows, snapshot, Corrections, Result, Snapshot,
 };
 use crate::texts::{t, t_with};
@@ -16,12 +16,12 @@ fn insert(db: &Connection, known: &Corrections, p: &Path, folder: Option<i64>) -
     let g = known.guess(p);
     let path = p.to_str().ok_or_else(|| t("scan.badName"))?;
     db.prepare_cached(
-        "INSERT INTO media(path,folder,title,season,episode,unsure) VALUES (?1,?2,?3,?4,?5,?6)
+        "INSERT INTO media(path,folder,title,season,episode,unsure,kind) VALUES (?1,?2,?3,?4,?5,?6,?7)
          ON CONFLICT(path) DO UPDATE SET folder=COALESCE(media.folder,excluded.folder),missing=0 RETURNING id",
     )
     .and_then(|mut q| {
         q.query_row(
-            params![path, folder, g.title, g.season, g.episode, g.unsure],
+            params![path, folder, g.title, g.season, g.episode, g.unsure, kind(p,g.season)],
             |r| r.get(0),
         )
     })
@@ -55,7 +55,7 @@ fn add_file(
     insert(db, known, p, folder)
 }
 
-fn videos(dir: &Path, deep: bool) -> Option<(Vec<PathBuf>, bool)> {
+pub(super) fn videos(dir: &Path, deep: bool) -> Option<(Vec<PathBuf>, bool)> {
     let mut files = vec![];
     let mut unreadable = false;
     for entry in WalkDir::new(dir)
@@ -133,6 +133,18 @@ pub fn scan(
     deep: Option<bool>,
     warnings: &mut Vec<String>,
 ) -> Result<()> {
+    scan_folder(db, dir, deep, warnings, None)
+}
+pub(super) fn scan_if_watched(db: &mut Connection, dir: &Path, id: i64, deep: bool) -> Result<()> {
+    scan_folder(db, dir, Some(deep), &mut vec![], Some(id))
+}
+fn scan_folder(
+    db: &mut Connection,
+    dir: &Path,
+    deep: Option<bool>,
+    warnings: &mut Vec<String>,
+    watched: Option<i64>,
+) -> Result<()> {
     let name = dir.to_str().ok_or_else(|| t("scan.badPath"))?;
     let deep = match deep {
         Some(deep) => deep,
@@ -146,8 +158,8 @@ pub fn scan(
     };
     let Some((mut files, unreadable)) = videos(dir, deep) else {
         db.execute(
-            "UPDATE folders SET online=0 WHERE path=?1 AND online<>0",
-            [name],
+            "UPDATE folders SET online=0 WHERE path=?1 AND online<>0 AND (?2 IS NULL OR (id=?2 AND watching=1 AND deep=?3))",
+            params![name,watched,deep],
         )
         .map_err(err)?;
         let warning = t_with("scan.offline", "name", name);
@@ -165,6 +177,12 @@ pub fn scan(
     }
     // Walk the directory before taking the write lock, especially on network shares.
     let tx = db.transaction().map_err(err)?;
+    if let Some(id) = watched {
+        let active:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM folders WHERE id=? AND path=? AND deep=? AND watching=1)",params![id,name,deep],|r|r.get(0)).map_err(err)?;
+        if !active {
+            return Ok(());
+        }
+    }
     tx.execute(
         "INSERT INTO folders(path,deep) VALUES (?1,?2)
          ON CONFLICT(path) DO UPDATE SET online=1,deep=excluded.deep
@@ -197,7 +215,7 @@ fn replaced(db: &Connection, folder: i64, last: i64) -> Result<()> {
         db,
         // Restored history entries can have a null folder until their files are found.
         "SELECT o.id,n.id,n.path FROM media o JOIN media n
-           ON n.season=o.season AND n.episode=o.episode AND n.title=o.title COLLATE NOCASE
+           ON n.episode_id=o.episode_id
            AND n.folder=?1 AND n.missing=0 AND n.unsure=0 AND n.id>?2
          WHERE (o.folder=?1 OR o.folder IS NULL) AND o.missing=1 AND o.unsure=0
          GROUP BY o.id HAVING COUNT(*)=1 ORDER BY o.played DESC",
@@ -312,6 +330,14 @@ pub fn absent(db: &Connection, id: i64) -> Result<String> {
     Ok(t("scan.videoGone"))
 }
 pub fn import(db: &mut Connection, paths: Vec<PathBuf>, folder: bool) -> Result<Snapshot> {
+    import_since(db, paths, folder, None)
+}
+pub fn import_since(
+    db: &mut Connection,
+    paths: Vec<PathBuf>,
+    folder: bool,
+    since: Option<i64>,
+) -> Result<Snapshot> {
     let mut warnings = vec![];
     let mut opened = None;
     let mut corrections = None;
@@ -331,7 +357,7 @@ pub fn import(db: &mut Connection, paths: Vec<PathBuf>, folder: bool) -> Result<
             warnings.push(t_with("scan.notOpened", "name", filename(&p)));
         }
     }
-    let mut res = snapshot(db)?;
+    let mut res = super::snapshot_since(db, since)?;
     res.warnings = warnings;
     res.opened = opened;
     Ok(res)
@@ -525,7 +551,8 @@ mod tests {
         assert_eq!(db.total_changes(), before);
         std::fs::remove_file(&f).unwrap();
         assert!(load(&mut db).items[0].missing);
-        assert_eq!(db.total_changes(), before + 1);
+        // One missing file and its change journal entry.
+        assert_eq!(db.total_changes(), before + 2);
         std::fs::write(&f, []).unwrap();
         let back = load(&mut db);
         assert_eq!((back.items[0].id, back.items[0].missing), (id, false));

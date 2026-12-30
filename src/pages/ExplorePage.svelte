@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { ChevronLeft, ChevronRight } from '@lucide/svelte'
+  import { dialogs } from '../state/dialogs.svelte'
+  import { ChevronLeft, ChevronRight, ListPlus } from '@lucide/svelte'
   import { locale, t } from '../lib/i18n'
   import ListStatus from '../parts/ListStatus.svelte'
   import ListFilter from '../parts/ListFilter.svelte'
@@ -132,6 +133,9 @@
   </div>
 </div>
 <div class="actions filters">
+  <button class="btn plain" onclick={() => dialogs.show('sequels')}
+    ><ListPlus />{t('dialogs.sequels.title')}</button
+  >
   {#if d.mode === 'search'}<h2>{t('places.results')}: {d.term}</h2>{/if}
   {#if d.mode === 'current'}
     <select aria-label={t('discovery.current')} bind:value={d.period.season} onchange={() => go(1)}>

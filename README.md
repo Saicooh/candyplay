@@ -25,6 +25,12 @@ Candyplay groups the videos on your PC by series and season without moving or re
 - **Hide spoilers** covers titles and images for episodes after the last one you started. **Play without history** doesn't save your progress or share the episode.
 - Filter filler and recaps, edit episode labels and see how many main episodes are left. **Home** alerts continue into the next season.
 
+### Watch together
+
+- Join with an invitation link. To create a room, set up a [room server](server/README.md) in **Settings → Integrations**.
+- Everyone opens their own file. Pauses, seeks and episode changes reach everyone.
+- Chat and react without leaving the video.
+
 ### Discover and track
 
 - Browse anime by season, genre or ranking, read the synopsis and open the trailer. You don't need an account.
@@ -72,6 +78,8 @@ If something doesn't work or you have an idea, [open an issue](https://github.co
 Your videos and file paths stay on your computer. To find covers and synopses, Candyplay reads the title from the file or folder name and sends it to AniList and, if you set it up, to TMDB. This includes videos that aren't anime. To label filler and recaps, it opens the series' public pages on MyAnimeList and AnimeFillerList. You can turn this off under **Settings → Library → Find series info automatically**.
 
 If you connect MyAnimeList or AniList, Candyplay sends that service the anime ID, the number of episodes you've watched and the series status. When you first start or finish an anime, it also sends the corresponding date if it's missing from your list. **My lists** reads your account data. Saving an edit also sends any score, dates, rewatch count or notes you changed. Credentials are stored in Windows Credential Manager. Discord sharing is off by default.
+
+When you watch together, Candyplay connects to the room's server. Your name, titles and messages are encrypted with a key that comes from the invitation. The server does see your IP address, the position in the video and when each person does something. [This is how much that protects](server/README.md#privacy).
 
 Episodes you watch with **Play without history** stay off Discord and the Windows media controls, and don't count toward your MyAnimeList or AniList progress.
 

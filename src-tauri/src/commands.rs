@@ -38,6 +38,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         crate::artwork::discovery::discover,
         crate::artwork::episodes::episode_tags,
         player::update_autoplay,
+        player::ipc::control_playback,
         crate::artwork::parts::apply_parts,
         crate::artwork::discovery::trailer,
         crate::frames::episode_frame,
@@ -47,6 +48,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         preview,
         add_folder,
         refresh,
+        crate::catalog::watch::watch_folder,
         relocate,
         forget,
         change,
@@ -74,6 +76,14 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         lossless,
         measure,
         check_discord,
+        crate::room::room_defaults,
+        crate::room::room_create,
+        crate::room::room_join,
+        crate::room::room_send,
+        crate::room::room_leave,
+        crate::room::room_view,
+        crate::room::room_discord,
+        crate::room::room_invite,
         play
     ]
 }
@@ -130,7 +140,8 @@ async fn copies(state: State<'_, Library>) -> Result<Vec<copies::Copy>> {
 async fn startup(state: State<'_, Library>) -> Result<Snapshot> {
     with_db(&state, |db| {
         // The updater can relaunch with the original arguments. Skip files already opened.
-        let updated = std::env::args_os().any(|a| a == "--updated");
+        // An invitation opens nothing else, and anyone can write its address.
+        let updated = std::env::args_os().any(|a| a == "--updated" || a == crate::room::FLAG);
         let paths = std::env::args_os()
             .skip(1)
             .map(PathBuf::from)
@@ -141,8 +152,8 @@ async fn startup(state: State<'_, Library>) -> Result<Snapshot> {
     .await
 }
 #[tauri::command]
-async fn library(state: State<'_, Library>) -> Result<Snapshot> {
-    with_db(&state, |db| snapshot(db)).await
+async fn library(since: Option<i64>, state: State<'_, Library>) -> Result<Snapshot> {
+    with_db(&state, move |db| catalog::snapshot_since(db, since)).await
 }
 
 fn videos(window: &WebviewWindow, title: String) -> rfd::FileDialog {
@@ -158,11 +169,15 @@ fn pick_folder(window: &WebviewWindow, title: String) -> Option<PathBuf> {
         .pick_folder()
 }
 #[tauri::command]
-async fn choose(window: WebviewWindow, state: State<'_, Library>) -> Result<Option<Snapshot>> {
+async fn choose(
+    since: Option<i64>,
+    window: WebviewWindow,
+    state: State<'_, Library>,
+) -> Result<Option<Snapshot>> {
     with_db(&state, move |db| {
         videos(&window, t("picker.openVideos"))
             .pick_files()
-            .map(|p| import(db, p, false))
+            .map(|p| catalog::import_since(db, p, false, since))
             .transpose()
     })
     .await
@@ -179,26 +194,31 @@ async fn preview(path: PathBuf, deep: bool) -> Result<Preview> {
     run(move || catalog::preview(&path, deep)).await
 }
 #[tauri::command]
-async fn add_folder(state: State<'_, Library>, path: PathBuf, deep: bool) -> Result<Snapshot> {
+async fn add_folder(
+    since: Option<i64>,
+    state: State<'_, Library>,
+    path: PathBuf,
+    deep: bool,
+) -> Result<Snapshot> {
     with_db(&state, move |db| {
         if !path.is_absolute() {
             return Err(t("folder.fullPath"));
         }
         let mut warnings = vec![];
         catalog::scan(db, &path, Some(deep), &mut warnings)?;
-        let mut res = snapshot(db)?;
+        let mut res = catalog::snapshot_since(db, since)?;
         res.warnings = warnings;
         Ok(res)
     })
     .await
 }
 #[tauri::command]
-async fn refresh(state: State<'_, Library>, id: i64) -> Result<Snapshot> {
+async fn refresh(since: Option<i64>, state: State<'_, Library>, id: i64) -> Result<Snapshot> {
     with_db(&state, move |db| {
         let path: String = db
             .query_row("SELECT path FROM folders WHERE id=?", [id], |r| r.get(0))
             .map_err(err)?;
-        import(db, vec![path.into()], true)
+        catalog::import_since(db, vec![path.into()], true, since)
     })
     .await
 }
@@ -216,19 +236,24 @@ async fn relocate(
     .await
 }
 #[tauri::command]
-async fn forget(state: State<'_, Library>, id: i64) -> Result<Snapshot> {
+async fn forget(since: Option<i64>, state: State<'_, Library>, id: i64) -> Result<Snapshot> {
     with_db(&state, move |db| {
         catalog::forget(db, id)?;
-        snapshot(db)
+        catalog::snapshot_since(db, since)
     })
     .await
 }
 
 #[tauri::command]
-async fn change(state: State<'_, Library>, id: i64, change: Change) -> Result<Snapshot> {
+async fn change(
+    since: Option<i64>,
+    state: State<'_, Library>,
+    id: i64,
+    change: Change,
+) -> Result<Snapshot> {
     with_db(&state, move |db| {
         catalog::change(db, id, change)?;
-        snapshot(db)
+        catalog::snapshot_since(db, since)
     })
     .await
 }
@@ -272,18 +297,20 @@ async fn import_progress(
 
 #[tauri::command]
 async fn identify_files(
+    since: Option<i64>,
     state: State<'_, Library>,
     title: String,
     files: Vec<catalog::Placed>,
 ) -> Result<Snapshot> {
     with_db(&state, move |db| {
         catalog::identify_all(db, &title, &files)?;
-        snapshot(db)
+        catalog::snapshot_since(db, since)
     })
     .await
 }
 #[tauri::command]
 async fn locate(
+    since: Option<i64>,
     window: WebviewWindow,
     state: State<'_, Library>,
     id: i64,
@@ -293,7 +320,7 @@ async fn locate(
             return Ok(None);
         };
         catalog::locate(db, id, &path)?;
-        snapshot(db).map(Some)
+        catalog::snapshot_since(db, since).map(Some)
     })
     .await
 }
@@ -313,6 +340,7 @@ async fn inspect(state: State<'_, Library>, id: i64) -> Result<Info> {
 }
 #[tauri::command]
 async fn subtitle(
+    since: Option<i64>,
     window: WebviewWindow,
     state: State<'_, Library>,
     id: i64,
@@ -337,12 +365,13 @@ async fn subtitle(
             store(db, previous.as_deref())?;
             return Err(e);
         }
-        snapshot(db).map(Some)
+        catalog::snapshot_since(db, since).map(Some)
     })
     .await
 }
 #[tauri::command]
 async fn set_tracks(
+    since: Option<i64>,
     state: State<'_, Library>,
     id: i64,
     choice: serde_json::Value,
@@ -353,13 +382,14 @@ async fn set_tracks(
             .query_row("SELECT title FROM media WHERE id=?", [id], |r| r.get(0))
             .map_err(err)?;
         player::remember(db, id, &title, &choice, series)?;
-        snapshot(db)
+        catalog::snapshot_since(db, since)
     })
     .await
 }
 
 #[tauri::command]
 async fn set_cover(
+    since: Option<i64>,
     window: WebviewWindow,
     state: State<'_, Library>,
     id: i64,
@@ -381,7 +411,7 @@ async fn set_cover(
             picked
         };
         covers::choose(db, &folder, id, image.as_deref())?;
-        snapshot(db).map(Some)
+        catalog::snapshot_since(db, since).map(Some)
     })
     .await
 }

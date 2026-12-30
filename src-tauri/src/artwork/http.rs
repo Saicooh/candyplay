@@ -233,7 +233,10 @@ pub(crate) fn image_url(url: &str) -> bool {
                 Some(
                     "s4.anilist.co" | "s3.anilist.co" | "s.anilist.co" | "s2.anilist.co"
                     | "s1.anilist.co",
-                ) => u.path().starts_with("/file/anilistcdn/media/anime/"),
+                ) => {
+                    u.path().starts_with("/file/anilistcdn/media/anime/")
+                        || u.path().starts_with("/file/anilistcdn/character/medium/")
+                }
                 _ => false,
             }
     })

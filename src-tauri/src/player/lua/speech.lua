@@ -2,7 +2,7 @@
 local B = require 'base'
 local M = {}
 function M.tell(text)
-    if B.session.announce and text and text ~= '' then B.write('title.json', text) end
+    if B.session.announce and text and text ~= '' then B.notify('title', text) end
 end
 local pending
 -- Wait for key repeat to stop before announcing the seek position.

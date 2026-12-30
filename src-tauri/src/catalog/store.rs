@@ -7,7 +7,7 @@ use std::{collections::HashMap, path::Path};
 
 /// Raise this only when an older Candyplay could damage or misread the library.
 /// Versions up to 0.7.0 do not check it.
-const SCHEMA: i64 = 1;
+const SCHEMA: i64 = 2;
 
 fn schema(db: &Connection) -> Result<i64> {
     db.query_row("PRAGMA user_version", [], |r| r.get(0))
@@ -19,6 +19,7 @@ pub fn newer(db: &Connection) -> Result<bool> {
 /// Opens the file without checking which version wrote it.
 pub fn open(file: &Path) -> Result<Connection> {
     let db = Connection::open(file).map_err(err)?;
+    db.pragma_update(None, "foreign_keys", true).map_err(err)?;
     db.busy_timeout(std::time::Duration::from_secs(10))
         .map_err(err)?;
     Ok(db)
@@ -35,8 +36,10 @@ pub fn init(db: &Connection) -> Result<()> {
     if newer(db)? {
         return Err(t("library.newer"));
     }
+    db.execute_batch("PRAGMA journal_mode=WAL;").map_err(err)?;
+    let tx = db.unchecked_transaction().map_err(err)?;
+    let db = &*tx;
     db.execute_batch("
-    PRAGMA journal_mode=WAL;
     CREATE TABLE IF NOT EXISTS folders(id INTEGER PRIMARY KEY, path TEXT UNIQUE COLLATE NOCASE, online INTEGER NOT NULL DEFAULT 1);
     CREATE TABLE IF NOT EXISTS media(
         id INTEGER PRIMARY KEY, path TEXT UNIQUE NOT NULL COLLATE NOCASE, folder INTEGER,
@@ -64,6 +67,8 @@ pub fn init(db: &Connection) -> Result<()> {
     CREATE TABLE IF NOT EXISTS defects(id INTEGER PRIMARY KEY, media INTEGER NOT NULL, at REAL NOT NULL, file TEXT NOT NULL, profile TEXT NOT NULL, created INTEGER NOT NULL);
     ").map_err(err)?;
     for (table, column, kind) in [
+        ("media", "episode_id", "INTEGER REFERENCES episode_ids(id)"),
+        ("media", "kind", "TEXT NOT NULL DEFAULT ''"),
         ("media", "reviewed", "INTEGER NOT NULL DEFAULT 0"),
         ("media", "seconds", "REAL NOT NULL DEFAULT 0"),
         ("media", "unsure", "INTEGER NOT NULL DEFAULT 0"),
@@ -75,6 +80,7 @@ pub fn init(db: &Connection) -> Result<()> {
         // Audio-detected spans are stored separately from manual marks.
         ("media", "found", "TEXT"),
         ("media", "delay", "REAL"),
+        ("folders", "watching", "INTEGER NOT NULL DEFAULT 0"),
         ("folders", "deep", "INTEGER NOT NULL DEFAULT 1"),
         ("mal_pending", "threshold", "INTEGER NOT NULL DEFAULT 80"),
         (
@@ -98,11 +104,13 @@ pub fn init(db: &Connection) -> Result<()> {
         }
     }
     repair(db)?;
+    super::identity::install(db)?;
+    super::revisions::install(db)?;
     if schema(db)? < SCHEMA {
         db.pragma_update(None, "user_version", SCHEMA)
             .map_err(err)?;
     }
-    Ok(())
+    tx.commit().map_err(err)
 }
 /// Earlier versions restored backups without checking types, and one bad row blocks the library.
 fn repair(db: &Connection) -> Result<()> {
@@ -127,10 +135,15 @@ pub struct Folder {
     path: String,
     pub online: bool,
     pub deep: bool,
+    pub watching: bool,
 }
 /// Track metadata is fetched on demand to keep library snapshots small.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Media {
+    pub series_id: Option<i64>,
+    pub episode_id: Option<i64>,
+    pub kind: String,
     pub id: i64,
     pub path: String,
     folder: Option<i64>,
@@ -165,6 +178,10 @@ pub struct SeasonNote {
 }
 #[derive(Serialize)]
 pub struct Snapshot {
+    pub revision: i64,
+    pub base: Option<i64>,
+    pub metadata: bool,
+    pub removed: Vec<i64>,
     pub items: Vec<Media>,
     pub folders: Vec<Folder>,
     choices: HashMap<String, Value>,
@@ -177,71 +194,124 @@ fn json(text: Option<String>) -> Option<Value> {
     serde_json::from_str(&text?).ok().filter(Value::is_object)
 }
 pub fn snapshot(db: &Connection) -> Result<Snapshot> {
-    Ok(Snapshot {
-        items: rows(
-            db,
-            "SELECT id,path,folder,title,season,episode,position,duration,watched,played,missing,reviewed,unsure,choice,sub,seconds
-             FROM media ORDER BY id",
-            [],
-            |r| {
-                Ok(Media {
-                    id: r.get(0)?,
-                    path: r.get(1)?,
-                    folder: r.get(2)?,
-                    title: r.get(3)?,
-                    season: r.get(4)?,
-                    episode: r.get(5)?,
-                    position: r.get(6)?,
-                    duration: r.get(7)?,
-                    watched: r.get(8)?,
-                    played: r.get(9)?,
-                    missing: r.get(10)?,
-                    reviewed: r.get(11)?,
-                    unsure: r.get(12)?,
-                    choice: json(r.get(13)?),
-                    sub: r.get(14)?,
-                    seconds: r.get(15)?,
-                })
-            },
-        )?,
-        folders: rows(
-            db,
-            "SELECT id,path,online,deep FROM folders ORDER BY id",
-            [],
-            |r| {
-                Ok(Folder {
-                    id: r.get(0)?,
-                    path: r.get(1)?,
-                    online: r.get(2)?,
-                    deep: r.get(3)?,
-                })
-            },
-        )?,
-        choices: rows(db, "SELECT title,choice FROM tracks", [], |r| {
-            Ok((r.get(0)?, r.get::<_, String>(1)?))
-        })?
-        .into_iter()
-        .filter_map(|(title, choice): (String, String)| Some((title, json(Some(choice))?)))
-        .collect(),
-        series: rows(
-            db,
-            "SELECT title,paused,cover FROM series WHERE paused OR cover IS NOT NULL",
-            [],
-            |r| {
-                Ok(SeriesNote {
-                    title: r.get(0)?,
-                    paused: r.get(1)?,
-                    cover: r.get(2)?,
-                })
-            },
-        )?,
-        seasons: rows(db, "SELECT title,season,total FROM seasons", [], |r| {
-            Ok(SeasonNote {
-                title: r.get(0)?,
-                season: r.get(1)?,
-                total: r.get(2)?,
+    snapshot_since(db, None)
+}
+
+fn media_since(db: &Connection, base: Option<i64>) -> Result<Vec<Media>> {
+    let filter = if base.is_some() {
+        "WHERE m.id IN (SELECT file_id FROM catalog_changes WHERE revision>?1)"
+    } else {
+        ""
+    };
+    rows(
+        db,
+        &format!("SELECT m.id,path,folder,title,m.season,m.episode,position,duration,
+            watched,played,missing,reviewed,unsure,choice,sub,seconds,e.series_id,m.episode_id,m.kind
+         FROM media m LEFT JOIN episode_ids e ON e.id=m.episode_id {filter} ORDER BY m.id"),
+        rusqlite::params_from_iter(base),
+        |r| {
+            Ok(Media {
+                series_id: r.get(16)?,
+                episode_id: r.get(17)?,
+                kind: r.get(18)?,
+                id: r.get(0)?,
+                path: r.get(1)?,
+                folder: r.get(2)?,
+                title: r.get(3)?,
+                season: r.get(4)?,
+                episode: r.get(5)?,
+                position: r.get(6)?,
+                duration: r.get(7)?,
+                watched: r.get(8)?,
+                played: r.get(9)?,
+                missing: r.get(10)?,
+                reviewed: r.get(11)?,
+                unsure: r.get(12)?,
+                choice: json(r.get(13)?),
+                sub: r.get(14)?,
+                seconds: r.get(15)?,
             })
-        })?,
+        },
+    )
+}
+
+pub fn snapshot_since(db: &Connection, since: Option<i64>) -> Result<Snapshot> {
+    // A concurrent writer must not advance the cursor between reading rows.
+    let _read = if db.is_autocommit() {
+        Some(db.unchecked_transaction().map_err(err)?)
+    } else {
+        None
+    };
+    let (revision, base, metadata) = super::revisions::range(db, since)?;
+    let removed = if let Some(n) = base {
+        rows(db,
+            "SELECT DISTINCT file_id FROM catalog_changes
+            WHERE revision>? AND file_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM media WHERE id=file_id)",
+            [n], |r| r.get(0))?
+    } else {
+        vec![]
+    };
+    Ok(Snapshot {
+        revision,
+        base,
+        metadata,
+        removed,
+        items: media_since(db, base)?,
+        folders: if metadata {
+            rows(
+                db,
+                "SELECT id,path,online,deep,watching FROM folders ORDER BY id",
+                [],
+                |r| {
+                    Ok(Folder {
+                        id: r.get(0)?,
+                        path: r.get(1)?,
+                        online: r.get(2)?,
+                        deep: r.get(3)?,
+                        watching: r.get(4)?,
+                    })
+                },
+            )?
+        } else {
+            Default::default()
+        },
+        choices: if metadata {
+            rows(db, "SELECT title,choice FROM tracks", [], |r| {
+                Ok((r.get(0)?, r.get::<_, String>(1)?))
+            })?
+            .into_iter()
+            .filter_map(|(title, choice): (String, String)| Some((title, json(Some(choice))?)))
+            .collect()
+        } else {
+            Default::default()
+        },
+        series: if metadata {
+            rows(
+                db,
+                "SELECT title,paused,cover FROM series WHERE paused OR cover IS NOT NULL",
+                [],
+                |r| {
+                    Ok(SeriesNote {
+                        title: r.get(0)?,
+                        paused: r.get(1)?,
+                        cover: r.get(2)?,
+                    })
+                },
+            )?
+        } else {
+            Default::default()
+        },
+        seasons: if metadata {
+            rows(db, "SELECT title,season,total FROM seasons", [], |r| {
+                Ok(SeasonNote {
+                    title: r.get(0)?,
+                    season: r.get(1)?,
+                    total: r.get(2)?,
+                })
+            })?
+        } else {
+            Default::default()
+        },
         opened: None,
         warnings: vec![],
     })

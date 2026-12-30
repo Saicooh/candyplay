@@ -16,9 +16,11 @@
     Tag,
     TimerReset,
     Trash2,
+    Users,
   } from '@lucide/svelte'
   import { change, changeTracks, details, identify, locate, reveal } from '../commands/episodes'
   import { play } from '../commands/playback.svelte'
+  import { watchTogether } from '../commands/room.svelte'
   import { basename, episodeTitle, seen } from '../lib/format'
   import { t } from '../lib/i18n'
   import { unwatched } from '../lib/series'
@@ -47,6 +49,9 @@
       <Play />{m.position && !m.watched ? t('menus.playFromStart') : t('actions.play')}
     </button>
     {#if !m.unsure}
+      <button role="menuitem" onclick={() => watchTogether(m)}>
+        <Users />{t('menus.together')}
+      </button>
       <button role="menuitem" onclick={toggleQueue}>
         {#if queued}<ListMinus />{t('menus.unqueue')}{:else}<ListPlus />{t('menus.queue')}{/if}
       </button>

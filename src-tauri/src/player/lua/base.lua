@@ -17,6 +17,14 @@ function B.write(name, data)
 end
 B.session = B.read('session.json')
 B.cfg = B.session.opts
+-- Standalone scripts can also run without the host process.
+function B.notify(name, data)
+    if B.session.ipc then
+        mp.commandv('script-message', 'candy-'..name, util.format_json(data))
+    else
+        B.write(name..'.json', data)
+    end
+end
 
 local texts = B.session.texts or {}
 function B.t(key, values)
@@ -39,7 +47,16 @@ function B.has(text, words)
     end
     return false
 end
+function B.contains(list, value)
+    for _, v in ipairs(list) do if v == value then return true end end
+    return false
+end
 local CHAR = '[%z\1-\127\194-\244][\128-\191]*'
+function B.chars(text)
+    local list = {}
+    for c in text:gmatch(CHAR) do list[#list+1] = c end
+    return list
+end
 function B.length(text)
     local n = 0
     for _ in text:gmatch(CHAR) do n = n+1 end

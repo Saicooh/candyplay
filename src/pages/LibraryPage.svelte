@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Dices, File, FolderOpen, FolderPlus, Library, X } from '@lucide/svelte'
+  import { Disc3, FileQuestion, Dices, File, FolderOpen, FolderPlus, Library, X } from '@lucide/svelte'
   import { dialogs } from '../state/dialogs.svelte'
   import { addFolder } from '../commands/folders.svelte'
   import { arrows } from '../commands/keys'
@@ -65,6 +65,16 @@
     </button>
   {/if}
 </div>
+{#if library.series.length}
+  <div class="tools">
+    <button class="btn plain" onclick={() => dialogs.show('gaps')}
+      ><FileQuestion />{t('one.gaps')}</button
+    >
+    <button class="btn plain" onclick={() => dialogs.show('extras')}
+      ><Disc3 />{t('dialogs.extras.title')}</button
+    >
+  </div>
+{/if}
 {#if folder}
   <button
     class="demo folder-filter"
@@ -119,6 +129,12 @@
 {/if}
 
 <style>
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.25rem 0 1rem;
+  }
   .heading {
     flex-wrap: wrap;
   }

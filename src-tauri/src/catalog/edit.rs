@@ -50,8 +50,7 @@ pub enum Change {
     },
 }
 /// Match all versions of an identified episode, or just the selected file if unidentified.
-const SAME: &str = "(id=?1 OR (unsure=0 AND (title COLLATE NOCASE,season,episode)=
-    (SELECT title,season,episode FROM media WHERE id=?1 AND unsure=0)))";
+const SAME: &str = "(id=?1 OR episode_id=(SELECT episode_id FROM media WHERE id=?1))";
 
 fn named(title: &str) -> Result<&str> {
     let title = title.trim();
@@ -202,8 +201,10 @@ pub fn watched_through(db: &mut Connection, id: i64) -> Result<()> {
     let tx = begin_edit(db)?;
     tx.execute(
         "UPDATE media SET watched=1,position=duration
-         WHERE NOT unsure AND NOT watched AND (title COLLATE NOCASE,season)=
-            (SELECT title,season FROM media WHERE id=?1 AND NOT unsure)
+         WHERE NOT unsure AND NOT watched AND episode_id IN (
+            SELECT e.id FROM episode_ids e JOIN episode_ids current
+            ON e.series_id=current.series_id AND e.season=current.season AND e.kind=current.kind
+            WHERE current.id=(SELECT episode_id FROM media WHERE id=?1))
          AND episode<(SELECT episode FROM media WHERE id=?1)",
         [id],
     )
@@ -230,10 +231,11 @@ fn mark_watched(db: &Connection, id: i64) -> rusqlite::Result<usize> {
     )
 }
 
+/// Original episode, destination season and first episode in that season.
+type NumberingRule = (i64, i64, i64);
 pub struct Corrections {
     aliases: HashMap<String, String>,
-    /// Each rule maps a starting episode to a new season and starting episode.
-    numbering: HashMap<(String, i64), Vec<(i64, i64, i64)>>,
+    numbering: HashMap<(String, i64), Vec<NumberingRule>>,
 }
 impl Corrections {
     pub fn load(db: &Connection) -> Result<Self> {
@@ -317,6 +319,7 @@ fn renumber(db: &mut Connection, id: i64, title: &str, season: u32, episode: u32
         )
         .map_err(err)?;
     }
+    super::stage_numbers(db, &old, from, first)?;
     if may_link(db, &old, title)? {
         let list = rows(
             db,
@@ -335,7 +338,8 @@ fn renumber(db: &mut Connection, id: i64, title: &str, season: u32, episode: u32
         // Reading each returned number as u32 enforces the same range as individual edits.
         let mut update = db
             .prepare(
-                "UPDATE media SET title=?5,season=?6,episode=episode-?3+?7,unsure=0
+                "UPDATE media SET title=?5,season=?6,episode=episode-?3+?7,unsure=0,
+                    kind=CASE WHEN ?6=0 THEN kind ELSE '' END
                  WHERE id=?4 OR (unsure=0 AND title=?1 COLLATE NOCASE AND season=?2 AND episode>=?3)
                  RETURNING episode",
             )
@@ -347,6 +351,7 @@ fn renumber(db: &mut Connection, id: i64, title: &str, season: u32, episode: u32
             row.get::<_, u32>(0).map_err(err)?;
         }
     }
+    super::finish_numbers(db)?;
     tx.commit().map_err(err)
 }
 fn alias(db: &Connection, name: &str, title: &str) -> Result<()> {
@@ -374,6 +379,11 @@ fn rename(db: &mut Connection, id: i64, to: &str) -> Result<()> {
         return Ok(());
     }
     let same = from.to_lowercase() == to.to_lowercase();
+    db.execute(
+        "UPDATE OR IGNORE series_ids SET title=?2 WHERE title=?1",
+        [from, to],
+    )
+    .map_err(err)?;
     if !same && may_link(db, from, to)? {
         let list = rows(
             db,
@@ -481,7 +491,8 @@ pub fn identify_all(db: &mut Connection, title: &str, files: &[Placed]) -> Resul
         let lost: Option<i64> = tx
             .query_row(
                 "SELECT (SELECT id FROM media WHERE id<>?1 AND missing=1 AND unsure=0 AND season=?3
-                 AND episode=?4 AND title=?2 COLLATE NOCASE ORDER BY played DESC LIMIT 1)",
+                 AND episode=?4 AND kind=CASE WHEN ?3=0 THEN (SELECT kind FROM media WHERE id=?1) ELSE '' END
+                 AND title=?2 COLLATE NOCASE ORDER BY played DESC LIMIT 1)",
                 params![id, title, season, episode],
                 |r| r.get(0),
             )
@@ -504,6 +515,7 @@ fn identify_in(
         .prepare_cached(
             "SELECT CASE WHEN played=0 THEN (
                 SELECT id FROM media WHERE id<>?1 AND missing=1 AND unsure=0 AND season=?3 AND episode=?4
+                AND kind=CASE WHEN ?3=0 THEN (SELECT kind FROM media WHERE id=?1) ELSE '' END
                 AND title=?2 COLLATE NOCASE ORDER BY played DESC LIMIT 1
              ) END FROM media WHERE id=?1",
         )
@@ -512,9 +524,12 @@ fn identify_in(
     if let Some(to) = absent {
         return link_in(db, id, to);
     }
-    db.prepare_cached("UPDATE media SET title=?,season=?,episode=?,unsure=0 WHERE id=?")
-        .and_then(|mut q| q.execute(params![title, season, episode, id]))
-        .map_err(err)?;
+    db.prepare_cached(
+        "UPDATE media SET title=?1,season=?2,episode=?3,unsure=0,
+        kind=CASE WHEN ?2=0 THEN kind ELSE '' END WHERE id=?4",
+    )
+    .and_then(|mut q| q.execute(params![title, season, episode, id]))
+    .map_err(err)?;
     Ok(())
 }
 

@@ -3,7 +3,7 @@ local S = require 'state'
 local M = {}
 
 local function request(action)
-    B.write('window.json', {
+    B.notify('window', {
         fullscreen=S.fullscreen, floating=S.floating, action=action,
         aspect=mp.get_property_number('video-params/aspect', 16/9),
     })

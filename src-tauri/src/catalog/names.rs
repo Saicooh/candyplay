@@ -35,14 +35,14 @@ static BRACKET_EPISODE: LazyLock<Regex> =
 static JAPANESE_EPISODE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?:第\s*(\d{1,2})\s*期\s*)?第\s*(\d{1,4})\s*[話话回]").unwrap());
 static SPECIAL: LazyLock<Regex> = LazyLock::new(|| {
-    const KIND: &str = "(?:ovas?|oads?|sp|specials?|especial(?:es)?|ncop|nced)";
+    const KIND: &str = "(?:ovas?|oads?|sp|specials?|especial(?:es)?|ncop|nced|pv|tr[aá]ilers?|teasers?|opening|ending)";
     Regex::new(&format!(
-        r"(?i)(?:^|[\s-]){KIND}\s*-?\s*0*(\d{{1,3}})(?:v\d+)?(?:$|\s)|[\s-]{KIND}$"
+        r"(?i)(?:^|[\s-]){KIND}\s*-?\s*0*(\d{{1,3}})(?:v\d+)?(?:$|\s)|(?:^|[\s-]){KIND}(?:\s+(?:720|1080|2160)p)?$"
     ))
     .unwrap()
 });
 static SPECIAL_DIR: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?i)^(?:ovas?|oads?|sp|specials?|especial(?:es)?|extras?)$").unwrap()
+    Regex::new(r"(?i)^(?:ovas?|oads?|sp|specials?|especial(?:es)?|extras?|ncop|nced|pv|tr[aá]ilers?|teasers?|openings?|endings?)$").unwrap()
 });
 static GENERIC_DIR: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(?i)^(?:animes?|series|v[ií]deos?|movies?|pel[ií]culas?|descargas|downloads|escritorio|desktop|documentos|documents|sin clasificar|nuevos?|te?mp|torrents?|media)?$").unwrap()
@@ -88,7 +88,55 @@ pub struct Guess {
     pub episode: i64,
     pub unsure: bool,
 }
+static PART: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)^(?:part[e]?|cour)\s*\d+$").unwrap());
+static YEAR: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\((?:19|20)\d\d\)").unwrap());
+static EXTRA: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"(?i)(?:^|[\s-])(ncop|nced|ovas?|oads?|pv|tr[aá]ilers?|teasers?|openings?|endings?)\s*-?\s*(?:\d+(?:v\d+)?)?(?:$|\s+(?:720|1080|2160)p$)").unwrap()
+});
+
+pub fn kind(p: &Path, season: i64) -> &'static str {
+    if season != 0 {
+        return "";
+    }
+    for name in [
+        p.file_stem().and_then(|s| s.to_str()).unwrap_or(""),
+        p.parent().map(filename).unwrap_or(""),
+    ] {
+        if let Some(m) = EXTRA.captures(&cleaned(name)) {
+            return match m[1].to_ascii_lowercase().trim_end_matches('s') {
+                "ncop" => "NCOP",
+                "nced" => "NCED",
+                "ova" => "OVA",
+                "oad" => "OAD",
+                "pv" => "PV",
+                "trailer" | "tráiler" => "Trailer",
+                "teaser" => "Teaser",
+                "opening" => "OP",
+                "ending" => "ED",
+                _ => "",
+            };
+        }
+    }
+    ""
+}
+pub fn upgrade_title(p: &Path, title: String, season: i64, episode: i64) -> String {
+    if !PART.is_match(&title) && !p.to_string_lossy().contains('(') {
+        return title;
+    }
+    let old = parse(p, false);
+    if !old.unsure && old.title == title && old.season == season && old.episode == episode {
+        let new = infer(p);
+        if !new.unsure && new.season == season && new.episode == episode {
+            return new.title;
+        }
+    }
+    title
+}
 pub fn infer(p: &Path) -> Guess {
+    parse(p, true)
+}
+fn parse(p: &Path, distinguish: bool) -> Guess {
     let stem = p.file_stem().and_then(|s| s.to_str()).unwrap_or("Vídeo");
     let s = cleaned(&BRACKET_EPISODE.replace_all(stem, " - $1 "));
     let mut parent = p.parent().unwrap_or(Path::new(""));
@@ -138,9 +186,36 @@ pub fn infer(p: &Path) -> Guess {
     let mut unsure = false;
     if title.is_empty() {
         title = cleaned(filename(parent));
+        if distinguish && PART.is_match(&title) {
+            if let Some(root) = parent.parent() {
+                let series = cleaned(filename(root));
+                let profile =
+                    std::env::var_os("USERPROFILE").is_some_and(|p| same_dir(root, p.as_ref()));
+                if !GENERIC_DIR.is_match(&series) && !profile {
+                    title = format!("{series} {title}");
+                }
+            }
+        }
         // The profile folder is usually the user's own name.
         let profile = std::env::var_os("USERPROFILE").is_some_and(|p| same_dir(parent, p.as_ref()));
         unsure = profile || GENERIC_DIR.is_match(&title);
+    }
+    if distinguish && !unsure {
+        // A standalone movie keeps its short name. Episodic releases retain the
+        // year in their series name so remakes do not inherit each other's history.
+        let source = if title == s {
+            ""
+        } else if s.starts_with(&title) {
+            stem
+        } else {
+            filename(parent)
+        };
+        if let Some(year) = YEAR.find(source) {
+            if cleaned(&source[..year.start()]) == title {
+                title.push(' ');
+                title.push_str(year.as_str());
+            }
+        }
     }
     if unsure || title.is_empty() {
         title = stem.to_string();
@@ -181,9 +256,16 @@ mod tests {
             ("Frieren/Especiales/02.mkv", "Frieren", 0, 2),
             ("Frieren - OVA.mkv", "Frieren", 0, 1),
             ("Frieren OVA - 02 [1080p].mkv", "Frieren", 0, 2),
+            ("Frieren/Extras/NCOP.mkv", "Frieren", 0, 1),
+            ("Frieren - PV02.mkv", "Frieren", 0, 2),
+            ("Frieren/Trailers/03.mkv", "Frieren", 0, 3),
+            ("Frieren - Opening 2.mkv", "Frieren", 0, 2),
             ("Frieren - SP3.mkv", "Frieren", 0, 3),
             ("SPY×FAMILY - 04.mkv", "SPY×FAMILY", 1, 4),
             ("Special A - 05.mkv", "Special A", 1, 5),
+            ("Serie (2008) - 01.mkv", "Serie (2008)", 1, 1),
+            ("Otra/Part 2/01.mkv", "Otra Part 2", 1, 1),
+            ("Serie (2024)/S01/01.mkv", "Serie (2024)", 1, 1),
             ("Suzume (2022).mkv", "Suzume", 1, 1),
             ("夜空の旅 第2期 第03話 「星」.mkv", "夜空の旅", 2, 3),
             ("夜空の旅/Season 2/第07話.mp4", "夜空の旅", 2, 7),

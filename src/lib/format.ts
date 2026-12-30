@@ -8,13 +8,15 @@ export function clock(s: number) {
 export function progress(m: Media) {
   return m.duration ? Math.max(0, Math.min(100, (m.position / m.duration) * 100)) : 0
 }
-type Numbered = Pick<Media, 'season' | 'episode'>
+type Numbered = Pick<Media, 'season' | 'episode' | 'kind'>
 export function tag(m: Numbered) {
   return m.season ? t('format.tag', { season: m.season, episode: m.episode }) : episodeName(m)
 }
 export const seasonName = (n: number) => (n ? t('format.season', { n }) : t('format.specials'))
 export const episodeName = (m: Numbered) =>
-  t(m.season ? 'format.episode' : 'format.special', { n: m.episode })
+  !m.season && m.kind
+    ? `${m.kind} ${m.episode}`
+    : t(m.season ? 'format.episode' : 'format.special', { n: m.episode })
 export const place = (m: Numbered) =>
   m.season ? t('format.place', { season: m.season, episode: m.episode }) : episodeName(m)
 export const episodeTitle = (m: Numbered & { title: string }) => m.title + ' / ' + place(m)

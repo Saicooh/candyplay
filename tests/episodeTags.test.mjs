@@ -131,7 +131,7 @@ test(
     run(
       `
     local episode = require 'episode'
-    B.write('autoplay.json', {id=10})
+    messages['candy-autoplay']('{"id":10}')
     assert(episode.upcoming().target.id == 8)
     S.ready, S.duration, S.position = true, 1200, 1200
     observed['eof-reached'](nil, true)
@@ -155,7 +155,7 @@ test('mpv recupera el episodio mixto que la guía anterior iba a saltar', { skip
   run(
     `
     local episode = require 'episode'
-    B.write('autoplay.json', {id=8})
+    messages['candy-autoplay']('{"id":8}')
     S.ready, S.duration, S.position = true, 1200, 1200
     observed['eof-reached'](nil, true)
     assert(S.card.till and episode.upcoming().target.id == 8)
@@ -176,9 +176,7 @@ test('mpv detiene el avance si solo quedan extras y la guía llega durante el v�
   run(
     `
     local episode = require 'episode'
-    local file = assert(io.open('autoplay.json', 'wb'))
-    file:write('{"id":null}')
-    file:close()
+    messages['candy-autoplay']('{"id":null}')
     S.ready, S.duration, S.position = true, 1200, 1200
     observed['eof-reached'](nil, true)
     assert(not S.card.till and episode.upcoming().target.id == 8)

@@ -1,4 +1,3 @@
-use super::session::Session;
 use crate::{
     catalog::{err, Result},
     child::spawn,
@@ -20,7 +19,7 @@ enum Action {
     Drag,
 }
 #[derive(Deserialize)]
-struct View {
+pub(super) struct View {
     fullscreen: bool,
     floating: bool,
     aspect: f64,
@@ -71,36 +70,34 @@ impl<'a> Player<'a> {
         Ok(player)
     }
 
-    pub fn update(&mut self, session: &Session) -> Result<()> {
+    pub fn update(&mut self) -> Result<()> {
         #[cfg(windows)]
         enable_video_input(self.window, self.parent, self.child.id())?;
-        if let Some(view) = session.take::<View>("window.json") {
-            let window = self.window;
-            if view.floating {
-                if self.floating.is_none() {
-                    self.shrink(view.aspect)?;
-                }
-            } else {
-                self.restore();
-                window.set_fullscreen(view.fullscreen).map_err(err)?;
+        Ok(())
+    }
+    pub fn view(&mut self, view: View) -> Result<()> {
+        let window = self.window;
+        if view.floating {
+            if self.floating.is_none() {
+                self.shrink(view.aspect)?;
             }
-            match view.action {
-                Some(Action::Minimize) => window.minimize().map_err(err)?,
-                Some(Action::Maximize) => {
-                    if window.is_maximized().map_err(err)? {
-                        window.unmaximize().map_err(err)?;
-                    } else {
-                        window.maximize().map_err(err)?;
-                    }
-                }
-                Some(Action::Drag) => {
-                    let _ = window.start_dragging();
-                }
-                None => {}
-            }
+        } else {
+            self.restore();
+            window.set_fullscreen(view.fullscreen).map_err(err)?;
         }
-        if let Some(title) = session.take::<String>("title.json") {
-            let _ = self.window.set_title(&title);
+        match view.action {
+            Some(Action::Minimize) => window.minimize().map_err(err)?,
+            Some(Action::Maximize) => {
+                if window.is_maximized().map_err(err)? {
+                    window.unmaximize().map_err(err)?;
+                } else {
+                    window.maximize().map_err(err)?;
+                }
+            }
+            Some(Action::Drag) => {
+                let _ = window.start_dragging();
+            }
+            None => {}
         }
         Ok(())
     }

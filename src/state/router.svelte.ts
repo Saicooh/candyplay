@@ -6,7 +6,7 @@ import { dialogs } from './dialogs.svelte'
 import { library } from './library.svelte'
 import { preferences, type Later } from './preferences.svelte'
 export type View =
-  'home' | 'library' | 'lists' | 'explore' | 'calendar' | 'folders' | 'history' | 'settings'
+  'home' | 'library' | 'lists' | 'explore' | 'calendar' | 'together' | 'folders' | 'history' | 'settings'
 export type Tab = Status | 'all'
 export const PAGE = 60
 const narrow = matchMedia('(max-width: 900px)')

@@ -5,6 +5,12 @@ export type Installation = {
   percent?: number
 }
 
+const hour = 3600000
+/** Measured by the clock: timers stop while the computer sleeps. */
+export function checkDue(last: number, now: number, failed: boolean) {
+  return Math.abs(now - last) >= (failed ? hour / 2 : 6 * hour)
+}
+
 type Package = Pick<Update, 'download' | 'install'>
 
 export async function installUpdate(

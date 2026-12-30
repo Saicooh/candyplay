@@ -1,11 +1,20 @@
 # Candyplay
 
-## 0.10.0 — Unreleased / En desarrollo
+## 1.0.0 — 2026-12-30
 
 ### English
 
-Windows 10 or 11, 64-bit installer `Candyplay_0.10.0_x64-setup.exe`.
+Windows 10 or 11, 64-bit installer `Candyplay_1.0.0_x64-setup.exe`.
 
+- **Watch together.** Join with an invitation link in **Watch together**. To create a room, enter a server address in **Settings → Integrations**. Each person plays their own copy. Pause, seek and chat from the player.
+- **Folder updates.** In **Folders**, enable **Refresh automatically** on each folder you want to follow while Candyplay is open.
+- **Extras and versions.** Open **Library → Extras and versions** to play bonus clips, confirm alternate encodes or correct files grouped under the wrong episode.
+- **Missing episodes.** See gaps across your library, locate moved files and distinguish disconnected folders. Linked AniList seasons can also show missing episodes up to the last broadcast.
+- **Saved playlists.** Name your queue to save its order between sessions. Open the queue to load, append, rename or delete a playlist.
+- **Unseen sequels.** In **Explore**, find released sequels to linked AniList series and save them for later.
+- **Characters.** Open **More → Characters** in the player for names and portraits from AniList. Requires a linked series, metadata enabled and private mode off.
+- **Chapter names.** In **Settings → Playback**, choose which chapter titles offer a skip button for openings, endings, previews and recaps.
+- **Library and playback.** Folder scans reuse unchanged entries. Candyplay keeps track of alternate copies and uses a private connection to the player for progress and room controls.
 - **Filler, mixed episodes and recaps.** Candyplay combines AnimeFillerList and MyAnimeList. Filter a season in **Library** or turn off labels in **Settings → Library**. To skip filler and recaps, enable **Play the next episode** and **Skip filler and recaps** under **Settings → Playback**. Mixed episodes stay with the main story and still play.
 - **Episode labels.** In **Library**, check how many main episodes are left. Open an episode's menu and choose **Edit episode label** to correct the guide. Filters and autoplay follow your choice, even offline.
 - **Next episode.** **Home** shows upcoming, missing and playable episodes, including the start of the next season. If you don't have it yet, Candyplay checks AniList for a single matching sequel. Manage alerts in **Settings → Library**.
@@ -14,12 +23,24 @@ Windows 10 or 11, 64-bit installer `Candyplay_0.10.0_x64-setup.exe`.
 - **Rewatches and missing shows.** Sync keeps rewatch progress separate from the first watch. **My lists** now includes series that MyAnimeList previously filtered out.
 - **Hide spoilers.** Titles and images for episodes before the last one you started are visible again. Specials are handled separately.
 - **Seasons and parts.** Choose **Detect seasons** in a series menu. Review where each part starts before Candyplay updates the numbering and remembers it for future scans.
+- **Update alerts.** While it is open, Candyplay checks for a new version every 6 hours and tells you when there is one. If you are watching something, it waits until you finish. Turn this off in **Settings → About → Check for updates automatically**.
+- **What's new.** If you skip a release, Candyplay shows the highlights from each version you missed in one window. Browse all highlights and release notes under **Settings → About → See what's new**.
+- **Prequels.** The anime page now lists prequels in their own section, above the sequels. They used to appear under **Related anime**.
 - **Pilots and series with the same name.** Candyplay no longer picks a one-episode pilot when AniList lists the series under the same title with the year added, as with *False Memory* (2020 and 2026). Progress now goes to the series.
 
 ### Español
 
-Instalador para Windows 10 u 11 de 64 bits `Candyplay_0.10.0_x64-setup.exe`.
+Instalador para Windows 10 u 11 de 64 bits `Candyplay_1.0.0_x64-setup.exe`.
 
+- **Ver en grupo.** Entra con un enlace de invitación en **Ver en grupo**. Para crear una sala, indica un servidor en **Ajustes → Integraciones**. Cada persona usa su propio archivo. Puedes pausar, saltar y chatear desde el reproductor.
+- **Carpetas al día.** En **Carpetas**, activa **Actualizar automáticamente** en las carpetas que quieras vigilar mientras Candyplay esté abierto.
+- **Extras y versiones.** En **Biblioteca → Extras y versiones** puedes reproducir extras, confirmar versiones de un episodio o corregir archivos mal agrupados.
+- **Episodios faltantes.** Revisa los huecos de toda tu biblioteca, localiza archivos que moviste y distingue las carpetas desconectadas. Con AniList puedes ver los faltantes hasta el último episodio emitido.
+- **Listas guardadas.** Ponle nombre a la cola para guardar el orden entre sesiones. Abre la cola para cargar, añadir, renombrar o eliminar una lista.
+- **Secuelas por ver.** En **Explorar**, encuentra las secuelas estrenadas de tus series vinculadas a AniList y guárdalas para después.
+- **Personajes.** Abre **Más → Personajes** en el reproductor para consultar nombres y retratos de AniList. Necesitas una serie vinculada, los metadatos activos y el modo privado desactivado.
+- **Nombres de capítulos.** En **Ajustes → Reproducción**, elige los títulos de capítulo que muestran el botón de saltar introducciones, créditos, avances y resúmenes.
+- **Biblioteca y reproducción.** Al actualizar carpetas, Candyplay reutiliza los registros sin cambios. Distingue las copias de un episodio y usa una conexión privada con el reproductor para el avance y los controles de sala.
 - **Relleno, mixtos y resúmenes.** Candyplay combina AnimeFillerList y MyAnimeList. Filtra una temporada en **Biblioteca** o quita las etiquetas en **Ajustes → Biblioteca**. Para saltar el relleno y los resúmenes, activa **Reproducir el siguiente episodio** y **Omitir relleno y resúmenes** en **Ajustes → Reproducción**. Los mixtos cuentan como principales y se reproducen.
 - **Etiquetas de episodios.** En **Biblioteca** verás cuántos episodios principales te quedan. Abre el menú de un episodio y elige **Corregir etiqueta**. El filtro y la reproducción automática respetan tu elección incluso sin conexión.
 - **Próximo episodio.** En **Inicio** verás cuándo se estrena, si ya se emitió o si está listo para ver, también al cambiar de temporada. Si aún no la tienes, Candyplay busca una continuación inequívoca en AniList. Configura los avisos en **Ajustes → Biblioteca**.
@@ -28,9 +49,12 @@ Instalador para Windows 10 u 11 de 64 bits `Candyplay_0.10.0_x64-setup.exe`.
 - **Repeticiones y series ausentes.** La sincronización distingue el avance de una repetición del de la primera vez. **Mis listas** vuelve a mostrar series que MyAnimeList filtraba.
 - **Ocultar spoilers.** Vuelves a ver los títulos e imágenes de los episodios anteriores al último que empezaste. Los especiales se tratan por separado.
 - **Temporadas y partes.** Elige **Detectar temporadas** en el menú de una serie. Revisa dónde empieza cada parte antes de que Candyplay cambie la numeración y la recuerde para nuevos archivos.
+- **Avisos de versión nueva.** Mientras está abierto, Candyplay busca una versión nueva cada 6 horas y te avisa si la hay. Si estás viendo algo, espera a que termines. Puedes desactivarlo en **Ajustes → Acerca de → Buscar actualizaciones automáticamente**.
+- **Novedades.** Si te saltas alguna versión al actualizar, verás los cambios de todas las versiones pendientes en una sola ventana. En **Ajustes → Acerca de → Ver novedades** puedes consultar todos los destacados y las notas de cada versión.
+- **Precuelas.** La ficha de un anime muestra las precuelas en su propio apartado, antes de las secuelas. Antes aparecían en **Anime relacionado**.
 - **Pilotos y series con el mismo nombre.** Candyplay ya no elige el piloto de un episodio cuando AniList tiene la serie con el mismo título y el año añadido, como en *False Memory* (2020 y 2026). El avance se guarda en la serie.
 
-[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v0.9.0...v0.10.0)
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v0.9.0...v1.0.0)
 
 ## 0.9.0 — 2026-12-29
 

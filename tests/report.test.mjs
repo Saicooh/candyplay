@@ -38,7 +38,9 @@ test('el informe solo enumera los ajustes que se cambiaron', () => {
   ])
 })
 test('el informe reúne el equipo, la biblioteca y los errores en ambos idiomas', () => {
-  const about = { version: '0.7.0', settings: clone(defaults), now: 1798000000000 }
+  // Neither the name nor the server of the rooms belong in a report.
+  const settings = { ...clone(defaults), roomName: 'Ana', roomServer: 'rooms.example.org' }
+  const about = { version: '0.7.0', settings, now: 1798000000000 }
   const text = reportText(report, about)
   assert.match(text, /^Candyplay 0\.7\.0\n/)
   assert.match(text, /\n {2}Tarjeta gráfica: No hay\n/)

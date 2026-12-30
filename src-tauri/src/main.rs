@@ -9,6 +9,7 @@ mod covers;
 mod frames;
 mod player;
 mod report;
+mod room;
 mod sound;
 mod texts;
 mod tracking;
@@ -137,6 +138,9 @@ fn main() {
     {
         let _ = std::env::set_current_dir(dir);
     }
+    if room::hand_over() {
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
@@ -146,9 +150,12 @@ fn main() {
         )
         .register_asynchronous_uri_scheme_protocol("cover", covers::serve)
         .setup(|app| {
-            if let Some(window) = app.get_webview_window("main") {
-                fit(&window);
-            }
+            // Without this, pasting an invitation asks for permission to see the clipboard.
+            let config = &app.config().app.windows[0];
+            let window = tauri::WebviewWindowBuilder::from_config(app, config)?
+                .enable_clipboard_access()
+                .build()?;
+            fit(&window);
             let dir = match std::env::var_os("CANDYPLAY_DATA_DIR") {
                 Some(d) => PathBuf::from(d),
                 None => app.path().app_local_data_dir()?,
@@ -169,13 +176,18 @@ fn main() {
             }
             *library.trouble.lock().unwrap() = trouble;
             app.manage(library);
+            app.manage(room::Rooms::default());
+            room::listen(app.handle());
             keep_copies(app.handle().clone());
+            catalog::watch::start(app.handle().clone());
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
                 dropped(window, paths.clone());
             }
+            WindowEvent::Destroyed => room::goodbye(window.app_handle()),
+            _ => {}
         })
         .invoke_handler(commands::handler())
         .run(tauri::generate_context!())

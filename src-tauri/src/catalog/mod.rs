@@ -1,9 +1,13 @@
 mod edit;
+mod identity;
 pub mod names;
+mod revisions;
 mod scan;
 mod store;
+pub mod watch;
 
 pub use edit::*;
+pub(crate) use identity::{finish_numbers, stage_numbers};
 pub use names::{video, FORMATS};
 pub use scan::*;
 pub use store::*;

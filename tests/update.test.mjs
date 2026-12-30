@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { installUpdate } from '../src/lib/update.ts'
+import { checkDue, installUpdate } from '../src/lib/update.ts'
+
+test('Se vuelve a buscar cada 6 horas, o a la media hora si falló', () => {
+  const minute = 60000
+  assert.equal(checkDue(0, 359 * minute, false), false)
+  assert.equal(checkDue(0, 360 * minute, false), true)
+  assert.equal(checkDue(0, 29 * minute, true), false)
+  assert.equal(checkDue(0, 30 * minute, true), true)
+  // Setting the clock back must not stop the checks.
+  assert.equal(checkDue(1000 * minute, 0, false), true)
+})
 
 function setup() {
   const state = { stage: 'available' }

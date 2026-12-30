@@ -4,7 +4,9 @@
 
 La primera vez que abras Candyplay con la biblioteca vacía, un tutorial te mostrará cómo añadir una carpeta, continuar un episodio y guardar un anime para después. Puedes repetirlo en **Ajustes → Acerca de → Ver tutorial**.
 
-Después de una actualización con funciones nuevas, Candyplay te las muestra una vez al abrirse. Para volver a verlas, pulsa **Ver novedades** en esa misma sección.
+Candyplay busca una versión nueva al abrirse y cada 6 horas mientras sigue abierto. Si la hay, te avisa y deja el botón **Actualizar** en la barra lateral. Puedes desactivar la búsqueda en **Ajustes → Acerca de**.
+
+Después de actualizar, Candyplay te muestra una sola vez las novedades pendientes, incluidas las de las versiones que te saltaste. En **Ajustes → Acerca de → Ver novedades** encontrarás todos los destacados, de más recientes a más antiguos. Pulsa **Todas las notas** para consultar los cambios de cada versión, incluso las anteriores a la 0.8.0.
 
 ## Tu biblioteca
 
@@ -50,6 +52,14 @@ Si una versión nueva cambia la biblioteca de forma que las anteriores no puedan
 
 Añade carpetas de tu PC o de tu red en **Carpetas**. Si una se desconecta, tu progreso sigue guardado. Si la moviste, pulsa **Cambiar ubicación**. Para un solo archivo, abre el menú del episodio y elige **Localizar archivo**.
 
+Activa **Actualizar automáticamente** en cada carpeta que quieras vigilar mientras Candyplay esté abierto. Se respetan las subcarpetas que elegiste al añadirla. Candyplay espera a que los archivos dejen de cambiar. Si una unidad se desconecta, vuelve a comprobarla periódicamente.
+
+### Episodios faltantes, extras y versiones
+
+En **Biblioteca → Episodios faltantes**, busca por serie para ver los huecos de cada temporada. Puedes localizar un archivo movido o reintentar la conexión con una carpeta. Si indicaste el total de episodios se usa ese número. En su defecto, con los metadatos activos se consulta el último episodio emitido de las temporadas vinculadas a AniList.
+
+En **Extras y versiones**, revisa especiales, OVA, avances, openings y endings. En **Revisar versiones**, confirma qué archivos son copias del mismo episodio o pulsa **Separar** y corrige la ficha de uno. No se mueven ni se borran archivos.
+
 ### Corregir una serie
 
 Estas opciones están en el menú de la serie:
@@ -73,6 +83,8 @@ Si desactivas **Buscar fichas automáticamente** en esa misma sección, Inicio t
 
 ## Explorar y Calendario
 
+En **Explorar → Secuelas por ver**, consulta las continuaciones estrenadas de series terminadas en tu biblioteca y vinculadas a AniList. Se excluyen las que ya tienes en la biblioteca, guardaste para después o aparecen en tus listas conectadas. Pulsa el marcador para guardar una secuela.
+
 **Explorar** busca por título en AniList y permite ver el anime por temporada, género o ranking, además de las tendencias y los próximos estrenos. Abre una ficha para ver tus episodios o pulsa **Añadir carpeta** si Candyplay no ha encontrado ninguno. **Pendientes** guarda el anime en una lista local, independiente de las cuentas conectadas.
 
 Si buscas en tu biblioteca y no hay resultados, puedes repetir la búsqueda en Explorar desde esa misma pantalla.
@@ -84,6 +96,8 @@ En **Ranking** puedes cambiar entre AniList y MyAnimeList sin iniciar sesión. C
 Candyplay consulta el ranking de MyAnimeList sin usar tu cuenta. Al abrir una ficha, busca en AniList el identificador de MyAnimeList para añadir el tráiler y los personajes cuando estén disponibles.
 
 ## Reproductor
+
+Abre **Más → Personajes** para consultar nombres y retratos durante la reproducción. Se solicitan a AniList al abrir el panel. Esta opción aparece en series vinculadas, con los metadatos activos y fuera del modo sin historial.
 
 Pulsa `S` para elegir el audio y los subtítulos. Con **Recordar para esta serie**, Candyplay conserva tu elección para los siguientes episodios.
 
@@ -97,6 +111,8 @@ Para cambiar el tamaño, el color y el borde, ve a **Ajustes → Subtítulos**. 
 
 ### Introducción y créditos
 
+En **Ajustes → Reproducción → Capítulos que se pueden saltar**, separa con comas las palabras que indican una introducción, créditos, avance o resumen. Deja el campo vacío para desactivar la detección de ese tipo por título. Las etiquetas cortas como `OP`, `ED` y `PV` admiten números.
+
 Si el vídeo tiene capítulos para la introducción o los créditos, el botón para saltarlos aparece solo. Si no los tiene, abre el menú de la serie y elige **Introducción y créditos**. Candyplay compara el audio de los episodios de la temporada para encontrar las canciones que se repiten. Necesita al menos dos episodios y acierta más si hay más.
 
 También puedes marcar tú el inicio y el final si pulsas `K` en el reproductor. Tus marcas tienen prioridad sobre los capítulos y el audio.
@@ -105,7 +121,7 @@ También puedes marcar tú el inicio y el final si pulsas `K` en el reproductor.
 
 Al terminar un episodio, Candyplay te muestra el siguiente o te avisa de cuál falta. Activa **Reproducir el siguiente episodio** en **Ajustes → Reproducción** para que empiece tras una cuenta atrás de 8 segundos.
 
-Para elegir tu propio orden, usa **Añadir a la cola** en el menú del episodio o arrastra vídeos al reproductor. La cola se vacía al cerrar Candyplay.
+Para elegir tu propio orden, usa **Añadir a la cola** en el menú del episodio o arrastra vídeos al reproductor. La cola se vacía al cerrar Candyplay. Para conservarla, abre la cola, escribe un nombre y pulsa **Guardar lista**. Puedes cargarla en otra sesión, añadirla al final de la cola o cambiarle el nombre. Si falta algún archivo, podrás recuperar el resto.
 
 ### Reproducir sin historial
 
@@ -125,9 +141,31 @@ Elige **Reproducir sin historial** en el menú del episodio para verlo sin guard
 | `P`      | Buscar una frase en los subtítulos sin ver diálogos de escenas futuras |
 | `C`      | Guardar el fotograma actual en `Imágenes/Candyplay`                    |
 | `W`      | Cambiar a una ventana flotante                                         |
+| `J`      | Ver a las personas y los mensajes de la sala                           |
+| `Y`      | Escribir un mensaje a la sala                                          |
 | `F1`     | Ver todos los atajos del reproductor                                   |
 
 Puedes cambiarlos en **Ajustes → Atajos**. Las teclas para comparar los modos de imagen están en [Modo Fluido y escalado](picture.md).
+
+## Ver en grupo
+
+Varias personas pueden ver un episodio a la vez, cada una en su PC y con su propio archivo. Si alguien pausa, salta o cambia de episodio, pasa lo mismo en los demás reproductores.
+
+Si recibes un enlace de invitación, puedes entrar directamente. Para crear una sala o usar un código, configura la dirección del [servidor de salas](../../server/README.es.md) en **Ajustes → Integraciones**. Quienes usen el código deben elegir el mismo servidor.
+
+1. Abre **Ver en grupo**, escribe tu nombre y pulsa **Crear sala**. También puedes elegir **Ver en grupo** en el menú de un episodio.
+2. Envía el enlace o el código. Quien reciba el enlace lo abre en su navegador, y quien tenga el código lo escribe en **Entrar en una sala**.
+3. Elige un episodio. Candyplay busca en cada PC la copia de esa persona y empieza cuando todos la han cargado.
+
+Quien crea la sala decide si basta con la invitación para entrar o si tiene que aceptar a cada persona, y si controlan el vídeo todos o solo ella. Con **Cuándo empieza → Cuando todos avisen**, el episodio espera a que cada persona pulse **Ya puedo empezar**.
+
+Si no tienes el episodio, puedes elegir el archivo a mano o quedarte en el chat. Si tu copia dura distinto que la del grupo, Candyplay te avisa, porque puede que no vayan a la par.
+
+En el reproductor, pulsa `J` para ver quién está, copiar la invitación y leer los mensajes. Con `Y` escribes uno, y con las teclas del `1` al `6` envías una reacción. Si cierras el reproductor sigues en la sala y puedes volver al episodio.
+
+La velocidad es la misma para todos y no cambia la que tienes en tus ajustes. **Reproducir sin historial** nunca se comparte con la sala.
+
+Una sala termina cuando la cierra quien la lleva, a los pocos minutos de quedarse vacía o al cabo de 24 horas.
 
 ## Personalización
 

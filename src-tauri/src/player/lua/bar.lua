@@ -9,6 +9,7 @@ local episode = require 'episode'
 local timeline = require 'timeline'
 local thumbs = require 'thumbs'
 local window = require 'window'
+local room = require 'room'
 local G, cfg = T.G, B.cfg
 local t = B.t
 local WIDTH = {next=42, smooth=158, speed=54, full=42, shot=42, list=42, float=42}
@@ -26,7 +27,7 @@ end
 local function pause_button(mid, y)
     local C = T.C
     local stopped = S.card and S.card.kind == 'stopped'
-    local still = S.pause or stopped
+    local still = room.still() or stopped
     local hover, focused = W.hit('bar:pause', mid-26, y-22, 52, 44, stopped and episode.retry or A.pause, t(still and 'actions.play' or 'actions.pause'))
     local r = C.bar and 19 or 22
     local radius = C.shape == 'square' and 8 or r

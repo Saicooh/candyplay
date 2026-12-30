@@ -113,6 +113,13 @@ fn apply(db: &mut Connection, mut plan: Plan, entries: Vec<Anime>) -> Result<()>
             return Err(t("artwork.pendingParts"));
         }
     }
+    if let Some(part) = plan
+        .parts
+        .iter()
+        .find(|p| p.season != plan.season || p.start != 1)
+    {
+        catalog::stage_numbers(&tx, title, i64::from(plan.season), i64::from(part.start))?;
+    }
     let mut rules = BTreeSet::new();
     for (file, n, path) in files {
         let part = plan
@@ -149,6 +156,7 @@ fn apply(db: &mut Connection, mut plan: Plan, entries: Vec<Anime>) -> Result<()>
         )
         .map_err(err)?;
     }
+    catalog::finish_numbers(&tx)?;
     for (part, entry) in plan.parts.iter().zip(entries) {
         if part.season != plan.season {
             save(&tx, title, part.season, &Some(entry), true, false)?;

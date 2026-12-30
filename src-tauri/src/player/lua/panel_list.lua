@@ -3,6 +3,7 @@ local S = require 'state'
 local T = require 'theme'
 local W = require 'widgets'
 local episode = require 'episode'
+local room = require 'room'
 local G, cfg = T.G, B.cfg
 local t = B.t
 
@@ -14,7 +15,7 @@ local function queue(rows)
         if i < #S.queue then buttons[#buttons+1] = {icon=G.down, name=t('list.down'), fn=function() episode.move(i, 1) end} end
         buttons[#buttons+1] = {icon=G.close, name=t('list.remove'), size=10, fn=function() episode.unqueue(i) end}
         rows[#rows+1] = W.row('panel:q'..i, item.label, function()
-            table.remove(S.queue, i)
+            if not room.on then table.remove(S.queue, i) end
             episode.open({id=item.id, path=item.path})
         end, {h=50, note=item.title ~= '' and item.title or t('list.file'), buttons=buttons, within='panel:q'..i..':'})
     end

@@ -478,6 +478,7 @@ pub async fn tracking_disconnect(state: State<'_, Library>, provider: Provider) 
 /// Marks a season as watched up to an episode and queues it for the chosen accounts.
 #[tauri::command]
 pub async fn watched_through(
+    since: Option<i64>,
     state: State<'_, Library>,
     id: i64,
     providers: Vec<Provider>,
@@ -493,7 +494,7 @@ pub async fn watched_through(
             });
             warnings.extend(queued.err());
         }
-        let mut res = catalog::snapshot(db)?;
+        let mut res = catalog::snapshot_since(db, since)?;
         res.warnings.extend(warnings);
         Ok(res)
     })

@@ -19,7 +19,10 @@
   const start = as ?? m
   // svelte-ignore state_referenced_locally
   const waiting = all.filter((s) =>
-    s.items.some((e) => e.missing && e.season === start.season && e.episode === start.episode),
+    s.items.some(
+      (e) =>
+        e.missing && e.season === start.season && e.episode === start.episode && e.kind === start.kind,
+    ),
   )
   // svelte-ignore state_referenced_locally
   const known = as || !m.unsure ? start.title : waiting.length === 1 ? waiting[0].title : ''
@@ -41,7 +44,13 @@
     if (!s.items.some((e) => e.season === season)) {
       return total + (season ? t('identify.noSeason', { season }) : t('identify.noSpecials'))
     }
-    const at = s.items.find((e) => e.season === season && e.episode === episode && e.id !== m.id)
+    const at = s.items.find(
+      (e) =>
+        e.season === season &&
+        e.episode === episode &&
+        (e.season > 0 || e.kind === start.kind) &&
+        e.id !== m.id,
+    )
     const state = !at || at.missing ? 'missing' : 'present'
     const place = { season, episode: episode ?? '' }
     return total + t(season ? `identify.episode.${state}` : `identify.special.${state}`, place)

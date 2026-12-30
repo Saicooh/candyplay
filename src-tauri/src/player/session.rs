@@ -15,6 +15,7 @@ const SCRIPT: &[(&str, &str)] = &[
     ("bar.lua", include_str!("lua/bar.lua")),
     ("base.lua", include_str!("lua/base.lua")),
     ("cards.lua", include_str!("lua/cards.lua")),
+    ("chat.lua", include_str!("lua/chat.lua")),
     ("dialogue.lua", include_str!("lua/dialogue.lua")),
     ("draw.lua", include_str!("lua/draw.lua")),
     ("episode.lua", include_str!("lua/episode.lua")),
@@ -30,11 +31,14 @@ const SCRIPT: &[(&str, &str)] = &[
     ("panel_lines.lua", include_str!("lua/panel_lines.lua")),
     ("panel_list.lua", include_str!("lua/panel_list.lua")),
     ("panel_marks.lua", include_str!("lua/panel_marks.lua")),
+    ("panel_room.lua", include_str!("lua/panel_room.lua")),
     ("panel_scale.lua", include_str!("lua/panel_scale.lua")),
     ("panel_speed.lua", include_str!("lua/panel_speed.lua")),
     ("panel_tune.lua", include_str!("lua/panel_tune.lua")),
     ("panels.lua", include_str!("lua/panels.lua")),
     ("player.lua", include_str!("lua/player.lua")),
+    ("room.lua", include_str!("lua/room.lua")),
+    ("room_screen.lua", include_str!("lua/room_screen.lua")),
     ("scaler.lua", include_str!("lua/scaler.lua")),
     ("screen.lua", include_str!("lua/screen.lua")),
     ("speech.lua", include_str!("lua/speech.lua")),
@@ -115,6 +119,9 @@ impl Session {
         }
         Ok(session)
     }
+    pub fn portrait(&self, index: usize, data: &[u8]) -> bool {
+        fs::write(self.0.join(format!("cast-{index}.bgra")), data).is_ok()
+    }
     pub fn read<T: serde::de::DeserializeOwned>(&self, name: &str) -> Option<T> {
         serde_json::from_slice(&fs::read(self.0.join(name)).ok()?).ok()
     }
@@ -128,11 +135,6 @@ impl Session {
         Some(data)
     }
 
-    pub fn take<T: serde::de::DeserializeOwned>(&self, name: &str) -> Option<T> {
-        let message = self.read(name)?;
-        let _ = fs::remove_file(self.0.join(name));
-        Some(message)
-    }
     pub fn write(&self, name: &str, data: &Value) -> Result<()> {
         fs::write(self.0.join(name), data.to_string()).map_err(err)
     }
@@ -196,6 +198,88 @@ mod tests {
         wav.extend(b"\x40\x1f\0\0\x80\x3e\0\0\x02\0\x10\0data\x80\x3e\0\0");
         wav.resize(44 + 16000, 0);
         wav
+    }
+    #[test]
+    fn live_reports_seek_speed_pause_and_final_checkpoint() {
+        use crate::player::{
+            ipc::{Channel, Control, Event},
+            Report,
+        };
+        use std::time::{Duration, Instant};
+        if executable().is_err() {
+            return;
+        }
+        let dir = folder();
+        let video = dir.join("test.mkv");
+        fs::write(&video, sound()).unwrap();
+        let session = Session::new(&dir).unwrap();
+        let mut cmd=session.background(&json!({
+            "ipc":true,"path":video,"label":"1","title":"Test","smooth":false,
+            "opts":{"queue":[],"remember":true,"keys":{},"controls":[],"episodes":[],
+            "accent":"#ff79a6","size":100,"scale":"off","thumbs":"off","audio":"jpn","subs":"spa","hide":3,"seek":10}
+        }),&video).unwrap();
+        cmd.args(["--ao=null", "--pause", "--log-file=run.log"]);
+        let mut pipe = Channel::attach(&mut cmd).unwrap();
+        let mut child = Worker::spawn(cmd.arg("--").arg(&video)).unwrap();
+        drop(cmd);
+        let wait = |pipe: &mut Channel, check: fn(&Report) -> bool| {
+            let start = Instant::now();
+            loop {
+                for event in pipe.receive().unwrap() {
+                    if let Event::Status(r) = event {
+                        if check(&r) {
+                            return;
+                        }
+                    }
+                }
+                assert!(
+                    start.elapsed() < Duration::from_secs(5),
+                    "{}",
+                    String::from_utf8_lossy(&session.bytes("run.log", 1 << 16).unwrap_or_default())
+                        .lines()
+                        .filter(|s| s.contains("candy]"))
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                );
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        wait(&mut pipe, |r| r.paused && r.dur > 0.);
+        // Room requests and player reports share this handle, including when paused.
+        pipe.send_message(json!({"command":["get_property","pause"],"request_id":73}))
+            .unwrap();
+        pipe.send(json!(["script-message", "candy-ask", "test"]))
+            .unwrap();
+        let start = Instant::now();
+        let (mut reply, mut asked) = (false, false);
+        while !(reply && asked) {
+            for event in pipe.receive().unwrap() {
+                if let Event::Room(message) = event {
+                    reply |= message["request_id"] == 73 && message["data"] == true;
+                    asked |= message["args"][0] == "candy-ask" && message["args"][1] == "test";
+                }
+            }
+            assert!(
+                start.elapsed() < Duration::from_secs(5),
+                "reply={reply} ask={asked}"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        pipe.send(Control::Speed(1.25).command().unwrap()).unwrap();
+        pipe.send(Control::Seek(0.4).command().unwrap()).unwrap();
+        wait(&mut pipe, |r| r.speed == 1.25 && r.pos >= 0.35);
+        assert!(session.read::<Report>("status.json").is_none());
+        pipe.send(Control::Pause(false).command().unwrap()).unwrap();
+        wait(&mut pipe, |r| !r.paused);
+        pipe.send(json!(["quit"])).unwrap();
+        let start = Instant::now();
+        while child.try_wait().unwrap().is_none() {
+            assert!(start.elapsed() < Duration::from_secs(5));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert!(session.read::<Report>("status.json").unwrap().pos >= 0.35);
+        drop(session);
+        fs::remove_dir_all(dir).unwrap();
     }
     /// Returns the log and the track types that Candyplay reads from the file.
     fn open(dir: &Path, video: &Path) -> (String, Vec<String>) {

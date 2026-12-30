@@ -1,7 +1,7 @@
 import { BundleType, getBundleType } from '@tauri-apps/api/app'
 import { check, type Update } from '@tauri-apps/plugin-updater'
 import { t } from '../lib/i18n'
-import { installUpdate, type Installation } from '../lib/update'
+import { checkDue, installUpdate, type Installation } from '../lib/update'
 import { dialogs } from './dialogs.svelte'
 import { library } from './library.svelte'
 import { win } from './native'
@@ -16,6 +16,8 @@ class Updates {
   result = $state<'latest' | 'failed'>()
   dismissed = $state(false)
   installation = $state<Installation>({ stage: 'available' })
+  #looked = 0
+  #announced = false
   #installTurn = $state<number>()
   restarting = $derived(this.#installTurn === dialogs.turn)
   blocked = $derived(library.starting || !!notices.busy || preferences.saving)
@@ -56,8 +58,35 @@ class Updates {
     } catch {
       this.result = 'failed'
     } finally {
+      this.#looked = Date.now()
       this.looking = false
     }
+  }
+
+  /** Runs every minute while Candyplay is open, except during playback. */
+  watch = async () => {
+    if (
+      preferences.saved.updates &&
+      !this.looking &&
+      !this.found &&
+      checkDue(this.#looked, Date.now(), this.result === 'failed')
+    )
+      await this.look()
+    this.#announce()
+  }
+
+  /** Waits for a moment when the notice can be seen. The sidebar button stays afterwards. */
+  #announce() {
+    if (!this.found || this.#announced) return
+    if (this.installation.stage !== 'available' || this.dismissed) {
+      this.#announced = true
+      return
+    }
+    if (!document.hasFocus() || dialogs.element.open || notices.text || this.blocked) return
+    this.#announced = true
+    const banner =
+      router.page === 'home' && !router.active && !router.identifying && !router.body?.scrollTop
+    if (!banner) notices.show(this.status)
   }
 
   offer = () => {

@@ -13,6 +13,7 @@
       | 'spoilers'
       | 'discord'
       | 'discordHidePaused'
+      | 'discordInvite'
       | 'fullscreen'
       | 'remember'
       | 'subtitleStyle'

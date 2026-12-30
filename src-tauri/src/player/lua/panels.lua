@@ -14,12 +14,20 @@ local episode = require 'episode'
 local window = require 'window'
 local speech = require 'speech'
 local lines = require 'panel_lines'
+local room = require 'room'
 local G, cfg = T.G, B.cfg
 local M, panels = {}, {}
 local t = B.t
 local SPEED_SLIDER = 'panel:speed-slider'
 
+local people, photos, shown = nil, {}, {}
+local function hide_photos(visible)
+    for i in pairs(shown) do
+        if not visible[i] then mp.commandv('overlay-remove', 20+i); shown[i] = nil end
+    end
+end
 function M.close()
+    hide_photos({})
     if S.drag and S.drag.id == SPEED_SLIDER then S.drag = nil; S.save() end
     if S.panel == 'smooth' then image.stop_compare() elseif S.panel == 'lines' then lines.stop() end
     S.scroll_view = nil
@@ -27,9 +35,9 @@ function M.close()
     S.focus, S.follow, S.parent, S.keyboard = nil, nil, nil, nil
     S.dirty = true
 end
-local TITLES = {picture=t('titles.picture'), tracks=t('bar.tracks'), doubt=t('tracks.subtitles'), more=t('titles.more'), speed=t('titles.speed'), smooth=t('titles.smooth'),
+local TITLES = {cast=t('titles.cast'),picture=t('titles.picture'), tracks=t('bar.tracks'), doubt=t('tracks.subtitles'), more=t('titles.more'), speed=t('titles.speed'), smooth=t('titles.smooth'),
     diagnosis=t('titles.diagnosis'), help=t('titles.help'), list=t('titles.list'), marks=t('titles.marks'), lines=t('titles.lines'),
-    scale=t('titles.scale'), tune=t('titles.tune'), lsfg='Lossless Scaling'}
+    scale=t('titles.scale'), tune=t('titles.tune'), lsfg='Lossless Scaling', room=t('titles.room')}
 function M.open(name)
     -- Dragging the speed slider also focuses it, without using the keyboard.
     local same, keyboard = S.panel == name, S.focus ~= nil and S.focus ~= SPEED_SLIDER
@@ -130,10 +138,49 @@ local function menu(rows, height)
         rows[#rows+1] = W.row('panel:'..id, text, action, {h=height, icon=icon, arrow=nested, value=value})
     end
 end
+local function request_cast()
+    people = false
+    B.notify('request-cast', true)
+    S.dirty = true
+end
+mp.register_script_message('candy-cast', function(payload)
+    if not B.session.cast then return end
+    local packet = B.util.parse_json(payload)
+    if type(packet) ~= 'table' then return end
+    if type(packet.names) == 'table' then people = packet.names end
+    if type(packet.photo) == 'number' then photos[packet.photo] = true end
+    S.rows, S.dirty = nil, true
+end)
+function panels.cast()
+    if people == nil then request_cast() end
+    local rows, visible = {}, {}
+    if not people then rows[1] = W.fact(t('cast.loading'), '')
+    elseif #people == 0 then rows[1] = W.row('panel:retry', t('cast.retry'), request_cast, {icon=G.users})
+    else
+        for i, name in ipairs(people) do
+            local function portrait(x, mid)
+                if not photos[i] or D.scale < 0.68 then return end
+                if W.clip_top and (mid-19/D.scale < W.clip_top or mid+19/D.scale > W.clip_bottom) then return end
+                local px, py = math.floor((x+20)*D.scale-14), math.floor(mid*D.scale-19)
+                visible[i] = true
+                if shown[i] ~= px..':'..py then
+                    mp.commandv('overlay-add', 20+i, px, py, 'cast-'..i..'.bgra', 0, 'bgra', 28, 38, 112)
+                    shown[i] = px..':'..py
+                end
+            end
+            rows[i] = W.row('panel:cast'..i, name, function() speech.tell(name); S.say(name, 2) end,
+                {h=60, portrait=photos[i] and D.scale >= 0.68 and portrait or nil, icon=not (photos[i] and D.scale >= 0.68) and G.users or nil})
+        end
+    end
+    list(380, rows)
+    hide_photos(visible)
+end
 function panels.more()
     local rows = {}
     local height = D.h < 690 and 36 or 40
     local add = menu(rows, height)
+    if room.on then add('room', G.users, TITLES.room, 'room', tostring(#room.people)) end
+    if B.session.cast then add('cast', G.users, TITLES.cast, 'cast') end
     add('tracks', G.cc, TITLES.tracks, 'tracks')
     if #S.queue > 0 or #(cfg.episodes or {}) > 1 then add('list', G.list, t('more.list'), 'list') end
     if episode.upcoming() then add('next', G.next, t('actions.next'), episode.next) end
@@ -170,20 +217,31 @@ function panels.picture()
 end
 function panels.smooth()
     local compare = S.compare
-    if not compare then S.panel = nil; return end
+    if not compare and not room.on then S.panel = nil; return end
+    local function use(on)
+        if compare then image.replay(on) elseif on ~= image.on() then image.set(on, true) end
+    end
     local C = T.C
     local a, x, y = 340, D.w-368, 26
     local on = image.on()
     local options = lossless.available and 46 or 0
     local models = lossless.available and D.h > 420 and 46 or 0
-    W.box(x, y, a, 262+options+models)
+    local high = 262+options+models-(compare and 0 or 46)
+    W.box(x, y, a, high)
     W.header(x, y, a, TITLES.smooth, M.close)
-    D.label(x+24, y+76, t('smooth.compare'), 18, C.fg, 4)
-    D.label(x+24, y+101, B.clock(compare.a)..' – '..B.clock(compare.b)..'  ('..t('smooth.length', {n=math.floor(compare.b-compare.a+0.5)})..')', 16, C.dim, 4, T.TEXT)
-    W.button('panel:original', x+24, y+122, 142, 38, t('modes.original'), function() image.replay(false) end, {fill=not on and C.accent or C.soft, color=not on and C.on or C.fg})
-    W.button('panel:fluid', x+174, y+122, 142, 38, t('modes.smooth'), function() image.replay(true) end,
+    if compare then
+        D.label(x+24, y+76, t('smooth.compare'), 18, C.fg, 4)
+        D.label(x+24, y+101, B.clock(compare.a)..' – '..B.clock(compare.b)..'  ('..t('smooth.length', {n=math.floor(compare.b-compare.a+0.5)})..')', 16, C.dim, 4, T.TEXT)
+    else
+        D.label(x+24, y+77, t('room.onlyYou'), 16, C.dim, 4, T.TEXT)
+        D.label(x+24, y+99, t('room.noCompare'), 16, C.dim, 4, T.TEXT)
+    end
+    W.button('panel:original', x+24, y+122, 142, 38, t('modes.original'), function() use(false) end, {fill=not on and C.accent or C.soft, color=not on and C.on or C.fg})
+    W.button('panel:fluid', x+174, y+122, 142, 38, t('modes.smooth'), function() use(true) end,
         {fill=on and C.accent or C.soft, color=on and C.on or C.fg, icon=G.moon, width=76})
-    W.button('panel:again', x+24, y+168, 292, 38, t('smooth.again'), function() image.replay() end, {fill=C.soft, icon=G.retry, width=160})
+    if compare then
+        W.button('panel:again', x+24, y+168, 292, 38, t('smooth.again'), function() image.replay() end, {fill=C.soft, icon=G.retry, width=160})
+    else y = y-46 end
     if models > 0 then
         local using = lossless.on() and lossless.model()
         for i, choice in ipairs(tune.list('lsfg')[1].choices) do
@@ -191,7 +249,7 @@ function panels.smooth()
             W.button('panel:model'..i, x+24+99*(i-1), y+214, 94, 38, choice[1] == 'light' and t('smooth.light') or choice[2], function()
                 tune.set('lsfg', 'model', choice[1])
                 lossless.retune()
-                image.replay(true)
+                use(true)
                 if not lossless.on() then S.say(t('smooth.onlyMpv'), 4) end
             end, {size=15, fill=chosen and C.accent or C.soft, color=chosen and C.on or C.fg, name=chosen and t('states.selected', {name=choice[2]}) or choice[2]})
         end
@@ -241,7 +299,12 @@ end
 function panels.help()
     if not S.rows then
         S.rows = {}
-        for i, item in ipairs(cfg.help or {}) do S.rows[i] = W.fact(item[2], B.keyname(cfg.keys[item[1]]), 'panel:h'..i) end
+        for i, item in ipairs(cfg.help or {}) do
+            if room.on or not B.contains({'room', 'chat'}, item[1]) then
+                S.rows[#S.rows+1] = W.fact(item[2], B.keyname(cfg.keys[item[1]]), 'panel:h'..i)
+            end
+        end
+        if room.on then S.rows[#S.rows+1] = W.fact(t('room.reactions'), '1 – '..#room.KINDS, 'panel:h0') end
         S.rows[#S.rows+1] = W.gap
         for i, item in ipairs({{t('help.walk'), B.keyname('TAB')}, {TITLES.more, t('help.rightClick')}, {t('help.back'), B.keyname('ESC')}}) do
             S.rows[#S.rows+1] = W.fact(item[1], item[2], 'panel:hh'..i)
@@ -250,7 +313,7 @@ function panels.help()
     list(410, S.rows)
 end
 for name, draw in pairs({marks=require 'panel_marks', list=require 'panel_list', scale=require 'panel_scale', lines=lines.draw,
-    speed=require 'panel_speed',
+    speed=require 'panel_speed', room=require 'panel_room',
     tune=require 'panel_tune'.scaler, lsfg=require 'panel_tune'.lossless}) do
     panels[name] = function() draw(M) end
 end

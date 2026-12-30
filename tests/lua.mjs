@@ -74,6 +74,8 @@ const fake = `
   -- Tests complete each subprocess by invoking its saved callback.
   local opened = {}
   mp.command_native_async = function(command, fn) opened[#opened+1] = {args=command.args, done=fn} end
+  local messages = {}
+  mp.register_script_message = function(name, fn) messages[name] = fn end
   local B = require 'base'
   local S = require 'state'
 `

@@ -84,7 +84,10 @@ export async function link(title: string, season: number, episode: number) {
     .exact(key(title))
     ?.items.find(
       (e) =>
-        e.id !== m.id && e.season === season && e.episode === episode && (e.missing || e.id === as?.id),
+        e.id !== m.id &&
+        e.season === season &&
+        e.episode === episode &&
+        (e.id === as?.id || (e.missing && (season > 0 || e.kind === m.kind))),
     )
   if (!lost) return correct(m, title, season, episode)
   if (await change(m.id, { action: 'link', target: lost.id })) {
@@ -102,7 +105,14 @@ export async function linkMany(title: string, placed: Placed[]) {
   if (placed[0].id < 0) return notices.show(t('notices.exampleSeries'))
   // These entries get a new file, so the details read from the old one no longer apply.
   const lost = (library.titles.exact(key(title))?.items ?? []).filter(
-    (e) => e.missing && placed.some((f) => f.season === e.season && f.episode === e.episode),
+    (e) =>
+      e.missing &&
+      placed.some(
+        (f) =>
+          f.season === e.season &&
+          f.episode === e.episode &&
+          (f.season > 0 || library.find(f.id)?.kind === e.kind),
+      ),
   )
   if (!(await library.run(t('notices.saving'), 'identify_files', { title, files: placed }))) return
   for (const e of lost) files.forget(e.id)

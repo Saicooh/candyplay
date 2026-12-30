@@ -1,5 +1,5 @@
 use super::*;
-use crate::player::{arguments, executable, Options, Report};
+use crate::player::{arguments, executable, ipc, Options, Session};
 use serde_json::json;
 use std::{
     env, thread,
@@ -46,7 +46,7 @@ fn check(w: &WebviewWindow) {
         .command_for(
             &executable().unwrap(),
             &json!({
-                "opts":opts, "title":"Prueba", "label":"E1", "path":video, "smooth":false
+                "ipc":true,"opts":opts, "title":"Prueba", "label":"E1", "path":video, "smooth":false
             }),
             Some(Path::new(&video)),
         )
@@ -71,6 +71,7 @@ fn check(w: &WebviewWindow) {
     } as isize;
     assert_ne!(library, 0);
     assert!(child_visible(library));
+    let mut ipc = ipc::Channel::attach(&mut cmd).unwrap();
     let mut player = Player::start(w, cmd, Path::new(&video), false).unwrap();
     let log = || {
         String::from_utf8_lossy(&session.bytes("run.log", 1 << 24).unwrap_or_default())
@@ -86,7 +87,10 @@ fn check(w: &WebviewWindow) {
                 "mpv terminó: {}",
                 log()
             );
-            session.read::<Report>("status.json").is_some()
+            ipc.receive()
+                .unwrap()
+                .iter()
+                .any(|e| matches!(e, ipc::Event::Status(_)))
         },
         "abrir el vídeo",
     );
@@ -99,16 +103,17 @@ fn check(w: &WebviewWindow) {
     assert!(!child_visible(library));
     assert!(child_visible(child));
     // Check input separately because PostMessageW can reach a disabled window.
-    player.update(&session).unwrap();
+    player.update().unwrap();
     assert_ne!(unsafe { IsWindowEnabled(child as _) }, 0, "mpv sin entrada");
     unsafe {
         PostMessageW(child as _, WM_MOUSEWHEEL, (WHEEL_DELTA as usize) << 16, 0);
     }
     wait_for(
         || {
-            session
-                .read::<Report>("status.json")
-                .is_some_and(|r| r.volume == 5.)
+            ipc.receive()
+                .unwrap()
+                .iter()
+                .any(|e| matches!(e,ipc::Event::Status(r) if r.volume==5.))
         },
         "subir el volumen con la rueda del ratón",
     );
@@ -120,22 +125,21 @@ fn check(w: &WebviewWindow) {
                 unsafe {
                     GetClientRect(child as _, &mut rect);
                 }
-                rect.right == width as i32 && rect.bottom == height as i32
+                rect.right == width && rect.bottom == height
             },
             "redimensionar el vídeo",
         );
     }
     let original = w.inner_size().unwrap();
     for floating in [true, false] {
-        session
-            .write(
-                "window.json",
-                &json!({
-                    "fullscreen":false, "floating":floating, "aspect":16./9.
-                }),
-            )
+        player
+            .view(View {
+                fullscreen: false,
+                floating,
+                aspect: 16. / 9.,
+                action: None,
+            })
             .unwrap();
-        player.update(&session).unwrap();
         assert_eq!(w.is_always_on_top().unwrap(), floating);
         assert_eq!(w.inner_size().unwrap() == original, !floating);
     }
@@ -148,7 +152,11 @@ fn check(w: &WebviewWindow) {
         key(vk);
         wait_for(
             || {
-                player.update(&session).unwrap();
+                for event in ipc.receive().unwrap() {
+                    if let ipc::Event::Window(view) = event {
+                        player.view(view).unwrap();
+                    }
+                }
                 w.is_fullscreen().unwrap() == fullscreen
             },
             "alternar pantalla completa desde Lua",

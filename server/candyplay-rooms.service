@@ -1,0 +1,20 @@
+[Unit]
+Description=Candyplay rooms
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+WorkingDirectory=/opt/candyplay/server
+ExecStart=/usr/bin/env node src/node.ts
+Environment=PORT=8787 DATA=/var/lib/candyplay-rooms
+# A user of its own, which can only write in that folder.
+DynamicUser=yes
+StateDirectory=candyplay-rooms
+Restart=always
+RestartSec=2
+# Whatever else runs on the machine goes first.
+Nice=5
+MemoryMax=400M
+
+[Install]
+WantedBy=multi-user.target

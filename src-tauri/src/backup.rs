@@ -1,7 +1,7 @@
 use crate::{
     catalog::{
         err, init,
-        names::{filename, infer},
+        names::{filename, infer, kind},
         rows, snapshot, Corrections, Result,
     },
     texts::t,
@@ -16,6 +16,8 @@ const LIMIT: u64 = 64 << 20;
 
 #[derive(Serialize, Deserialize)]
 struct Episode {
+    #[serde(default)]
+    kind: Option<String>,
     title: String,
     season: i64,
     episode: i64,
@@ -41,9 +43,20 @@ impl Episode {
     fn further(&self, other: &Self) -> bool {
         (self.watched, self.position) > (other.watched, other.position)
     }
+    fn kind(&self) -> &'static str {
+        match self.kind.as_deref() {
+            Some("NCOP") => "NCOP",
+            Some("NCED") => "NCED",
+            Some("OVA") => "OVA",
+            Some("OAD") => "OAD",
+            Some("") => "",
+            _ => kind(Path::new(&self.file), self.season),
+        }
+    }
     fn same_place(&self, other: &Self) -> bool {
         self.season == other.season
             && self.episode == other.episode
+            && self.kind() == other.kind()
             && (self.title == other.title
                 || self.title.to_lowercase() == other.title.to_lowercase())
     }
@@ -89,7 +102,7 @@ struct Copy {
 fn episodes(db: &Connection) -> Result<Vec<(i64, Episode)>> {
     rows(
         db,
-        "SELECT id,title,season,episode,path,position,duration,watched,played,reviewed,choice,intro,delay,ending
+        "SELECT id,title,season,episode,path,position,duration,watched,played,reviewed,choice,intro,delay,ending,kind
          FROM media WHERE unsure=0 ORDER BY id",
         [],
         |r| {
@@ -109,6 +122,7 @@ fn episodes(db: &Connection) -> Result<Vec<(i64, Episode)>> {
                     intro: r.get(11)?,
                     delay: r.get(12)?,
                     ending: r.get(13)?,
+                    kind:r.get(14)?,
                 },
             ))
         },
@@ -226,7 +240,7 @@ pub struct Comparison {
 /// Backup entry paired with its local match before restoration.
 type Pair<'a> = (Episode, Option<&'a (i64, Episode)>);
 fn matched(mine: &[(i64, Episode)], copy: Vec<Episode>) -> Vec<Pair<'_>> {
-    let place = |e: &Episode| (e.title.to_lowercase(), e.season, e.episode);
+    let place = |e: &Episode| (e.title.to_lowercase(), e.season, e.episode, e.kind());
     let by_name: HashMap<_, _> = mine.iter().map(|m| (m.1.name(), m)).collect();
     let by_place: HashMap<_, _> = mine.iter().map(|m| (place(&m.1), m)).collect();
     copy.into_iter()
@@ -234,7 +248,9 @@ fn matched(mine: &[(i64, Episode)], copy: Vec<Episode>) -> Vec<Pair<'_>> {
             let found = by_name
                 .get(&e.name())
                 // Unrelated series can both have a file named 01.mkv.
-                .filter(|(_, m)| m.same_place(&e) || (!m.corrected() && e.corrected()))
+                .filter(|(_, m)| {
+                    m.same_place(&e) || (m.kind() == e.kind() && !m.corrected() && e.corrected())
+                })
                 .or_else(|| by_place.get(&place(&e)))
                 .copied();
             (e, found)
@@ -276,11 +292,11 @@ pub fn compare(db: &Connection, path: &Path) -> Result<Comparison> {
 }
 fn restore_episodes(tx: &Connection, list: Vec<Pair<'_>>, keep: Keep) -> Result<()> {
     let mut insert = tx.prepare(
-        "INSERT OR IGNORE INTO media(path,title,season,episode,position,duration,watched,played,reviewed,choice,intro,ending,delay,missing)
-         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
+        "INSERT OR IGNORE INTO media(path,title,season,episode,position,duration,watched,played,reviewed,choice,intro,ending,delay,kind,missing)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,1)",
     ).map_err(err)?;
     let mut rename = tx
-        .prepare("UPDATE media SET title=?,season=?,episode=? WHERE id=?")
+        .prepare("UPDATE media SET title=?,season=?,episode=?,kind=? WHERE id=?")
         .map_err(err)?;
     let mut progress = tx.prepare(
         "UPDATE media SET position=?,watched=?,played=?,reviewed=?,duration=MAX(duration,?) WHERE id=?",
@@ -303,15 +319,27 @@ fn restore_episodes(tx: &Connection, list: Vec<Pair<'_>>, keep: Keep) -> Result<
             // Keep the progress on a missing entry until a scan finds its file.
             insert
                 .execute(params![
-                    e.file, e.title, e.season, e.episode, e.position, e.duration, e.watched,
-                    e.played, e.reviewed, e.choice, e.intro, e.ending, e.delay
+                    e.file,
+                    e.title,
+                    e.season,
+                    e.episode,
+                    e.position,
+                    e.duration,
+                    e.watched,
+                    e.played,
+                    e.reviewed,
+                    e.choice,
+                    e.intro,
+                    e.ending,
+                    e.delay,
+                    e.kind()
                 ])
                 .map_err(err)?;
             continue;
         };
         if !m.same_place(&e) {
             rename
-                .execute(params![e.title, e.season, e.episode, id])
+                .execute(params![e.title, e.season, e.episode, e.kind(), id])
                 .map_err(err)?;
         }
         let theirs = e.started()
@@ -521,6 +549,24 @@ mod tests {
         assert!(compare(&db, &file).is_err());
         fs::remove_file(file).unwrap();
     }
+    #[test]
+    fn restoring_an_opening_does_not_update_the_ending() {
+        let original = memory();
+        let opening = add(&original, "D:/Serie NCOP1.mkv");
+        progress(&original, opening, 36., 90., false).unwrap();
+        let copy = gather(&original, 1).unwrap();
+        let local = memory();
+        let ending = add(&local, "D:/Serie NCED1.mkv");
+        let mine = episodes(&local).unwrap();
+        restore_episodes(&local, matched(&mine, copy.episodes), Keep::Copy).unwrap();
+        let restored = snapshot(&local).unwrap();
+        assert_eq!(restored.items.len(), 2);
+        assert_eq!(restored.items[0].id, ending);
+        assert_eq!(restored.items[0].position, 0.);
+        assert_eq!(restored.items[1].position, 36.);
+        assert_eq!(restored.items[1].kind, "NCOP");
+    }
+
     #[test]
     fn copies() {
         let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());

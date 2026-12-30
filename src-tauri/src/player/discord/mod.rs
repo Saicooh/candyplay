@@ -2,10 +2,10 @@ mod ipc;
 mod layout;
 
 use super::{store::Episode, Options, Report};
-use crate::{artwork, texts::t};
+use crate::{artwork, room::Party, texts::t};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 use tokio::sync::watch;
 
 const APPLICATION_ID: &str = "1586995545975685284";
@@ -17,6 +17,16 @@ pub async fn check_discord() -> crate::catalog::Result<()> {
         .map_err(|_| t("discord.failed"))
 }
 
+/// The room, while nobody here has a player open. It waits a little, because one may be about to open.
+pub fn show_lobby(party: &Party) -> watch::Sender<Value> {
+    ipc::publish(lobby(party), Duration::from_secs(2))
+}
+pub fn lobby(party: &Party) -> Value {
+    let mut card = layout::lobby();
+    layout::invite(&mut card, party);
+    card
+}
+
 pub(super) struct Presence<'a> {
     episode: &'a Episode,
     hide_when_paused: bool,
@@ -24,6 +34,7 @@ pub(super) struct Presence<'a> {
     version: Option<i64>,
     card: Value,
     timeline: Option<Timeline>,
+    party: Option<Party>,
     sender: Option<watch::Sender<Value>>,
 }
 
@@ -41,11 +52,12 @@ impl<'a> Presence<'a> {
             version: None,
             card: Value::Null,
             timeline: None,
+            party: None,
             sender: None,
         })
     }
 
-    pub fn update(&mut self, db: &Connection, r: &Report) {
+    pub fn update(&mut self, db: &Connection, r: &Report, party: Option<Party>) {
         if !r.live
             || r.ended
             || r.open.is_some()
@@ -64,7 +76,8 @@ impl<'a> Presence<'a> {
         let version = db
             .pragma_query_value(None, "data_version", |row| row.get(0))
             .ok();
-        let mut changed = false;
+        let mut changed = self.party != party;
+        self.party = party;
         if self.version != version || self.card.is_null() {
             let e = self.episode;
             let data: Option<String> = db
@@ -83,7 +96,7 @@ impl<'a> Presence<'a> {
             } else {
                 layout::unmatched()
             };
-            changed = self.card != card;
+            changed |= self.card != card;
             self.card = card;
             self.version = version;
         }
@@ -95,12 +108,15 @@ impl<'a> Presence<'a> {
         {
             return;
         }
-        let activity = next.activity(self.card.clone());
+        let mut activity = next.activity(self.card.clone());
+        if let Some(party) = &self.party {
+            layout::invite(&mut activity, party);
+        }
         self.timeline = Some(next);
         if let Some(sender) = &self.sender {
             sender.send_replace(activity);
         } else {
-            self.sender = Some(ipc::publish(activity));
+            self.sender = Some(ipc::publish(activity, Duration::ZERO));
         }
     }
 }

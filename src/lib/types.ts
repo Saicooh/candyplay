@@ -21,6 +21,10 @@ export type Choice = {
   tune?: Partial<Tune>
 }
 export type Media = {
+  /** Demo files have no database IDs. Unidentified files have no logical owner yet. */
+  seriesId?: number | null
+  episodeId?: number | null
+  kind?: string
   sample?: {
     poster: string
     banner?: string
@@ -49,10 +53,14 @@ export type Media = {
   /** Each file retains its own progress when an episode has multiple versions. */
   variants?: Media[]
 }
-export type Folder = { id: number; path: string; online: boolean; deep: boolean }
+export type Folder = { id: number; path: string; online: boolean; deep: boolean; watching?: boolean }
 export type SeriesNote = { title: string; paused: boolean; cover: string | null }
 export type SeasonNote = { title: string; season: number; total: number }
 export type Snapshot = {
+  revision?: number
+  base?: number | null
+  removed?: number[]
+  metadata?: boolean
   items: Media[]
   folders: Folder[]
   choices: Record<string, Choice>

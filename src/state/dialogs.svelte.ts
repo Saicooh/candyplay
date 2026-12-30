@@ -1,6 +1,8 @@
 import { tick } from 'svelte'
 import type { Review } from '../lib/activity'
+import type { Release } from '../lib/news'
 import type { Card } from '../discovery/anime'
+import type { Person } from '../lib/rooms'
 import type { AutoCopy, Comparison, Folder, Media, Series } from '../lib/types'
 import { library } from './library.svelte'
 export type DialogName =
@@ -10,6 +12,9 @@ export type DialogName =
   | 'activity'
   | 'merge'
   | 'syncHistory'
+  | 'extras'
+  | 'gaps'
+  | 'sequels'
   | 'episodeTag'
   | 'roulette'
   | 'forgetFolder'
@@ -37,6 +42,11 @@ export type DialogName =
   | 'measure'
   | 'watched'
   | 'update'
+  | 'roomAlone'
+  | 'roomChange'
+  | 'roomEnd'
+  | 'roomHost'
+  | 'roomKick'
 const focus: Partial<Record<DialogName, string>> = {
   anime: '.cover .icon',
   copies: '.list .btn',
@@ -55,12 +65,16 @@ const focus: Partial<Record<DialogName, string>> = {
 class Dialogs {
   element!: HTMLDialogElement
   name = $state<DialogName>()
+  shown = $state(false)
   folder = $state.raw<Folder>()
   anime = $state.raw<Card>()
   review = $state.raw<Review>()
+  /** Only startup restricts the dialog to unread versions. Settings opens the full archive. */
+  pendingNews = $state.raw<readonly Release[]>()
   airing = $state<number>()
   copies = $state.raw<AutoCopy[]>()
   copy = $state.raw<Comparison>()
+  person = $state.raw<Person>()
   /** A new key resets the form even when reopening the same dialog. */
   turn = $state(0)
   #media = $state.raw<Media>()
@@ -74,7 +88,9 @@ class Dialogs {
       copy?: Comparison
       anime?: Card
       review?: Review
+      pendingNews?: readonly Release[]
       airing?: number
+      person?: Person
     } = {},
   ) {
     menu.close()
@@ -84,13 +100,16 @@ class Dialogs {
     this.folder = about.folder
     this.anime = about.anime
     this.review = about.review
+    this.pendingNews = about.pendingNews
     this.airing = about.airing
     this.copies = about.copies
     this.copy = about.copy
+    this.person = about.person
     if (!this.element.open) this.element.showModal()
+    this.shown = true
     await tick()
     if (name === 'anime') this.element.scrollTop = 0
-    const first = ['forgetFolder', 'remove'].includes(name)
+    const first = ['forgetFolder', 'remove', 'roomEnd', 'roomKick'].includes(name)
       ? '.actions .plain'
       : (focus[name] ?? '.actions .primary:enabled')
     this.element.querySelector<HTMLElement>(first)?.focus()

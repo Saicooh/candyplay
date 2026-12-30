@@ -93,4 +93,10 @@ To hide your activity while sharing is on:
 - Turn on **Hide activity when paused** in **Settings → Integrations** to hide the series while the video is paused. It reappears when you resume playback.
 - Uncheck **More options → Show on Discord** in the player to hide it until you return to the library. Candyplay will still save your progress.
 
+### Invite people to a room
+
+Turn on **Let others join my rooms from Discord** in the same section. While you're in a room, your activity shows how many people are there and a **Join the room** button that opens the invitation. It also appears before you choose an episode.
+
+Discord receives the room's link, and anyone who can see your profile can use it. Create the room with **With my approval** if you want to decide who comes in. The button goes away when you close the room to new people or hide your activity. Discord doesn't show you your own buttons, so ask someone else to check.
+
 Episodes you watch with **Play without history** never appear on Discord.

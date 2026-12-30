@@ -1,5 +1,6 @@
 local B = require 'base'
 local S = require 'state'
+local room = require 'room'
 local cfg, session = B.cfg, B.session
 local t = B.t
 local M = {}
@@ -11,31 +12,39 @@ function M.upcoming()
     if item then return {label=item.label, title=session.title, gap=item.gap, target={id=item.id}} end
 end
 function M.open(target)
+    -- In a room, Rust answers with the episode for everybody, and then this player closes.
+    if room.on then return room.pick(target) end
     S.open = target
     S.quit()
 end
 function M.go_next()
     local up = M.upcoming()
-    if up.queued then table.remove(S.queue, 1) end
+    if up.queued and not room.on then table.remove(S.queue, 1) end
     M.open(up.target)
 end
+-- Only one player of the room starts the next episode by itself.
+function M.arm()
+    local card, up = S.card, M.upcoming()
+    if not card or card.kind ~= 'next' or not card.done or not up then return end
+    if not room.leads() then card.till = nil
+    -- Explicitly queued episodes can start even with automatic playback disabled.
+    elseif (cfg.autoNext or up.queued) and not up.gap and not card.held then card.till = card.till or B.now()+8 end
+    S.dirty = true
+end
 function M.next()
+    if room.blocked() then return end
     local up = M.upcoming()
     if not up then return S.say(t('list.last')) end
     if up.gap then
-        S.card = {kind='next', gap=true, resume=not S.pause}
+        S.card = {kind='next', gap=true, resume=not S.pause and not room.on}
         S.dirty = true
-        mp.set_property_bool('pause', true)
+        if not room.on then mp.set_property_bool('pause', true) end
     else M.go_next() end
 end
 function M.previous()
+    if room.blocked() then return end
     if S.position > 5 then return mp.commandv('seek', 0, 'absolute+exact') end
-    local before
-    for _, e in ipairs(cfg.episodes or {}) do
-        if e.now then break end
-        if not e.missing then before = e end
-    end
-    if before then M.open({id=before.id}) else S.say(t('list.first')) end
+    if cfg.previous then M.open({id=cfg.previous}) else S.say(t('list.first')) end
 end
 
 function M.enqueue(item)
@@ -62,13 +71,14 @@ mp.observe_property('playlist-count', 'number', function(_, count)
     local added = 0
     for i = 2, #list do
         local path = list[i].filename
-        if not list[i]['playlist-path'] and path:match('%.%w+$') then
+        if not room.on and not list[i]['playlist-path'] and path:match('%.%w+$') then
             M.enqueue({path=path, label=B.filename(path), title=''})
             added = added+1
         end
     end
     for i = #list, 2, -1 do mp.commandv('playlist-remove', i-1) end
-    if added > 0 then S.say(t('list.videosAdded', {n=added}), 2.5) end
+    if room.on then S.say(t('room.onlyLibrary'), 3)
+    elseif added > 0 then S.say(t('list.videosAdded', {n=added}), 2.5) end
 end)
 
 local function interrupted()
@@ -88,12 +98,16 @@ function M.retry()
     local at = S.card.at
     S.card = nil
     S.say(t('stopped.retrying'), 4)
-    mp.set_property_bool('pause', false)
+    if not room.on then mp.set_property_bool('pause', false) end
     mp.command_native({name='loadfile', url=session.path, flags='replace', options={start=string.format('%.3f', at)}})
 end
+local refreshed
+mp.register_script_message('candy-autoplay', function(data)
+    refreshed = B.util.parse_json(data)
+end)
 local function refresh_target()
     if not cfg.guideToken or cfg.private then return end
-    local update = B.read('autoplay.json')
+    local update = refreshed
     if not update then return end
     if not update.id then
         cfg.autoNext, cfg.autoTarget = false, nil
@@ -117,15 +131,23 @@ local function finished()
     S.ended = true
     S.save()
     local up = M.upcoming()
-    if not up then return S.quit() end
+    if not up and not room.on then return S.quit() end
     require('panels').close()
-    S.card = {kind='next', gap=up.gap ~= nil, done=true}
+    S.card = {kind=up and 'next' or 'last', gap=up and up.gap ~= nil, done=true}
     S.dirty = true
-    -- Explicitly queued episodes can start even with automatic playback disabled.
-    if (cfg.autoNext or up.queued) and not up.gap then S.card.till = B.now()+8 end
+    M.arm()
 end
 mp.observe_property('eof-reached', 'bool', function(_, v)
-    if v and S.ready and not S.card and not S.compare then finished() end
+    local card = S.card
+    if not room.on then
+        if v and S.ready and not card and not S.compare then finished() end
+    elseif v and S.ready and (not card or (card.kind == 'next' and not card.done)) then finished()
+    -- Someone took the room back to an earlier point.
+    -- When mpv closes there is no value, and the episode is still over.
+    elseif v == false and card and card.done then
+        S.card, S.ended, S.dirty = nil, false, true
+        S.save()
+    end
 end)
 mp.register_event('end-file', function(e)
     S.live = false

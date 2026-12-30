@@ -1,4 +1,5 @@
 import { locale, t } from './i18n.ts'
+import { cleanName, serverName, validColor, type Control, type Door } from './rooms.ts'
 import { shortcuts } from './shortcuts.ts'
 import { code, preferred } from './tracks.ts'
 import { readTune } from './tuning.ts'
@@ -25,6 +26,10 @@ export const defaults = {
   autoNext: false,
   skipExtras: false,
   skipIntro: true,
+  introWords: 'opening, intro, op',
+  endingWords: 'ending, credit, crédit, cierre, ed',
+  previewWords: 'preview, avance, next episode, próximo episodio, pv',
+  recapWords: 'recap, resumen, anteriormente, previously',
   audio: 'jpn',
   subs: own in preferred ? own : 'auto',
   subtitleSize: 50,
@@ -47,11 +52,17 @@ export const defaults = {
   episodeTags: true,
   discord: false,
   discordHidePaused: false,
+  discordInvite: false,
   thumbs: 'local',
   metadata: true,
   updates: true,
   mediaKeys: 'episode',
   announce: false,
+  roomName: '',
+  roomColor: '',
+  roomServer: '',
+  roomDoor: 'link' as Door,
+  roomControl: 'everyone' as Control,
   keys: Object.fromEntries(shortcuts.map((s) => [s.id, s.key])) as Record<string, string>,
 }
 export type Settings = typeof defaults
@@ -80,6 +91,10 @@ export const sections = {
     'autoNext',
     'skipExtras',
     'skipIntro',
+    'introWords',
+    'endingWords',
+    'previewWords',
+    'recapWords',
     'seek',
     'audio',
     'remember',
@@ -97,7 +112,18 @@ export const sections = {
     'subtitleBack',
     'subtitleStyle',
   ],
-  integrations: ['syncPercent', 'manualSync', 'discord', 'discordHidePaused'],
+  integrations: [
+    'syncPercent',
+    'manualSync',
+    'discord',
+    'discordHidePaused',
+    'discordInvite',
+    'roomName',
+    'roomColor',
+    'roomServer',
+    'roomDoor',
+    'roomControl',
+  ],
   shortcuts: ['keys'],
   about: ['updates'],
 } satisfies Record<string, (keyof Settings)[]>
@@ -132,6 +158,9 @@ export function readSettings(text: string | null): Settings {
     // Older builds persisted the default too. Allow selecting 3 seconds again after migration.
     if (saved.settingsVersion == null && saved.hide === 3) delete saved.hide
     delete saved.settingsVersion
+    for (const key of ['introWords', 'endingWords', 'previewWords', 'recapWords']) {
+      if (typeof saved[key] !== 'string' || saved[key].length > 240) delete saved[key]
+    }
     saved.speed = playbackSpeed(saved.speed)
     if (!Number.isInteger(saved.syncPercent) || saved.syncPercent < 10 || saved.syncPercent > 100)
       saved.syncPercent = base.syncPercent
@@ -141,7 +170,13 @@ export function readSettings(text: string | null): Settings {
     saved.episodeAlerts = saved.episodeAlerts !== false
     saved.episodeTags = saved.episodeTags !== false
     saved.discordHidePaused = saved.discordHidePaused === true
+    saved.discordInvite = saved.discordInvite === true
     delete saved.discordId
+    saved.roomName = cleanName(String(saved.roomName ?? ''))
+    saved.roomServer = serverName(String(saved.roomServer ?? '')) ?? ''
+    if (!validColor(saved.roomColor)) saved.roomColor = base.roomColor
+    if (saved.roomDoor !== 'ask') saved.roomDoor = base.roomDoor
+    if (saved.roomControl !== 'host') saved.roomControl = base.roomControl
     // Version 0.1.0 stored automatic theme selection as a skin.
     if (saved.skin === 'auto') Object.assign(saved, { skin: base.skin, skinAuto: true })
     if (!(saved.skin in skins)) delete saved.skin

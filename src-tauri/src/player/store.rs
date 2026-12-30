@@ -10,6 +10,7 @@ pub struct Episode {
     pub path: String,
     pub title: String,
     pub season: i64,
+    pub kind: String,
     pub episode: i64,
     pub unsure: bool,
     pub position: f64,
@@ -58,7 +59,7 @@ pub fn load(db: &Connection, id: i64, remember: bool) -> Result<Episode> {
     let mut own = None;
     let mut e = db
         .query_row(
-            "SELECT path,title,season,episode,position,watched,sub,choice,delay,duration,found,intro,ending,unsure FROM media WHERE id=?",
+            "SELECT path,title,season,episode,position,watched,sub,choice,delay,duration,found,intro,ending,unsure,kind FROM media WHERE id=?",
             [id],
             |r| {
                 own = r.get(7)?;
@@ -68,6 +69,7 @@ pub fn load(db: &Connection, id: i64, remember: bool) -> Result<Episode> {
                     season: r.get(2)?,
                     episode: r.get(3)?,
                     unsure: r.get(13)?,
+                    kind:r.get(14)?,
                     position: r.get(4)?,
                     watched: r.get(5)?,
                     sub: r.get(6)?,
