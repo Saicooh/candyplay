@@ -14,6 +14,10 @@ In **Library** you can filter your series by status. Open one to see your progre
 
 Above the episodes you'll see the score, genres and synopsis. Select **Synopsis** to read all of it. If the series is still airing, you'll also see how long until the next episode.
 
+With automatic series lookup enabled, Candyplay uses the season's MyAnimeList ID to check which episodes are marked **Filler** or **Recap**. It caches labels for seven days and keeps them available offline. Select **Main episodes only** next to the season to hide these episodes and see how many are left. Episodes without labels stay visible.
+
+Under **Settings → Playback**, turn on **Play the next episode**, then **Skip filler and recaps** to skip them automatically. The queue and the **Next** button keep their usual order. Skipping an episode leaves it unwatched in your library. If you sync your lists, the progress on those services can advance to the number of the next episode you watch.
+
 If you've already watched part of a series, open the menu of the last episode you watched and choose **Mark watched up to here**. To complete the season, use **Mark the whole season** in the series menu. Before you confirm, you'll see how many episodes will be marked and can choose whether to update your AniList and MyAnimeList accounts too.
 
 To use your own images, save `poster.jpg`, `banner.jpg` or `logo.png` in the folder with your videos. Candyplay shows them instead of the ones it downloads.

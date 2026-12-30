@@ -1,4 +1,5 @@
 pub(crate) mod discovery;
+pub(crate) mod episodes;
 mod http;
 mod providers;
 pub(crate) mod token;

@@ -23,6 +23,7 @@ export const defaults = {
   resume: true,
   fullscreen: false,
   autoNext: false,
+  skipExtras: false,
   skipIntro: true,
   audio: 'jpn',
   subs: own in preferred ? own : 'auto',
@@ -74,6 +75,7 @@ export const sections = {
     'resume',
     'fullscreen',
     'autoNext',
+    'skipExtras',
     'skipIntro',
     'seek',
     'audio',
@@ -131,6 +133,7 @@ export function readSettings(text: string | null): Settings {
     if (!Number.isInteger(saved.syncPercent) || saved.syncPercent < 10 || saved.syncPercent > 100)
       saved.syncPercent = base.syncPercent
     saved.discord = saved.discord === true
+    saved.skipExtras = saved.skipExtras === true
     saved.discordHidePaused = saved.discordHidePaused === true
     delete saved.discordId
     // Version 0.1.0 stored automatic theme selection as a skin.

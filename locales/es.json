@@ -233,7 +233,7 @@
     },
     "library": {
       "search": "Buscar fichas automáticamente",
-      "searchNote": "Envía a AniList y TMDB el título que aparece en el nombre del archivo o de la carpeta, aunque no sea anime. También muestra emisiones y novedades en Inicio.",
+      "searchNote": "Envía a AniList y TMDB el título del archivo o de la carpeta, aunque no sea anime. Consulta el relleno y los resúmenes en MyAnimeList por número de ficha. También muestra emisiones y novedades en Inicio.",
       "remaining": {
         "one": "{n} ficha pendiente",
         "other": "{n} fichas pendientes"
@@ -268,6 +268,8 @@
       "resume": "Reanudar donde lo dejé",
       "autoNext": "Reproducir el siguiente episodio",
       "autoNextNote": "Tras una cuenta atrás de 8 segundos.",
+      "skipExtras": "Omitir relleno y resúmenes",
+      "skipExtrasNote": "Al pasar de episodio automáticamente, usa las etiquetas de MyAnimeList. No afecta a la cola ni marca los episodios omitidos como vistos.",
       "skipIntro": "Ofrecer saltar introducción y créditos",
       "spoilers": "Ocultar spoilers",
       "spoilersNote": "Esconde los títulos y las imágenes de episodios pendientes.",
@@ -1370,6 +1372,8 @@
     "reveal": "Revelar detalles"
   },
   "episode": {
+    "filler": "Relleno",
+    "recap": "Resumen",
     "watched": "Visto",
     "watching": "En curso",
     "pending": "Pendiente",
@@ -1480,6 +1484,10 @@
       "other": "{n} disponibles"
     },
     "hideSpoilers": "Ocultar spoilers",
+    "onlyMain": "Solo principales",
+    "hideExtras": "Ocultar relleno y resúmenes",
+    "remaining": { "one": "{n} pendiente", "other": "{n} pendientes" },
+    "showAll": "Mostrar todos los episodios",
     "beyond": "{episode} está por encima de los {total} de esta temporada.",
     "renumber": "Corregir la numeración",
     "synopsis": "Sinopsis"

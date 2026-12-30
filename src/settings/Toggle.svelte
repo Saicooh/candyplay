@@ -8,6 +8,7 @@
     name:
       | 'resume'
       | 'autoNext'
+      | 'skipExtras'
       | 'skipIntro'
       | 'spoilers'
       | 'discord'

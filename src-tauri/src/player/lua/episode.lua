@@ -7,7 +7,8 @@ local M = {}
 function M.upcoming()
     local first = S.queue[1]
     if first then return {label=first.label, title=first.title, target={id=first.id, path=first.path}, queued=true} end
-    if cfg.next then return {label=cfg.next.label, title=session.title, gap=cfg.next.gap, target={id=cfg.next.id}} end
+    local item = S.ended and cfg.autoNext and cfg.autoTarget or cfg.next
+    if item then return {label=item.label, title=session.title, gap=item.gap, target={id=item.id}} end
 end
 function M.open(target)
     S.open = target

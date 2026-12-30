@@ -233,7 +233,7 @@
     },
     "library": {
       "search": "Find series info automatically",
-      "searchNote": "Sends the title in the file or folder name to AniList and TMDB, even if it isn't anime. Also shows airing schedules and new anime on Home.",
+      "searchNote": "Sends the title in the file or folder name to AniList and TMDB, even if it isn't anime. Checks MyAnimeList for filler and recaps by anime ID. Also shows airing schedules and new anime on Home.",
       "remaining": "Info pending for {n} series",
       "providers": "Providers",
       "anilistNote": "Covers, synopses and genres.",
@@ -265,6 +265,8 @@
       "resume": "Resume where I left off",
       "autoNext": "Play the next episode",
       "autoNextNote": "After an 8-second countdown.",
+      "skipExtras": "Skip filler and recaps",
+      "skipExtrasNote": "Autoplay uses MyAnimeList labels. Skipped episodes stay unwatched and your queue stays in order.",
       "skipIntro": "Offer to skip intros and credits",
       "spoilers": "Hide spoilers",
       "spoilersNote": "Hides the titles and images of episodes you haven't started.",
@@ -1364,6 +1366,8 @@
     "reveal": "Reveal details"
   },
   "episode": {
+    "filler": "Filler",
+    "recap": "Recap",
     "watched": "Watched",
     "watching": "Watching",
     "pending": "Not started",
@@ -1474,6 +1478,10 @@
       "other": "{n} available"
     },
     "hideSpoilers": "Hide spoilers",
+    "onlyMain": "Main episodes only",
+    "hideExtras": "Hide filler and recaps",
+    "remaining": { "one": "{n} left", "other": "{n} left" },
+    "showAll": "Show all episodes",
     "beyond": "{episode} goes beyond the {total} in this season.",
     "renumber": "Fix numbering",
     "synopsis": "Synopsis"

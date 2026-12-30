@@ -1,4 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
+import { afterExtras, offsetOf } from '../lib/episodeTags'
+import { guide, guideId } from '../state/episodeTags'
 import { episodeName, place, reached } from '../lib/format'
 import { t } from '../lib/i18n'
 import { nextEpisode, sameEdition } from '../lib/series'
@@ -44,11 +46,33 @@ export const elsewhere = $state({ at: 0, apart: 0, privacy: {} as Privacy })
 
 const video = shortcuts.filter((s) => s.where === 'video')
 
-function lists(m: Media) {
+async function lists(m: Media, hidden: boolean) {
   const usable = (e: Media) => !library.unavailable(e)
   const all = (library.ownerOf(m)?.items ?? []).map((e) => sameEdition(e, m, usable))
   const next = nextEpisode(all, m, usable)
+  const prefs = preferences.saved
+  const id = prefs.autoNext && prefs.skipExtras && guideId(m)
+  let autoTarget
+  let autoNext = prefs.autoNext
+  if (id && next && !next.gap && next.media.season === m.season) {
+    const offset = offsetOf(next.media.episode)
+    // Starting a video must not wait for a slow provider. Private playback uses cached data only.
+    if (!hidden) {
+      const request = guide.load(id, offset).catch(() => {})
+      if (!guide.cached(id, offset)) {
+        await Promise.race([request, new Promise((resolve) => setTimeout(resolve, 1200))])
+      }
+    }
+    const tag = (n: number) => guide.cached(id, offsetOf(n))?.[n]
+    if (tag(next.media.episode)) {
+      const target = afterExtras(all, m, tag, usable)
+      if (!target) autoNext = false
+      else if (target.id !== next.media.id) autoTarget = { id: target.id, label: place(target) }
+    }
+  }
   return {
+    autoNext,
+    autoTarget,
     next: next ? { id: next.media.id, label: place(next.media), gap: next.gap } : null,
     episodes: all
       .filter((e) => e.season === m.season)
@@ -65,13 +89,17 @@ function lists(m: Media) {
   }
 }
 
-function options(m: Media, { restart, at, hidden, hideDiscord }: Start, carried: Partial<Outcome>) {
+async function options(
+  m: Media,
+  { restart, at, hidden, hideDiscord }: Start,
+  carried: Partial<Outcome>,
+) {
   const prefs = preferences.saved
   return {
     ...prefs,
     discord: prefs.discord && !hidden && !m.unsure,
     hideDiscord: !!hideDiscord,
-    ...lists(m),
+    ...(await lists(m, !!hidden)),
     tuning,
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     skin: prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin,
@@ -134,7 +162,7 @@ export async function play(media: Media, start: Start = {}) {
         originalFullscreen = (await win?.isFullscreen()) ?? false
         playback.active = true
       }
-      const opts = options(m, start, carried)
+      const opts = await options(m, start, carried)
       if (opts.discord && !opts.hideDiscord && opts.metadata) {
         void artwork.refreshPoster(m).catch(() => {})
       }

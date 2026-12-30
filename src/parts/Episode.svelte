@@ -4,6 +4,7 @@
   import { artwork } from '../state/artwork.svelte'
   import { clock, episodeName, progress, reached } from '../lib/format'
   import { t } from '../lib/i18n'
+  import type { Tag } from '../lib/episodeTags'
   import { started } from '../lib/series'
   import type { Media } from '../lib/types'
   import { menu } from '../state/dialogs.svelte'
@@ -11,7 +12,7 @@
   import { router } from '../state/router.svelte'
   import PlayButton from './PlayButton.svelte'
   import Still from './Still.svelte'
-  let { m, now, slim }: { m: Media; now: boolean; slim: boolean } = $props()
+  let { m, now, slim, tag }: { m: Media; now: boolean; slim: boolean; tag?: Tag } = $props()
   let veiled = $derived(router.hidden(m))
   let name = $derived((!veiled && artwork.detail(m)?.title) || episodeName(m))
   let lost = $derived(library.unavailable(m))
@@ -35,6 +36,11 @@
   ])
 </script>
 
+{#snippet badge()}
+  {#if tag}
+    <span class={['episode-tag', tag]}>{t(`episode.${tag}`)}</span>
+  {/if}
+{/snippet}
 {#snippet picture()}
   {#if !veiled}<Still {m} />{/if}
   {#if running && m.duration && m.position}
@@ -81,7 +87,10 @@
   {#if slim}
     {@render ordinal()}
     <div class="poster">{@render picture()}</div>
-    <h3 title={name}>{name}</h3>
+    <div>
+      <h3 title={name}>{name}</h3>
+      {@render badge()}
+    </div>
     {@render status()}
     <PlayButton {m} cover="across" />
     {@render reveal()}
@@ -90,6 +99,7 @@
     <div class="poster">
       {@render picture()}
       {@render ordinal()}
+      {@render badge()}
       <PlayButton {m} cover="image" />
       {@render reveal()}
     </div>
@@ -180,6 +190,24 @@
   .tile.veiled .ordinal {
     background: none;
     color: var(--secondary);
+  }
+  .episode-tag {
+    --ink: color-mix(in srgb, var(--accent) 78%, var(--fg));
+    display: inline-block;
+    font-size: 0.86rem;
+    font-weight: 600;
+    line-height: 1.35;
+    border-radius: 0.35rem;
+    padding: 0.1rem 0.42rem;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--ink) 13%, var(--bg));
+  }
+  .recap {
+    --ink: color-mix(in srgb, #5699ee 65%, var(--fg));
+  }
+  .tile .episode-tag {
+    position: absolute;
+    inset: 0.52rem auto auto 0.52rem;
   }
   .reveal-details,
   .options-menu {
