@@ -9,7 +9,7 @@
   import type { Media } from '../lib/types'
   import { artwork } from '../state/artwork.svelte'
   import { preferences } from '../state/preferences.svelte'
-  let { m, open = $bindable() }: { m: Media; open: boolean } = $props()
+  let { m, open, toggle }: { m: Media; open: boolean; toggle: () => void } = $props()
   let meta = $derived(artwork.of(m))
   let id = $derived(seasonIds(meta).anilist)
   // The stored entry has no broadcast dates. If this request fails, only the date is missing.
@@ -34,7 +34,7 @@
       >
     {/if}
     {#if meta.synopsis}
-      <button class={{ expanded: open }} aria-expanded={open} onclick={() => (open = !open)}
+      <button class={{ expanded: open }} aria-expanded={open} onclick={toggle}
         >{t('series.synopsis')}<ChevronDown /></button
       >
     {/if}
@@ -73,6 +73,9 @@
   }
   button:hover {
     text-decoration: underline;
+  }
+  button :global(svg) {
+    transition: transform 0.2s;
   }
   button.expanded :global(svg) {
     transform: rotate(180deg);

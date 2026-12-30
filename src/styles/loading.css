@@ -2,7 +2,7 @@
 .shell {
   --placeholder: color-mix(in srgb, var(--fg) 10%, var(--panel));
 }
-main:has(.schedule, .week, .filters) {
+main:has(.schedule, .week, .filters, .settings-body) {
   scrollbar-gutter: stable;
 }
 .skeleton i {

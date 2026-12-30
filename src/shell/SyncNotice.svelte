@@ -6,6 +6,7 @@
   import { dialogs } from '../state/dialogs.svelte'
   import { playback } from '../commands/playback.svelte'
 
+  import { leave } from '../parts/motion'
   import FinishOffer from './FinishOffer.svelte'
   import { library } from '../state/library.svelte'
   import { seasonCard } from '../discovery/local'
@@ -97,6 +98,7 @@
   <div
     class="toast sync"
     role="status"
+    out:leave
     onpointerenter={() => (hovering = true)}
     onpointerleave={() => (hovering = false)}
     onfocusin={() => (focused = true)}

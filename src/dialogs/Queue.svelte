@@ -4,17 +4,20 @@
   import { playQueue } from '../commands/playback.svelte'
   import { place } from '../lib/format'
   import { t } from '../lib/i18n'
+  import { reorder, unfold } from '../parts/motion'
   import { dialogs } from '../state/dialogs.svelte'
   import { queue } from '../state/queue.svelte'
   let list = $derived(queue.items)
+  let rows: HTMLElement | undefined = $state()
+  const move = (i: number, step: number) => reorder(rows!, i, () => queue.move(i, step))
 </script>
 
 <Playlists />
 {#if list.length}
   <p>{t('dialogs.queue.count', { n: list.length })}</p>
-  <ol class="list">
+  <ol class="list" bind:this={rows}>
     {#each list as m, i (m.id)}
-      <li>
+      <li transition:unfold>
         <span class="number">{i + 1}</span>
         <div class="grow">
           <h3>{m.title}</h3>
@@ -24,7 +27,7 @@
           class="icon"
           disabled={!i}
           aria-label={t('dialogs.queue.up', { title: m.title })}
-          onclick={() => queue.move(i, -1)}
+          onclick={() => move(i, -1)}
         >
           <ChevronUp />
         </button>
@@ -32,7 +35,7 @@
           class="icon"
           disabled={i === list.length - 1}
           aria-label={t('dialogs.queue.down', { title: m.title })}
-          onclick={() => queue.move(i, 1)}
+          onclick={() => move(i, 1)}
         >
           <ChevronDown />
         </button>
@@ -59,3 +62,10 @@
     <button class="btn primary" onclick={dialogs.close}>{t('common.close')}</button>
   </div>
 {/if}
+
+<style>
+  /* The row being moved passes over the other one. */
+  li {
+    position: relative;
+  }
+</style>

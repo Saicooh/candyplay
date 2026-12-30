@@ -6,6 +6,7 @@
   import { keyCaps } from '../lib/shortcuts'
   import { dialogs } from '../state/dialogs.svelte'
   import { native } from '../state/native'
+  import { unfold } from '../parts/motion'
   import { preferences } from '../state/preferences.svelte'
   import ResourceLink from './ResourceLink.svelte'
   import Toggle from './Toggle.svelte'
@@ -65,10 +66,12 @@
         note={t('settings.playback.losslessNote')}
       />
       {#if prefs.lossless}
-        <details class="fold">
-          <summary><SlidersHorizontal />{t('player.smooth.options')}<ChevronDown /></summary>
-          <Tuning engine="lsfg" name="Lossless Scaling" />
-        </details>
+        <div transition:unfold>
+          <details class="fold">
+            <summary><SlidersHorizontal />{t('player.smooth.options')}<ChevronDown /></summary>
+            <Tuning engine="lsfg" name="Lossless Scaling" />
+          </details>
+        </div>
       {/if}
     {:else if !checking}
       <div class="availability">
@@ -108,7 +111,7 @@
           <input type="radio" name="scale" value={id} bind:group={prefs.scale} />
           <span>{name}<small>{scaleNotes[id]}</small></span>
         </label>
-        {#if id === prefs.scale}<Tuning engine={id} {name} />{/if}
+        {#if id === prefs.scale}<div transition:unfold><Tuning engine={id} {name} /></div>{/if}
       {/each}
     </div>
   </section>

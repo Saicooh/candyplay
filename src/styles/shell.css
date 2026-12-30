@@ -466,7 +466,13 @@ main:has(> .settings-foot) ~ .toast {
       opacity: 1;
     }
   }
+  /* Stay visible until the drawer is out. When it opens, focus needs it visible at once. */
   nav {
+    transition:
+      transform 0.14s ease-out,
+      visibility 0.14s;
+  }
+  .drawer nav {
     transition: transform 0.14s ease-out;
   }
 }

@@ -65,7 +65,7 @@
 .settings-body .settings-layout h2 {
   font-size: 1.22rem;
 }
-.settings-body .even section > label,
+.settings-body .even :is(section, .dependent) > label,
 .settings-body .even .line {
   min-height: 4.35rem;
   padding-block: 0.82rem;
@@ -195,7 +195,7 @@
 .settings-layout.even {
   grid-template-columns: 50% 50%;
 }
-.even section > label,
+.even :is(section, .dependent) > label,
 .even .fold > label,
 .even .line {
   min-height: clamp(4.1rem, 7.6vh, 5rem);
@@ -217,6 +217,26 @@
 }
 .even section > label:last-child {
   border: 0;
+}
+/* Settings that only matter while the one above is on. */
+.dependent {
+  margin-bottom: 0.9rem;
+  padding: 0 1.15rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+}
+.dependent > :is(label, .line):last-child,
+.even label:has(+ .dependent) {
+  border-bottom: 0;
+}
+.dependent .dependent {
+  margin: 0;
+  padding: 0 0 0 1.15rem;
+  border: 0;
+}
+.dependent .dependent > label:last-child {
+  border-bottom: 1px solid var(--line);
 }
 .fold {
   border-bottom: 1px solid var(--line);
@@ -243,6 +263,26 @@
 }
 .fold[open] summary svg:last-child {
   transform: rotate(180deg);
+}
+.settings-body summary svg:last-child {
+  transition: transform 0.2s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .settings-body details {
+    interpolate-size: allow-keywords;
+  }
+  .settings-body details::details-content {
+    height: 0;
+    /* Clip instead of hiding, so the focus outline of the fields has room. */
+    overflow: clip;
+    overflow-clip-margin: 6px;
+    transition:
+      height 0.18s cubic-bezier(0.2, 0, 0, 1),
+      content-visibility 0.18s allow-discrete;
+  }
+  .settings-body details[open]::details-content {
+    height: auto;
+  }
 }
 .fold summary:hover,
 .fold summary:hover svg,

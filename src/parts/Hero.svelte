@@ -23,10 +23,13 @@
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import Artwork from './Artwork.svelte'
+  import { resize } from './motion'
   import SeriesFacts from './SeriesFacts.svelte'
   let { s, compact = false, featured }: { s: Series; compact?: boolean; featured?: Media } = $props()
   let m = $derived(featured ?? s.current)
   let open = $state(false)
+  let banner: HTMLElement
+  let copy: HTMLElement
   let next = $derived(!compact && !m.sample && suggestion(s, library.unavailable, library.seasonEnd))
   let nextLabel = $derived(next ? `${t('library.nextEpisode')} (${tag(next)})` : '')
   let meta = $derived(artwork.of(m))
@@ -43,11 +46,12 @@
 </script>
 
 <section
+  bind:this={banner}
   class={['hero banner', { compact, told: compact && meta?.synopsis, expanded: compact && open }]}
   style:--art-color={tintOf(m.title, meta?.color)}
 >
   <Artwork item={m} hero light={preferences.light} />
-  <div class="copy">
+  <div class="copy" bind:this={copy}>
     <div class="head">
       <Artwork item={m} role="logo" />
       <div class="wordmark">
@@ -61,7 +65,7 @@
         ? t('hero.episodeOf', { episode: episodeName(m), total: last })
         : episodeName(m)}
     </h3>
-    {#if compact}<SeriesFacts {m} bind:open />
+    {#if compact}<SeriesFacts {m} {open} toggle={() => resize(banner, copy, () => (open = !open))} />
     {:else}
       <div class="timeline">
         {#if s.gap}

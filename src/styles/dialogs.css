@@ -167,6 +167,19 @@ dialog.anime {
   scrollbar-color: var(--line) transparent;
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* A closed dialog stays on top until it has faded out, without blocking what is behind. */
+  dialog,
+  dialog::backdrop {
+    transition:
+      opacity 0.12s ease-in,
+      overlay 0.12s allow-discrete,
+      display 0.12s allow-discrete;
+  }
+  dialog:not([open]),
+  dialog:not([open])::backdrop {
+    opacity: 0;
+    pointer-events: none;
+  }
   dialog.anime[open],
   dialog.guide[open],
   dialog.news[open],

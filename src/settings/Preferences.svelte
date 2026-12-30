@@ -46,14 +46,17 @@
   let confirmed = $state(false)
   $effect(() => {
     const main = router.body
-    function showDetails(event: Event) {
+    async function showDetails(event: Event) {
       const fold = event.target
       if (
         fold instanceof HTMLDetailsElement &&
         fold.open &&
         fold.matches('.settings-layout :is(.fold, .tuning details)')
       ) {
-        fold.scrollIntoView({ block: 'nearest' })
+        // Its height is only known once it has unfolded.
+        const unfolding = fold.getAnimations({ subtree: true }).map((a) => a.finished)
+        await Promise.allSettled(unfolding)
+        fold.scrollIntoView({ block: 'nearest', behavior: unfolding.length ? 'smooth' : 'instant' })
       }
     }
     main.addEventListener('toggle', showDetails, true)

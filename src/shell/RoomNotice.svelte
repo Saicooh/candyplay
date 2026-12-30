@@ -5,6 +5,7 @@
   import { findFile, join } from '../commands/room.svelte'
   import { episodeTitle } from '../lib/format'
   import { t } from '../lib/i18n'
+  import { leave } from '../parts/motion'
   import { room } from '../state/room.svelte'
   import { router } from '../state/router.svelte'
   import Face from '../together/Face.svelte'
@@ -36,7 +37,7 @@
 </script>
 
 {#if knock}
-  <div class="toast" role="status">
+  <div class="toast" role="status" out:leave>
     <Face who={knock} size={2.3} />
     <b>{t('room.knock.text', { name: knock.name })}</b>
     <button class="btn primary" onclick={() => room.send({ type: 'admit', id: knock.id })}
@@ -47,7 +48,7 @@
     >
   </div>
 {:else if text}
-  <div class="toast" role="status">
+  <div class="toast" role="status" out:leave>
     <b>{text}</b>
     {#if room.ready}
       <button class="btn primary" onclick={join}

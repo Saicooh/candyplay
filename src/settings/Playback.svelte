@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { ChevronDown } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { preferred } from '../lib/tracks'
+  import { unfold } from '../parts/motion'
   import { preferences } from '../state/preferences.svelte'
   import Segments from './Segments.svelte'
   import SpeedControl from './SpeedControl.svelte'
@@ -19,24 +21,28 @@
       note={t('settings.playback.autoNextNote')}
     />
     {#if prefs.autoNext}
-      <Toggle
-        name="skipExtras"
-        title={t('settings.playback.skipExtras')}
-        note={t('settings.playback.skipExtrasNote')}
-      />
+      <div class="dependent" transition:unfold>
+        <Toggle
+          name="skipExtras"
+          title={t('settings.playback.skipExtras')}
+          note={t('settings.playback.skipExtrasNote')}
+        />
+      </div>
     {/if}
     <Toggle name="skipIntro" title={t('settings.playback.skipIntro')} />
     {#if prefs.skipIntro}
-      <details class="box chapters">
-        <summary>{t('one.chapters')}</summary>
-        <p>{t('one.chapterHint')}</p>
-        {#each chapterKeys as key}
-          <label
-            >{t(`one.${key}`)}
-            <input maxlength="240" bind:value={prefs[key]} />
-          </label>
-        {/each}
-      </details>
+      <div class="dependent" transition:unfold>
+        <details class="chapters">
+          <summary>{t('one.chapters')}<ChevronDown /></summary>
+          <p>{t('one.chapterHint')}</p>
+          {#each chapterKeys as key}
+            <label
+              >{t(`one.${key}`)}
+              <input maxlength="240" bind:value={prefs[key]} />
+            </label>
+          {/each}
+        </details>
+      </div>
     {/if}
     <Toggle name="fullscreen" title={t('settings.playback.fullscreen')} />
     <Toggle
@@ -93,8 +99,23 @@
 
 <style>
   .chapters summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4.35rem;
+    list-style: none;
     cursor: pointer;
     font-weight: 600;
+  }
+  .chapters summary :global(svg) {
+    width: 1.18rem;
+    color: var(--secondary);
+  }
+  .chapters[open] summary :global(svg) {
+    transform: rotate(180deg);
+  }
+  .chapters label:last-child {
+    margin-bottom: 1.15rem;
   }
   .chapters label {
     display: grid;

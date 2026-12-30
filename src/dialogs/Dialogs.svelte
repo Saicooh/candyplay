@@ -109,8 +109,10 @@
 
 <dialog
   bind:this={dialogs.element}
-  onclose={() => {
+  onclose={async () => {
     dialogs.shown = dialogs.element.open
+    // Keep the content while the dialog fades out.
+    await Promise.allSettled(dialogs.element.getAnimations().map((a) => a.finished))
     if (
       !dialogs.element.open &&
       (dialogs.name === 'guide' ||

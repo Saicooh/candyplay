@@ -2,6 +2,7 @@
   import { invoke } from '@tauri-apps/api/core'
   import { t } from '../lib/i18n'
   import { native } from '../state/native'
+  import { unfold } from '../parts/motion'
   import { preferences } from '../state/preferences.svelte'
   import DiscordPreview from './DiscordPreview.svelte'
   import Toggle from './Toggle.svelte'
@@ -27,45 +28,49 @@
   note={t('settings.playback.discordNote')}
 />
 {#if preferences.draft?.discord}
-  <label class="described">
-    <span>
-      {t('settings.playback.discordCatalog')}
-    </span>
-    <select
-      aria-label={t('settings.playback.discordCatalog')}
-      bind:value={preferences.draft.discordCatalog}
-    >
-      <option value="anilist">AniList</option>
-      <option value="mal">MyAnimeList</option>
-    </select>
-  </label>
-  <Toggle name="discordHidePaused" title={t('settings.playback.discordHidePaused')} />
-  <Toggle
-    name="discordThumbs"
-    title={t('settings.playback.discordThumbs')}
-    note={t('settings.playback.discordThumbsNote')}
-  />
-  {#if preferences.draft.discordThumbs}
+  <div class="dependent" transition:unfold>
+    <label class="described">
+      <span>
+        {t('settings.playback.discordCatalog')}
+      </span>
+      <select
+        aria-label={t('settings.playback.discordCatalog')}
+        bind:value={preferences.draft.discordCatalog}
+      >
+        <option value="anilist">AniList</option>
+        <option value="mal">MyAnimeList</option>
+      </select>
+    </label>
+    <Toggle name="discordHidePaused" title={t('settings.playback.discordHidePaused')} />
     <Toggle
-      name="discordUpload"
-      title={t('settings.playback.discordUpload')}
-      note={t('settings.playback.discordUploadNote')}
+      name="discordThumbs"
+      title={t('settings.playback.discordThumbs')}
+      note={t('settings.playback.discordThumbsNote')}
     />
-  {/if}
-  <Toggle
-    name="discordInvite"
-    title={t('settings.playback.discordInvite')}
-    note={t('settings.playback.discordInviteNote')}
-  />
-{/if}
-{#if native && preferences.draft?.discord}
-  <div class="line">
-    <small role="status">
-      {checking ? t('settings.playback.discordChecking') : result}
-    </small>
-    <button class="btn outline" onclick={check} disabled={checking}>
-      {t('settings.playback.discordTest')}
-    </button>
+    {#if preferences.draft.discordThumbs}
+      <div class="dependent" transition:unfold>
+        <Toggle
+          name="discordUpload"
+          title={t('settings.playback.discordUpload')}
+          note={t('settings.playback.discordUploadNote')}
+        />
+      </div>
+    {/if}
+    <Toggle
+      name="discordInvite"
+      title={t('settings.playback.discordInvite')}
+      note={t('settings.playback.discordInviteNote')}
+    />
+    {#if native}
+      <div class="line">
+        <small role="status">
+          {checking ? t('settings.playback.discordChecking') : result}
+        </small>
+        <button class="btn outline" onclick={check} disabled={checking}>
+          {t('settings.playback.discordTest')}
+        </button>
+      </div>
+    {/if}
   </div>
 {/if}
 {#if preferences.draft}

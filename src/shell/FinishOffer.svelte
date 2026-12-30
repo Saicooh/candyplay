@@ -3,6 +3,7 @@
   import { playback } from '../commands/playback.svelte'
   import { t } from '../lib/i18n'
   import { seasonName } from '../lib/format'
+  import { leave } from '../parts/motion'
   import { lists } from '../state/tracking.svelte'
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
@@ -35,7 +36,7 @@
 </script>
 
 {#if !playback.active && !library.sample && m && card && !library.isHidden(m.title) && !lists.some((l) => l.busy)}
-  <div class="toast offer" role="status">
+  <div class="toast offer" role="status" out:leave>
     <span>{m.title} / {seasonName(m.season)}</span>
     {#if pending}
       <button

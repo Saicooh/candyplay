@@ -54,6 +54,7 @@ input[type='checkbox'] {
   padding: 0.17rem;
   margin: 0;
   flex: none;
+  transition: background-color 0.12s;
 }
 input[type='checkbox']:before {
   content: '';

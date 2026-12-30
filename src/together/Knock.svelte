@@ -2,13 +2,14 @@
   import { Check, X } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import type { Knock } from '../lib/rooms'
+  import { unfold } from '../parts/motion'
   import { room } from '../state/room.svelte'
   import Face from './Face.svelte'
   let { knock }: { knock: Knock } = $props()
   const answer = (type: 'admit' | 'deny') => room.send({ type, id: knock.id })
 </script>
 
-<div class="knock">
+<div class="knock" transition:unfold>
   <Face who={knock} size={2.7} />
   <p class="grow">{t('room.knock.text', { name: knock.name })}</p>
   <button class="btn primary" onclick={() => answer('admit')}
