@@ -17,6 +17,13 @@
       title={t('settings.playback.autoNext')}
       note={t('settings.playback.autoNextNote')}
     />
+    {#if prefs.autoNext}
+      <Toggle
+        name="skipExtras"
+        title={t('settings.playback.skipExtras')}
+        note={t('settings.playback.skipExtrasNote')}
+      />
+    {/if}
     <Toggle name="skipIntro" title={t('settings.playback.skipIntro')} />
     <Toggle name="fullscreen" title={t('settings.playback.fullscreen')} />
     <Toggle

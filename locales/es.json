@@ -233,11 +233,13 @@
     },
     "library": {
       "search": "Buscar fichas automáticamente",
-      "searchNote": "Envía a AniList y TMDB el título que aparece en el nombre del archivo o de la carpeta, aunque no sea anime. También muestra emisiones y novedades en Inicio.",
+      "searchNote": "Envía a AniList y TMDB el título del archivo o de la carpeta, aunque no sea anime. Consulta el relleno y los resúmenes en MyAnimeList y AnimeFillerList. También muestra emisiones y novedades en Inicio.",
       "remaining": {
         "one": "{n} ficha pendiente",
         "other": "{n} fichas pendientes"
       },
+      "tags": "Indicar relleno y resúmenes",
+      "tagsNote": "Muestra el tipo de cada episodio y permite filtrar la temporada. Omitir el relleno al reproducir se configura aparte.",
       "providers": "Proveedores",
       "anilistNote": "Portadas, sinopsis y géneros.",
       "standard": "Predeterminado",
@@ -261,13 +263,17 @@
         "priority": "El token que guardes aquí tendrá prioridad.",
         "unavailable": "Windows no pudo leer las credenciales de TMDB.",
         "stored": "Se guarda en las credenciales de Windows."
-      }
+      },
+      "alerts": "Avisos de episodios",
+      "alertsNote": "Muestra en Inicio cuándo se emite el siguiente episodio que te toca y si ya está en tu biblioteca."
     },
     "playback": {
       "episodes": "Episodios",
       "resume": "Reanudar donde lo dejé",
       "autoNext": "Reproducir el siguiente episodio",
       "autoNextNote": "Tras una cuenta atrás de 8 segundos.",
+      "skipExtras": "Omitir relleno y resúmenes",
+      "skipExtrasNote": "Al pasar de episodio automáticamente, usa las etiquetas de AnimeFillerList y MyAnimeList. Los episodios mixtos sí se reproducen. No afecta a la cola ni marca los episodios omitidos como vistos.",
       "skipIntro": "Ofrecer saltar introducción y créditos",
       "spoilers": "Ocultar spoilers",
       "spoilersNote": "Esconde los títulos y las imágenes de los episodios posteriores al último que empezaste.",
@@ -396,15 +402,14 @@
     },
     "merge": {
       "title": "Sincronizar listas",
-      "comparing": "Comparando MyAnimeList y AniList…",
-      "preview": "Se añadirán las series que falten y se copiarán el avance y el estado de la cuenta con más episodios vistos. Cada cuenta conservará sus notas y comentarios.",
-      "destination": "Actualizar en",
+      "comparing": "Comparando la biblioteca y las listas…",
+      "preview": "Elige qué avance conservar en cada serie. Solo se marcarán como vistos archivos sin empezar. Las notas y los comentarios se conservan.",
       "select": "Seleccionar todo",
       "apply": {
         "one": "Aplicar un cambio",
         "other": "Aplicar {n} cambios"
       },
-      "equal": "Las dos listas ya tienen las mismas series y el mismo avance.",
+      "equal": "No hay diferencias de avance que sincronizar.",
       "none": "No hay cambios que se puedan aplicar.",
       "skipped": {
         "one": "Una serie omitida",
@@ -419,7 +424,12 @@
         "one": "Se confirmó 1 cambio de {total}.",
         "other": "Se confirmaron {n} cambios de {total}."
       },
-      "retry": "Volver a comparar"
+      "retry": "Volver a comparar",
+      "keep": "Conservar",
+      "importOnly": "Solo importar a Candyplay",
+      "noChange": "Sin cambios para esta selección",
+      "import": "Marcar como vistos en Candyplay ({n})",
+      "lower": "Se reducirá el avance de una cuenta."
     },
     "activity": {
       "title": "Mis listas",
@@ -718,6 +728,16 @@
       },
       "lists": "Actualizar también {services}",
       "note": "Tu lista pasará al episodio {episode}, salvo que ya tenga un avance mayor."
+    },
+    "parts": {
+      "title": "Detectar temporadas",
+      "suggest": "Hay más episodios que en la ficha. La serie podría estar dividida en partes.",
+      "loading": "Buscando temporadas y partes en AniList…",
+      "none": "No hay una correspondencia segura. Puedes corregir la numeración a mano.",
+      "unlinked": "Elige la ficha de AniList de esta temporada para poder comparar los episodios.",
+      "occupied": "La temporada de destino ya tiene episodios. Revisa la numeración antes de unirlas.",
+      "preview": "Revisa la numeración propuesta. Candyplay recordará las partes y conservará tu progreso. Los archivos no se moverán.",
+      "apply": "Aplicar numeración"
     }
   },
   "format": {
@@ -1370,6 +1390,10 @@
     "reveal": "Revelar detalles"
   },
   "episode": {
+    "filler": "Relleno",
+    "recap": "Resumen",
+    "mixed": "Mixto",
+    "mixedNote": "Mezcla la historia original con relleno",
     "watched": "Visto",
     "watching": "En curso",
     "pending": "Pendiente",
@@ -1480,6 +1504,16 @@
       "other": "{n} disponibles"
     },
     "hideSpoilers": "Ocultar spoilers",
+    "onlyMain": "Solo principales",
+    "onlyExtras": "Solo relleno y resúmenes",
+    "allEpisodes": "Todos los episodios",
+    "show": "Episodios que se muestran",
+    "showNote": "Los principales incluyen los mixtos y los que no tienen etiqueta",
+    "remaining": {
+      "one": "{n} pendiente",
+      "other": "{n} pendientes"
+    },
+    "showAll": "Mostrar todos los episodios",
     "beyond": "{episode} está por encima de los {total} de esta temporada.",
     "renumber": "Corregir la numeración",
     "synopsis": "Sinopsis"
@@ -1576,7 +1610,11 @@
     "sent": "{episode} guardado en {service}",
     "restore": "Los episodios vistos pasarán de {from} a {to} y el estado volverá a «{status}».",
     "removeNew": "Candyplay añadió este anime a {service}. Si deshaces el envío, se quitará de esa lista.",
-    "remove": "Quitar de la lista"
+    "remove": "Quitar de la lista",
+    "manual": "Confirmar antes de enviar",
+    "manualNote": "Revisa aquí el último episodio de cada temporada antes de enviarlo a cada cuenta.",
+    "send": "Enviar avance",
+    "discard": "Descartar envío"
   },
   "native": {
     "tracking": {
@@ -1673,7 +1711,8 @@
       "moved": "El episodio ha cambiado de serie.",
       "noAnime": "No se encontró el anime.",
       "noInfo": "No se encontró la ficha.",
-      "unknownSource": "Proveedor desconocido."
+      "unknownSource": "Proveedor desconocido.",
+      "pendingParts": "Revisa los envíos de esta temporada en Integraciones antes de cambiar los números."
     },
     "anilist": {
       "unreachable": "No se pudo conectar con AniList.",
@@ -1766,25 +1805,25 @@
   },
   "news": {
     "open": "Ver novedades",
+    "episodes": {
+      "title": "Relleno y resúmenes",
+      "text": "Filtra el relleno y los resúmenes o sáltalos al reproducir. Los episodios mixtos cuentan como principales.",
+      "open": "Abrir Reproducción"
+    },
+    "alerts": {
+      "title": "Próximo episodio",
+      "text": "Inicio te avisa cuando se acerca el estreno, cuando ya se emitió y cuando puedes verlo en tu biblioteca.",
+      "open": "Ir a Inicio"
+    },
     "merge": {
-      "title": "Sincronizar listas",
-      "text": "Si vas por el episodio 7 en MyAnimeList y por el 4 en AniList, puedes dejar ambas listas en el 7. Tú eliges qué series sincronizar.",
+      "title": "Sincronizar avance",
+      "text": "Compara Candyplay, MyAnimeList y AniList. Elige el avance de cada serie o confirma cada envío al terminar de ver.",
       "open": "Abrir Integraciones"
     },
-    "stats": {
-      "title": "Estadísticas",
-      "text": "¿A qué series les has dedicado más horas? En Mis listas también verás tus géneros más vistos y gráficos por nota y año de estreno.",
-      "open": "Ver estadísticas"
-    },
-    "watched": {
-      "title": "Episodios vistos",
-      "text": "Abre el menú del último episodio que viste y pulsa «Marcar vistos hasta aquí». También puedes marcar toda la temporada.",
+    "parts": {
+      "title": "Temporadas y partes",
+      "text": "¿Una serie con numeración continua? Abre «Detectar temporadas» en su menú y revisa dónde empieza cada parte.",
       "open": "Abrir Biblioteca"
-    },
-    "identify": {
-      "title": "Identificar archivos",
-      "text": "Selecciona varios vídeos en «Por identificar». Elige la serie una sola vez y numera todos los episodios en orden.",
-      "open": "Abrir Carpetas"
     }
   },
   "copies": {
@@ -1849,5 +1888,13 @@
       "other": "{n} veces"
     },
     "none": "No hay"
+  },
+  "alerts": {
+    "ready": "Listo para ver",
+    "soon": "Se estrena {when}",
+    "aired": "Ya se emitió. Falta en tu biblioteca.",
+    "next": "Aviso siguiente",
+    "previous": "Aviso anterior",
+    "new": "Hay {n} avisos de episodios en Inicio."
   }
 }

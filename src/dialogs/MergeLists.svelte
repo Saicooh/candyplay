@@ -1,17 +1,36 @@
 <script lang="ts">
+  import { invoke } from '@tauri-apps/api/core'
   import { onMount } from 'svelte'
-  import { ArrowRight, CircleCheck, LoaderCircle } from '@lucide/svelte'
+  import { CircleCheck, LoaderCircle } from '@lucide/svelte'
   import { load } from '../discovery/api'
   import { t } from '../lib/i18n'
-  import { planMerge, type ListChange } from '../lib/merge'
+  import {
+    compareLists,
+    localMatches,
+    seasons,
+    sources,
+    changesFor,
+    type Comparison,
+    type Source,
+  } from '../lib/compare'
+  import { seasonName } from '../lib/format'
+  import { library } from '../state/library.svelte'
+  import { artwork } from '../state/artwork.svelte'
   import { dialogs } from '../state/dialogs.svelte'
   import { lists, trackers } from '../state/tracking.svelte'
+  const label = (s: Source) => (s === 'local' ? 'Candyplay' : trackers[s].name)
 
   const accounts = { mal: trackers.mal.accountId!, anilist: trackers.anilist.accountId! }
   let controller: AbortController
   let phase = $state<'loading' | 'preview' | 'saving' | 'done'>('loading')
-  let rows = $state<{ change: ListChange; selected: boolean }[]>([])
-  let selected = $derived(rows.filter((row) => row.selected))
+  let rows = $state<Comparison[]>([])
+  let local = $derived(library.sample ? [] : seasons(library.visible, artwork.of))
+  const actionable = (row: Comparison) => {
+    const { remote, incoming } = changesFor(row)
+    return !!(remote.length || incoming.length)
+  }
+  let eligible = $derived(rows.filter(actionable))
+  let selected = $derived(eligible.filter((row) => row.selected))
   let skipped = $state<string[]>([])
   let error = $state('')
   let current = $state(0)
@@ -40,14 +59,19 @@
     try {
       checkAccounts()
       const [mal, anilist] = await Promise.all([
-        trackers.mal.snapshot(accounts.mal, signal),
-        trackers.anilist.snapshot(accounts.anilist, signal),
+        accounts.mal ? trackers.mal.snapshot(accounts.mal, signal) : null,
+        accounts.anilist ? trackers.anilist.snapshot(accounts.anilist, signal) : null,
       ])
-      const plan = await planMerge(mal, anilist, async (malIds, page) => {
-        const data = await load('browse', { malIds, page }, signal)
-        return data.Page
-      })
-      rows = plan.changes.map((change) => ({ change, selected: true }))
+      const plan = await compareLists(
+        local,
+        mal,
+        anilist,
+        async (malIds, page) => {
+          const data = await load('browse', { malIds, page }, signal)
+          return data.Page
+        },
+      )
+      rows = plan.rows
       skipped = plan.skipped
       phase = 'preview'
     } catch (e) {
@@ -61,33 +85,51 @@
     if (phase !== 'preview' || !selected.length) return
     phase = 'saving'
     try {
-      for (const { change } of selected) {
+      for (const row of selected) {
         if (controller.signal.aborted || stopped || !dialogs.element.open) break
         checkAccounts()
         current++
-        const { provider, title } = change
-        const list = trackers[provider]
-        try {
-          if (await list.merge(accounts[provider], change)) confirmed++
-          else skipped.push(title)
-        } catch (e) {
-          if (String(e) === t('native.tracking.missing')) skipped.push(title)
-          else throw `${title} · ${list.name} — ${e}`
+        const { remote, incoming } = changesFor(row)
+        let ok = true
+        if (row.source !== 'local') {
+          const live = await trackers[row.source].activity(row.ids[row.source]!)
+          const expected = row.values[row.source]!
+          ok = live.status === expected.status && live.progress === expected.progress
         }
+        checkAccounts()
+        if (controller.signal.aborted || stopped || !dialogs.element.open) break
+        if (!localMatches(row, local)) ok = false
+        if (ok && incoming.length && row.local) {
+          const { title, season, anilist } = row.local
+          await invoke('import_progress', {
+            title,
+            season,
+            anilist,
+            episodes: incoming.map((m) => [m.id, m.episode]),
+          })
+        }
+        if (ok)
+          for (const change of remote) {
+            if (controller.signal.aborted || stopped || !dialogs.element.open) {
+              ok = false
+              break
+            }
+            checkAccounts()
+            if (!(await trackers[change.provider].merge(accounts[change.provider], change))) ok = false
+          }
+        if (ok) confirmed++
+        else skipped.push(row.title)
       }
     } catch (e) {
       error = String(e)
     } finally {
       // A response can be lost after a successful write. Always reload on the next visit.
       for (const list of lists) list.refresh()
+      if (selected.some((r) => r.local)) await library.reload().catch((e) => (error = String(e)))
       phase = 'done'
     }
   }
 </script>
-
-{#snippet progress(value: ListChange['after'])}
-  {t(`dialogs.activity.states.${value.status}`)} · {t('artwork.episodes', { n: value.progress })}
-{/snippet}
 
 {#if phase === 'loading'}
   <p class="working" role="status"><LoaderCircle />{t('dialogs.merge.comparing')}</p>
@@ -97,36 +139,72 @@
     <input
       type="checkbox"
       class="tick"
-      checked={selected.length === rows.length}
-      indeterminate={!!selected.length && selected.length < rows.length}
+      checked={!!eligible.length && selected.length === eligible.length}
+      indeterminate={!!selected.length && selected.length < eligible.length}
       onchange={(e) => {
-        for (const row of rows) row.selected = e.currentTarget.checked
+        for (const row of eligible) row.selected = e.currentTarget.checked
       }}
     />
     {t('dialogs.merge.select')}
-    <span class="destination">{t('dialogs.merge.destination')}</span>
+    <span class="destination">{t('dialogs.merge.keep')}</span>
   </label>
   <div class="changes">
-    {#each rows as { change }, i}
-      <label>
-        <input type="checkbox" class="tick" bind:checked={rows[i].selected} />
-        <span class="grow">
-          <strong>{change.title}</strong>
-          <span class="difference">
-            {#if change.before}
-              <span>{@render progress(change.before)}</span>
-            {:else}
-              <span>{t('dialogs.activity.unlisted')}</span>
+    {#each rows as row}
+      {const changes = $derived(changesFor(row))}
+      <div class="comparison">
+        <label>
+          <input type="checkbox" class="tick" disabled={!actionable(row)} bind:checked={row.selected} />
+          <strong>{row.title}{row.local ? ' / ' + seasonName(row.local.season) : ''}</strong>
+        </label>
+        <select
+          aria-label={t('dialogs.merge.keep') + ' ' + row.title}
+          bind:value={row.source}
+          onchange={() => {
+            row.selected = false
+            row.importOnly = false
+          }}
+        >
+          {#each sources as source}
+            {#if row.values[source]}<option value={source}>{label(source)}</option>{/if}
+          {/each}
+        </select>
+        <div class="difference">
+          {#each sources as source}
+            {const value = $derived(row.values[source])}
+            {#if value || (source !== 'local' && row.ids[source])}
+              <span
+                >{label(source)} <b>{value ? value.progress : '—'}</b>{value && source !== 'local'
+                  ? ' (' + t(`dialogs.activity.states.${value.status}`) + ')'
+                  : ''}</span
+              >
             {/if}
-            <ArrowRight size={15} />
-            <b>{@render progress(change.after)}</b>
-          </span>
-        </span>
-        <span class="destination">
-          <img src={change.provider === 'mal' ? '/myanimelist.svg' : '/anilist.png'} alt="" />
-          {trackers[change.provider].name}
-        </span>
-      </label>
+          {/each}
+        </div>
+        <div class="difference">
+          {#if changes.incoming.length}<b>{t('dialogs.merge.import', { n: changes.incoming.length })}</b
+            >{/if}
+          {#each changes.remote as change}
+            <b class={change.before && change.before.progress > change.after.progress ? 'lower' : ''}
+              >{label(change.provider)} → {change.after.progress} ({t(
+                `dialogs.activity.states.${change.after.status}`,
+              )})</b
+            >
+          {/each}
+          {#if changes.lower}<span class="warning">{t('dialogs.merge.lower')}</span>{/if}
+          {#if !actionable(row)}{t('dialogs.merge.noChange')}{/if}
+        </div>
+        {#if changes.incoming.length && (changes.remote.length || row.importOnly)}
+          <label class="import-only">
+            <input
+              type="checkbox"
+              class="tick"
+              bind:checked={row.importOnly}
+              onchange={() => (row.selected = false)}
+            />
+            {t('dialogs.merge.importOnly')}
+          </label>
+        {/if}
+      </div>
     {/each}
   </div>
 {:else if phase === 'preview'}
@@ -140,7 +218,7 @@
       ? t('dialogs.merge.stopping')
       : t('dialogs.merge.saving', { current, total: selected.length })}
   </p>
-  <p class="tight">{selected[current - 1]?.change.title}</p>
+  <p class="tight">{selected[current - 1]?.title}</p>
   <progress value={current - 1} max={selected.length}></progress>
 {:else}
   {#if current}
@@ -226,6 +304,9 @@
     clip-path: inset(43% 18%);
     background: var(--fg);
   }
+  input.tick:not(:checked):not(:indeterminate)::before {
+    visibility: hidden;
+  }
   .changes,
   ul {
     max-height: min(39dvh, 24rem);
@@ -235,7 +316,34 @@
   .changes {
     min-height: 4.5rem;
   }
-  .changes label + label {
+  .comparison {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: 0.55rem 0;
+  }
+  .comparison select {
+    height: 2.35rem;
+    font-size: 0.94rem;
+  }
+  .comparison label {
+    padding-block: 0.35rem;
+  }
+  .comparison .import-only {
+    grid-column: 1/-1;
+    font-size: 0.92rem;
+    color: var(--secondary);
+  }
+  .comparison .difference {
+    grid-column: 1/-1;
+    padding-left: 0.45rem;
+    column-gap: 1rem;
+  }
+  .difference b.lower,
+  .warning {
+    color: var(--alert);
+  }
+  .comparison + .comparison {
     border-top: 1px solid var(--line);
   }
   label:hover {
@@ -267,10 +375,7 @@
   .destination {
     min-width: 8rem;
   }
-  img {
-    width: 1.6rem;
-    border-radius: 0.35rem;
-  }
+
   summary {
     margin: 0.85rem 0 0.5rem;
     cursor: pointer;

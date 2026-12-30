@@ -108,6 +108,31 @@ pub fn change(db: &mut Connection, id: i64, change: Change) -> Result<()> {
     Ok(())
 }
 
+/// Import just the previewed files. Never invent dates, enqueue writes or erase a resume point.
+pub fn import_progress(
+    db: &mut Connection,
+    title: &str,
+    season: u32,
+    anilist: u64,
+    episodes: &[(i64, u32)],
+) -> Result<()> {
+    let tx = begin_edit(db)?;
+    if season == 0 || crate::artwork::anilist_id(&tx, title, season)? != Some(anilist) {
+        return Err(t("tracking.changed"));
+    }
+    for &(id, episode) in episodes {
+        let changed = tx.execute(
+            "UPDATE media SET watched=1,position=duration WHERE id=? AND title=? COLLATE NOCASE AND season=? AND episode=?
+             AND NOT unsure AND NOT watched AND position=0",
+            params![id, title, season, episode],
+        ).map_err(err)?;
+        if changed != 1 {
+            return Err(t("tracking.changed"));
+        }
+    }
+    tx.commit().map_err(err)
+}
+
 /// Mark the episode and the earlier ones in its season as watched.
 /// Only the chosen episode gets a date. Nobody knows when the others were watched.
 pub fn watched_through(db: &mut Connection, id: i64) -> Result<()> {

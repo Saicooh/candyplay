@@ -1,5 +1,8 @@
 pub(crate) mod discovery;
+pub(crate) mod episodes;
+mod filler;
 mod http;
+pub(crate) mod parts;
 mod providers;
 pub(crate) mod token;
 use crate::{

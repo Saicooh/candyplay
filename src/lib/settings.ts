@@ -23,6 +23,7 @@ export const defaults = {
   resume: true,
   fullscreen: false,
   autoNext: false,
+  skipExtras: false,
   skipIntro: true,
   audio: 'jpn',
   subs: own in preferred ? own : 'auto',
@@ -41,6 +42,9 @@ export const defaults = {
   volume: 80,
   spoilers: true,
   syncPercent: 80,
+  manualSync: false,
+  episodeAlerts: true,
+  episodeTags: true,
   discord: false,
   discordHidePaused: false,
   thumbs: 'local',
@@ -69,11 +73,12 @@ export function speedAtPosition(percent: number) {
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 export const sections = {
   appearance: ['language', 'theme', 'skin', 'skinAuto', 'accent', 'size', 'hide', 'controls'],
-  library: ['metadata', 'thumbs', 'spoilers'],
+  library: ['metadata', 'thumbs', 'spoilers', 'episodeAlerts', 'episodeTags'],
   playback: [
     'resume',
     'fullscreen',
     'autoNext',
+    'skipExtras',
     'skipIntro',
     'seek',
     'audio',
@@ -92,7 +97,7 @@ export const sections = {
     'subtitleBack',
     'subtitleStyle',
   ],
-  integrations: ['syncPercent', 'discord', 'discordHidePaused'],
+  integrations: ['syncPercent', 'manualSync', 'discord', 'discordHidePaused'],
   shortcuts: ['keys'],
   about: ['updates'],
 } satisfies Record<string, (keyof Settings)[]>
@@ -131,6 +136,10 @@ export function readSettings(text: string | null): Settings {
     if (!Number.isInteger(saved.syncPercent) || saved.syncPercent < 10 || saved.syncPercent > 100)
       saved.syncPercent = base.syncPercent
     saved.discord = saved.discord === true
+    saved.skipExtras = saved.skipExtras === true
+    saved.manualSync = saved.manualSync === true
+    saved.episodeAlerts = saved.episodeAlerts !== false
+    saved.episodeTags = saved.episodeTags !== false
     saved.discordHidePaused = saved.discordHidePaused === true
     delete saved.discordId
     // Version 0.1.0 stored automatic theme selection as a skin.

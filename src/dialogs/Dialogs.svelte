@@ -23,6 +23,7 @@
   import LocateEpisode from './LocateEpisode.svelte'
   import Measure from './Measure.svelte'
   import MergeLists from './MergeLists.svelte'
+  import SeasonParts from './SeasonParts.svelte'
   import OfflineFolder from './OfflineFolder.svelte'
   import OtherVersion from './OtherVersion.svelte'
   import Queue from './Queue.svelte'
@@ -42,6 +43,7 @@
     anime: Anime,
     activity: Activity,
     merge: MergeLists,
+    parts: SeasonParts,
     roulette: Roulette,
     forgetFolder: ForgetFolder,
     saveSettings: SaveSettings,
@@ -92,6 +94,7 @@
         dialogs.name === 'anime' ||
         dialogs.name === 'activity' ||
         dialogs.name === 'merge' ||
+        dialogs.name === 'parts' ||
         dialogs.name === 'roulette')
     )
       dialogs.name = undefined

@@ -8,6 +8,7 @@
   import { dialogs } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
   import { notices } from '../state/notices.svelte'
+  import { preferences } from '../state/preferences.svelte'
 
   let { list }: { list: ListSync } = $props()
   let confirming = $state(false)
@@ -108,9 +109,11 @@
     <small>{t('tracking.pending', { n: list.pending.length })}</small>
     {#if !confirming}
       <div class="actions">
-        <button class="btn outline" disabled={!!list.busy} onclick={() => list.sync()}>
-          <RefreshCw size={16} />{t('tracking.retry')}
-        </button>
+        {#if !preferences.saved.manualSync}
+          <button class="btn outline" disabled={!!list.busy} onclick={() => list.sync()}>
+            <RefreshCw size={16} />{t('tracking.retry')}
+          </button>
+        {/if}
         <button class="btn" disabled={!!list.busy} onclick={() => list.run('connect')}
           >{t('tracking.renew')}</button
         >
@@ -125,6 +128,16 @@
       >
         <ScanSearch size={16} />{episodeTitle(job)}
       </button>
+      {#if preferences.saved.manualSync && !confirming}
+        <div class="actions">
+          <button class="btn outline" disabled={!m || !!list.busy} onclick={() => list.run('sync', job)}
+            >{t('tracking.send')}</button
+          >
+          <button class="btn plain" disabled={!!list.busy} onclick={() => list.run('sync', job, true)}
+            >{t('tracking.discard')}</button
+          >
+        </div>
+      {/if}
     {/each}
   {/if}
 </div>

@@ -1,6 +1,6 @@
 /** The version whose highlights are shown. Change it together with the list below. */
-export const edition = '0.9.0'
-export const highlights = ['merge', 'stats', 'watched', 'identify'] as const
+export const edition = '0.10.0'
+export const highlights = ['episodes', 'alerts', 'merge', 'parts'] as const
 export type Highlight = (typeof highlights)[number]
 
 /** New installations start with the tutorial, so nothing is news to them. */

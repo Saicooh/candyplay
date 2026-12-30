@@ -8,6 +8,7 @@
     name:
       | 'resume'
       | 'autoNext'
+      | 'skipExtras'
       | 'skipIntro'
       | 'spoilers'
       | 'discord'
@@ -19,6 +20,9 @@
       | 'lossless'
       | 'fps'
       | 'metadata'
+      | 'manualSync'
+      | 'episodeAlerts'
+      | 'episodeTags'
       | 'updates'
     title: string
     note?: string

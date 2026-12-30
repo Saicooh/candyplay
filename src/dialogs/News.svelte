@@ -1,27 +1,20 @@
 <script lang="ts">
-  import { ArrowLeftRight, ChartColumn, Files, ListChecks } from '@lucide/svelte'
+  import { ArrowLeftRight, Bell, ListFilter, Split } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { highlights, type Highlight } from '../lib/news'
   import ResourceLink from '../settings/ResourceLink.svelte'
   import { dialogs } from '../state/dialogs.svelte'
-  import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import NewsPreview from './NewsPreview.svelte'
 
-  const icons = { merge: ArrowLeftRight, stats: ChartColumn, watched: ListChecks, identify: Files }
+  const icons = { merge: ArrowLeftRight, alerts: Bell, episodes: ListFilter, parts: Split }
   const entries = highlights.map((name) => ({ name, icon: icons[name] }))
   let chosen = $state<Highlight>(highlights[0])
-  function statistics() {
-    router.go('lists')
-    router.stats = true
-  }
   function visit() {
     dialogs.close()
     if (chosen === 'merge') router.go('settings', 'integrations')
-    else if (chosen === 'stats') {
-      if (preferences.dirty) router.ask(statistics, { view: 'lists' })
-      else statistics()
-    } else router.go(chosen === 'watched' ? 'library' : 'folders')
+    else if (chosen === 'episodes') router.go('settings', 'playback')
+    else router.go(chosen === 'parts' ? 'library' : 'home')
   }
 </script>
 

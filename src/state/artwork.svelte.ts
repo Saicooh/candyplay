@@ -69,6 +69,9 @@ class Artwork {
       if (row.pinned) this.pins.set(key, row.anime?.selection ?? { source: 'local', id: 0 })
     }
   }
+  async reloadParts() {
+    await this.load()
+  }
 
   async sync(series: Series[], focus: Media | undefined, enabled: boolean) {
     if (!native) return

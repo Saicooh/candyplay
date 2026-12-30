@@ -1,4 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
+import { afterExtras, isExtra, offsetOf } from '../lib/episodeTags'
+import { guide, guideId } from '../state/episodeTags'
 import { episodeName, place, reached } from '../lib/format'
 import { t } from '../lib/i18n'
 import { nextEpisode, sameEdition } from '../lib/series'
@@ -44,11 +46,50 @@ export const elsewhere = $state({ at: 0, apart: 0, privacy: {} as Privacy })
 
 const video = shortcuts.filter((s) => s.where === 'video')
 
-function lists(m: Media) {
+function lists(m: Media, hidden: boolean, signal: AbortSignal) {
   const usable = (e: Media) => !library.unavailable(e)
   const all = (library.ownerOf(m)?.items ?? []).map((e) => sameEdition(e, m, usable))
   const next = nextEpisode(all, m, usable)
+  const prefs = preferences.saved
+  const id = prefs.autoNext && prefs.skipExtras && guideId(m)
+  let autoTarget
+  let guideToken: string | undefined
+  let autoNext = prefs.autoNext
+  if (id && next && !next.gap && next.media.season === m.season) {
+    const tag = (n: number) => guide.cached(id, offsetOf(n))?.[n]
+    const target = () =>
+      isExtra(tag(next.media.episode)) ? afterExtras(all, m, tag, usable) : next.media
+    const initial = target()
+    if (!initial) autoNext = false
+    else if (initial.id !== next.media.id) autoTarget = { id: initial.id, label: place(initial) }
+
+    // The first lookup can take several seconds. Start immediately with the saved
+    // guide and let mpv use the new result only at the end of this video.
+    if (!hidden) {
+      const token = crypto.randomUUID()
+      guideToken = token
+      const refresh = async () => {
+        let offset = offsetOf(next.media.episode)
+        while (!signal.aborted) {
+          await guide.load(id, offset)
+          if (signal.aborted) return
+          const updated = target()
+          if (updated && offsetOf(updated.episode) > offset) {
+            offset += 100
+            continue
+          }
+          if (updated?.id !== initial?.id)
+            await invoke('update_autoplay', { token, target: updated?.id ?? null })
+          return
+        }
+      }
+      void refresh().catch(() => {})
+    }
+  }
   return {
+    autoNext,
+    autoTarget,
+    guideToken,
     next: next ? { id: next.media.id, label: place(next.media), gap: next.gap } : null,
     episodes: all
       .filter((e) => e.season === m.season)
@@ -65,13 +106,18 @@ function lists(m: Media) {
   }
 }
 
-function options(m: Media, { restart, at, hidden, hideDiscord }: Start, carried: Partial<Outcome>) {
+function options(
+  m: Media,
+  { restart, at, hidden, hideDiscord }: Start,
+  carried: Partial<Outcome>,
+  signal: AbortSignal,
+) {
   const prefs = preferences.saved
   return {
     ...prefs,
     discord: prefs.discord && !hidden && !m.unsure,
     hideDiscord: !!hideDiscord,
-    ...lists(m),
+    ...lists(m, !!hidden, signal),
     tuning,
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
     skin: prefs.skinAuto ? (preferences.light ? 'sakura' : 'midnight') : prefs.skin,
@@ -134,11 +180,14 @@ export async function play(media: Media, start: Start = {}) {
         originalFullscreen = (await win?.isFullscreen()) ?? false
         playback.active = true
       }
-      const opts = options(m, start, carried)
+      const session = new AbortController()
+      const opts = options(m, start, carried, session.signal)
       if (opts.discord && !opts.hideDiscord && opts.metadata) {
         void artwork.refreshPoster(m).catch(() => {})
       }
-      const result: Outcome = await invoke('play', { id: m.id, options: opts })
+      const result = await invoke<Outcome>('play', { id: m.id, options: opts }).finally(() =>
+        session.abort(),
+      )
       await library.reload()
       if (
         !start.hidden &&
