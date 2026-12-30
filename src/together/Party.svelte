@@ -47,7 +47,6 @@
         <button class="btn primary" onclick={chooseFile}><FolderOpen />{t('actions.openFile')}</button>
       {:else}
         <h2>{t('room.idle.wait', { host: room.nameOf(view.host) })}</h2>
-        <p>{t('room.idle.opens')}</p>
       {/if}
     </section>
   {/if}

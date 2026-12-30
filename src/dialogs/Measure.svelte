@@ -46,7 +46,6 @@
       : tested
         ? t('dialogs.measure.testing', { scale: scales[tested] })
         : t('dialogs.measure.testingResult')}
-    {t('dialogs.measure.firstTime')}
   </p>
   <div class="bar wide"><i style:width={(100 * step[0]) / (step[1] || 1) + '%'}></i></div>
 {:else if result && best}

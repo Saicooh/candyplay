@@ -30,7 +30,6 @@
   <label class="described">
     <span>
       {t('settings.playback.discordCatalog')}
-      <small>{t('settings.playback.discordCatalogNote')}</small>
     </span>
     <select
       aria-label={t('settings.playback.discordCatalog')}
@@ -40,11 +39,7 @@
       <option value="mal">MyAnimeList</option>
     </select>
   </label>
-  <Toggle
-    name="discordHidePaused"
-    title={t('settings.playback.discordHidePaused')}
-    note={t('settings.playback.discordHidePausedNote')}
-  />
+  <Toggle name="discordHidePaused" title={t('settings.playback.discordHidePaused')} />
   <Toggle
     name="discordThumbs"
     title={t('settings.playback.discordThumbs')}
@@ -66,9 +61,7 @@
 {#if native && preferences.draft?.discord}
   <div class="line">
     <small role="status">
-      {checking
-        ? t('settings.playback.discordChecking')
-        : result || t('settings.playback.discordTestNote')}
+      {checking ? t('settings.playback.discordChecking') : result}
     </small>
     <button class="btn outline" onclick={check} disabled={checking}>
       {t('settings.playback.discordTest')}

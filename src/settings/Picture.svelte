@@ -42,7 +42,6 @@
           <input type="radio" name="smooth" value={false} bind:group={prefs.smooth} />
           {t('player.modes.original')}
         </span>
-        <small>{t('settings.playback.smoothOff')}</small>
       </label>
       <label class="box">
         <span class="trail" aria-hidden="true">
@@ -54,10 +53,9 @@
           {#if checking}{t('player.modes.smooth')}
           {:else}{t(generates ? 'settings.playback.smoothLs' : 'settings.playback.smoothMpv')}{/if}
         </span>
-        <small role="status">
-          {#if checking}<span class="skeleton">{t('settings.playback.lsChecking')}</span>
-          {:else}{t(generates ? 'settings.playback.generator' : 'settings.playback.blend')}{/if}
-        </small>
+        {#if checking}
+          <small role="status"><span class="skeleton">{t('settings.playback.lsChecking')}</span></small>
+        {/if}
       </label>
     </div>
     {#if !checking && engine?.installed && engine.supported}
@@ -81,7 +79,7 @@
         {/if}
       </div>
     {/if}
-    <Toggle name="fps" title={t('settings.playback.fps')} note={t('settings.playback.fpsNote')} />
+    <Toggle name="fps" title={t('settings.playback.fps')} />
     <p>
       {beforeKeys}<kbd
         >{keyCaps(prefs.keys.compare).join(' + ') ||

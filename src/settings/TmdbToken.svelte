@@ -88,8 +88,6 @@
       {t('settings.library.token.removing')}
     {:else if pending}
       {t('settings.library.token.pending')}
-    {:else if saved}
-      {t('settings.library.token.replace')}
     {:else if preferences.tokenSource === 'environment'}
       {t('settings.library.token.priority')}
     {:else if preferences.tokenSource === 'unavailable'}

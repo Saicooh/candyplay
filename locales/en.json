@@ -283,7 +283,7 @@
       "searchNote": "Sends the title in the file or folder name to AniList and TMDB, even if it isn't anime. Checks MyAnimeList and AnimeFillerList for filler and recaps. Also shows airing schedules and new anime on Home.",
       "remaining": "Info pending for {n} series",
       "tags": "Label filler and recaps",
-      "tagsNote": "Filter, count and relabel episodes. Automatic labels require metadata lookup. Set up filler skipping under Playback.",
+      "tagsNote": "Automatic labels require metadata lookup.",
       "providers": "Providers",
       "anilistNote": "Covers, synopses and genres.",
       "standard": "Default",
@@ -303,7 +303,6 @@
         "hide": "Hide token",
         "removing": "It will be removed from Windows when you save.",
         "pending": "Save your changes to use this token.",
-        "replace": "Paste another token to replace it.",
         "priority": "A token saved here will take priority.",
         "unavailable": "Windows couldn't read the TMDB credentials.",
         "stored": "It's stored in Windows Credential Manager."
@@ -327,18 +326,15 @@
       "discord": "Show what I watch on Discord",
       "discordNote": "Shares the series, episode and progress with the Discord desktop app. Videos without series info don't show their title. Playing without history keeps everything private.",
       "discordHidePaused": "Hide activity when paused",
-      "discordHidePausedNote": "Your activity reappears on Discord when you resume playback.",
       "discordThumbs": "Show an episode thumbnail",
       "discordThumbsNote": "Uses the episode image from TVMaze instead of the series cover. With “Hide spoilers” on, it appears once you're a fifth of the way through the episode.",
       "discordUpload": "Upload a frame if there's no image",
       "discordUploadNote": "Uploads a frame from the video to a public image host so Discord can show it. Anyone with the link can see it.",
       "discordInvite": "Let others join my rooms from Discord",
       "discordCatalog": "Anime link",
-      "discordCatalogNote": "If the selected site has no matching entry, the link is hidden.",
       "discordJoin": "Join",
       "discordInviteNote": "While in a room, use + in a Discord chat to invite others. People can also join from your profile. Choose “With my approval” to decide who gets in.",
       "discordTest": "Test connection",
-      "discordTestNote": "Check the connection without showing activity on your profile.",
       "discordChecking": "Connecting to Discord…",
       "discordConnected": "Discord is connected and supports room invites.",
       "discordLimited": "This client doesn't support invites. Open the Discord desktop app or use Copy code in the room.",
@@ -369,11 +365,10 @@
       "measureAgain": "Test again",
       "scale": "Upscaling",
       "lossless": "Use Lossless Scaling",
-      "losslessNote": "Available on this PC. Smooth mode uses mpv interpolation if the video or display is incompatible.",
+      "losslessNote": "Smooth mode uses mpv interpolation if the video or display is incompatible.",
       "losslessUnsupported": "Lossless Scaling is installed, but this copy of Candyplay doesn't include the player that uses it.",
       "losslessMissing": "Smooth mode works with mpv. Install Lossless Scaling to enable frame generation for compatible videos.",
       "fps": "Show FPS",
-      "fpsNote": "Shows the video frame rate and the output rate when frames are generated, for example 24 → 120 FPS.",
       "smoothNote": "Smooth mode makes motion smoother. Compare the last 10 seconds with {keys}.",
       "tuning": "{name} options",
       "tuningMore": "More {name} options",
@@ -385,9 +380,6 @@
       "lsPreview": "Open the Windows app to check availability.",
       "smoothLs": "Smooth with Lossless Scaling",
       "smoothMpv": "Smooth with mpv",
-      "smoothOff": "The video plays with its original frames.",
-      "generator": "Generates extra frames when the video and display support it.",
-      "blend": "mpv smooths motion by matching playback to your display’s refresh rate.",
       "quality": "Image quality",
       "discordPlaying": "While playing",
       "discordPaused": "While paused",
@@ -398,7 +390,6 @@
       "full": "{language} (full)",
       "off": "Off",
       "keepStyle": "Keep the original style",
-      "keepStyleNote": "Subtitles keep their own design and position.",
       "unstyled": "For unstyled subtitles",
       "custom": "Custom style",
       "size": "Size",
@@ -438,7 +429,6 @@
       "project": "Project on GitHub",
       "licenses": "Third-party licenses",
       "author": "Created by Saicooh",
-      "tech": "Video playback by mpv. Built with Tauri and Svelte.",
       "release": "Release notes",
       "help": "Help and resources",
       "report": "Error report"
@@ -607,7 +597,6 @@
       "noInfo": "No info linked",
       "animeTitle": "Anime title",
       "search": "Search",
-      "sources": "Searches {sources} by title.",
       "searching": "Searching…",
       "choose": "Choose the result that matches this season.",
       "noResults": "No results. Try the original title.",
@@ -621,7 +610,6 @@
     "interrupted": {
       "title": "Playback interrupted",
       "at": "The video stopped at {time}",
-      "text": "The player closed unexpectedly.",
       "kept": "Your progress is still saved.",
       "back": "Back to the series",
       "retry": "Retry from {time}"
@@ -648,7 +636,6 @@
       "found": "We found a possible file",
       "chooseAnother": "Choose another file",
       "review": "Review match",
-      "text": "Choose the file to resume the episode without losing your progress.",
       "choose": "Choose file"
     },
     "remove": {
@@ -773,7 +760,6 @@
       "starting": "Starting…",
       "testing": "Testing {scale}…",
       "testingResult": "Testing the result…",
-      "firstTime": "The first time takes about half a minute.",
       "advice": "We recommend {mode} with {scale} upscaling.",
       "smooth": "Smooth",
       "original": "Original",
@@ -842,13 +828,13 @@
     },
     "episodeTag": {
       "title": "Edit episode label",
-      "note": "Your choice applies to all copies of this episode on this PC. It affects the filter and autoplay.",
+      "note": "It affects the filter and autoplay.",
       "auto": "Use episode guide",
       "error": "Could not save the label on this PC."
     },
     "syncHistory": {
       "title": "Sync history",
-      "note": "Candyplay keeps up to 20 changes per account and 20 imports until you close the app. Undo each destination separately, starting with the latest change for each series.",
+      "note": "Candyplay keeps up to 20 changes per account and 20 imports until you close the app.",
       "imported": {
         "one": "1 episode marked watched",
         "other": "{n} episodes marked watched"
@@ -971,7 +957,6 @@
   "tuning": {
     "sharpness": "Sharpness",
     "denoise": "Don't sharpen noise",
-    "denoiseNote": "Keeps grain and compression from standing out.",
     "halos": "Avoid halos",
     "halosNote": "Removes bright edges next to lines.",
     "limit": "Maximum upscaling",
@@ -993,7 +978,6 @@
     "size": "Network size",
     "sizeNote": "Each step up is harder on the graphics card.",
     "model": "Model",
-    "modelNote": "LSFG 4 is the newest.",
     "light": "LSFG 3.1 light",
     "frames": "Frame multiplier",
     "display": "Match the display",
@@ -1715,10 +1699,9 @@
   },
   "welcome": {
     "title": "Your library\nstarts here",
-    "description": "Open a video on your computer or add a folder to organize your shows by season.",
     "drop": "Or drop your videos here",
     "example": "View example library",
-    "exampleNote": "For browsing only. No videos included."
+    "exampleNote": "No videos included."
   },
   "hero": {
     "episodeOf": "{episode} of {total}",
@@ -1837,7 +1820,6 @@
     "explorer": "Open in File Explorer",
     "move": "Change location",
     "empty": "Where do you keep your series?",
-    "choose": "Choose a folder on your PC or network.",
     "select": "Select several to identify them together.",
     "pick": "Select {file}",
     "together": "Identify {n} together"
@@ -1880,7 +1862,7 @@
   },
   "tracking": {
     "title": "Sync progress",
-    "note": "Connect one or both accounts. Choose when to update your lists during playback. Your library marks an episode as watched when it ends.",
+    "note": "Your library marks an episode as watched when it ends.",
     "connect": "Sign in with {service}",
     "disconnect": "Disconnect",
     "renew": "Renew access",
@@ -2363,8 +2345,7 @@
       "force": "Start without waiting"
     },
     "idle": {
-      "wait": "{host} will choose the episode.",
-      "opens": "It will open here as soon as they do."
+      "wait": "{host} will choose the episode."
     },
     "note": {
       "missing": "This episode is not in your library. If you have it, choose the file.",

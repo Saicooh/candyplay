@@ -172,7 +172,6 @@
   <div class="empty">
     <FolderOpen />
     <h2>{t('folders.empty')}</h2>
-    <p>{t('folders.choose')}</p>
     <button class="btn primary" onclick={addFolder}><FolderPlus />{t('common.addFolder')}</button>
   </div>
 {/if}

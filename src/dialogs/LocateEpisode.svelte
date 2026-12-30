@@ -34,7 +34,6 @@
     </button>
   </div>
 {:else}
-  <p>{t('dialogs.locate.text')}</p>
   <p>{m.path}</p>
   <div class="actions end">
     <button class="btn plain" onclick={dialogs.close}>{t('common.cancel')}</button>

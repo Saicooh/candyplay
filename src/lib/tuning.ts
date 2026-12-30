@@ -22,7 +22,6 @@ export const tuning: Record<string, Option[]> = {
     {
       id: 'denoise',
       name: t('tuning.denoise'),
-      note: t('tuning.denoiseNote'),
       value: true,
     },
     {
@@ -124,7 +123,6 @@ export const tuning: Record<string, Option[]> = {
     {
       id: 'model',
       name: t('tuning.model'),
-      note: t('tuning.modelNote'),
       value: '4',
       choices: [
         ['4', 'LSFG 4'],

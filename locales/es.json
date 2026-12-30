@@ -286,7 +286,7 @@
         "other": "{n} fichas pendientes"
       },
       "tags": "Indicar relleno y resúmenes",
-      "tagsNote": "Filtra, cuenta y corrige episodios. Las etiquetas automáticas requieren la búsqueda de fichas. El salto de relleno se configura en Reproducción.",
+      "tagsNote": "Las etiquetas automáticas requieren la búsqueda de fichas.",
       "providers": "Proveedores",
       "anilistNote": "Portadas, sinopsis y géneros.",
       "standard": "Predeterminado",
@@ -306,7 +306,6 @@
         "hide": "Ocultar token",
         "removing": "Se eliminará de Windows al guardar.",
         "pending": "Guarda los cambios para usar este token.",
-        "replace": "Pega otro token para reemplazarlo.",
         "priority": "El token que guardes aquí tendrá prioridad.",
         "unavailable": "Windows no pudo leer las credenciales de TMDB.",
         "stored": "Se guarda en las credenciales de Windows."
@@ -330,18 +329,15 @@
       "discord": "Mostrar lo que veo en Discord",
       "discordNote": "Comparte la serie, el episodio y el progreso con Discord de escritorio. Si el vídeo no tiene ficha, no muestra su título. Se oculta al reproducir sin historial.",
       "discordHidePaused": "Ocultar actividad al pausar",
-      "discordHidePausedNote": "La actividad vuelve a aparecer en Discord cuando reanudas el vídeo.",
       "discordThumbs": "Mostrar una miniatura del episodio",
       "discordThumbsNote": "Usa la imagen del episodio en TVMaze en lugar de la portada de la serie. Con «Ocultar spoilers», aparece cuando ya has visto una quinta parte del episodio.",
       "discordUpload": "Subir un fotograma si no hay imagen",
       "discordUploadNote": "Sube un fotograma del vídeo a un servicio público de imágenes para que Discord pueda mostrarlo. Quien tenga el enlace podrá verlo.",
       "discordInvite": "Permitir que entren a mis salas desde Discord",
       "discordCatalog": "Enlace del anime",
-      "discordCatalogNote": "Si el sitio elegido no tiene una ficha para este anime, se oculta el enlace.",
       "discordJoin": "Unirse",
       "discordInviteNote": "Desde una sala, usa el + de un chat de Discord para invitar. También pueden unirse desde tu perfil. Elige «Con mi permiso» para decidir quién entra.",
       "discordTest": "Probar conexión",
-      "discordTestNote": "Comprueba la conexión sin mostrar actividad en tu perfil.",
       "discordChecking": "Conectando con Discord…",
       "discordConnected": "Discord está conectado y admite invitaciones de sala.",
       "discordLimited": "El cliente conectado no admite invitaciones. Abre Discord de escritorio o usa Copiar código en la sala.",
@@ -372,11 +368,10 @@
       "measureAgain": "Repetir",
       "scale": "Escalado",
       "lossless": "Usar Lossless Scaling",
-      "losslessNote": "Disponible en este equipo. Si el vídeo o la pantalla no son compatibles, Fluido usa la interpolación de mpv.",
+      "losslessNote": "Si el vídeo o la pantalla no son compatibles, Fluido usa la interpolación de mpv.",
       "losslessUnsupported": "Lossless Scaling está instalado, pero esta copia de Candyplay no incluye el reproductor que lo usa.",
       "losslessMissing": "Fluido funciona con mpv. Si instalas Lossless Scaling, también podrás generar fotogramas en vídeos compatibles.",
       "fps": "Mostrar FPS",
-      "fpsNote": "Muestra los FPS del vídeo y, cuando se generan fotogramas, los de salida. Por ejemplo, 24 → 120 FPS.",
       "smoothNote": "El modo Fluido suaviza el movimiento. Compara los últimos 10 segundos con {keys}.",
       "tuning": "Opciones de {name}",
       "tuningMore": "Más opciones de {name}",
@@ -388,9 +383,6 @@
       "lsPreview": "Candyplay comprueba si está disponible al abrir la aplicación de Windows.",
       "smoothLs": "Fluido con Lossless Scaling",
       "smoothMpv": "Fluido con mpv",
-      "smoothOff": "El vídeo se reproduce con sus fotogramas originales.",
-      "generator": "Genera fotogramas adicionales cuando el vídeo y la pantalla lo permiten.",
-      "blend": "mpv suaviza el movimiento al adaptar el vídeo a la frecuencia de tu pantalla.",
       "quality": "Calidad de imagen",
       "discordPlaying": "Al reproducir",
       "discordPaused": "En pausa",
@@ -401,7 +393,6 @@
       "full": "{language} completo",
       "off": "Desactivados",
       "keepStyle": "Respetar el estilo original",
-      "keepStyleNote": "Mantiene el diseño y la posición de los subtítulos.",
       "unstyled": "Para subtítulos sin estilo",
       "custom": "Estilo personalizado",
       "size": "Tamaño",
@@ -441,7 +432,6 @@
       "project": "Proyecto en GitHub",
       "licenses": "Licencias de terceros",
       "author": "Creado por Saicooh",
-      "tech": "Reproducción con mpv. Interfaz creada con Tauri y Svelte.",
       "release": "Notas de la versión",
       "help": "Ayuda y recursos",
       "report": "Informe de errores"
@@ -613,7 +603,6 @@
       "noInfo": "Sin ficha vinculada",
       "animeTitle": "Título del anime",
       "search": "Buscar",
-      "sources": "Se consulta el título en {sources}.",
       "searching": "Buscando…",
       "choose": "Elige la ficha que corresponde a esta temporada.",
       "noResults": "Sin resultados. Prueba con el título original.",
@@ -627,7 +616,6 @@
     "interrupted": {
       "title": "Reproducción interrumpida",
       "at": "El vídeo se detuvo en {time}",
-      "text": "El reproductor se cerró de forma inesperada.",
       "kept": "Tu progreso sigue guardado.",
       "back": "Volver a la serie",
       "retry": "Reintentar desde {time}"
@@ -657,7 +645,6 @@
       "found": "Encontramos un posible archivo",
       "chooseAnother": "Elegir otro archivo",
       "review": "Revisar vínculo",
-      "text": "Elige el archivo para retomar el episodio sin perder tu progreso.",
       "choose": "Elegir archivo"
     },
     "remove": {
@@ -782,7 +769,6 @@
       "starting": "Empezando…",
       "testing": "Probando {scale}…",
       "testingResult": "Probando el resultado…",
-      "firstTime": "La primera vez tarda cerca de medio minuto.",
       "advice": "Te recomendamos {mode} con escalado {scale}.",
       "smooth": "Fluido",
       "original": "Original",
@@ -851,13 +837,13 @@
     },
     "episodeTag": {
       "title": "Corregir etiqueta",
-      "note": "Tu elección se guarda en este equipo para todas las versiones del episodio. Afecta al filtro y a la reproducción automática.",
+      "note": "Afecta al filtro y a la reproducción automática.",
       "auto": "Usar la guía",
       "error": "No se pudo guardar la etiqueta en este equipo."
     },
     "syncHistory": {
       "title": "Historial de sincronización",
-      "note": "Hasta 20 cambios por cuenta y 20 importaciones durante esta sesión. Deshaz cada destino por separado, empezando por el cambio más reciente de cada serie.",
+      "note": "Hasta 20 cambios por cuenta y 20 importaciones durante esta sesión.",
       "imported": {
         "one": "1 episodio marcado como visto",
         "other": "{n} episodios marcados como vistos"
@@ -977,7 +963,6 @@
   "tuning": {
     "sharpness": "Nitidez",
     "denoise": "No enfocar el ruido",
-    "denoiseNote": "Evita marcar el grano y los restos de compresión.",
     "halos": "Evitar halos",
     "halosNote": "Quita los bordes claros junto a las líneas.",
     "limit": "Ampliación máxima",
@@ -999,7 +984,6 @@
     "size": "Tamaño de la red",
     "sizeNote": "Cada paso pide más a la tarjeta gráfica.",
     "model": "Modelo",
-    "modelNote": "LSFG 4 es el más reciente.",
     "light": "LSFG 3.1 ligero",
     "frames": "Imágenes por fotograma",
     "display": "Las que pida la pantalla",
@@ -1721,10 +1705,9 @@
   },
   "welcome": {
     "title": "Tu biblioteca\nempieza aquí",
-    "description": "Abre un vídeo de tu equipo o añade una carpeta para organizar tus series por temporada.",
     "drop": "O arrastra tus vídeos aquí",
     "example": "Ver biblioteca de ejemplo",
-    "exampleNote": "Solo para explorar. No incluye vídeos."
+    "exampleNote": "No incluye vídeos."
   },
   "hero": {
     "episodeOf": "{episode} de {total}",
@@ -1843,7 +1826,6 @@
     "explorer": "Abrir en el Explorador",
     "move": "Cambiar ubicación",
     "empty": "¿Dónde guardas tus series?",
-    "choose": "Elige una carpeta de tu equipo o de la red.",
     "select": "Selecciona varios para identificarlos juntos.",
     "pick": "Seleccionar {file}",
     "together": "Identificar {n} juntos"
@@ -1886,7 +1868,7 @@
   },
   "tracking": {
     "title": "Sincronizar progreso",
-    "note": "Conecta una o ambas cuentas. Elige en qué momento del vídeo se actualizarán tus listas. Tu biblioteca marca el episodio como visto al terminar.",
+    "note": "Tu biblioteca marca el episodio como visto al terminar.",
     "connect": "Iniciar sesión con {service}",
     "disconnect": "Desconectar",
     "renew": "Renovar permiso",
@@ -2372,8 +2354,7 @@
       "force": "Empezar sin esperar"
     },
     "idle": {
-      "wait": "{host} elegirá el episodio.",
-      "opens": "Se abrirá aquí en cuanto lo elija."
+      "wait": "{host} elegirá el episodio."
     },
     "note": {
       "missing": "No encuentro este episodio en tu biblioteca. Si lo tienes, elige el archivo.",

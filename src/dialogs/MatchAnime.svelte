@@ -88,12 +88,7 @@
     ><Search />{t('dialogs.match.search')}</button
   >
 </form>
-<p class="feedback" role="status">
-  {message ||
-    t('dialogs.match.sources', {
-      sources: artwork.tmdb ? t('dialogs.match.bothSources') : 'AniList',
-    })}
-</p>
+<p class="feedback" role="status">{message}</p>
 <div class="matches" aria-busy={busy}>
   {#if searching}<LoadingRows rows={6} />{/if}
   {#each results as a}

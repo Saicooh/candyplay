@@ -16,7 +16,7 @@
   }
 </script>
 
-<p>{t('dialogs.interrupted.text')}<br />{t('dialogs.interrupted.kept')}</p>
+<p>{t('dialogs.interrupted.kept')}</p>
 <div class="actions end">
   <button class="btn" onclick={() => returnTo(m)}><ArrowLeft />{t('dialogs.interrupted.back')}</button>
   <button class="btn primary" onclick={retry}>

@@ -16,7 +16,6 @@
     <img class="mark" src="/candy.svg" alt="" />
     <div class="intro">
       <h1>{t('welcome.title')}</h1>
-      <p>{t('welcome.description')}</p>
     </div>
     <div class="actions">
       <button class="btn primary" onclick={chooseFile}><FolderOpen />{t('actions.openFile')}</button
@@ -52,15 +51,6 @@
   }
   h1 {
     white-space: pre-line;
-  }
-  .intro p {
-    max-width: min(24rem, 43vw);
-    margin-top: 0.85rem;
-    color: inherit;
-    opacity: 0.86;
-    font-size: 1.1rem;
-    line-height: 1.5;
-    text-wrap: pretty;
   }
   .example p {
     color: var(--secondary);

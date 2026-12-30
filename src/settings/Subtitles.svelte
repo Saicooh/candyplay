@@ -51,11 +51,7 @@
           {v === 'auto' ? n : t('settings.subtitles.full', { language: n })}
         </option>{/each}<option value="no">{t('settings.subtitles.off')}</option>
     </select>
-    <Toggle
-      name="subtitleStyle"
-      title={t('settings.subtitles.keepStyle')}
-      note={t('settings.subtitles.keepStyleNote')}
-    />
+    <Toggle name="subtitleStyle" title={t('settings.subtitles.keepStyle')} />
     <hr />
     <h2>{t(prefs.subtitleStyle ? 'settings.subtitles.unstyled' : 'settings.subtitles.custom')}</h2>
     <div class="choice">
