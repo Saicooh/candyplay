@@ -283,6 +283,8 @@
       "discordNote": "Shares the series, episode and progress with the Discord desktop app. Videos without series info don't show their title. Playing without history keeps everything private.",
       "discordHidePaused": "Hide activity when paused",
       "discordHidePausedNote": "Your activity reappears on Discord when you resume playback.",
+      "discordInvite": "Let others join my rooms from Discord",
+      "discordInviteNote": "While you're in a room, your activity shows a button with the invitation. Anyone who can see your profile can use it.",
       "discordTest": "Test connection",
       "discordTestNote": "Check the connection without showing activity on your profile.",
       "discordChecking": "Connecting to Discord…",
@@ -2190,7 +2192,11 @@
       "link": "Copy link",
       "code": "Copy code",
       "copied": "Copied",
-      "closed": "Nobody else can join right now."
+      "closed": "Nobody else can join right now.",
+      "discordOn": "Your Discord activity has a button to join the room.",
+      "discordChange": "Change",
+      "discordOff": "You can also put a button to join on your Discord profile.",
+      "discordTurnOn": "Turn on in Settings"
     },
     "chat": {
       "title": "Chat",

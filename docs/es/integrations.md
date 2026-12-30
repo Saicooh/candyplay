@@ -93,4 +93,10 @@ Para ocultar tu actividad en algunos momentos:
 - Activa **Ocultar actividad al pausar** en **Ajustes → Integraciones** para que la serie desaparezca mientras el vídeo está en pausa. Volverá a mostrarse al reanudarlo.
 - Desmarca **Más opciones → Mostrar en Discord** en el reproductor para ocultarla hasta que vuelvas a la biblioteca. Candyplay seguirá guardando tu progreso.
 
+### Invitar a una sala
+
+Activa **Permitir que entren a mis salas desde Discord** en la misma sección. Mientras estás en una sala, tu actividad muestra cuántas personas hay y el botón **Join the room**, que abre la invitación. Aparece también antes de poner un episodio.
+
+Discord recibe el enlace de la sala, y cualquiera que vea tu perfil puede usarlo. Crea la sala con **Con mi permiso** si quieres decidir quién entra. El botón desaparece si cierras la puerta de la sala o si ocultas la actividad. Discord no te muestra tus propios botones, así que pide a otra persona que lo compruebe.
+
 Los episodios que ves con **Reproducir sin historial** nunca aparecen en Discord.

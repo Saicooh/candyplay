@@ -286,6 +286,8 @@
       "discordNote": "Comparte la serie, el episodio y el progreso con Discord de escritorio. Si el vídeo no tiene ficha, no muestra su título. Se oculta al reproducir sin historial.",
       "discordHidePaused": "Ocultar actividad al pausar",
       "discordHidePausedNote": "La actividad vuelve a aparecer en Discord cuando reanudas el vídeo.",
+      "discordInvite": "Permitir que entren a mis salas desde Discord",
+      "discordInviteNote": "Mientras estás en una sala, tu actividad muestra un botón con la invitación. Puede usarlo cualquiera que vea tu perfil.",
       "discordTest": "Probar conexión",
       "discordTestNote": "Comprueba la conexión sin mostrar actividad en tu perfil.",
       "discordChecking": "Conectando con Discord…",
@@ -2199,7 +2201,11 @@
       "link": "Copiar enlace",
       "code": "Copiar código",
       "copied": "Copiado",
-      "closed": "Ahora no puede entrar nadie más."
+      "closed": "Ahora no puede entrar nadie más.",
+      "discordOn": "Tu actividad de Discord tiene un botón para entrar en la sala.",
+      "discordChange": "Cambiar",
+      "discordOff": "También puedes poner un botón para entrar en tu perfil de Discord.",
+      "discordTurnOn": "Activar en Ajustes"
     },
     "chat": {
       "title": "Chat",

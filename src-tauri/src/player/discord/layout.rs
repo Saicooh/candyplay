@@ -1,5 +1,5 @@
 use super::{Episode, APPLICATION_ID};
-use crate::artwork;
+use crate::{artwork, room::Party};
 use regex::Regex;
 use serde_json::{json, Value};
 use std::sync::LazyLock;
@@ -107,6 +107,31 @@ pub(super) fn unmatched() -> Value {
         "type": 3, "instance": false, "status_display_type": 2,
         "details": "Watching a video", "assets": {"large_image": LOGO.as_str()}
     })
+}
+
+/// Before the player opens there is nothing to say about the episode.
+pub(super) fn lobby() -> Value {
+    json!({
+        "type": 3, "instance": false, "status_display_type": 2,
+        "details": "Watching together", "state": "Choosing an episode",
+        "assets": {"large_image": LOGO.as_str()}
+    })
+}
+
+/// Discord has invitations of its own, but not every client has them and they leave no room for buttons.
+pub(super) fn invite(card: &mut Value, party: &Party) {
+    card["party"] = json!({"id": party.id, "size": [party.people, party.seats]});
+    let Some(link) = &party.link else { return };
+    let mut buttons = vec![json!({"label": "Join the room", "url": link})];
+    buttons.extend(
+        card["buttons"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .take(1)
+            .cloned(),
+    );
+    card["buttons"] = json!(buttons);
 }
 
 pub(super) fn indicator(card: &mut Value, paused: bool, resolution: Option<(u64, u64)>) {

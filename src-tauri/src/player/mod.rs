@@ -10,7 +10,7 @@ mod store;
 mod system;
 
 #[cfg(windows)]
-pub use discord::check_discord;
+pub use discord::{check_discord, lobby, show_lobby};
 pub use display::{cards, Screen};
 pub use listen::listen;
 pub use lossless::{Engine, Lossless};
@@ -389,6 +389,8 @@ fn watch(
     if let Some(start) = opts.start.or(resumed) {
         cmd.arg(format!("--start={start:.3}"));
     }
+    // What Discord shows is about this player, or nothing if it is private.
+    let _shown = rooms.player();
     let mut player = host::Player::start(window, cmd, video, opts.fullscreen)?;
     #[cfg(windows)]
     let mut presence = discord::Presence::new(e, opts);
@@ -407,7 +409,8 @@ fn watch(
                 #[cfg(windows)]
                 if let Some(presence) = &mut presence {
                     if exit.is_none() {
-                        presence.update(db, &r);
+                        let party = seat.as_ref().and_then(|_| rooms.party());
+                        presence.update(db, &r, party);
                     }
                 }
                 // Queue the episode once, or again if the user goes back and returns.

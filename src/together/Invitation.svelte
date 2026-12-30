@@ -2,9 +2,12 @@
   import { Check, Copy, Link } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { notices } from '../state/notices.svelte'
+  import { preferences } from '../state/preferences.svelte'
   import { room } from '../state/room.svelte'
+  import { router } from '../state/router.svelte'
 
   let view = $derived(room.view!)
+  let discord = $derived(preferences.saved.discord && preferences.saved.discordInvite)
   let done = $state('')
   async function copy(text: string) {
     try {
@@ -37,6 +40,12 @@
           </button>
         {/if}
       </div>
+      <p class="discord">
+        {t(discord ? 'room.invite.discordOn' : 'room.invite.discordOff')}
+        <button onclick={() => router.go('settings', 'integrations')}
+          >{t(discord ? 'room.invite.discordChange' : 'room.invite.discordTurnOn')}</button
+        >
+      </p>
     {/if}
   </section>
 {/if}
@@ -66,6 +75,19 @@
     min-height: 2.6rem;
     padding-inline: 1rem;
     font-size: 0.96rem;
+  }
+  .discord {
+    flex-basis: 100%;
+    color: var(--secondary);
+    font-size: 0.92rem;
+  }
+  .discord button {
+    padding: 0.2rem 0.3rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .discord button:hover {
+    text-decoration: underline;
   }
   @media (max-width: 735px) {
     .actions {

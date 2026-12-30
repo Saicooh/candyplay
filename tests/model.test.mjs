@@ -195,7 +195,10 @@ test('Ocultar Discord al pausar es opcional y se guarda con los ajustes de integ
   assert.equal(readSettings('{"discord":true}').discordHidePaused, false)
   assert.equal(readSettings('{"discordHidePaused":true}').discordHidePaused, true)
   assert.equal(readSettings('{"discordHidePaused":"false"}').discordHidePaused, false)
+  assert.equal(readSettings('{"discordInvite":"true"}').discordInvite, false)
+  assert.equal(readSettings('{"discordInvite":true}').discordInvite, true)
   assert.ok(sections.integrations.includes('discordHidePaused'))
+  assert.ok(sections.integrations.includes('discordInvite'))
 })
 test('La barra dura dos segundos por defecto y solo se migra una vez el valor anterior', () => {
   assert.equal(readSettings(null).hide, 2)

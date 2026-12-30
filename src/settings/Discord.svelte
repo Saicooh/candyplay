@@ -32,6 +32,11 @@
     title={t('settings.playback.discordHidePaused')}
     note={t('settings.playback.discordHidePausedNote')}
   />
+  <Toggle
+    name="discordInvite"
+    title={t('settings.playback.discordInvite')}
+    note={t('settings.playback.discordInviteNote')}
+  />
 {/if}
 {#if native && preferences.draft?.discord}
   <div class="line">

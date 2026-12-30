@@ -5,13 +5,18 @@ use tokio::{
     io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt, BufReader},
     net::windows::named_pipe::{ClientOptions, NamedPipeClient},
     sync::{watch, Mutex},
-    time::{sleep_until, timeout, timeout_at, Instant},
+    time::{sleep, sleep_until, timeout, timeout_at, Instant},
 };
 use uuid::Uuid;
 
 const DEADLINE: Duration = Duration::from_secs(5);
 
 pub(super) fn open() -> Option<NamedPipeClient> {
+    // Rehearsals talk to a pretend Discord, because the real one would show them on a profile.
+    #[cfg(debug_assertions)]
+    if let Ok(pipe) = std::env::var("CANDYPLAY_DISCORD") {
+        return ClientOptions::new().open(pipe).ok();
+    }
     (0..10).find_map(|i| {
         ClientOptions::new()
             .open(format!(r"\\.\pipe\discord-ipc-{i}"))
@@ -35,9 +40,13 @@ fn same_session(pipe: &NamedPipeClient) -> bool {
     }
 }
 
-pub fn publish(activity: Value) -> watch::Sender<Value> {
+/// Shows the activity after `wait`, until the sender is dropped.
+pub fn publish(activity: Value, wait: Duration) -> watch::Sender<Value> {
     let (tx, rx) = watch::channel(activity);
-    tauri::async_runtime::spawn(run(rx, open, DEADLINE));
+    tauri::async_runtime::spawn(async move {
+        sleep(wait).await;
+        run(rx, open, DEADLINE).await;
+    });
     tx
 }
 

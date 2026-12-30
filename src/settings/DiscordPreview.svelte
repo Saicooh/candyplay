@@ -56,6 +56,8 @@
                 {item?.duration ? clock(item.duration) : '23:40'}
               </div>
             {/if}
+            <!-- The same text for everybody, as the rest of the card. -->
+            {#if prefs.discordInvite}<em>Join the room</em>{/if}
           </div>
         {:else}{t('settings.playback.discordNothing')}{/if}
       </div>
@@ -135,6 +137,19 @@
   }
   span {
     color: var(--secondary);
+  }
+  em {
+    display: block;
+    margin-top: 0.55rem;
+    padding: 0.3rem 0.6rem;
+    overflow: hidden;
+    font-size: 0.82rem;
+    font-style: normal;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    background: var(--hover);
+    border-radius: 0.4rem;
   }
   .time {
     display: flex;

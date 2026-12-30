@@ -1,6 +1,6 @@
 use super::layout::{card, line, LOGO};
 use super::*;
-use crate::{catalog, player::store};
+use crate::{catalog, player::store, room::Party};
 use std::path::Path;
 
 fn episode(db: &Connection) -> Episode {
@@ -198,7 +198,7 @@ fn updates_only_for_the_current_season_when_art_arrives() {
     let (tx, mut rx) = watch::channel(Value::Null);
     presence.sender = Some(tx);
     let r = report();
-    presence.update(&db, &r);
+    presence.update(&db, &r, None);
     let unmatched = rx.borrow_and_update().clone();
     assert_eq!(unmatched["assets"]["large_image"], LOGO.as_str());
     assert_eq!(unmatched["details"], "Watching a video");
@@ -212,7 +212,7 @@ fn updates_only_for_the_current_season_when_art_arrives() {
                 params![e.title, season, json!({"posterUrl":poster}).to_string()],
             )
             .unwrap();
-        presence.update(&db, &r);
+        presence.update(&db, &r, None);
         assert_eq!(rx.has_changed().unwrap(), season == e.season);
     }
     assert_eq!(rx.borrow()["assets"]["large_image"], poster);
@@ -220,6 +220,49 @@ fn updates_only_for_the_current_season_when_art_arrives() {
     drop(writer);
     drop(db);
     std::fs::remove_file(file).unwrap();
+}
+
+#[test]
+fn a_room_can_be_joined_from_the_activity() {
+    let db = catalog::memory();
+    let e = episode(&db);
+    let mut opts = options();
+    opts.discord = true;
+    let mut presence = Presence::new(&e, &opts).unwrap();
+    let (tx, mut rx) = watch::channel(Value::Null);
+    presence.sender = Some(tx);
+    let r = report();
+    let mut party = Party {
+        id: "abc".into(),
+        people: 1,
+        seats: 16,
+        link: Some("https://rooms.example.org/r/ABCDEFGH#JKMNPQRS".into()),
+    };
+    presence.update(&db, &r, Some(party.clone()));
+    let shown = rx.borrow_and_update().clone();
+    assert_eq!(shown["party"], json!({"id":"abc","size":[1,16]}));
+    assert_eq!(shown["buttons"][0]["url"], json!(party.link));
+    assert!(shown.get("secrets").is_none());
+    presence.update(&db, &r, Some(party.clone()));
+    assert!(!rx.has_changed().unwrap());
+    party.people = 2;
+    presence.update(&db, &r, Some(party.clone()));
+    assert_eq!(rx.borrow_and_update()["party"]["size"], json!([2, 16]));
+    // Nobody else can come in.
+    party.link = None;
+    presence.update(&db, &r, Some(party.clone()));
+    assert!(rx.borrow_and_update().get("buttons").is_none());
+    presence.update(&db, &r, None);
+    assert!(rx.borrow_and_update().get("party").is_none());
+
+    // Discord only takes two buttons.
+    party.link = Some("https://rooms.example.org/r/ABCDEFGH#JKMNPQRS".into());
+    let mut both =
+        json!({"buttons":[{"label":"View on AniList","url":"https://anilist.co/anime/1"}]});
+    layout::invite(&mut both, &party);
+    assert_eq!(both["buttons"][0]["label"], "Join the room");
+    assert_eq!(both["buttons"][1]["label"], "View on AniList");
+    assert_eq!(lobby(&party)["buttons"].as_array().unwrap().len(), 1);
 }
 
 #[test]
@@ -234,32 +277,32 @@ fn hide_during_pause_and_restore_on_resume_unless_hidden_for_the_session() {
     let mut r = report();
     let (tx, mut rx) = watch::channel(Value::Null);
     presence.sender = Some(tx);
-    presence.update(&db, &r);
+    presence.update(&db, &r, None);
     assert!(rx.borrow_and_update()["timestamps"]["end"].is_number());
 
     r.buffering = true;
-    presence.update(&db, &r);
+    presence.update(&db, &r, None);
     assert!(rx.has_changed().unwrap());
     assert!(rx.borrow_and_update().get("timestamps").is_none());
     r.paused = true;
-    presence.update(&db, &r);
+    presence.update(&db, &r, None);
     assert!(rx.has_changed().is_err());
     assert!(presence.timeline.is_none());
     r.buffering = false;
-    presence.update(&db, &r);
+    presence.update(&db, &r, None);
     assert!(presence.sender.is_none());
 
     let (tx, mut resumed) = watch::channel(Value::Null);
     presence.sender = Some(tx);
     r.paused = false;
-    presence.update(&db, &r);
+    presence.update(&db, &r, None);
     assert!(resumed.borrow_and_update()["timestamps"]["end"].is_number());
     r.paused = true;
-    presence.update(&db, &r);
+    presence.update(&db, &r, None);
     assert!(resumed.has_changed().is_err());
     r.paused = false;
     r.hide_discord = true;
-    presence.update(&db, &r);
+    presence.update(&db, &r, None);
     assert!(presence.sender.is_none());
 }
 
@@ -282,18 +325,18 @@ fn sends_changes_and_clears_on_stop() {
         let mut presence = Presence::new(&e, &opts).unwrap();
         let (tx, mut rx) = watch::channel(Value::Null);
         presence.sender = Some(tx);
-        presence.update(&db, &r);
+        presence.update(&db, &r, None);
         assert_eq!(rx.borrow_and_update()["type"], 3);
-        presence.update(&db, &r);
+        presence.update(&db, &r, None);
         assert!(!rx.has_changed().unwrap());
         r.paused = true;
-        presence.update(&db, &r);
+        presence.update(&db, &r, None);
         assert!(rx.has_changed().unwrap());
         assert!(rx.borrow_and_update().get("timestamps").is_none());
         r.ended = ended;
         r.live = live;
         r.hide_discord = hidden;
-        presence.update(&db, &r);
+        presence.update(&db, &r, None);
         assert!(rx.has_changed().is_err());
     }
 }

@@ -15,10 +15,14 @@ use invite::Invite;
 use live::{Ask, Entry, Event, Order};
 use seal::Keys;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::{sync::Mutex, time::Duration};
 use tauri::{AppHandle, Emitter, Manager, State};
-use tokio::{sync::mpsc, time::sleep};
-use view::{Card, View};
+use tokio::{
+    sync::{mpsc, watch},
+    time::sleep,
+};
+use view::{Card, Status, View};
 
 /// The usual server. Each build says which one, as with the ids of AniList and MyAnimeList.
 const SERVER: Option<&str> = option_env!("CANDYPLAY_ROOMS");
@@ -27,6 +31,44 @@ const SERVER: Option<&str> = option_env!("CANDYPLAY_ROOMS");
 pub struct Rooms {
     live: Mutex<Option<Live>>,
     invites: Mutex<Invites>,
+    discord: Mutex<Discord>,
+}
+/// Whether the room can be joined from Discord.
+#[derive(Default)]
+struct Discord {
+    on: bool,
+    players: usize,
+    lobby: Option<watch::Sender<serde_json::Value>>,
+}
+/// What Discord shows of a room.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Party {
+    pub id: String,
+    pub people: usize,
+    pub seats: usize,
+    /// None if nobody else can come in.
+    pub link: Option<String>,
+}
+impl Party {
+    /// As in `server/src/protocol.ts`.
+    const SEATS: usize = 16;
+    fn of(view: &View) -> Option<Self> {
+        if !matches!(view.status, Status::In | Status::Lost) || view.link.is_empty() {
+            return None;
+        }
+        let people = view.people.len().clamp(1, Self::SEATS);
+        let open = view.door != "closed" && people < Self::SEATS;
+        Some(Self {
+            // The same for everybody in the room, and it says nothing about how to enter.
+            id: Sha256::digest(&view.link)[..16]
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect(),
+            people,
+            seats: Self::SEATS,
+            link: open.then(|| view.link.clone()),
+        })
+    }
 }
 struct Live {
     orders: mpsc::UnboundedSender<Order>,
@@ -69,6 +111,50 @@ impl Rooms {
         let pipe = format!(r"\\.\pipe\candyplay-{}", uuid::Uuid::new_v4());
         self.order(Order::Attach(pipe.clone(), n))
             .then_some(Seat { rooms: self, pipe })
+    }
+}
+impl Rooms {
+    /// The room for Discord, if this person wants others to join from there.
+    pub fn party(&self) -> Option<Party> {
+        self.discord.lock().ok()?.on.then_some(())?;
+        Party::of(self.live.lock().ok()?.as_ref()?.view.as_ref()?)
+    }
+    /// A player is open, in the room or not, so the lobby isn't shown.
+    pub fn player(&self) -> Shown<'_> {
+        self.count(1);
+        Shown(self)
+    }
+    fn count(&self, more: isize) {
+        if let Ok(mut discord) = self.discord.lock() {
+            discord.players = discord.players.saturating_add_signed(more);
+        }
+        self.show();
+    }
+    fn show(&self) {
+        let party = self.party();
+        let Ok(mut discord) = self.discord.lock() else {
+            return;
+        };
+        match party.filter(|_| discord.players == 0) {
+            None => discord.lobby = None,
+            Some(party) => match &discord.lobby {
+                None => discord.lobby = Some(crate::player::show_lobby(&party)),
+                Some(lobby) => {
+                    let card = crate::player::lobby(&party);
+                    lobby.send_if_modified(|shown| {
+                        let changed = *shown != card;
+                        *shown = card;
+                        changed
+                    });
+                }
+            },
+        }
+    }
+}
+pub struct Shown<'a>(&'a Rooms);
+impl Drop for Shown<'_> {
+    fn drop(&mut self) {
+        self.0.count(-1);
     }
 }
 /// A player's place in the room, until it closes.
@@ -137,6 +223,13 @@ pub fn room_view(rooms: State<'_, Rooms>) -> Option<Box<View>> {
     rooms.live.lock().ok()?.as_ref()?.view.clone()
 }
 #[tauri::command]
+pub fn room_discord(rooms: State<'_, Rooms>, on: bool) {
+    if let Ok(mut discord) = rooms.discord.lock() {
+        discord.on = on;
+    }
+    rooms.show();
+}
+#[tauri::command]
 pub fn room_invite(rooms: State<'_, Rooms>) -> Option<String> {
     let mut invites = rooms.invites.lock().ok()?;
     invites.ready = true;
@@ -199,6 +292,7 @@ async fn follow(
                         live.as_mut().unwrap().view = Some(view);
                     }
                 }
+                rooms.show();
                 sent
             }
             Event::Said(said) => app.emit("room-said", said),
@@ -210,6 +304,7 @@ async fn follow(
                         *live = None;
                     }
                 }
+                rooms.show();
                 let _ = app.emit("room", None::<View>);
                 app.emit("room-over", serde_json::json!({ "reason": reason }))
             }
@@ -226,6 +321,7 @@ async fn leave(app: &AppHandle) {
         .ok()
         .and_then(|mut l| l.take());
     let Some(live) = live else { return };
+    app.state::<Rooms>().show();
     let _ = live.orders.send(Order::Leave);
     let _ = tokio::time::timeout(Duration::from_secs(1), live.task).await;
 }

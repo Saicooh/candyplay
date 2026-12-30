@@ -48,6 +48,7 @@ export const defaults = {
   episodeTags: true,
   discord: false,
   discordHidePaused: false,
+  discordInvite: false,
   thumbs: 'local',
   metadata: true,
   updates: true,
@@ -108,6 +109,7 @@ export const sections = {
     'manualSync',
     'discord',
     'discordHidePaused',
+    'discordInvite',
     'roomName',
     'roomColor',
     'roomServer',
@@ -157,6 +159,7 @@ export function readSettings(text: string | null): Settings {
     saved.episodeAlerts = saved.episodeAlerts !== false
     saved.episodeTags = saved.episodeTags !== false
     saved.discordHidePaused = saved.discordHidePaused === true
+    saved.discordInvite = saved.discordInvite === true
     delete saved.discordId
     saved.roomName = cleanName(String(saved.roomName ?? ''))
     saved.roomServer = serverName(String(saved.roomServer ?? '')) ?? ''

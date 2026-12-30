@@ -356,6 +356,10 @@ export function watchRoom() {
     else if (shown && shown !== card && name) void room.send({ type: 'card', me: { name, color } })
     if (room.on) shown = card
   })
+  $effect(() => {
+    const { discord, discordInvite } = preferences.saved
+    if (native) void room.call('room_discord', { on: discord && discordInvite }).catch(() => {})
+  })
 }
 
 export function connectRoom() {

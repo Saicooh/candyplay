@@ -80,6 +80,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         crate::room::room_send,
         crate::room::room_leave,
         crate::room::room_view,
+        crate::room::room_discord,
         crate::room::room_invite,
         play
     ]
