@@ -13,6 +13,7 @@
     Pencil,
     Play,
     Search,
+    Tag,
     TimerReset,
     Trash2,
     Users,
@@ -26,6 +27,7 @@
   import type { Media } from '../lib/types'
   import { dialogs, menu } from '../state/dialogs.svelte'
   import { library } from '../state/library.svelte'
+  import { preferences } from '../state/preferences.svelte'
   import { queue } from '../state/queue.svelte'
   import { router } from '../state/router.svelte'
   import Visibility from './Visibility.svelte'
@@ -70,6 +72,11 @@
     {/if}
   {/if}
   {#if !m.unsure}
+    {#if m.id > 0 && m.season && m.episode && preferences.saved.episodeTags}
+      <button role="menuitem" onclick={() => dialogs.show('episodeTag', { m })}>
+        <Tag />{t('dialogs.episodeTag.title')}
+      </button>
+    {/if}
     <button role="menuitem" onclick={() => change(m.id, { action: m.watched ? 'reset' : 'watched' })}>
       <CheckCircle2 />{m.watched ? t('menus.markPending') : t('menus.markWatched')}
     </button>

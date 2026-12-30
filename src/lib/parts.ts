@@ -60,7 +60,7 @@ export async function suggestParts(items: Media[], id: number, detail: DetailOf)
   }
   return []
 }
-export function related(card: Detail, relation: string) {
+export function related(card: Pick<Detail, 'relations'>, relation: string) {
   const edges =
     card.relations?.edges.filter(
       (e) =>

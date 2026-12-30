@@ -12,6 +12,8 @@ export type ListChange = {
 type Lookup = (malIds: number[], page: number) => Promise<Catalog>
 
 const progressOf = ({ status, progress }: Entry): Progress => ({ status, progress })
+export const differentRun = (a: Progress, b: Progress) =>
+  (a.status === 'rewatching') !== (b.status === 'rewatching')
 
 // Only AniList provides the link between the two catalogs. Never infer it from a title.
 export async function planMerge(mal: Entry[], anilist: Entry[], lookup: Lookup) {
@@ -45,17 +47,17 @@ export async function planMerge(mal: Entry[], anilist: Entry[], lookup: Lookup) 
   for (const entry of mal) {
     const other = byMal.get(entry.id)
     byMal.delete(entry.id)
-    if (!other) missing.push(entry)
+    if (!other && entry.status === 'rewatching') skipped.push(entry.title)
+    else if (!other) missing.push(entry)
     else if (ambiguous.has(entry.id)) skipped.push(entry.title)
     // A rewatch restarts the episode count, so it can't be compared with a first watch.
-    else if ((entry.status === 'rewatching') !== (other.status === 'rewatching'))
-      skipped.push(entry.title)
+    else if (differentRun(entry, other)) skipped.push(entry.title)
     else if (entry.progress > other.progress) copy('anilist', other.id, entry, other)
     else if (other.progress > entry.progress) copy('mal', entry.id, other, entry)
     // With equal counts, keep each account's own status.
   }
   for (const [id, entry] of byMal) {
-    if (ambiguous.has(id)) skipped.push(entry.title)
+    if (ambiguous.has(id) || entry.status === 'rewatching') skipped.push(entry.title)
     else copy('mal', id, entry)
   }
 

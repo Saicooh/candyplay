@@ -9,6 +9,7 @@
   import { suggestParts, type Part } from '../lib/parts'
   import { artwork } from '../state/artwork.svelte'
   import { dialogs } from '../state/dialogs.svelte'
+  import { remapLabels } from '../state/episodeTags.svelte'
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
   const media = dialogs.media!
@@ -46,6 +47,7 @@
         plan: { title, season, linked, files, parts },
       })
       await artwork.reloadParts().catch(() => {})
+      remapLabels(library.own.items, data.items)
       library.receive(data)
       if (router.selected === title)
         router.season =

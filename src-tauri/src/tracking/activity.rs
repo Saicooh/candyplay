@@ -114,14 +114,51 @@ pub(super) fn date(value: &str) -> Option<[u32; 3]> {
     (year > 0 && (1..=limit).contains(&day)).then_some([year, month, day])
 }
 
+#[derive(Clone, Deserialize)]
+pub struct Review {
+    title: String,
+    season: Option<u32>,
+}
+
+impl Review {
+    pub(super) fn record(
+        self,
+        provider: Provider,
+        account: u64,
+        before: Activity,
+        after: &Activity,
+    ) {
+        undo::remember(
+            provider,
+            account,
+            self.title,
+            self.season.unwrap_or(0),
+            undo::Update {
+                before,
+                after: after.clone(),
+            },
+        );
+    }
+}
+
 pub(super) enum Request {
     Read,
     Edit(Change),
     Merge {
         before: Option<Progress>,
         after: Progress,
+        review: Option<Review>,
     },
     Undo(Box<undo::Update>),
+}
+
+impl Request {
+    pub(super) fn review(&self) -> Option<Review> {
+        match self {
+            Self::Merge { review, .. } => review.clone(),
+            _ => None,
+        }
+    }
 }
 
 pub(super) enum Action {
@@ -135,7 +172,11 @@ impl Activity {
         let change = match request {
             Request::Read => return Ok(Action::Read),
             Request::Edit(change) => change,
-            Request::Merge { before, after } => {
+            Request::Merge {
+                before,
+                after,
+                review,
+            } => {
                 // The list preview contains no private details. Check it against the live
                 // destination under its session lock, then change only status and progress.
                 let current = self.status.map(|status| Progress {
@@ -143,7 +184,10 @@ impl Activity {
                     progress: self.progress,
                 });
                 if current != before
-                    || (current.is_some() && after.progress <= self.progress)
+                    || current == Some(after)
+                    || (review.is_none() && current.is_some() && after.progress <= self.progress)
+                    || (self.status == Some(WatchState::Rewatching))
+                        != (after.status == WatchState::Rewatching)
                     || self.total.is_some_and(|total| {
                         after.progress > total
                             || (after.status == WatchState::Finished && after.progress != total)
@@ -298,8 +342,9 @@ async fn execute(
         return Err(t("tracking.missing"));
     }
     crate::run(move || {
+        let restoring = matches!(request, Request::Undo(_));
         let finish = |activity: Activity| {
-            undo::reconcile(provider, account_id, &activity);
+            undo::reconcile(provider, account_id, &activity, restoring);
             Ok(activity)
         };
         // Use the same session locks as automatic progress updates and account changes.
@@ -342,12 +387,17 @@ pub async fn tracking_merge(
     media_id: u32,
     before: Option<Progress>,
     after: Progress,
+    review: Option<Review>,
 ) -> Result<Activity> {
     execute(
         provider,
         account_id,
         u64::from(media_id),
-        Request::Merge { before, after },
+        Request::Merge {
+            before,
+            after,
+            review,
+        },
     )
     .await
 }
@@ -382,10 +432,18 @@ mod tests {
         let progress = |status, progress| Progress { status, progress };
         let pending = progress(WatchState::Pending, 0);
         let watching = progress(WatchState::Watching, 4);
-        let merge = |before, after| Request::Merge { before, after };
+        let merge = |before, after| Request::Merge {
+            before,
+            after,
+            review: None,
+        };
         assert!(matches!(
             current.resolve(merge(None, pending)),
             Ok(Action::Save(_))
+        ));
+        assert!(matches!(
+            current.resolve(merge(None, progress(WatchState::Rewatching, 2))),
+            Ok(Action::Read)
         ));
         current.status = Some(watching.status);
         current.progress = watching.progress;
@@ -410,6 +468,24 @@ mod tests {
         assert_eq!(change.status, next.status);
         assert_eq!(change.fields.progress, Some(8));
         assert!(change.fields.notes.is_none() && change.fields.score.is_none());
+        let reviewed = |after| Request::Merge {
+            before: Some(watching),
+            after,
+            review: Some(Review {
+                title: "Serie".into(),
+                season: Some(1),
+            }),
+        };
+        assert!(matches!(
+            current.resolve(reviewed(pending)),
+            Ok(Action::Save(_))
+        ));
+        for n in [2, 4, 7] {
+            assert!(matches!(
+                current.resolve(reviewed(progress(WatchState::Rewatching, n))),
+                Ok(Action::Read)
+            ));
+        }
     }
 
     #[test]

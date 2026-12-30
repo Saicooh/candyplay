@@ -52,6 +52,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         change,
         identify_files,
         import_progress,
+        undo_import,
         crate::tracking::watched_through,
         locate,
         inspect,
@@ -239,6 +240,24 @@ async fn change(state: State<'_, Library>, id: i64, change: Change) -> Result<Sn
     })
     .await
 }
+
+static IMPORTS: std::sync::Mutex<Vec<(u64, catalog::Imported)>> = std::sync::Mutex::new(Vec::new());
+
+#[tauri::command]
+async fn undo_import(state: State<'_, Library>, key: u64) -> Result<()> {
+    with_db(&state, move |db| {
+        let mut history = IMPORTS.lock().map_err(err)?;
+        let index = history
+            .iter()
+            .position(|(k, _)| *k == key)
+            .ok_or_else(|| t("tracking.changed"))?;
+        catalog::undo_import(db, &history[index].1)?;
+        history.remove(index);
+        Ok(())
+    })
+    .await
+}
+
 #[tauri::command]
 async fn import_progress(
     state: State<'_, Library>,
@@ -246,12 +265,19 @@ async fn import_progress(
     season: u32,
     anilist: u64,
     episodes: Vec<(i64, u32)>,
-) -> Result<()> {
+) -> Result<u64> {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     with_db(&state, move |db| {
-        catalog::import_progress(db, &title, season, anilist, &episodes)
+        let mut history = IMPORTS.lock().map_err(err)?;
+        let receipt = catalog::import_progress(db, &title, season, anilist, &episodes)?;
+        let key = NEXT.fetch_add(1, Ordering::Relaxed);
+        history.insert(0, (key, receipt));
+        history.truncate(20);
+        Ok(key)
     })
     .await
 }
+
 #[tauri::command]
 async fn identify_files(
     state: State<'_, Library>,

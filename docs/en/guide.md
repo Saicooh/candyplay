@@ -16,11 +16,15 @@ Above the episodes you'll see the score, genres and synopsis. Select **Synopsis*
 
 On **Home**, alerts tell you whether the next episode airs this week, has aired or is ready to watch. The alert changes when Candyplay finds the file. You can turn off alerts in **Settings → Library**. Air times require automatic series lookup.
 
+When you finish a season, alerts continue with the next one. If you don't have its files yet and AniList lists a single TV or ONA sequel, select the alert to open its details. Paused shows don't generate alerts.
+
 For continuously numbered files, choose **Detect seasons** in the series menu. Candyplay checks AniList for prequels and sequels. Review the proposal before applying it. Each part gets its own entry and the numbering is remembered for new files. If data is missing or there are multiple sequels, you can edit the numbers manually.
 
 Candyplay labels **Filler**, **Mixed** and **Recap** episodes when automatic series lookup is enabled and the season has a MyAnimeList ID. To identify filler and mixed episodes, Candyplay matches titles and air dates with [AnimeFillerList](https://www.animefillerlist.com/shows). MyAnimeList provides recap labels and covers episodes without a clear match. Candyplay caches labels for seven days and keeps them available offline.
 
 Next to the season, choose **All episodes**, **Main episodes only** or **Filler and recaps only**. Mixed episodes contain part of the main story and count as main episodes. Episodes without labels are included too. To hide the labels and filter, turn off **Settings → Library → Label filler and recaps**.
+
+The remaining main episode count includes unfinished episodes in your library, counting each episode once even if you have multiple copies. Choose **Edit episode label** from the episode menu to set **Main story**, **Mixed**, **Filler** or **Recap**. Your choice stays on this PC and takes precedence over the guide, even offline. Choose **Use episode guide** to remove the correction.
 
 Under **Settings → Playback**, turn on **Play the next episode**, then **Skip filler and recaps** to skip them automatically. Labels can load while you watch. If they are still unavailable when the video ends, autoplay follows the usual order. This setting leaves the queue and the **Next** button unchanged.
 

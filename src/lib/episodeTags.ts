@@ -1,6 +1,8 @@
+import { identity } from './artwork.ts'
 import type { Media } from './types.ts'
 
-export type Tag = 'filler' | 'recap' | 'mixed'
+export const labels = ['main', 'mixed', 'filler', 'recap'] as const
+export type Tag = (typeof labels)[number]
 export type Tags = Partial<Record<number, Tag>>
 type Page = { at: number; tags: Tags }
 /** A partial guide is missing AnimeFillerList, which decides what counts as filler. */
@@ -14,6 +16,72 @@ const known: unknown[] = ['filler', 'recap', 'mixed'] satisfies Tag[]
 
 /** Mixed episodes belong in the main filter and play during autoplay. */
 export const isExtra = (tag?: Tag) => tag === 'filler' || tag === 'recap'
+
+/** Count the files grouped into episodes, including mixed and unclassified episodes. */
+export function mainRemaining(items: Media[], tags: Tags) {
+  return items.reduce((n, m) => n + Number(!m.watched && !isExtra(tags[m.episode])), 0)
+}
+
+// User choices live separately from the expiring guide. All editions of an episode share one choice.
+export function readLabels(text: string | null) {
+  const result = new Map<string, Tags>()
+  try {
+    for (const [key, tags] of JSON.parse(text || '[]')) {
+      if (typeof key !== 'string' || !tags || typeof tags !== 'object') continue
+      const valid: Tags = {}
+      for (const [n, value] of Object.entries(tags)) {
+        if (/^[1-9]\d*$/.test(n) && labels.includes(value as Tag)) valid[Number(n)] = value as Tag
+      }
+      if (Object.keys(valid).length) result.set(key, valid)
+    }
+  } catch {
+    // Ignore malformed preferences without affecting the guide.
+  }
+  return result
+}
+
+export function setLabel(choices: Map<string, Tags>, key: string, episode: number, tag?: Tag) {
+  const next = new Map(choices)
+  const tags = { ...next.get(key) }
+  if (tag) tags[episode] = tag
+  else delete tags[episode]
+  if (Object.keys(tags).length) next.set(key, tags)
+  else next.delete(key)
+  return next
+}
+
+// An edit can move several episodes at once. Read all their original labels before
+// writing the new numbers, including when one episode takes another's old number.
+export function moveLabels(choices: Map<string, Tags>, before: Media[], after: Media[]) {
+  if (!choices.size) return choices
+  const previous = new Map(before.map((m) => [m.id, m]))
+  const moves: { key: string; n: number; tag: Tag }[] = []
+  const retained: { key: string; n: number; tag: Tag }[] = []
+  const next = new Map([...choices].map(([key, tags]) => [key, { ...tags }]))
+  for (const m of after) {
+    const old = previous.get(m.id)
+    if (!old || old.unsure || m.unsure || !m.season) continue
+    const from = identity(old)
+    const tag = choices.get(from)?.[old.episode]
+    if (!tag) continue
+    const key = identity(m)
+    if (from === key && old.episode === m.episode) {
+      retained.push({ key, n: m.episode, tag })
+      continue
+    }
+    delete next.get(from)![old.episode]
+    moves.push({ key, n: m.episode, tag })
+  }
+  if (!moves.length) return choices
+  // Existing choices at the destination take priority when two series are merged.
+  for (const { key, n, tag } of [...retained, ...moves]) {
+    const tags = next.get(key) ?? {}
+    tags[n] ??= tag
+    next.set(key, tags)
+  }
+  for (const [key, tags] of next) if (!Object.keys(tags).length) next.delete(key)
+  return next
+}
 
 export type Shown = 'all' | 'main' | 'extras'
 export const pick = (episodes: Media[], tags: Tags, shown: Shown) =>

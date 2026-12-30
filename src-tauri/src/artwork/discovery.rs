@@ -52,3 +52,20 @@ pub fn trailer(id: String) -> Result<()> {
     }
     crate::tracking::browse(&format!("https://www.youtube.com/watch?v={id}"))
 }
+
+#[test]
+#[ignore = "contacts AniList to check the shared catalog and episode alert query"]
+fn live_browse_with_optional_sequels() {
+    // Ordinary searches omit the variable. AniList rejects a non-null Boolean with a default.
+    let mut variables = json!({ "page": 1, "ids": [16498] });
+    for with_sequels in [false, true] {
+        if with_sequels {
+            variables["withSequels"] = json!(true);
+        }
+        let data =
+            tauri::async_runtime::block_on(discover(Feed::Browse, variables.clone())).unwrap();
+        let card = &data["Page"]["media"][0];
+        assert_eq!(card["id"], 16498);
+        assert_eq!(card["relations"]["edges"].is_array(), with_sequels);
+    }
+}

@@ -108,6 +108,44 @@ pub fn change(db: &mut Connection, id: i64, change: Change) -> Result<()> {
     Ok(())
 }
 
+// The receipt stays in memory. A reused row ID, rescan, rematch or subsequent playback
+// must never turn an undo into a reset of someone else's progress.
+pub struct Imported {
+    title: String,
+    season: u32,
+    anilist: u64,
+    files: Vec<ImportedFile>,
+}
+
+struct ImportedFile {
+    id: i64,
+    episode: u32,
+    path: String,
+    duration: f64,
+    seconds: f64,
+    reviewed: i64,
+}
+
+pub fn undo_import(db: &mut Connection, receipt: &Imported) -> Result<()> {
+    let tx = begin_edit(db)?;
+    if crate::artwork::anilist_id(&tx, &receipt.title, receipt.season)? != Some(receipt.anilist) {
+        return Err(t("tracking.changed"));
+    }
+    for file in &receipt.files {
+        let changed = tx.execute(
+            "UPDATE media SET watched=0,position=0 WHERE id=? AND episode=? AND title=? COLLATE NOCASE
+             AND season=? AND path=? AND duration=? AND seconds=? AND reviewed=?
+             AND NOT unsure AND watched AND position=duration AND played=0",
+            params![file.id, file.episode, receipt.title, receipt.season, file.path,
+                file.duration, file.seconds, file.reviewed],
+        ).map_err(err)?;
+        if changed != 1 {
+            return Err(t("tracking.changed"));
+        }
+    }
+    tx.commit().map_err(err)
+}
+
 /// Import just the previewed files. Never invent dates, enqueue writes or erase a resume point.
 pub fn import_progress(
     db: &mut Connection,
@@ -115,22 +153,47 @@ pub fn import_progress(
     season: u32,
     anilist: u64,
     episodes: &[(i64, u32)],
-) -> Result<()> {
+) -> Result<Imported> {
     let tx = begin_edit(db)?;
-    if season == 0 || crate::artwork::anilist_id(&tx, title, season)? != Some(anilist) {
+    if season == 0
+        || episodes.is_empty()
+        || crate::artwork::anilist_id(&tx, title, season)? != Some(anilist)
+    {
         return Err(t("tracking.changed"));
     }
+    let mut files = Vec::new();
     for &(id, episode) in episodes {
-        let changed = tx.execute(
-            "UPDATE media SET watched=1,position=duration WHERE id=? AND title=? COLLATE NOCASE AND season=? AND episode=?
-             AND NOT unsure AND NOT watched AND position=0",
-            params![id, title, season, episode],
-        ).map_err(err)?;
-        if changed != 1 {
-            return Err(t("tracking.changed"));
-        }
+        let file = tx
+            .query_row(
+                "UPDATE media SET watched=1,position=duration
+                 WHERE id=? AND title=? COLLATE NOCASE AND season=? AND episode=?
+                 AND NOT unsure AND NOT watched AND position=0 AND played=0
+                 RETURNING path,duration,seconds,reviewed",
+                params![id, title, season, episode],
+                |r| {
+                    Ok(ImportedFile {
+                        id,
+                        episode,
+                        path: r.get(0)?,
+                        duration: r.get(1)?,
+                        seconds: r.get(2)?,
+                        reviewed: r.get(3)?,
+                    })
+                },
+            )
+            .map_err(|e| match e {
+                rusqlite::Error::QueryReturnedNoRows => t("tracking.changed"),
+                _ => err(e),
+            })?;
+        files.push(file);
     }
-    tx.commit().map_err(err)
+    tx.commit().map_err(err)?;
+    Ok(Imported {
+        title: title.into(),
+        season,
+        anilist,
+        files,
+    })
 }
 
 /// Mark the episode and the earlier ones in its season as watched.

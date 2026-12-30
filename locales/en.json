@@ -238,7 +238,7 @@
       "searchNote": "Sends the title in the file or folder name to AniList and TMDB, even if it isn't anime. Checks MyAnimeList and AnimeFillerList for filler and recaps. Also shows airing schedules and new anime on Home.",
       "remaining": "Info pending for {n} series",
       "tags": "Label filler and recaps",
-      "tagsNote": "Shows the type of each episode and lets you filter a season. Skipping filler during playback is a separate setting.",
+      "tagsNote": "Filter, count and relabel episodes. Automatic labels require metadata lookup. Set up filler skipping under Playback.",
       "providers": "Providers",
       "anilistNote": "Covers, synopses and genres.",
       "standard": "Default",
@@ -757,6 +757,29 @@
       "occupied": "The destination season already has episodes. Check their numbering before combining them.",
       "preview": "Review the proposed numbering. Candyplay remembers the parts and keeps your progress. Files stay in place.",
       "apply": "Apply numbering"
+    },
+    "episodeTag": {
+      "title": "Edit episode label",
+      "note": "Your choice applies to all copies of this episode on this PC. It affects the filter and autoplay.",
+      "auto": "Use episode guide",
+      "error": "Could not save the label on this PC."
+    },
+    "syncHistory": {
+      "title": "Sync history",
+      "note": "Candyplay keeps up to 20 changes per account and 20 imports until you close the app. Undo each destination separately, starting with the latest change for each series.",
+      "imported": {
+        "one": "1 episode marked watched",
+        "other": "{n} episodes marked watched"
+      },
+      "restore": {
+        "one": "Mark 1 unwatched",
+        "other": "Mark {n} unwatched"
+      },
+      "newer": "Undo the more recent change to this series first.",
+      "unverified": "The service cannot verify this change.",
+      "empty": "No changes yet in this session.",
+      "done": "Change undone.",
+      "stale": "The library has changed since this import. Your progress is unchanged."
     }
   },
   "format": {
@@ -1524,7 +1547,8 @@
     "watching": "Watching",
     "pending": "Not started",
     "offline": "Offline",
-    "missing": "File missing"
+    "missing": "File missing",
+    "main": "Main story"
   },
   "menus": {
     "hideSeries": "Hide from library",
@@ -1643,7 +1667,11 @@
     "showAll": "Show all episodes",
     "beyond": "{episode} goes beyond the {total} in this season.",
     "renumber": "Fix numbering",
-    "synopsis": "Synopsis"
+    "synopsis": "Synopsis",
+    "mainRemaining": {
+      "one": "{n} main episode left",
+      "other": "{n} main episodes left"
+    }
   },
   "history": {
     "period": "Period",
@@ -1939,19 +1967,24 @@
   },
   "news": {
     "open": "See what's new",
+    "syncHistory": {
+      "title": "Undo changes",
+      "text": "Review updates and imports from this session. Undo changes separately for each account or your library.",
+      "open": "Open sync history"
+    },
     "episodes": {
       "title": "Filler and recaps",
-      "text": "Filter filler and recaps or skip them during autoplay. Mixed episodes stay with the main story.",
+      "text": "See how many main episodes are left. Edit labels in the episode menu and choose whether to skip filler.",
       "open": "Open Playback"
     },
     "alerts": {
       "title": "Next episode",
-      "text": "Home tells you when your next episode is coming up, has aired or is ready to watch from your library.",
+      "text": "Home shows upcoming air dates and episodes ready to play, including the start of a new season.",
       "open": "Go to Home"
     },
     "merge": {
       "title": "Sync progress",
-      "text": "Compare Candyplay, MyAnimeList and AniList. Pick the progress to keep per show or review each update before sending.",
+      "text": "Compare your library with AniList and MyAnimeList. Choose which progress to keep and undo changes in Sync history.",
       "open": "Open Integrations"
     },
     "parts": {

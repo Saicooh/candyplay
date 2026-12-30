@@ -1,8 +1,11 @@
-query Browse($page: Int!, $sort: [MediaSort], $season: MediaSeason, $year: Int, $search: String, $genre: String, $status: MediaStatus, $after: FuzzyDateInt, $malIds: [Int!], $ids: [Int!], $notIds: [Int!]) {
+query Browse($page: Int!, $sort: [MediaSort], $season: MediaSeason, $year: Int, $search: String, $genre: String, $status: MediaStatus, $after: FuzzyDateInt, $malIds: [Int!], $ids: [Int!], $notIds: [Int!], $withSequels: Boolean = false) {
   Page(page: $page, perPage: 30) {
     pageInfo { hasNextPage }
     media(type: ANIME, isAdult: false, sort: $sort, season: $season, seasonYear: $year, search: $search, genre: $genre, status: $status, startDate_greater: $after, idMal_in: $malIds, id_in: $ids, id_not_in: $notIds) {
       ...Card
+      relations @include(if: $withSequels) {
+        edges { relationType node { type ...Card } }
+      }
     }
   }
 }
