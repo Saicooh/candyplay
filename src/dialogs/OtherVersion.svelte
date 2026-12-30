@@ -14,10 +14,10 @@
   {t('dialogs.otherVersion.text')}
 </p>
 <div class="actions end">
-  <button class="btn" onclick={() => play(m, { restart: true, ...elsewhere.privacy })}
+  <button class="btn" onclick={() => play(m, { restart: true, ...elsewhere.same })}
     ><SkipBack />{t('dialogs.otherVersion.restart')}</button
   >
-  <button class="btn primary" onclick={() => play(m, { at: elsewhere.at, ...elsewhere.privacy })}>
+  <button class="btn primary" onclick={() => play(m, { at: elsewhere.at, ...elsewhere.same })}>
     <Play size={18} fill="currentColor" />{t('dialogs.otherVersion.resume', {
       time: clock(elsewhere.at),
     })}

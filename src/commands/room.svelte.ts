@@ -42,6 +42,7 @@ const reasons = {
   'no-room': 'room.over.noRoom',
   'no-seat': 'room.over.noSeat',
   'slow-down': 'room.over.slowDown',
+  unanswered: 'room.over.unanswered',
 } as const
 const refusals = {
   forbidden: 'room.refused.forbidden',
@@ -128,7 +129,9 @@ export const aside = $state({ start: {} as Start })
 /** Everything that plays in a room starts here. False if this one is only for me. */
 export function share(m: Media, start: Start) {
   const { copy, n } = room
-  const mine = copy && library.sameEpisode(copy.media)?.id === library.sameEpisode(m)?.id
+  // A file that isn't identified yet is only the same as itself.
+  const own = (m: Media) => (library.sameEpisode(m) ?? m).id
+  const mine = copy && own(copy.media) === own(m)
   if (n && mine && !library.unavailable(m)) {
     open(n, m, start.hidden)
     return true
@@ -143,36 +146,38 @@ export function share(m: Media, start: Start) {
 }
 
 /** The episode's own position, as if I were going to watch it alone. */
-async function startOf(m: Media, { at, restart }: Start) {
+async function startOf(m: Media, { at, restart, after, quiet }: Start) {
   if (at !== undefined) return at
   if (restart || !preferences.saved.resume) return 0
   const point = await otherVersion(m)
   if (!point) return m.watched ? 0 : m.position
   if (point.sure || playback.active) return point.sure ? point.at : 0
-  Object.assign(elsewhere, point, { privacy: {} })
+  Object.assign(elsewhere, point, { same: { after, quiet } })
 }
-async function propose(m: Media, start: Start = {}, quiet = false) {
+async function propose(m: Media, start: Start = {}) {
+  const { after = room.n ?? 0, quiet } = start
   const waiting = !playback.active
   if (waiting) notices.busy = t('room.choosing')
   let position: number | undefined
   try {
     // The others compare the length with their copy.
     if (!m.duration) await inspect(m)
-    position = await startOf(m, start)
+    position = await startOf(m, { ...start, after })
   } finally {
-    if (waiting) notices.busy = ''
+    if (waiting || !playback.active) notices.busy = ''
   }
   if (position === undefined) return dialogs.show('otherVersion', { m })
   const media = library.find(m.id) ?? m
   const episode = describe(media, room.shelf)
   room.proposal = { media, episode, quiet }
-  await room.send({ type: 'media', after: room.n ?? 0, episode, position })
+  await room.send({ type: 'media', after, episode, position })
 }
 
 /** "Watch together" on an episode: in a new room if there is none. */
 export function watchTogether(m: Media) {
   menu.close()
-  if (room.on) return void play(m)
+  // An example can't be watched, and playing it says so.
+  if (room.on || (m.id < 0 && !room.simulated)) return void play(m)
   if (!room.simulated && needsApp()) return
   router.go('together')
   if (router.view !== 'together' || room.view) return
@@ -323,7 +328,7 @@ export function watchRoom() {
     if (room.view?.status !== 'in' || !room.wanted) return
     const m = untrack(() => room.wanted!)
     room.wanted = undefined
-    untrack(() => void propose(m, {}, true))
+    untrack(() => void propose(m, { quiet: true }))
   })
   $effect(() => {
     if (!room.invite || library.starting || playback.active || notices.busy || dialogs.shown) return
@@ -338,9 +343,9 @@ export function watchRoom() {
   $effect(() => {
     const { n, me, view, watching } = room
     const ready = !!n && watching === n
-    if (view?.status !== 'in' || !view.check) told = undefined
-    else if (ready !== !!me?.prepared && ready !== told)
-      void room.send({ type: 'prepared', on: (told = ready) })
+    // Once the room agrees it counts as heard, because with another episode it starts over.
+    if (view?.status !== 'in' || !view.check || ready === !!me?.prepared) told = undefined
+    else if (ready !== told) void room.send({ type: 'prepared', on: (told = ready) })
   })
   // Settings can change how the others see me.
   let shown = ''
@@ -392,7 +397,12 @@ export function connectRoom() {
     .catch(() => (room.usual = null))
   void room
     .call<View | null>('room_view')
-    .then((view) => view && room.receive(view))
+    .then((view) => {
+      if (!view) return
+      room.receive(view)
+      // That one is from the last time that something changed.
+      void room.send({ type: 'hello' })
+    })
     .catch(() => {})
   // A change of language loads the window again.
   window.addEventListener('pagehide', room.keep)

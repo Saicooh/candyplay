@@ -77,7 +77,7 @@
             bind:value={() => view.control, (control) => void room.send({ type: 'room', control })}
           />
         </div>
-        {#if view.phase !== 'playing' && view.phase !== 'waiting'}
+        {#if view.episode && view.phase !== 'playing' && view.phase !== 'waiting'}
           <div>
             <h3>{t('room.check.title')}</h3>
             <Segments

@@ -16,8 +16,10 @@
     room.view?.status === 'in' && router.page !== 'together' && !playback.active ? room.view : undefined,
   )
   let knock = $derived(room.hosting ? view?.knocks[0] : undefined)
+  // Whoever has just watched it doesn't have to be told.
+  let watched = $derived(room.taking && room.visited === room.n)
   let episode = $derived(
-    view?.episode && room.n !== room.dismissed && !room.taking && !room.due && !room.looking
+    view?.episode && room.n !== room.dismissed && !watched && !room.due && !room.looking
       ? view.episode
       : undefined,
   )

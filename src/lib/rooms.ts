@@ -52,7 +52,7 @@ export type Order =
   | { type: 'media'; after: number; episode: Episode; position?: number }
   | { type: 'away'; missing: boolean }
   | { type: 'open'; id: number }
-  | { type: 'play' | 'force' | 'pause' | 'end' | 'close' }
+  | { type: 'play' | 'force' | 'pause' | 'end' | 'close' | 'hello' }
   | { type: 'say'; text: string }
   | { type: 'react'; kind: Reaction }
   | { type: 'check' | 'prepared'; on: boolean }

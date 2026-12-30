@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte'
   import { t } from '../lib/i18n'
   import { cleanName, NAME, serverName } from '../lib/rooms'
   import { preferences } from '../state/preferences.svelte'
@@ -12,6 +13,13 @@
   let name = $state(prefs.roomName)
   // svelte-ignore state_referenced_locally
   let server = $state(prefs.roomServer)
+  // The fields keep what is being typed. They only change when the setting does, as when it is restored.
+  $effect(() => {
+    if (cleanName(untrack(() => name)) !== prefs.roomName) name = prefs.roomName
+  })
+  $effect(() => {
+    if ((serverName(untrack(() => server)) ?? '') !== prefs.roomServer) server = prefs.roomServer
+  })
   let wrong = $derived(!!server.trim() && !serverName(server))
   let color = $derived(prefs.roomColor || room.color)
 </script>

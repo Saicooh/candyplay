@@ -30,6 +30,8 @@ type Outcome = {
   speed: number
   fps: boolean
   hideDiscord: boolean
+  /** The message to the room that was being written in the player. */
+  draft: string | null
 }
 type Privacy = {
   /** Disable history updates and Discord activity for this session. */
@@ -44,16 +46,22 @@ export type Start = Privacy & {
   room?: number
   /** Without the room, although there is one. */
   alone?: boolean
+  /** The room's episode when this person chose, in case someone else's comes first. */
+  after?: number
+  /** Leave it ready in the room without opening the player, to invite the others first. */
+  quiet?: boolean
 }
+/** What a question in the middle must not forget. */
+type Same = Omit<Start, 'restart' | 'at' | 'room'>
 
-export const interrupted = $state({ at: 0, privacy: {} as Privacy })
+export const interrupted = $state({ at: 0, same: {} as Same, room: false })
 export const playback = $state<{
   active: boolean
   finished?: Media
   /** The room's episode that the player follows. */
   room?: number
 }>({ active: false })
-export const elsewhere = $state({ at: 0, apart: 0, privacy: {} as Privacy })
+export const elsewhere = $state({ at: 0, apart: 0, same: {} as Same })
 
 const video = shortcuts.filter((s) => s.where === 'video')
 
@@ -140,6 +148,7 @@ function options(
     volume: carried.volume ?? prefs.volume,
     speed: carried.speed ?? prefs.speed,
     fps: carried.fps ?? prefs.fps,
+    draft: (room !== undefined && carried.draft) || undefined,
     keys: Object.fromEntries(video.map((s) => [s.id, prefs.keys[s.id]])),
     help: video.map((s) => [
       s.id,
@@ -185,9 +194,8 @@ export async function play(media: Media, start: Start = {}) {
       else if (preferences.saved.resume && !start.restart && start.at === undefined) {
         const point = await otherVersion(m)
         if (point && !point.sure) {
-          Object.assign(elsewhere, point, {
-            privacy: { hidden: start.hidden, hideDiscord: start.hideDiscord },
-          })
+          const { hidden, hideDiscord, alone } = start
+          Object.assign(elsewhere, point, { same: { hidden, hideDiscord, alone } })
           dialogs.show('otherVersion', { m })
           break
         }
@@ -198,7 +206,10 @@ export async function play(media: Media, start: Start = {}) {
         playback.active = true
       }
       playback.room = start.room
-      if (start.room === undefined) room.taking = false
+      if (start.room === undefined) {
+        room.taking = false
+        room.due = 0
+      }
       const session = new AbortController()
       const opts = options(m, start, carried, session.signal)
       if (opts.discord && !opts.hideDiscord && opts.metadata) {
@@ -222,11 +233,10 @@ export async function play(media: Media, start: Start = {}) {
       files.forget(m.id)
       queue.ids = result.queue
       const together = start.room !== undefined
-      start = { hidden: start.hidden, hideDiscord: result.hideDiscord }
+      start = { hidden: start.hidden, hideDiscord: result.hideDiscord, alone: start.alone }
       carried = result
       if (result.stopped !== null) {
-        interrupted.at = result.stopped
-        interrupted.privacy = start
+        Object.assign(interrupted, { at: result.stopped, same: start, room: together })
         dialogs.show('interrupted', { m })
       }
       m = result.open === null ? undefined : library.find(result.open)
@@ -234,6 +244,8 @@ export async function play(media: Media, start: Start = {}) {
         const next = follows(result.open, m)
         m = next?.media
         start.room = next?.n
+        // Without another player to go on in, the message goes to the chat of the page.
+        if (!m && room.on && result.draft) room.rejected = result.draft
       }
       if (m) follow(m)
     }

@@ -44,7 +44,16 @@ type Proposal = {
   /** Leave it ready without opening the player, to invite the others first. */
   quiet?: boolean
 }
-type Kept = { code: string; taking: boolean; answered: number; log: Line[]; draft: string }
+type Chosen = { n: number; id: number; hidden?: boolean }
+type Kept = {
+  code: string
+  draft: string
+  taking: boolean
+  answered: number
+  visited: number
+  chosen?: Chosen
+  log: Line[]
+}
 
 class Room {
   /** The preview in a browser, where nobody else is at the other end. */
@@ -103,7 +112,7 @@ class Room {
   /** The local episodes that the open player was told to change to. */
   asked: number[] = []
   /** The copy that this person chose, or the one that was found with other numbers. */
-  chosen = $state.raw<{ n: number; id: number; hidden?: boolean }>()
+  chosen = $state.raw<Chosen>()
   looking = $state(false)
   /** The last episode of the room that was opened here. */
   visited = $state(0)
@@ -151,8 +160,8 @@ class Room {
     if (view?.episode && view.phase === 'playing') this.started = view.episode.n
     if (!view) this.#reset()
     else if (view.code && this.#kept?.code === view.code) {
-      const { taking, answered, log } = this.#kept
-      Object.assign(this, { taking, answered, log })
+      const { taking, answered, visited, chosen, log } = this.#kept
+      Object.assign(this, { taking, answered, visited, chosen, log })
       this.#key = log.at(-1)?.key ?? 0
       this.#kept = undefined
     }
@@ -160,6 +169,7 @@ class Room {
   }
   hear(said: Said, heard: boolean) {
     const line = this.#add({ said })
+    if (said.text && said.text === this.sent && said.from === this.view?.me) this.sent = ''
     if (said.react) {
       this.floating = [...this.floating.slice(-11), line]
       setTimeout(() => (this.floating = this.floating.filter((l) => l.key !== line.key)), 2600)
@@ -188,8 +198,9 @@ class Room {
 
   /** The room goes on while the window loads again. */
   keep = () => {
-    const { taking, answered, log, draft } = this
-    const kept: Kept = { code: this.view?.code ?? '', taking, answered, log, draft }
+    const { draft, taking, answered, visited, chosen, log } = this
+    const code = this.view?.code ?? ''
+    const kept: Kept = { code, draft, taking, answered, visited, chosen, log }
     sessionStorage.setItem('room', JSON.stringify(kept))
   }
   #kept: Kept | undefined = JSON.parse(sessionStorage.getItem('room') ?? 'null') ?? undefined

@@ -2211,7 +2211,8 @@
     },
     "over": {
       "ended": "La sala terminó.",
-      "expired": "La sala se cerró sola porque ya no la usaba nadie.",
+      "expired": "La sala llegó al límite de 24 horas. Crea otra para seguir.",
+      "unanswered": "Nadie te abrió. Prueba otra vez.",
       "kicked": "Te sacaron de la sala.",
       "denied": "No te dejaron entrar en la sala.",
       "closed": "En esa sala ya no entra nadie más.",
