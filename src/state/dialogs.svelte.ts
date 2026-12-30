@@ -9,6 +9,8 @@ export type DialogName =
   | 'anime'
   | 'activity'
   | 'merge'
+  | 'syncHistory'
+  | 'episodeTag'
   | 'roulette'
   | 'forgetFolder'
   | 'saveSettings'
@@ -40,6 +42,8 @@ const focus: Partial<Record<DialogName, string>> = {
   copies: '.list .btn',
   activity: '.dialog-title .icon',
   merge: '.dialog-title .icon',
+  syncHistory: '.dialog-title .icon',
+  episodeTag: 'select',
   edit: 'form input',
   match: 'form input',
   news: '.highlights button',

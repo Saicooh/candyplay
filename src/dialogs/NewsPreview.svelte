@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowRight, Bell, Check, ListFilter, Play, Split } from '@lucide/svelte'
+  import { ArrowRight, Bell, Check, ListFilter, Play, Split, History, Undo2 } from '@lucide/svelte'
   import { artKey, demoArt, names } from '../lib/example'
   import { t } from '../lib/i18n'
   import { episodeName, seasonName } from '../lib/format'
@@ -12,7 +12,8 @@
   {#if name === 'episodes'}
     <div class="mini">
       <div class="line">
-        <strong>{seasonName(1)}</strong><span class="label"><ListFilter />{t('series.allEpisodes')}</span
+        <strong>{t('series.mainRemaining', { n: 1 })}</strong><span class="label"
+          ><ListFilter />{t('series.allEpisodes')}</span
         >
       </div>
       <div class="tiles">
@@ -53,6 +54,17 @@
           <img class="service" src={['/candy.svg', '/myanimelist.svg', '/anilist.png'][i]} alt="" />
           <strong class="copy">{service}</strong>
           {#if i < 2}{episode(i + 4)} <ArrowRight />{/if}<span>{episode(7)}</span>
+        </div>
+      {/each}
+    </div>
+  {:else if name === 'syncHistory'}
+    <div class="mini">
+      <div class="line"><strong>{t('dialogs.syncHistory.title')}</strong><History /></div>
+      {#each ['AniList', 'MyAnimeList'] as service, i}
+        <div class="line">
+          <img class="service" src={i ? '/myanimelist.svg' : '/anilist.png'} alt="" />
+          <div class="copy"><strong>{names[i]}</strong><small>{service} · {i + 4} → {i + 5}</small></div>
+          <span class="label"><Undo2 />{t('tracking.undo')}</span>
         </div>
       {/each}
     </div>

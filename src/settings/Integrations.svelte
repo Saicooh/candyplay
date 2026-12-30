@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowLeftRight } from '@lucide/svelte'
+  import { ArrowLeftRight, History } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { dialogs } from '../state/dialogs.svelte'
   import { native } from '../state/native'
@@ -41,6 +41,13 @@
           <ArrowLeftRight size={18} />{t('dialogs.merge.title')}
         </button>
       {/if}
+      <button
+        class="btn outline merge"
+        aria-haspopup="dialog"
+        onclick={() => dialogs.show('syncHistory')}
+      >
+        <History size={18} />{t('dialogs.syncHistory.title')}
+      </button>
     {:else}
       <p>{t('settings.integrationsNote')}</p>
     {/if}

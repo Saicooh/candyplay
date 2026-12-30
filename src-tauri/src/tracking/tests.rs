@@ -57,12 +57,27 @@ fn import_keeps_dates_and_rolls_back_when_playback_started() {
         .items
         .iter()
         .any(|m| m.watched));
-    import(&mut db, &[(first, 1)]).unwrap();
+    let receipt = import(&mut db, &[(first, 1)]).unwrap();
     let snapshot = catalog::snapshot(&db).unwrap();
     let item = snapshot.items.iter().find(|m| m.id == first).unwrap();
     assert!(item.watched);
     assert_eq!(item.played, 0);
     assert!(Mal.pending(&db, 1).unwrap().is_empty());
+    catalog::undo_import(&mut db, &receipt).unwrap();
+    assert!(catalog::undo_import(&mut db, &receipt).is_err());
+    let third = upsert(&db, Path::new("D:/Serie S02E03.mkv"), None).unwrap();
+    let receipt = import(&mut db, &[(first, 1), (third, 3)]).unwrap();
+    progress(&db, third, 42., 100., false).unwrap();
+    assert!(catalog::undo_import(&mut db, &receipt).is_err());
+    assert!(
+        catalog::snapshot(&db)
+            .unwrap()
+            .items
+            .iter()
+            .find(|m| m.id == first)
+            .unwrap()
+            .watched
+    );
 }
 
 #[test]

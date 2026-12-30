@@ -1,10 +1,10 @@
 <script lang="ts">
   import { tick } from 'svelte'
   import { ArrowLeft, EyeOff, ListFilter } from '@lucide/svelte'
-  import { isExtra, pagesFor, pick, type Shown, type Tags } from '../lib/episodeTags'
-  import { guide, guideId } from '../state/episodeTags'
+  import { isExtra, mainRemaining, pagesFor, pick, type Shown, type Tags } from '../lib/episodeTags'
+  import { guide, guideId, overrides } from '../state/episodeTags.svelte'
   import { artwork } from '../state/artwork.svelte'
-  import { safeTotal, tintOf } from '../lib/artwork'
+  import { identity, safeTotal, tintOf } from '../lib/artwork'
   import { inspect } from '../commands/episodes'
   import { episodeName, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
@@ -25,11 +25,14 @@
       : (episodes.find((m) => !m.watched && !library.unavailable(m)) ?? episodes[0] ?? series.current),
   )
   let id = $derived(preferences.saved.episodeTags ? guideId(current) : undefined)
-  let tags = $state.raw<Tags>({})
+  let automatic = $state.raw<Tags>({})
+  let tags: Tags = $derived(preferences.saved.episodeTags ? { ...automatic, ...overrides(current) } : {})
+  let remaining = $derived(mainRemaining(episodes, tags))
+  let key = $derived(identity(current))
   // The choice only applies to the season where it was made.
-  let choice = $state.raw<{ id?: number; shown: Shown }>({ shown: 'all' })
+  let choice = $state.raw<{ key?: string; shown: Shown }>({ shown: 'all' })
   let hasExtras = $derived(episodes.some((m) => isExtra(tags[m.episode])))
-  let shown = $derived(hasExtras && choice.id === id ? choice.shown : 'all')
+  let shown = $derived(hasExtras && choice.key === key ? choice.shown : 'all')
   let filtered = $derived(shown !== 'all')
   let visible = $derived(pick(episodes, tags, shown))
   let featured = $derived(
@@ -38,13 +41,13 @@
       : (visible.find((m) => !m.watched && !library.unavailable(m)) ?? visible[0] ?? current),
   )
   async function show(shown: Shown) {
-    choice = { id, shown }
+    choice = { key, shown }
     await tick()
     router.scrollToEpisode()
   }
   $effect(() => {
-    if (id) return guide.watch(id, pagesFor(episodes, current.episode), (data) => (tags = data))
-    tags = {}
+    if (id) return guide.watch(id, pagesFor(episodes, current.episode), (data) => (automatic = data))
+    automatic = {}
   })
   let watched = $derived(visible.filter((m) => m.watched).length)
   let available = $derived(episodes.filter((m) => !m.missing).length)
@@ -77,14 +80,21 @@
   >
     {#each seasons as s}<option value={s}>{seasonName(s)}</option>{/each}
   </select>
-  <span>
-    {#if filtered}
-      {t('series.remaining', { n: visible.length - watched })}
-    {:else}
-      {t('series.watched', { watched, total: total || episodes.length })}
-    {/if}
-    {#if !filtered && total && available < total}
-      <span class="availability">{t('series.available', { n: available })}</span>
+  <span class="counts">
+    <span>
+      {#if shown === 'main'}
+        {t('series.mainRemaining', { n: remaining })}
+      {:else if filtered}
+        {t('series.remaining', { n: visible.length - watched })}
+      {:else}
+        {t('series.watched', { watched, total: total || episodes.length })}
+      {/if}
+      {#if !filtered && total && available < total}
+        <span class="availability">{t('series.available', { n: available })}</span>
+      {/if}
+    </span>
+    {#if preferences.saved.episodeTags && current.season && shown !== 'main'}
+      <small>{t('series.mainRemaining', { n: remaining })}</small>
     {/if}
   </span>
   <div class="bar">
@@ -146,6 +156,18 @@
 </div>
 
 <style>
+  .season .counts {
+    flex-direction: column;
+    align-items: start;
+    gap: 0.15rem;
+  }
+  .counts small {
+    font-size: 0.88rem;
+    color: var(--secondary);
+  }
+  .counts .availability {
+    margin-left: 0.55rem;
+  }
   .filter {
     display: flex;
     align-items: center;

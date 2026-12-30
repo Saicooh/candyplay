@@ -22,13 +22,14 @@ Candyplay groups the videos on your PC by series and season without moving or re
 - Search the subtitles up to the scene you've reached, or replay the last line.
 - Keep your audio and subtitle choices for each series. You can also load subtitle files and adjust their timing.
 - Queue episodes, watch in a floating window, change the speed from 0.5× to 2× and save frames as images.
-- **Hide spoilers** covers the titles and images of episodes you haven't started, and **Play without history** doesn't save your progress or share the episode.
+- **Hide spoilers** covers titles and images for episodes after the last one you started. **Play without history** doesn't save your progress or share the episode.
+- Filter filler and recaps, edit episode labels and see how many main episodes are left. **Home** alerts continue into the next season.
 
 ### Discover and track
 
 - Browse anime by season, genre or ranking, read the synopsis and open the trailer. You don't need an account.
 - See what airs each day in your time zone, and save anime for later in **Plan to watch**.
-- Connect MyAnimeList or AniList and choose when your lists update. Open **My lists** to change an anime's status, correct your episode count, rate it or undo the last automatic update. You can also show what you're watching on Discord.
+- Connect MyAnimeList or AniList and choose when your lists update. Open **Settings → Integrations** to compare progress with your library, import watched episodes and undo changes from this session. You can also show what you're watching on Discord.
 - Open **Surprise me** and spin the wheel to choose a series you can play from your library right now.
 
 ### Make it yours

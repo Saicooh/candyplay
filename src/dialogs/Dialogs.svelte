@@ -23,6 +23,8 @@
   import LocateEpisode from './LocateEpisode.svelte'
   import Measure from './Measure.svelte'
   import MergeLists from './MergeLists.svelte'
+  import SyncHistory from './SyncHistory.svelte'
+  import EpisodeTag from './EpisodeTag.svelte'
   import SeasonParts from './SeasonParts.svelte'
   import OfflineFolder from './OfflineFolder.svelte'
   import OtherVersion from './OtherVersion.svelte'
@@ -43,6 +45,8 @@
     anime: Anime,
     activity: Activity,
     merge: MergeLists,
+    syncHistory: SyncHistory,
+    episodeTag: EpisodeTag,
     parts: SeasonParts,
     roulette: Roulette,
     forgetFolder: ForgetFolder,
@@ -79,6 +83,7 @@
     'versions',
     'otherVersion',
     'watched',
+    'episodeTag',
   ]
   let { name, media } = $derived(dialogs)
   let View = $derived(name && views[name])
@@ -94,6 +99,8 @@
         dialogs.name === 'anime' ||
         dialogs.name === 'activity' ||
         dialogs.name === 'merge' ||
+        dialogs.name === 'syncHistory' ||
+        dialogs.name === 'episodeTag' ||
         dialogs.name === 'parts' ||
         dialogs.name === 'roulette')
     )
@@ -102,7 +109,7 @@
   aria-label={name && t(`dialogs.${name}.title`, { version: edition })}
   class={{
     activity: name === 'activity',
-    merge: name === 'merge',
+    merge: name === 'merge' || name === 'syncHistory',
     large: name === 'tracks' || name === 'match',
     anime: name === 'anime',
     guide: name === 'guide',

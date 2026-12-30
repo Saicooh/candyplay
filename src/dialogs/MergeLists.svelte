@@ -17,7 +17,7 @@
   import { library } from '../state/library.svelte'
   import { artwork } from '../state/artwork.svelte'
   import { dialogs } from '../state/dialogs.svelte'
-  import { lists, trackers } from '../state/tracking.svelte'
+  import { imports, lists, trackers } from '../state/tracking.svelte'
   const label = (s: Source) => (s === 'local' ? 'Candyplay' : trackers[s].name)
 
   const accounts = { mal: trackers.mal.accountId!, anilist: trackers.anilist.accountId! }
@@ -62,15 +62,10 @@
         accounts.mal ? trackers.mal.snapshot(accounts.mal, signal) : null,
         accounts.anilist ? trackers.anilist.snapshot(accounts.anilist, signal) : null,
       ])
-      const plan = await compareLists(
-        local,
-        mal,
-        anilist,
-        async (malIds, page) => {
-          const data = await load('browse', { malIds, page }, signal)
-          return data.Page
-        },
-      )
+      const plan = await compareLists(local, mal, anilist, async (malIds, page) => {
+        const data = await load('browse', { malIds, page }, signal)
+        return data.Page
+      })
       rows = plan.rows
       skipped = plan.skipped
       phase = 'preview'
@@ -101,12 +96,14 @@
         if (!localMatches(row, local)) ok = false
         if (ok && incoming.length && row.local) {
           const { title, season, anilist } = row.local
-          await invoke('import_progress', {
+          const key = await invoke<number>('import_progress', {
             title,
             season,
             anilist,
             episodes: incoming.map((m) => [m.id, m.episode]),
           })
+          imports.unshift({ key, title, season, count: incoming.length, at: Date.now() })
+          imports.splice(20)
         }
         if (ok)
           for (const change of remote) {
@@ -115,7 +112,8 @@
               break
             }
             checkAccounts()
-            if (!(await trackers[change.provider].merge(accounts[change.provider], change))) ok = false
+            const list = trackers[change.provider]
+            if (!(await list.merge(accounts[change.provider], change, row.local?.season))) ok = false
           }
         if (ok) confirmed++
         else skipped.push(row.title)
@@ -125,6 +123,7 @@
     } finally {
       // A response can be lost after a successful write. Always reload on the next visit.
       for (const list of lists) list.refresh()
+      await Promise.all(lists.map((list) => list.reloadHistory())).catch((e) => (error = String(e)))
       if (selected.some((r) => r.local)) await library.reload().catch((e) => (error = String(e)))
       phase = 'done'
     }
@@ -258,6 +257,11 @@
       </button>
     {/if}
   {:else}
+    {#if current}
+      <button class="btn plain" onclick={() => dialogs.show('syncHistory')}
+        >{t('dialogs.syncHistory.title')}</button
+      >
+    {/if}
     {#if error || stopped || (phase === 'done' && confirmed < selected.length)}
       <button class="btn plain" onclick={compare}>{t('dialogs.merge.retry')}</button>
     {/if}

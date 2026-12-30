@@ -21,7 +21,14 @@ export type Activity = {
   progress: number
   total: number | null
 }
-export type Receipt = { key: number; title: string; season: number; before: Activity; after: Activity }
+export type Receipt = {
+  key: number
+  at: number
+  title: string
+  season: number
+  before: Activity
+  after: Activity
+}
 export type Review = {
   title: string
   season: number

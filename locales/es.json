@@ -239,7 +239,7 @@
         "other": "{n} fichas pendientes"
       },
       "tags": "Indicar relleno y resúmenes",
-      "tagsNote": "Muestra el tipo de cada episodio y permite filtrar la temporada. Omitir el relleno al reproducir se configura aparte.",
+      "tagsNote": "Filtra, cuenta y corrige episodios. Las etiquetas automáticas requieren la búsqueda de fichas. El salto de relleno se configura en Reproducción.",
       "providers": "Proveedores",
       "anilistNote": "Portadas, sinopsis y géneros.",
       "standard": "Predeterminado",
@@ -738,6 +738,29 @@
       "occupied": "La temporada de destino ya tiene episodios. Revisa la numeración antes de unirlas.",
       "preview": "Revisa la numeración propuesta. Candyplay recordará las partes y conservará tu progreso. Los archivos no se moverán.",
       "apply": "Aplicar numeración"
+    },
+    "episodeTag": {
+      "title": "Corregir etiqueta",
+      "note": "Tu elección se guarda en este equipo para todas las versiones del episodio. Afecta al filtro y a la reproducción automática.",
+      "auto": "Usar la guía",
+      "error": "No se pudo guardar la etiqueta en este equipo."
+    },
+    "syncHistory": {
+      "title": "Historial de sincronización",
+      "note": "Hasta 20 cambios por cuenta y 20 importaciones durante esta sesión. Deshaz cada destino por separado, empezando por el cambio más reciente de cada serie.",
+      "imported": {
+        "one": "1 episodio marcado como visto",
+        "other": "{n} episodios marcados como vistos"
+      },
+      "restore": {
+        "one": "Dejar 1 pendiente",
+        "other": "Dejar {n} pendientes"
+      },
+      "newer": "Deshaz primero el cambio posterior de esta serie.",
+      "unverified": "El servicio no permite verificar este cambio.",
+      "empty": "Todavía no hay cambios en esta sesión.",
+      "done": "Cambio deshecho.",
+      "stale": "La biblioteca ha cambiado desde la importación. Se ha conservado tu progreso."
     }
   },
   "format": {
@@ -1398,7 +1421,8 @@
     "watching": "En curso",
     "pending": "Pendiente",
     "offline": "Sin conexión",
-    "missing": "Sin archivo"
+    "missing": "Sin archivo",
+    "main": "Principal"
   },
   "menus": {
     "hideSeries": "Ocultar de la biblioteca",
@@ -1516,7 +1540,11 @@
     "showAll": "Mostrar todos los episodios",
     "beyond": "{episode} está por encima de los {total} de esta temporada.",
     "renumber": "Corregir la numeración",
-    "synopsis": "Sinopsis"
+    "synopsis": "Sinopsis",
+    "mainRemaining": {
+      "one": "{n} principal pendiente",
+      "other": "{n} principales pendientes"
+    }
   },
   "history": {
     "period": "Periodo",
@@ -1805,19 +1833,24 @@
   },
   "news": {
     "open": "Ver novedades",
+    "syncHistory": {
+      "title": "Deshacer cambios",
+      "text": "Revisa los envíos e importaciones de esta sesión. Puedes deshacer un cambio en una cuenta o en tu biblioteca por separado.",
+      "open": "Abrir historial"
+    },
     "episodes": {
       "title": "Relleno y resúmenes",
-      "text": "Filtra el relleno y los resúmenes o sáltalos al reproducir. Los episodios mixtos cuentan como principales.",
+      "text": "Consulta cuántos episodios principales te quedan. Corrige las etiquetas en el menú de cada episodio y elige si quieres saltar el relleno.",
       "open": "Abrir Reproducción"
     },
     "alerts": {
       "title": "Próximo episodio",
-      "text": "Inicio te avisa cuando se acerca el estreno, cuando ya se emitió y cuando puedes verlo en tu biblioteca.",
+      "text": "Inicio te avisa del próximo estreno y de los episodios listos para ver, incluso al cambiar de temporada.",
       "open": "Ir a Inicio"
     },
     "merge": {
       "title": "Sincronizar avance",
-      "text": "Compara Candyplay, MyAnimeList y AniList. Elige el avance de cada serie o confirma cada envío al terminar de ver.",
+      "text": "Compara tu biblioteca con AniList y MyAnimeList. Elige qué avance conservar y deshaz cambios desde el historial de sincronización.",
       "open": "Abrir Integraciones"
     },
     "parts": {

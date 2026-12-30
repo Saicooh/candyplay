@@ -22,13 +22,14 @@ Candyplay agrupa los vídeos de tu PC por serie y temporada sin moverlos ni reno
 - Busca en los subtítulos hasta la escena en la que vas o repite la última frase.
 - Conserva el audio y los subtítulos que elijas para cada serie. También puedes cargar archivos de subtítulos y ajustar su sincronía.
 - Pon episodios en cola, usa la ventana flotante, cambia la velocidad entre 0,5× y 2× y guarda fotogramas como imágenes.
-- **Ocultar spoilers** esconde los títulos y las imágenes de los episodios que aún no has empezado, y **Reproducir sin historial** no guarda tu progreso ni comparte el episodio.
+- **Ocultar spoilers** esconde títulos e imágenes de episodios posteriores al último que empezaste. **Reproducir sin historial** no guarda tu progreso ni comparte el episodio.
+- Filtra el relleno y los resúmenes, corrige etiquetas y consulta cuántos episodios principales te quedan. Los avisos de **Inicio** continúan al cambiar de temporada.
 
 ### Descubrir y llevar la cuenta
 
 - Explora anime por temporada, género o ranking, lee la sinopsis y abre el tráiler. No necesitas una cuenta.
 - Consulta qué se emite cada día en tu zona horaria y guarda anime para después en **Pendientes**.
-- Conecta MyAnimeList o AniList y elige en qué momento se actualizan tus listas. En **Mis listas** puedes cambiar el estado, corregir los episodios vistos, puntuar un anime o deshacer el último envío automático. También puedes mostrar en Discord lo que estás viendo.
+- Conecta MyAnimeList o AniList y elige cuándo actualizar tus listas. En **Ajustes → Integraciones** puedes comparar el avance con tu biblioteca, importar episodios vistos y deshacer cambios de la sesión. También puedes mostrar en Discord lo que estás viendo.
 - Abre **Sorpréndeme** y gira la ruleta para elegir entre las series de tu biblioteca que puedes reproducir ahora.
 
 ### A tu gusto

@@ -89,7 +89,9 @@
       {#if latest}
         <button
           disabled={!!list.busy}
-          title={episodeTitle({ ...latest, episode: latest.after.progress })}
+          title={latest.season
+            ? episodeTitle({ ...latest, episode: latest.after.progress })
+            : latest.title}
           onclick={() =>
             dialogs.show('activity', {
               review: {

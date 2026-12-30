@@ -1,7 +1,7 @@
 import { seasonIds } from './activity.ts'
 import type { Anime } from './artwork.ts'
 import type { Entry, Provider } from './lists.ts'
-import { planMerge, type ListChange } from './merge.ts'
+import { differentRun, planMerge, type ListChange } from './merge.ts'
 import type { Media, Series } from './types.ts'
 
 export type Source = Provider | 'local'
@@ -85,6 +85,7 @@ export function changesFor(row: Comparison) {
       row.importOnly ||
       !mediaId ||
       provider === row.source ||
+      (before ? differentRun(before, after) : after.status === 'rewatching') ||
       (before?.progress === after.progress && (row.source === 'local' || before.status === after.status))
     )
       continue
@@ -94,14 +95,15 @@ export function changesFor(row: Comparison) {
     remote.push({ title: row.title, provider, mediaId, before, after })
   }
   const incoming =
-    row.source === 'local'
+    row.source === 'local' || after.status === 'rewatching'
       ? []
       : (row.local?.items.filter(
           (m) =>
             !m.watched &&
             m.episode <= after.progress &&
             !m.position &&
-            !m.variants?.some((v) => v.position && !v.watched),
+            !m.played &&
+            !m.variants?.some((v) => (v.position || v.played) && !v.watched),
         ) ?? [])
   return { remote, incoming, lower: remote.some((r) => r.before && r.before.progress > after.progress) }
 }
@@ -165,6 +167,8 @@ export async function compareLists(
       ambiguous.has('a' + l.anilist) ||
       ambiguous.has('m' + l.mal) ||
       (a && a.malId !== (l.mal ?? null)) ||
+      ((m?.status === 'rewatching' || a?.status === 'rewatching') &&
+        !(m?.status === 'rewatching' && a?.status === 'rewatching')) ||
       (l.mal && aniByMal.has(l.mal) && aniByMal.get(l.mal) !== l.anilist) ||
       (l.total && l.items.some((e) => e.episode > l.total!))
     ) {
@@ -173,7 +177,14 @@ export async function compareLists(
     }
     if (a) byAni.delete(a.id)
     if (m) byMal.delete(m.id)
-    add(l.title, { mal: (mal && l.mal) || undefined, anilist: anilist ? l.anilist : undefined }, m, a, l)
+    // Local history has no notion of a second run. Compare two rewatches only with each other.
+    add(
+      l.title,
+      { mal: (mal && l.mal) || undefined, anilist: anilist ? l.anilist : undefined },
+      m,
+      a,
+      m?.status === 'rewatching' ? undefined : l,
+    )
   }
   if (mal && anilist) {
     // An ambiguous local match must not reappear as an apparently safe two-account row.
@@ -203,7 +214,13 @@ export async function compareLists(
     }
     for (const m of byMal.values()) {
       const a = matches.get(m.id)
-      if (a && a.progress === m.progress && a.status !== m.status && !ambiguous.has('m' + m.id))
+      if (
+        a &&
+        a.progress === m.progress &&
+        a.status !== m.status &&
+        !differentRun(a, m) &&
+        !ambiguous.has('m' + m.id)
+      )
         add(m.title, { mal: m.id, anilist: a.id }, m, a)
     }
   }

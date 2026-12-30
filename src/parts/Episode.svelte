@@ -204,6 +204,9 @@
     color: var(--ink);
     background: color-mix(in srgb, var(--ink) 13%, var(--bg));
   }
+  .main {
+    --ink: color-mix(in srgb, #35ba92 58%, var(--fg));
+  }
   .recap {
     --ink: color-mix(in srgb, #5699ee 65%, var(--fg));
   }

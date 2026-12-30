@@ -49,7 +49,7 @@
 </script>
 
 {#if review}
-  <p class="crumbs">{review.title} / {seasonName(review.season)}</p>
+  <p class="crumbs">{review.title}{review.season ? ' / ' + seasonName(review.season) : ''}</p>
   <ListActivity ids={review.ids} {lookup} review={review.undo ? 'undo' : 'score'} />
 {:else if card}
   <p class="crumbs">{nameOf(card)}</p>

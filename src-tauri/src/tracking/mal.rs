@@ -376,6 +376,7 @@ impl Api {
             .anime(account, cache, id)?
             .ok_or_else(|| t("tracking.missing"))?;
         let current = anime.activity()?;
+        let review = request.review();
         let change = match current.resolve(request)? {
             Action::Read => return Ok(current),
             Action::Save(change) => change,
@@ -416,6 +417,9 @@ impl Api {
         }
         if result.status != Some(target) || !fields.matches(&result) {
             return Err(t("mal.response"));
+        }
+        if let Some(review) = review {
+            review.record(Mal, account.id, change.before, &result);
         }
         Ok(result)
     }

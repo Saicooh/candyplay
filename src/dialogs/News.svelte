@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowLeftRight, Bell, ListFilter, Split } from '@lucide/svelte'
+  import { ArrowLeftRight, Bell, ListFilter, Split, Undo2 } from '@lucide/svelte'
   import { t } from '../lib/i18n'
   import { highlights, type Highlight } from '../lib/news'
   import ResourceLink from '../settings/ResourceLink.svelte'
@@ -7,10 +7,17 @@
   import { router } from '../state/router.svelte'
   import NewsPreview from './NewsPreview.svelte'
 
-  const icons = { merge: ArrowLeftRight, alerts: Bell, episodes: ListFilter, parts: Split }
+  const icons = {
+    merge: ArrowLeftRight,
+    alerts: Bell,
+    episodes: ListFilter,
+    syncHistory: Undo2,
+    parts: Split,
+  }
   const entries = highlights.map((name) => ({ name, icon: icons[name] }))
   let chosen = $state<Highlight>(highlights[0])
   function visit() {
+    if (chosen === 'syncHistory') return dialogs.show('syncHistory')
     dialogs.close()
     if (chosen === 'merge') router.go('settings', 'integrations')
     else if (chosen === 'episodes') router.go('settings', 'playback')
@@ -101,28 +108,21 @@
   .actions > :global(:first-child) {
     margin-right: auto;
   }
-  @media (max-width: 760px) {
+  @media (max-width: 900px) {
     .news {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 1rem;
-    }
-    .highlights {
-      grid-template-columns: 1fr 1fr;
+      column-gap: 1rem;
     }
     .highlights button {
       min-height: 2.6rem;
     }
-    .stage {
-      height: min(19rem, 31dvh);
+    p {
+      min-height: 4.65em;
     }
     h2 {
       margin-top: 0.9rem;
     }
   }
   @media (max-height: 560px) {
-    .news {
-      row-gap: 0.65rem;
-    }
     .highlights button {
       min-height: 2.35rem;
       padding-block: 0.3rem;

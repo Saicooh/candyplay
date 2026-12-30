@@ -18,7 +18,7 @@ En **Conservar**, elige el avance de cada serie. Se propone el mayor. Revisa los
 
 Para revisar lo que envía el reproductor, activa **Confirmar antes de enviar** y guarda los cambios. En **Integraciones** podrás enviar o descartar el último avance de cada temporada por cuenta. El descarte no afecta al historial local.
 
-Si solo una cuenta marca una serie como **Volviendo a ver**, Candyplay no cambia ninguna de las dos, porque ese avance cuenta desde el inicio de la repetición.
+Si solo una cuenta marca una serie como **Volviendo a ver**, Candyplay omite la serie aunque la hayas terminado en la biblioteca. Si ambas indican una repetición, puedes comparar sus avances entre sí. El historial local queda fuera de esa comparación.
 
 Si una serie no tiene una equivalencia segura, el número de episodios es incompatible o la entrada de destino cambió desde la comparación, Candyplay la omite. Si detienes la sincronización, los cambios ya guardados se conservan.
 
@@ -44,11 +44,15 @@ En **Episodios vistos** puedes subir o bajar la cuenta. Si bajas el número de e
 
 Para guardar necesitas conexión. Si la ficha cambia mientras editas, pulsa **Reintentar** para leer los datos actuales antes de volver a editar.
 
+### Historial de sincronización
+
+Abre **Ajustes → Integraciones → Historial de sincronización** para consultar los últimos 20 cambios por cuenta y las últimas 20 importaciones a Candyplay. Incluye los envíos del reproductor y los cambios que aplicaste al comparar listas. Se guardan en memoria hasta cerrar Candyplay. Desconectar una cuenta borra su historial de envíos.
+
+Pulsa **Deshacer** y confirma el destino. Si hay varios envíos de una serie a la misma cuenta, empieza por el más reciente. Candyplay comprueba que el avance y la ficha siguen como estaban. Deshacer una importación deja pendientes los episodios que se marcaron al importar. Si ya cambió alguno, se conserva toda la importación.
+
 ### Deshacer un envío automático
 
 Pulsa **Deshacer** en el aviso de sincronización o en **Mis listas**. En **Ajustes → Integraciones** también puedes revisar el último envío de cada cuenta. Confirma en la cuenta que quieras corregir. Si la serie ya estaba en tu lista, Candyplay recupera el estado y el progreso anteriores y quita las fechas que añadió en ese envío. Si Candyplay acaba de añadirla, verás **Quitar de la lista**. El historial local se conserva.
-
-Mientras Candyplay está abierto, recuerda el último envío automático de hasta 20 animes por cuenta. La opción deja de estar disponible si cambias la ficha, desconectas la cuenta o cierras la aplicación.
 
 ### Al terminar una serie
 

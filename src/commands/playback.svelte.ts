@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { afterExtras, isExtra, offsetOf } from '../lib/episodeTags'
-import { guide, guideId } from '../state/episodeTags'
+import { guide, guideId, overrides } from '../state/episodeTags.svelte'
 import { episodeName, place, reached } from '../lib/format'
 import { t } from '../lib/i18n'
 import { nextEpisode, sameEdition } from '../lib/series'
@@ -51,12 +51,20 @@ function lists(m: Media, hidden: boolean, signal: AbortSignal) {
   const all = (library.ownerOf(m)?.items ?? []).map((e) => sameEdition(e, m, usable))
   const next = nextEpisode(all, m, usable)
   const prefs = preferences.saved
-  const id = prefs.autoNext && prefs.skipExtras && guideId(m)
+  const id = guideId(m)
+  const manual = overrides(m)
   let autoTarget
   let guideToken: string | undefined
   let autoNext = prefs.autoNext
-  if (id && next && !next.gap && next.media.season === m.season) {
-    const tag = (n: number) => guide.cached(id, offsetOf(n))?.[n]
+  if (
+    prefs.autoNext &&
+    prefs.skipExtras &&
+    (id || manual) &&
+    next &&
+    !next.gap &&
+    next.media.season === m.season
+  ) {
+    const tag = (n: number) => manual?.[n] ?? (id ? guide.cached(id, offsetOf(n))?.[n] : undefined)
     const target = () =>
       isExtra(tag(next.media.episode)) ? afterExtras(all, m, tag, usable) : next.media
     const initial = target()
@@ -65,7 +73,7 @@ function lists(m: Media, hidden: boolean, signal: AbortSignal) {
 
     // The first lookup can take several seconds. Start immediately with the saved
     // guide and let mpv use the new result only at the end of this video.
-    if (!hidden) {
+    if (!hidden && id) {
       const token = crypto.randomUUID()
       guideToken = token
       const refresh = async () => {

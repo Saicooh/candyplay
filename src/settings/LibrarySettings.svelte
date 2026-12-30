@@ -22,14 +22,16 @@
       title={t('settings.library.search')}
       note={t('settings.library.searchNote')}
     />
-    {#if prefs.metadata}
-      <Toggle
-        name="episodeTags"
-        title={t('settings.library.tags')}
-        note={t('settings.library.tagsNote')}
-      />
-    {/if}
-    <Toggle name="episodeAlerts" title={t('settings.library.alerts')} note={t('settings.library.alertsNote')} />
+    <Toggle
+      name="episodeTags"
+      title={t('settings.library.tags')}
+      note={t('settings.library.tagsNote')}
+    />
+    <Toggle
+      name="episodeAlerts"
+      title={t('settings.library.alerts')}
+      note={t('settings.library.alertsNote')}
+    />
     {#if artwork.issue}<p role="status">{artwork.issue}</p>
     {:else if artwork.remaining}<p role="status">
         {t('settings.library.remaining', { n: artwork.remaining })}

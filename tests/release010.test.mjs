@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { identity } from '../src/lib/artwork.ts'
 import { compareLists, seasons, changesFor, localMatches } from '../src/lib/compare.ts'
-import { following, episodeAlert } from '../src/lib/alerts.ts'
+import { following, episodeAlert, sequelOf } from '../src/lib/alerts.ts'
+import {
+  mainRemaining,
+  moveLabels,
+  readLabels,
+  setLabel,
+  pick,
+  afterExtras,
+} from '../src/lib/episodeTags.ts'
 import { suggestParts } from '../src/lib/parts.ts'
 import { readSettings } from '../src/lib/settings.ts'
 
@@ -21,6 +30,95 @@ const library = seasons([{ title: 'Serie', items }], () => ({
 }))
 const mal = { title: 'Serie', status: 'watching', progress: 7, id: 20, malId: 20, total: 30 }
 const ani = { ...mal, id: 21, progress: 5 }
+test('Nunca se propone sustituir una repetición por la primera vuelta, ni con el mismo avance', async () => {
+  const again = { ...mal, status: 'rewatching', progress: 2 }
+  assert.deepEqual(await compareLists([], [again], [], assert.fail), {
+    rows: [],
+    skipped: ['Serie'],
+  })
+  assert.deepEqual(await compareLists([], [], [{ ...ani, status: 'rewatching' }], assert.fail), {
+    rows: [],
+    skipped: ['Serie'],
+  })
+  for (const local of [[], library]) {
+    for (const other of [
+      { ...ani, progress: 30, status: 'finished' },
+      { ...ani, progress: 2 },
+    ]) {
+      const result = await compareLists(local, [again], [other], assert.fail)
+      assert.deepEqual(result, { rows: [], skipped: ['Serie'] })
+    }
+  }
+  for (const other of [null, []]) {
+    const result = await compareLists(library, [again], other, assert.fail)
+    assert.deepEqual(result, { rows: [], skipped: ['Serie'] })
+  }
+  const result = await compareLists(library, [again], [{ ...ani, status: 'rewatching' }], assert.fail)
+  assert.equal(result.rows.length, 1)
+  assert.equal(result.rows[0].values.local, undefined)
+  const { incoming, remote } = changesFor(result.rows[0])
+  assert.deepEqual(incoming, [])
+  assert.equal(remote[0].after.status, 'rewatching')
+  assert.equal(remote[0].after.progress, 5)
+})
+test('Las correcciones sobreviven a una guía nueva y afectan al contador, filtro y reproducción', () => {
+  const files = items.slice(2, 8)
+  const base = { 4: 'filler', 5: 'recap', 6: 'mixed', 7: 'filler' }
+  const key = 'serie/1'
+  assert.equal(mainRemaining(files, base), 2)
+  let labels = readLabels(null)
+  labels = setLabel(labels, key, 4, 'main')
+  labels = setLabel(labels, key, 6, 'filler')
+  labels = setLabel(labels, key, 7, 'mixed')
+  labels = readLabels(JSON.stringify([...labels]))
+  assert.equal(labels.has('serie/2'), false)
+  const tags = { ...base, ...labels.get(key) }
+  assert.equal(mainRemaining(files, tags), 3)
+  assert.deepEqual(
+    pick(files, tags, 'main').map((m) => m.episode),
+    [3, 4, 7, 8],
+  )
+  assert.equal(
+    afterExtras(
+      files,
+      files[1],
+      (n) => tags[n],
+      () => true,
+    ).episode,
+    7,
+  )
+  labels = setLabel(labels, key, 4)
+  assert.equal(mainRemaining(files, { ...base, ...labels.get(key) }), 2)
+  assert.equal(readLabels('not json').size, 0)
+  assert.equal(readLabels('[["bad",{"4":"film"}]]').size, 0)
+})
+test('Las etiquetas siguen al archivo al renombrar y separar temporadas sin pisar otra elección', () => {
+  const season = identity(items[0])
+  const first = identity({ title: 'Nueva', season: 1 })
+  const second = identity({ title: 'Nueva', season: 2 })
+  const labels = new Map([
+    [season, { 1: 'main', 2: 'mixed', 3: 'filler' }],
+    [second, { 1: 'recap' }],
+  ])
+  const before = items.slice(0, 3)
+  const shifted = moveLabels(
+    labels,
+    before,
+    before.map((m) => ({ ...m, episode: m.episode + 1 })),
+  )
+  assert.deepEqual(shifted.get(season), { 2: 'main', 3: 'mixed', 4: 'filler' })
+  const after = before.map((m, i) => ({
+    ...m,
+    title: 'Nueva',
+    season: i < 2 ? 1 : 2,
+    episode: i < 2 ? i + 1 : 1,
+  }))
+  const moved = moveLabels(labels, before, after)
+  assert.equal(moved.has(season), false)
+  assert.deepEqual(moved.get(first), { 1: 'main', 2: 'mixed' })
+  assert.deepEqual(moved.get(second), { 1: 'recap' })
+  assert.equal(labels.get(season)[3], 'filler')
+})
 test('Tres progresos, una elección explícita, sin borrar la reproducción a medias', async () => {
   const { rows, skipped } = await compareLists(library, [mal], [ani], assert.fail)
   assert.equal(skipped.length, 0)
@@ -105,6 +203,50 @@ const node = (id, episodes) => ({
   isAdult: false,
 })
 const chain = [node(1, 11), node(2, 12), node(3, 12)]
+test('Los avisos cambian de temporada sin saltar huecos ni repetir un episodio empezado', () => {
+  const last = { season: 1, episode: 12, watched: true }
+  const next = { season: 2, episode: 1 }
+  const find = (m, total = 12, unavailable = () => false) =>
+    following({ items: [last, m] }, unavailable, () => total)
+  assert.equal(find(next).local, next)
+  assert.equal(find(next).season, 2)
+  assert.equal(find(next).episode, 1)
+  const extra = { season: 1, episode: 13 }
+  assert.equal(
+    following(
+      { items: [last, extra, next] },
+      () => false,
+      () => 12,
+    ).local,
+    extra,
+  )
+  assert.equal(find(next, 13).season, 1)
+  assert.equal(find(next, 13).episode, 13)
+  assert.equal(find({ ...next, episode: 3 }).local, undefined)
+  assert.equal(find({ ...next, episode: 3 }).episode, 1)
+  assert.equal(find({ ...next, episode: 13 }).episode, 13)
+  assert.equal(find({ ...next, position: 15 }), undefined)
+  assert.equal(
+    find(next, 12, () => true),
+    undefined,
+  )
+  assert.equal(find({ ...next, season: 0 }).local, undefined)
+  assert.equal(find({ ...next, season: 3 }).local, undefined)
+})
+test('Solo se anuncia una secuela inequívoca que aún no está en la biblioteca', () => {
+  const entries = (...nodes) => ({
+    ...chain[0],
+    status: 'FINISHED',
+    relations: { edges: nodes.map((node) => ({ node, relationType: 'SEQUEL' })) },
+  })
+  const last = { season: 1, episode: 11 }
+  const found = (card, ids = []) => sequelOf(card, last, new Set(ids))
+  assert.equal(found(entries(chain[1])), chain[1])
+  assert.equal(found(entries(chain[1]), [2]), undefined)
+  assert.equal(found(entries(chain[1], chain[2])), undefined)
+  assert.equal(found(entries({ ...chain[1], format: 'MOVIE' })), undefined)
+  assert.equal(found({ ...entries(chain[1]), episodes: 12 }), undefined)
+})
 const detail = async (id) => ({
   ...chain[id - 1],
   relations: {

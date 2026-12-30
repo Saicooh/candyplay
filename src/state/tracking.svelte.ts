@@ -117,38 +117,17 @@ export class ListSync {
     }
   }
 
-  async merge(accountId: number, { mediaId, before, after }: ListChange) {
-    // A deliberate rollback or status-only edit goes through the full revision-checked
-    // editor. Automatic list merges still cannot reduce progress.
-    if (before && after.progress <= before.progress) {
-      if (accountId !== this.accountId) return false
-      const live = await this.activity(mediaId)
-      if (
-        accountId !== this.accountId ||
-        live.progress !== before.progress ||
-        live.status !== before.status ||
-        (live.total &&
-          (after.progress > live.total ||
-            (after.status === 'finished' && after.progress !== live.total)))
-      )
-        return false
-      const result = await this.activity(mediaId, {
-        before: live,
-        status: after.status,
-        fields: { progress: after.progress },
-      })
-      return result.status === after.status && result.progress === after.progress
-    }
+  async merge(accountId: number, { title, mediaId, before, after }: ListChange, season?: number) {
+    if (accountId !== this.accountId) return false
     const result = await invoke<Activity>('tracking_merge', {
       provider: this.provider,
       accountId,
       mediaId,
       before,
       after,
+      review: { title, season },
     })
     if (this.accountId === accountId) {
-      const previous = this.recent.find((r) => r.after.mediaId === mediaId)
-      if (previous && !sameEntry(previous.after, result)) this.forget(previous.key)
       if (result.details.score || result.status !== 'finished')
         this.completed = this.completed.filter((c) => c.id !== mediaId)
     }
@@ -164,7 +143,8 @@ export class ListSync {
       mediaId,
       change,
     })
-    if (previous && !sameEntry(previous.after, result)) this.forget(previous.key)
+    if (previous && !sameEntry(previous.after, result))
+      this.recent = this.recent.filter((r) => r.after.mediaId !== mediaId)
     if (change && this.accountId === accountId) {
       if (!change.before.status || this.loading) this.refresh()
       else if (result.status) {
@@ -188,20 +168,25 @@ export class ListSync {
   }
 
   async undo(key: number) {
+    const accountId = this.accountId
     const current = await invoke<Activity>('tracking_undo', {
       provider: this.provider,
       accountId: this.accountId,
       key,
     })
-    this.forget(key)
+    if (this.accountId !== accountId) return current
+    this.recent = this.recent.filter((item) => item.key !== key)
+    if (this.notify === key) this.notify = 0
     this.completed = this.completed.filter((c) => c.id !== current.mediaId)
     this.refresh()
+    await this.reloadHistory()
     return current
   }
 
-  private forget(key: number) {
-    this.recent = this.recent.filter((item) => item.key !== key)
-    if (this.notify === key) this.notify = 0
+  async reloadHistory() {
+    if (!this.accountId) return
+    const { recent, accountId } = await invoke<Status>('tracking_status', { provider: this.provider })
+    if (this.accountId === accountId) this.recent = recent
   }
 
   // Check the queue again if another episode finishes during a sync.
@@ -247,6 +232,9 @@ export const trackers = {
   anilist: new ListSync('anilist', 'AniList'),
 }
 export const lists = Object.values(trackers)
+
+type Import = { key: number; title: string; season: number; count: number; at: number }
+export const imports = $state<Import[]>([])
 
 export function observeLists() {
   const release = untrack(() => lists.map((l) => l.observe()))

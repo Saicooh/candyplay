@@ -6,6 +6,7 @@ import { key } from '../lib/titles'
 import type { Choice, Info, Media } from '../lib/types'
 import { dialogs, menu } from '../state/dialogs.svelte'
 import { artwork } from '../state/artwork.svelte'
+import { remapLabels } from '../state/episodeTags.svelte'
 import { files } from '../state/files.svelte'
 import { library } from '../state/library.svelte'
 import { native } from '../state/native'
@@ -60,7 +61,9 @@ export async function correct(
   following = false,
 ) {
   const open = !!router.selected
+  const before = library.own.items
   if (!(await change(m.id, { action: 'edit', title, season, episode, following }))) return
+  remapLabels(before, library.own.items)
   router.identifying = undefined
   if (open) follow(title, season)
   const now = episodeTitle({ title, season, episode })
@@ -112,7 +115,9 @@ export async function relink(m: Media) {
 }
 export async function rename(m: Media, title: string) {
   const { selected, season } = router
+  const before = library.own.items
   if (await change(m.id, { action: 'rename', title })) {
+    remapLabels(before, library.own.items)
     if (library.isHidden(m.title)) library.setHidden(title, true, m.title)
     artwork.rename(m.title, title)
     if (selected) follow(title, season)

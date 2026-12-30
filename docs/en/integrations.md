@@ -18,7 +18,7 @@ Use **Keep** to choose the progress for each series. The highest count is sugges
 
 To review player updates, enable **Confirm before sending** and save your settings. Under **Integrations** you can send or discard the latest progress per season for each account. Discarding an update keeps your local history intact.
 
-If only one account marks a series as **Rewatching**, Candyplay leaves both entries alone because that progress counts from the start of the rewatch.
+If only one account marks a series as **Rewatching**, Candyplay skips the series even if you've finished it in your library. When both accounts are rewatching, you can compare their progress with each other. Local history stays out of that comparison.
 
 Candyplay skips uncertain matches, incompatible episode counts and entries that changed on the destination account since the comparison. Stopping the sync keeps any changes already saved.
 
@@ -44,11 +44,15 @@ Use **Episodes watched** to raise or lower the count. If you reduce it on a comp
 
 Saving requires an internet connection. If the entry changes while you edit, select **Retry** to reload it before editing again.
 
+### Sync history
+
+Open **Settings → Integrations → Sync history** to review the last 20 changes per account and the last 20 imports into Candyplay. This includes playback updates and changes you applied when comparing lists. They stay in memory until you close Candyplay. Disconnecting an account clears its update history.
+
+Select **Undo** and confirm the destination. For multiple changes to the same series on one account, start with the most recent. Candyplay checks that the progress and entry still match. Undoing an import marks the imported episodes as unwatched again. If any of them has changed, the entire import stays in place.
+
 ### Undo an automatic update
 
 Select **Undo** in the notification or in **My lists**. You can also review the last update for each account in **Settings → Integrations**. Confirm on the account you want to change. If the anime was already on your list, Candyplay restores the previous status and progress and removes any dates it added in that update. If Candyplay just added it, you'll see **Remove from list** instead. Your local history stays the same.
-
-While Candyplay is open, it remembers the last automatic update for up to 20 anime per account. Undo becomes unavailable if you change the entry, disconnect the account or close Candyplay.
 
 ### When you finish a series
 

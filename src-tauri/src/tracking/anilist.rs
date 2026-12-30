@@ -315,6 +315,7 @@ fn edit(
     let media = read_media(user, id, result)?.ok_or_else(|| t("tracking.missing"))?;
     let current = media.current;
     let status = current.status;
+    let review = change.review();
     let change = match current.resolve(change)? {
         Action::Read => return Ok(current),
         Action::Save(change) => change,
@@ -350,6 +351,9 @@ fn edit(
     };
     if !fields.matches(&result) {
         return Err(invalid());
+    }
+    if let Some(review) = review {
+        review.record(super::AniList, user, change.before, &result);
     }
     Ok(result)
 }
