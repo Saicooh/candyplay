@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import EpisodeAlerts from './parts/EpisodeAlerts.svelte'
   import { shortcut } from './commands/keys'
   import { start } from './commands/open'
   import { playback } from './commands/playback.svelte'
@@ -42,7 +43,9 @@
   onMount(discovery.mount)
   $effect(() => {
     if (playback.active) return
-    const pending = lists.filter((list) => list.issue && list.pending.length)
+    const pending = lists.filter(
+      (list) => (list.issue || preferences.saved.manualSync) && list.pending.length,
+    )
     if (pending.length) {
       const service = new Intl.ListFormat(locale).format(pending.map((list) => list.name))
       notices.show(t('tracking.review', { service }))
@@ -86,6 +89,7 @@
     class={{ details: router.page === 'series' }}
     onscroll={menu.close}
   >
+    <EpisodeAlerts />
     {#if router.identifying}
       {#key router.identifying}
         {#if router.identifying.many}<IdentifyManyPage many={router.identifying.many} />

@@ -20,6 +20,8 @@
       | 'lossless'
       | 'fps'
       | 'metadata'
+      | 'manualSync'
+      | 'episodeAlerts'
       | 'updates'
     title: string
     note?: string

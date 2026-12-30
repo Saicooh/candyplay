@@ -12,6 +12,60 @@ pub(super) fn played(episode: u32) -> Playback {
 }
 
 #[test]
+fn manual_approval_is_scoped_to_the_preview() {
+    let db = memory();
+    match_season(&db);
+    let id = upsert(&db, Path::new("D:/Serie S02E05.mkv"), None).unwrap();
+    progress(&db, id, 90., 100., false).unwrap();
+    assert!(Mal.enqueue(&db, 1, id, 80).unwrap());
+    let mut approval = Approval {
+        account: 1,
+        title: "Serie".into(),
+        season: 2,
+        episode: 4,
+        discard: false,
+    };
+    let check = |a: &Approval| {
+        Mal.send_pending(&db, 1, &mut Changes::default(), Some(a), |_, _| {
+            panic!("unexpected upload")
+        })
+        .unwrap();
+        Mal.pending(&db, 1).unwrap().len()
+    };
+    assert_eq!(check(&approval), 1);
+    approval.episode = 5;
+    approval.account = 2;
+    assert_eq!(check(&approval), 1);
+    approval.account = 1;
+    approval.discard = true;
+    assert_eq!(check(&approval), 0);
+}
+
+#[test]
+fn import_keeps_dates_and_rolls_back_when_playback_started() {
+    let mut db = memory();
+    match_season(&db);
+    let first = upsert(&db, Path::new("D:/Serie S02E01.mkv"), None).unwrap();
+    let second = upsert(&db, Path::new("D:/Serie S02E02.mkv"), None).unwrap();
+    progress(&db, second, 30., 100., false).unwrap();
+    let import = |db: &mut Connection, items: &[(i64, u32)]| {
+        catalog::import_progress(db, "Serie", 2, 17, items)
+    };
+    assert!(import(&mut db, &[(first, 1), (second, 2)]).is_err());
+    assert!(!catalog::snapshot(&db)
+        .unwrap()
+        .items
+        .iter()
+        .any(|m| m.watched));
+    import(&mut db, &[(first, 1)]).unwrap();
+    let snapshot = catalog::snapshot(&db).unwrap();
+    let item = snapshot.items.iter().find(|m| m.id == first).unwrap();
+    assert!(item.watched);
+    assert_eq!(item.played, 0);
+    assert!(Mal.pending(&db, 1).unwrap().is_empty());
+}
+
+#[test]
 fn offline_updates_keep_the_threshold_used_during_playback() {
     let db = memory();
     match_season(&db);

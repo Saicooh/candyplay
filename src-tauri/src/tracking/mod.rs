@@ -60,6 +60,15 @@ pub fn connected() -> Vec<&'static str> {
         .collect()
 }
 
+#[derive(Deserialize)]
+pub struct Approval {
+    account: u64,
+    title: String,
+    season: u32,
+    episode: u32,
+    discard: bool,
+}
+
 #[derive(Serialize)]
 struct Pending {
     title: String,
@@ -255,6 +264,7 @@ impl Provider {
         db: &Connection,
         account: u64,
         changes: &mut Changes,
+        approval: Option<&Approval>,
         mut advance: impl FnMut(u64, &Playback) -> Result<Outcome>,
     ) -> Result<Option<String>> {
         // Recheck queued items because progress or artwork preferences may have changed.
@@ -278,6 +288,21 @@ impl Provider {
             playback,
         } in self.pending(db, account)?
         {
+            // A newer episode or a different account needs its own confirmation.
+            if let Some(a) = approval {
+                if (a.account, &a.title, a.season, a.episode)
+                    != (account, &title, season, playback.episode)
+                {
+                    continue;
+                }
+                if a.discard {
+                    db.execute(
+                        &format!("DELETE FROM {table} WHERE account=? AND title=? AND season=? AND episode<=?"),
+                        params![account, title, season, playback.episode],
+                    ).map_err(err)?;
+                    continue;
+                }
+            }
             let matched = match self {
                 Mal => artwork::mal_id(db, &title, season),
                 AniList => artwork::anilist_id(db, &title, season),
@@ -359,7 +384,7 @@ impl Provider {
         self.status(db, None)
     }
 
-    fn sync(self, db: &Connection) -> Result<Status> {
+    fn sync(self, db: &Connection, approval: Option<Approval>) -> Result<Status> {
         let mut changes = Changes::default();
         let account_id;
         let result = match self {
@@ -370,9 +395,13 @@ impl Provider {
                 };
                 let api = mal::Api::new()?;
                 account_id = account.id;
-                self.send_pending(db, account_id, &mut changes, |id, playback| {
-                    api.advance(&mut account, &mut cache, id, playback)
-                })
+                self.send_pending(
+                    db,
+                    account_id,
+                    &mut changes,
+                    approval.as_ref(),
+                    |id, playback| api.advance(&mut account, &mut cache, id, playback),
+                )
             }
             AniList => {
                 let _guard = ANILIST_SESSION.lock().map_err(err)?;
@@ -380,9 +409,13 @@ impl Provider {
                     return self.status(db, None);
                 };
                 account_id = account.id;
-                self.send_pending(db, account_id, &mut changes, |id, playback| {
-                    anilist::advance(&account, id, playback)
-                })
+                self.send_pending(
+                    db,
+                    account_id,
+                    &mut changes,
+                    approval.as_ref(),
+                    |id, playback| anilist::advance(&account, id, playback),
+                )
             }
         };
         let mut status = self.status(db, result.unwrap_or_else(Some))?;
@@ -468,8 +501,12 @@ pub async fn watched_through(
 }
 
 #[tauri::command]
-pub async fn tracking_sync(state: State<'_, Library>, provider: Provider) -> Result<Status> {
-    with_db(&state, move |db| provider.sync(db)).await
+pub async fn tracking_sync(
+    state: State<'_, Library>,
+    provider: Provider,
+    approval: Option<Approval>,
+) -> Result<Status> {
+    with_db(&state, move |db| provider.sync(db, approval)).await
 }
 
 impl Provider {
@@ -480,7 +517,7 @@ impl Provider {
         account: u64,
         advance: impl FnMut(u64, &Playback) -> Result<Outcome>,
     ) -> Result<Option<String>> {
-        self.send_pending(db, account, &mut Changes::default(), advance)
+        self.send_pending(db, account, &mut Changes::default(), None, advance)
     }
 
     #[cfg(test)]

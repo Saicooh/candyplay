@@ -47,6 +47,8 @@
     safeTotal(manual, episodes.length ? artwork.of(episodes[0])?.episodes : null, episodes),
   )
   let beyond = $derived(total ? episodes.find((m) => m.episode > total) : undefined)
+  let catalogTotal = $derived(artwork.of(current)?.episodes ?? 0)
+  let overflow = $derived(catalogTotal > 0 && episodes.some((m) => m.episode > catalogTotal))
   let progressTotal = $derived(filtered ? visible.length : Math.max(total, episodes.length))
   let from = $derived(
     router.query ? t('places.results') : t(`places.${router.view === 'library' ? 'mine' : router.view}`),
@@ -116,6 +118,14 @@
     <button class="btn outline" onclick={() => dialogs.show('edit', { m: beyond })}>
       {t('series.renumber')}
     </button>
+  </p>
+{/if}
+{#if overflow && current.season && artwork.of(current)?.linkedId && preferences.saved.metadata}
+  <p class="suggestion">
+    {t('dialogs.parts.suggest')}
+    <button class="btn outline" onclick={() => dialogs.show('parts', { m: current })}
+      >{t('dialogs.parts.title')}</button
+    >
   </p>
 {/if}
 <div

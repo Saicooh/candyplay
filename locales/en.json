@@ -258,7 +258,9 @@
         "priority": "A token saved here will take priority.",
         "unavailable": "Windows couldn't read the TMDB credentials.",
         "stored": "It's stored in Windows Credential Manager."
-      }
+      },
+      "alerts": "Episode alerts",
+      "alertsNote": "See when your next episode airs and when it is in your library on Home."
     },
     "playback": {
       "episodes": "Episodes",
@@ -395,15 +397,14 @@
     },
     "merge": {
       "title": "Sync lists",
-      "comparing": "Comparing MyAnimeList and AniList…",
-      "preview": "Add missing series and copy progress and status from the account with more episodes watched. Each account keeps its own scores and notes.",
-      "destination": "Update on",
+      "comparing": "Comparing the library and your lists…",
+      "preview": "Choose which progress to keep for each series. Only unstarted files can be marked watched. Scores and notes stay unchanged.",
       "select": "Select all",
       "apply": {
         "one": "Apply one change",
         "other": "Apply {n} changes"
       },
-      "equal": "Both lists already have the same series and progress.",
+      "equal": "There are no progress differences to sync.",
       "none": "There are no changes to apply.",
       "skipped": {
         "one": "One series skipped",
@@ -415,7 +416,12 @@
       "stopping": "Finishing the current change…",
       "stopped": "Sync stopped.",
       "result": "Confirmed {n} of {total} changes.",
-      "retry": "Compare again"
+      "retry": "Compare again",
+      "keep": "Keep",
+      "importOnly": "Only import to Candyplay",
+      "noChange": "No changes for this selection",
+      "import": "Mark watched in Candyplay ({n})",
+      "lower": "Progress on an account will go down."
     },
     "activity": {
       "title": "My lists",
@@ -711,6 +717,16 @@
       },
       "lists": "Also update {services}",
       "note": "Your list will move to episode {episode} unless it is already further ahead."
+    },
+    "parts": {
+      "title": "Detect seasons",
+      "suggest": "There are more episodes than the entry lists. This series may have multiple parts.",
+      "loading": "Checking seasons and parts on AniList…",
+      "none": "No reliable match found. You can edit the numbering manually.",
+      "unlinked": "Choose an AniList entry for this season to compare episodes.",
+      "occupied": "The destination season already has episodes. Check their numbering before combining them.",
+      "preview": "Review the proposed numbering. Candyplay remembers the parts and keeps your progress. Files stay in place.",
+      "apply": "Apply numbering"
     }
   },
   "format": {
@@ -1578,7 +1594,11 @@
     "sent": "{episode} saved to {service}",
     "restore": "Your episode count will go from {from} back to {to}. The status will return to “{status}”.",
     "removeNew": "Candyplay added this anime to {service}. Undoing the update will remove it from that list.",
-    "remove": "Remove from list"
+    "remove": "Remove from list",
+    "manual": "Confirm before sending",
+    "manualNote": "Review the latest episode of each season here before sending it to each account.",
+    "send": "Send progress",
+    "discard": "Discard update"
   },
   "native": {
     "tracking": {
@@ -1675,7 +1695,8 @@
       "moved": "The episode now belongs to another series.",
       "noAnime": "Couldn't find the anime.",
       "noInfo": "Couldn't find the series info.",
-      "unknownSource": "Unknown provider."
+      "unknownSource": "Unknown provider.",
+      "pendingParts": "Review pending updates for this season in Integrations before renumbering."
     },
     "anilist": {
       "unreachable": "Couldn't connect to AniList.",
@@ -1768,25 +1789,25 @@
   },
   "news": {
     "open": "See what's new",
+    "episodes": {
+      "title": "Filler and recaps",
+      "text": "Select “Main episodes only” in a season or skip filler and recaps during autoplay.",
+      "open": "Open Playback"
+    },
+    "alerts": {
+      "title": "Next episode",
+      "text": "Home tells you when your next episode is coming up, has aired or is ready to watch from your library.",
+      "open": "Go to Home"
+    },
     "merge": {
-      "title": "Sync lists",
-      "text": "On episode 7 in MyAnimeList but only 4 in AniList? Bring both lists up to episode 7. You choose which series to sync.",
+      "title": "Sync progress",
+      "text": "Compare Candyplay, MyAnimeList and AniList. Pick the progress to keep per show or review each update before sending.",
       "open": "Open Integrations"
     },
-    "stats": {
-      "title": "Statistics",
-      "text": "Which series have you spent the most time on? My lists also shows your most watched genres and charts by score and release year.",
-      "open": "View statistics"
-    },
-    "watched": {
-      "title": "Watched episodes",
-      "text": "Open an episode's menu to mark it and all earlier episodes as watched. You can also mark a whole season at once.",
+    "parts": {
+      "title": "Seasons and parts",
+      "text": "Continuous episode numbers? Choose “Detect seasons” in the series menu and review where each part starts.",
       "open": "Open Library"
-    },
-    "identify": {
-      "title": "Identify files",
-      "text": "Select several videos under Files to identify. Choose the series once and number the episodes in order.",
-      "open": "Open Folders"
     }
   },
   "copies": {
@@ -1851,5 +1872,13 @@
       "other": "{n} times"
     },
     "none": "None"
+  },
+  "alerts": {
+    "ready": "Ready to watch",
+    "soon": "Airs {when}",
+    "aired": "Already aired. Missing from your library.",
+    "next": "Next alert",
+    "previous": "Previous alert",
+    "new": "You have {n} episode alerts on Home."
   }
 }

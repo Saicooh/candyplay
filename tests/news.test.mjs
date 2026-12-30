@@ -7,6 +7,7 @@ import { locales } from './texts.mjs'
 test('Las novedades se muestran una vez al actualizar y nunca en una instalación nueva', () => {
   assert.equal(unread(null, false), true)
   assert.equal(unread('0.8.0', false), true)
+  assert.equal(unread('0.9.0', false), true)
   assert.equal(unread(edition, false), false)
   assert.equal(unread(null, true), false)
 })

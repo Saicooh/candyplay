@@ -22,6 +22,7 @@
       title={t('settings.library.search')}
       note={t('settings.library.searchNote')}
     />
+    <Toggle name="episodeAlerts" title={t('settings.library.alerts')} note={t('settings.library.alertsNote')} />
     {#if artwork.issue}<p role="status">{artwork.issue}</p>
     {:else if artwork.remaining}<p role="status">
         {t('settings.library.remaining', { n: artwork.remaining })}

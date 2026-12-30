@@ -10,11 +10,13 @@ By default, Candyplay updates your lists when you reach 80% of a new episode, ev
 
 Your library marks the episode as watched when it ends. If you close it earlier, you can resume where you left off.
 
-### Sync both lists
+### Compare the library and your lists
 
-With both accounts connected, open **Settings → Integrations → Sync lists**. Review which series will be added or updated on each account. Uncheck any you want to leave as they are before applying the changes.
+With one or both accounts connected, open **Settings → Integrations → Sync lists**. Candyplay compares the IDs of each season against your lists. Local progress counts consecutive watched episodes starting at episode one. If the numbering differs, open the series menu in **Library** and choose **Detect seasons** before comparing.
 
-Candyplay adds missing series and copies progress and status from the account with more episodes watched. When the counts match, each list keeps its own status. Scores, notes, dates, rewatch counts and local history stay separate.
+Use **Keep** to choose the progress for each series. The highest count is suggested. Review the destinations before checking a row and applying the change. Choosing a lower count can reduce progress on an account. Scores, notes, dates and rewatch counts stay intact. Importing to Candyplay only marks unstarted episodes. Watched and partially played episodes stay as they are.
+
+To review player updates, enable **Confirm before sending** and save your settings. Under **Integrations** you can send or discard the latest progress per season for each account. Discarding an update keeps your local history intact.
 
 Candyplay skips uncertain matches, incompatible episode counts and entries that changed on the destination account since the comparison. Stopping the sync keeps any changes already saved.
 

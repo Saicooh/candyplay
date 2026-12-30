@@ -14,6 +14,10 @@ En **Biblioteca** puedes filtrar las series por estado. Abre una para ver tu pro
 
 Encima de los episodios verás la nota, los géneros y la sinopsis. Pulsa **Sinopsis** para leerla entera. Si la serie está en emisión, también aparece cuánto falta para el próximo episodio.
 
+En **Inicio**, los avisos indican si el próximo episodio se estrena esta semana, ya se emitió o está listo para ver. El aviso cambia cuando Candyplay encuentra el archivo. Puedes desactivarlos en **Ajustes → Biblioteca**. Los horarios requieren la búsqueda automática de fichas.
+
+Si los archivos tienen numeración continua, elige **Detectar temporadas** en el menú de la serie. Candyplay consulta las precuelas y secuelas de AniList. Revisa la propuesta antes de aplicarla. Cada parte se vincula con su ficha y se recuerda la numeración de los archivos nuevos. Si faltan datos o hay varias continuaciones, puedes corregir los números a mano.
+
 Si la temporada tiene una ficha de MyAnimeList y está activa la búsqueda automática de fichas, Candyplay usa el número de la ficha para consultar qué episodios son **Relleno** o **Resumen**. Las etiquetas se guardan durante siete días y puedes seguir viéndolas sin conexión. Pulsa **Solo principales** junto a la temporada para ocultarlos y ver cuántos episodios te quedan. Los episodios sin datos permanecen visibles.
 
 En **Ajustes → Reproducción**, activa **Reproducir el siguiente episodio** y luego **Omitir relleno y resúmenes** si quieres saltarlos automáticamente. La cola y el botón **Siguiente** mantienen su orden. Los episodios omitidos no se marcan como vistos en tu biblioteca. Si sincronizas tus listas, el avance externo puede pasar al número del siguiente episodio que veas.

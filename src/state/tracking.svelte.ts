@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { untrack } from 'svelte'
+import { preferences } from './preferences.svelte'
 import { sameEntry, type Activity, type Change, type Receipt } from '../lib/activity'
 import type { Entry, Page, Provider } from '../lib/lists'
 import type { ListChange } from '../lib/merge'
@@ -117,6 +118,27 @@ export class ListSync {
   }
 
   async merge(accountId: number, { mediaId, before, after }: ListChange) {
+    // A deliberate rollback or status-only edit goes through the full revision-checked
+    // editor. Automatic list merges still cannot reduce progress.
+    if (before && after.progress <= before.progress) {
+      if (accountId !== this.accountId) return false
+      const live = await this.activity(mediaId)
+      if (
+        accountId !== this.accountId ||
+        live.progress !== before.progress ||
+        live.status !== before.status ||
+        (live.total &&
+          (after.progress > live.total ||
+            (after.status === 'finished' && after.progress !== live.total)))
+      )
+        return false
+      const result = await this.activity(mediaId, {
+        before: live,
+        status: after.status,
+        fields: { progress: after.progress },
+      })
+      return result.status === after.status && result.progress === after.progress
+    }
     const result = await invoke<Activity>('tracking_merge', {
       provider: this.provider,
       accountId,
@@ -185,15 +207,17 @@ export class ListSync {
   // Check the queue again if another episode finishes during a sync.
   sync() {
     if (this.busy) this.again = true
-    else void this.run('sync')
+    else void this.run(preferences.saved.manualSync ? 'status' : 'sync')
   }
 
-  async run(command: Command) {
+  async run(command: Command, job?: Pending, discard = false) {
     if (this.busy) return
     this.busy = command
     this.issue = null
     try {
-      const status = await invoke<Status>(`tracking_${command}`, { provider: this.provider })
+      const approval = job && { ...job, account: this.accountId, discard }
+      if (command === 'sync' && preferences.saved.manualSync && !approval) return
+      const status = await invoke<Status>(`tracking_${command}`, { provider: this.provider, approval })
       const { changes, ...info } = status
       const previous = this.accountId
       if (previous !== status.accountId) this.notify = 0
@@ -205,7 +229,7 @@ export class ListSync {
       else if (command === 'connect' || changes?.updated) this.refresh()
       if (changes?.completed.length && this.accountId === previous)
         this.completed = [...this.completed, ...changes.completed]
-      if (this.pending.length && command !== 'sync') this.again = true
+      if (this.pending.length && command !== 'sync' && !preferences.saved.manualSync) this.again = true
     } catch (e) {
       this.issue = String(e)
     } finally {

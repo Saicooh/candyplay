@@ -37,6 +37,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         crate::artwork::search_art,
         crate::artwork::discovery::discover,
         crate::artwork::episodes::episode_tags,
+        crate::artwork::parts::apply_parts,
         crate::artwork::discovery::trailer,
         crate::frames::episode_frame,
         library,
@@ -49,6 +50,7 @@ pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
         forget,
         change,
         identify_files,
+        import_progress,
         crate::tracking::watched_through,
         locate,
         inspect,
@@ -225,6 +227,19 @@ async fn change(state: State<'_, Library>, id: i64, change: Change) -> Result<Sn
     with_db(&state, move |db| {
         catalog::change(db, id, change)?;
         snapshot(db)
+    })
+    .await
+}
+#[tauri::command]
+async fn import_progress(
+    state: State<'_, Library>,
+    title: String,
+    season: u32,
+    anilist: u64,
+    episodes: Vec<(i64, u32)>,
+) -> Result<()> {
+    with_db(&state, move |db| {
+        catalog::import_progress(db, &title, season, anilist, &episodes)
     })
     .await
 }

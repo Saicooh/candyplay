@@ -25,6 +25,7 @@ export type DialogName =
   | 'versions'
   | 'rename'
   | 'seasonTotal'
+  | 'parts'
   | 'queue'
   | 'copies'
   | 'restore'

@@ -7,6 +7,7 @@
   import { lists } from '../state/tracking.svelte'
   import Discord from './Discord.svelte'
   import ListSync from './ListSync.svelte'
+  import Toggle from './Toggle.svelte'
   let prefs = $derived(preferences.draft!)
 </script>
 
@@ -28,8 +29,9 @@
       </span>
     </label>
     {#if native}
+      <Toggle name="manualSync" title={t('tracking.manual')} note={t('tracking.manualNote')} />
       {#each lists as list}<ListSync {list} />{/each}
-      {#if lists.every((list) => list.accountId)}
+      {#if lists.some((list) => list.accountId)}
         <button
           class="btn outline merge"
           aria-haspopup="dialog"

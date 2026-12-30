@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     AudioLines,
+    Split,
     CheckCheck,
     Hash,
     Image,
@@ -28,6 +29,9 @@
 <Popup title={s.title}>
   {#if m.id > 0}
     {#if m.season}
+      <button role="menuitem" onclick={() => dialogs.show('parts', { m })}>
+        <Split />{t('dialogs.parts.title')}
+      </button>
       <button role="menuitem" onclick={() => dialogs.show('activity', { m })}
         ><ListChecks />{t('dialogs.activity.title')}</button
       >
