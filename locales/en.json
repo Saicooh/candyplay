@@ -267,7 +267,7 @@
       "autoNextNote": "After an 8-second countdown.",
       "skipIntro": "Offer to skip intros and credits",
       "spoilers": "Hide spoilers",
-      "spoilersNote": "Hides the titles and images of episodes you haven't started.",
+      "spoilersNote": "Hides the titles and images of episodes after the last one you started.",
       "fullscreen": "Start in full screen",
       "remember": "Remember settings for each series",
       "rememberNote": "Audio, subtitles and picture.",

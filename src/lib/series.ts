@@ -44,6 +44,19 @@ export function nextEpisode(
 export const unwatched = (episodes: Media[], m: Media) =>
   episodes.filter((e) => e.season === m.season && e.episode <= m.episode && !e.watched)
 export const started = (m: Media) => m.watched || m.played > 0 || m.position > 0
+/** Unstarted episodes that come before a started one. Expects the order used by `group`. */
+export function passed(episodes: Media[]) {
+  const before: Media[] = []
+  let reached = false
+  for (let i = episodes.length - 1; i >= 0; i--) {
+    const m = episodes[i]
+    // Progress in the specials says nothing about the regular episodes, and vice versa.
+    if (Boolean(m.season) !== Boolean(episodes[i + 1]?.season)) reached = false
+    if (started(m)) reached = true
+    else if (reached) before.push(m)
+  }
+  return before
+}
 const usableFile = (m: Media) => !m.missing
 /** Carry the resume position across versions when the last file is unavailable. */
 function merge(files: Media[], usable: (m: Media) => boolean, home: string): Media {

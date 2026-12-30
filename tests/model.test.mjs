@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { locales } from './texts.mjs'
 import { artKey } from '../src/lib/example.ts'
-import { group, nextEpisode, find, sameEdition } from '../src/lib/series.ts'
+import { group, nextEpisode, find, passed, sameEdition } from '../src/lib/series.ts'
 import { example } from '../src/lib/example.ts'
 import {
   clock,
@@ -265,4 +265,19 @@ test('Cada preferencia pertenece a una única sección al restablecerla', () => 
   assert.ok(sections.about.includes('updates'))
   assert.ok(sections.library.includes('spoilers'))
   assert.ok(sections.picture.includes('lossless'))
+})
+test('Los episodios anteriores al último empezado dejan de ser spoilers', () => {
+  const before = (...items) => passed(group(items)[0].items).map((m) => [m.season, m.episode])
+  const sorted = (...items) => before(...items).sort((a, b) => a[0] - b[0] || a[1] - b[1])
+  const fresh = { watched: false, position: 0, played: 0 }
+  const now = { ...fresh, position: 1247, played: 5 }
+  assert.deepEqual(sorted(ep(1, 7, fresh), ep(1, 8, fresh), ep(1, 9, now), ep(1, 10, fresh)), [
+    [1, 7],
+    [1, 8],
+  ])
+  assert.deepEqual(sorted(ep(1, 1, fresh), ep(2, 1, now), ep(2, 2, fresh)), [[1, 1]])
+  // Specials and regular episodes are independent.
+  assert.deepEqual(sorted(ep(1, 1, fresh), ep(0, 1, fresh), ep(0, 2, now)), [[0, 1]])
+  assert.deepEqual(sorted(ep(1, 1, fresh), ep(1, 2, now), ep(0, 1, fresh)), [[1, 1]])
+  assert.deepEqual(before(ep(1, 1, fresh), ep(1, 2, fresh)), [])
 })

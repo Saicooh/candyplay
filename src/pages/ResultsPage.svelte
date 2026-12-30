@@ -6,7 +6,7 @@
   import { playOrLocate } from '../commands/playback.svelte'
   import { basename, dirname, episodeTitle, place, progress, reached } from '../lib/format'
   import { t } from '../lib/i18n'
-  import { nextEpisode, search, started } from '../lib/series'
+  import { nextEpisode, search } from '../lib/series'
   import { indexTitles } from '../lib/titles'
   import { discovery } from '../discovery/state.svelte'
   import type { Media } from '../lib/types'
@@ -40,7 +40,7 @@
     discovery.choose('search', term)
     router.go('explore')
   }
-  const hidden = (m: Media) => preferences.saved.spoilers && !started(m) && !m.unsure
+  const hidden = (m: Media) => preferences.saved.spoilers && !library.reached(m) && !m.unsure
   // Even an extension search can match filenames containing spoilers.
   const fileName = (m: Media) => (hidden(m) ? episodeTitle(m) : basename(m.path))
 </script>

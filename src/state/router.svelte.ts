@@ -3,7 +3,6 @@ import type { Section } from '../lib/settings'
 import type { Placed } from '../lib/placing'
 import type { Media, Series, Status } from '../lib/types'
 import { dialogs } from './dialogs.svelte'
-import { started } from '../lib/series'
 import { library } from './library.svelte'
 import { preferences, type Later } from './preferences.svelte'
 export type View =
@@ -96,7 +95,8 @@ class Router {
     restore?.()
   }
 
-  hidden = (m: Media) => preferences.saved.spoilers && !started(m) && !this.revealed.includes(m.id)
+  hidden = (m: Media) =>
+    preferences.saved.spoilers && !library.reached(m) && !this.revealed.includes(m.id)
 
   go(view: View, section: Section = 'appearance') {
     // Returning from search should preserve the current settings draft.

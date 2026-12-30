@@ -27,7 +27,8 @@
     const item = m,
       mode = preferences.saved.thumbs,
       scan = library.scans
-    const reveal = !preferences.saved.spoilers || router.revealed.includes(item.id)
+    const reveal =
+      !preferences.saved.spoilers || router.revealed.includes(item.id) || library.passed(item)
     url = ''
     if (
       !visible ||

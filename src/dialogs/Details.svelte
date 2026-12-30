@@ -5,10 +5,10 @@
   import { files } from '../state/files.svelte'
   import { basename, clock, dirname, episodeName, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
-  import { started } from '../lib/series'
   import { trackLabel } from '../lib/tracks'
   import Still from '../parts/Still.svelte'
   import { dialogs } from '../state/dialogs.svelte'
+  import { library } from '../state/library.svelte'
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import Defects from './Defects.svelte'
@@ -38,7 +38,7 @@
   <Defects {m} />
   <hr />
   <div class="actions end">
-    {#if preferences.saved.spoilers && !started(m)}<button
+    {#if preferences.saved.spoilers && !library.reached(m)}<button
         class="btn plain first"
         onclick={() => {
           router.revealed = router.revealed.filter((id) => id !== m.id)

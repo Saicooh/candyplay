@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { example } from '../lib/example'
-import { group, indexFiles } from '../lib/series'
+import { group, indexFiles, passed, started } from '../lib/series'
 import { indexTitles } from '../lib/titles'
 import type { Choice, Media, Series, Snapshot } from '../lib/types'
 import { notices } from './notices.svelte'
@@ -88,10 +88,18 @@ class Library {
     }
     return owner
   })
+  #passed = $derived(
+    new Set(
+      this.series.flatMap((s) => passed(s.items).flatMap((m) => m.variants ?? m)).map((m) => m.id),
+    ),
+  )
   #totals = $derived(new Map(this.db.seasons.map((s) => [slug(s.title) + '/' + s.season, s.total])))
   #covers = $derived(new Map(this.db.series.map((s) => [slug(s.title), s.cover])))
 
   find = (id: number) => this.#byId.get(id)
+  passed = (m: Media) => this.#passed.has(m.id)
+  /** Whether the user has started this episode or a later one, so it no longer needs hiding. */
+  reached = (m: Media) => started(m) || this.passed(m)
   ownerOf = (m: Media) => this.#owner.get(m.id)
   sameEpisode = (m: Media) =>
     this.ownerOf(m)?.items.find((e) => e.season === m.season && e.episode === m.episode)
