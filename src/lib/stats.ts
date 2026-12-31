@@ -6,7 +6,7 @@ export type Bar = { value: number; n: number }
 type Listed = { entry: Entry }
 
 /** Finished first, so the bar starts with what has been watched. */
-export const order: WatchState[] = ['finished', 'rewatching', 'watching', 'paused', 'dropped', 'pending']
+const order: WatchState[] = ['finished', 'rewatching', 'watching', 'paused', 'dropped', 'pending']
 export const watchedMinutes = (e: Entry) => e.progress * (e.minutes ?? 0)
 
 export function countStates(items: WatchState[]) {

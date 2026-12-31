@@ -11,7 +11,7 @@ export const SILENT = 50_000
 /** Connections that have not said yet who they are. Everybody may come back at once. */
 export const MAX_STRANGERS = 32
 
-export interface Rate {
+interface Rate {
   burst: number
   perSecond: number
 }

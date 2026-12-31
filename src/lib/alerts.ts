@@ -1,4 +1,4 @@
-import type { Card, Detail } from '../discovery/anime.ts'
+import type { Airing, Card, Day, Detail } from '../discovery/anime.ts'
 import { related } from './parts.ts'
 import type { Media, Series } from './types.ts'
 
@@ -8,8 +8,8 @@ export function following(
   totalOf: (m: Media) => number | undefined | null = () => undefined,
 ) {
   if (s.status === 'paused') return
-  const last = s.items.filter((m) => m.watched && m.season > 0).at(-1)
-  if (!last) return
+  const last = s.items.filter((m) => m.season && (m.watched || m.position || m.played)).at(-1)
+  if (!last?.watched) return
   const total = totalOf(last)
   let through = last.episode
   for (const m of s.items) {
@@ -37,14 +37,25 @@ export function sequelOf(card: AlertCard | undefined, last: Media, owned: Set<nu
   if (next && typeof next.id === 'number' && next.id !== card.id && !owned.has(next.id)) return next
 }
 
-export function episodeAlert(n: number, local: Media | undefined, card: Card | undefined, now: number) {
-  if (local) return 'ready'
-  const next = card?.nextAiringEpisode
-  if (next?.episode === n && next.airingAt * 1000 > now)
-    return next.airingAt * 1000 - now <= 7 * 86400000 ? 'soon' : undefined
-  if (
-    (next && (next.episode > n || (next.episode === n && next.airingAt * 1000 <= now))) ||
-    (card?.status === 'FINISHED' && card.episodes && card.episodes >= n)
-  )
-    return 'aired'
+export const releaseWindow = 7 * 86400
+
+// AniList uses seconds. Keep only the newest release, including when a batch airs together.
+export function latestReleases(rows: Day['airingSchedules'], now: number) {
+  const releases = new Map<Card['id'], Airing>()
+  for (const row of rows) {
+    if (!row.media || row.airingAt > now / 1000 || row.airingAt <= now / 1000 - releaseWindow) continue
+    const last = releases.get(row.media.id)
+    if (!last || row.episode > last.episode) releases.set(row.media.id, row)
+  }
+  return releases
+}
+
+export function episodeAlert(
+  n: number,
+  local: Media | undefined,
+  release: Airing | undefined,
+  played: number,
+) {
+  if (release?.episode !== n || played > release.airingAt * 1000) return
+  return local ? 'ready' : 'aired'
 }

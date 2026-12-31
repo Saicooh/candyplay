@@ -1,6 +1,9 @@
 <script lang="ts">
   import {
     ArrowLeftRight,
+    Bell,
+    FolderSearch,
+    Tags,
     ChartColumn,
     CheckCheck,
     CloudUpload,
@@ -46,6 +49,9 @@
   const integrations = () => router.go('settings', 'integrations')
   const openLibrary = () => router.go('library')
   const features = {
+    premieres: { icon: Bell, open: () => router.go('settings', 'library') },
+    missingAhead: { icon: FolderSearch, open: () => dialogs.show('gaps') },
+    canon: { icon: Tags, open: openLibrary },
     autoSkip: { icon: SkipForward, open: () => router.go('settings', 'playback') },
     photoCrop: { icon: Crop, open: () => router.go('together') },
     discordLink: { icon: Link2, open: integrations },
@@ -94,7 +100,7 @@
     router.stats = true
   }
   function visit() {
-    if (chosen !== 'roulette') dialogs.close()
+    if (chosen !== 'roulette' && chosen !== 'missingAhead') dialogs.close()
     void features[chosen].open()
   }
 </script>

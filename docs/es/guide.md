@@ -20,17 +20,19 @@ En **Biblioteca** puedes filtrar las series por estado. Abre una para ver tu pro
 
 Encima de los episodios verás la nota, los géneros y la sinopsis. Pulsa **Sinopsis** para leerla entera. Si la serie está en emisión, también aparece cuánto falta para el próximo episodio.
 
-En **Inicio**, los avisos indican si el próximo episodio se estrena esta semana, ya se emitió o está listo para ver. El aviso cambia cuando Candyplay encuentra el archivo. Puedes desactivarlos en **Ajustes → Biblioteca**. Los horarios requieren la búsqueda automática de fichas.
+Si vas al día, **Inicio** te avisa cuando se estrena el siguiente episodio. La campana muestra solo el estreno más reciente durante un máximo de siete días y desaparece al empezar a verlo. Cuando Candyplay encuentra el archivo, puedes reproducirlo desde el aviso. Para comprobar los estrenos, Candyplay consulta en AniList los identificadores de las series con seguimiento, sin enviar tu progreso. Puedes desactivar **Avisos de episodios** o la búsqueda automática de fichas en **Ajustes → Biblioteca**.
+
+Mientras Candyplay esté abierto, incluso minimizado, Windows también puede mostrar la serie y el episodio en una notificación. Si hay varios estrenos a la vez, recibirás un único aviso con el total. En **Ajustes → Biblioteca**, pulsa **Probar notificación** o desactiva **Notificaciones de Windows** para conservar solo la campana de Inicio. Si estás viendo un vídeo, Candyplay espera a que salgas del reproductor.
 
 Al terminar una temporada, el aviso pasa a la siguiente. Si aún no tienes sus archivos y AniList indica una sola continuación de TV u ONA, pulsa el aviso para abrir su ficha. Las series en pausa no generan avisos.
 
 Si los archivos tienen numeración continua, elige **Detectar temporadas** en el menú de la serie. Candyplay consulta las precuelas y secuelas de AniList. Revisa la propuesta antes de aplicarla. Cada parte se vincula con su ficha y se recuerda la numeración de los archivos nuevos. Si faltan datos o hay varias continuaciones, puedes corregir los números a mano.
 
-Candyplay distingue **Relleno**, **Mixto** y **Resumen** cuando la búsqueda automática está activa y la temporada tiene una ficha de MyAnimeList. Para identificar el relleno y los episodios mixtos, compara títulos y fechas de emisión con [AnimeFillerList](https://www.animefillerlist.com/shows). MyAnimeList aporta los resúmenes y cubre los episodios sin una coincidencia clara. Candyplay guarda las etiquetas durante siete días y puedes seguir viéndolas sin conexión.
+Candyplay distingue **Canon**, **Relleno**, **Mixto** y **Resumen** cuando la búsqueda automática está activa y la temporada tiene una ficha de MyAnimeList. Para identificar los episodios de canon, de relleno y mixtos, compara títulos y fechas de emisión con [AnimeFillerList](https://www.animefillerlist.com/shows). MyAnimeList aporta los resúmenes y cubre los episodios sin una coincidencia clara. Candyplay guarda las etiquetas durante siete días y puedes seguir viéndolas sin conexión.
 
 Junto a la temporada, elige **Todos los episodios**, **Solo principales** o **Solo relleno y resúmenes**. Los mixtos contienen parte de la historia original y cuentan como principales. También se incluyen los episodios sin etiqueta. Para ocultar las etiquetas y el filtro, desactiva **Ajustes → Biblioteca → Indicar relleno y resúmenes**.
 
-El contador de principales pendientes incluye los episodios de tu biblioteca que aún no has terminado, una sola vez aunque tengas varias copias. Para cambiar una etiqueta, abre el menú del episodio y pulsa **Corregir etiqueta**. Elige **Principal**, **Mixto**, **Relleno** o **Resumen**. La corrección se guarda en este equipo y tiene prioridad sobre la guía, incluso sin conexión. Elige **Usar la guía** para quitarla.
+El contador de principales pendientes incluye los episodios de tu biblioteca que aún no has terminado, una sola vez aunque tengas varias copias. Para cambiar una etiqueta, abre el menú del episodio y pulsa **Corregir etiqueta**. Elige **Canon**, **Mixto**, **Relleno** o **Resumen**. La corrección se guarda en este equipo y tiene prioridad sobre la guía, incluso sin conexión. Elige **Usar la guía** para quitarla.
 
 En **Ajustes → Reproducción**, activa **Reproducir el siguiente episodio** y luego **Omitir relleno y resúmenes** si quieres saltarlos automáticamente. Candyplay puede consultar las etiquetas mientras ves el vídeo. Si al terminar aún faltan datos, reproduce el siguiente episodio en orden. Esta opción no afecta a la cola ni al botón **Siguiente**. Los episodios omitidos conservan su lugar en la ficha y quedan fuera de **Seguir viendo**. Puedes reproducirlos a mano o desactivar la omisión para que vuelvan a contar como pendientes.
 
@@ -60,7 +62,7 @@ Activa **Actualizar automáticamente** en cada carpeta que quieras vigilar mient
 
 ### Episodios faltantes, extras y versiones
 
-En **Biblioteca → Episodios faltantes**, busca por serie para ver los huecos de cada temporada. También puedes pulsar la cifra de episodios disponibles en la ficha de la serie. Puedes localizar un archivo movido o reintentar la conexión con una carpeta. Si indicaste el total de episodios se usa ese número. En su defecto, con los metadatos activos se consulta el último episodio emitido de las temporadas vinculadas a AniList.
+En **Biblioteca → Episodios faltantes**, busca por serie para ver qué te falta desde el episodio más avanzado que hayas empezado o marcado como visto. Si aún no has empezado la serie, verás los huecos desde el principio. Activa **Incluir episodios anteriores a mi progreso** para revisar los anteriores. También puedes pulsar la cifra de episodios disponibles en la ficha de la serie. Puedes localizar un archivo movido o reintentar la conexión con una carpeta. Si indicaste el total de episodios se usa ese número. En su defecto, con los metadatos activos se consulta el último episodio emitido de las temporadas vinculadas a AniList.
 
 En **Extras y versiones**, revisa especiales, OVA, avances, openings y endings. En **Revisar versiones**, confirma qué archivos son copias del mismo episodio o pulsa **Separar** y corrige la ficha de uno. No se mueven ni se borran archivos.
 

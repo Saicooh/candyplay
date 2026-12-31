@@ -64,7 +64,7 @@ export type Media = {
 }
 export type Folder = { id: number; path: string; online: boolean; deep: boolean; watching?: boolean }
 export type SeriesNote = { title: string; paused: boolean; cover: string | null }
-export type SeasonNote = { title: string; season: number; total: number }
+type SeasonNote = { title: string; season: number; total: number }
 export type Snapshot = {
   revision?: number
   base?: number | null

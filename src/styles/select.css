@@ -110,19 +110,6 @@ select:disabled {
     background: currentColor;
     clip-path: polygon(9% 51%, 16% 44%, 39% 67%, 84% 22%, 91% 29%, 39% 81%);
   }
-  select.swatches {
-    gap: 0.8rem;
-  }
-  select.swatches::before,
-  select.swatches option::before {
-    content: '';
-    width: 0.9rem;
-    aspect-ratio: 1;
-    flex: none;
-    border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent);
-    border-radius: 50%;
-    background: var(--swatch);
-  }
   @media (forced-colors: active) {
     select::picker-icon,
     select:open::picker-icon,

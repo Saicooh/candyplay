@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { Bell } from '@lucide/svelte'
+  import { notifyEpisode } from '../commands/notifications'
   import { t } from '../lib/i18n'
   import { artwork } from '../state/artwork.svelte'
   import { native } from '../state/native'
@@ -13,6 +15,15 @@
     ['never', t('settings.playback.thumbsNever')],
   ]
   let prefs = $derived(preferences.draft!)
+  let testing = $state(false)
+  let testResult = $state('')
+  async function testNotification() {
+    testing = true
+    testResult = ''
+    const sent = await notifyEpisode(t('alerts.testTitle'), t('alerts.testBody'))
+    testResult = t(sent ? 'alerts.sent' : 'alerts.blocked')
+    testing = false
+  }
 </script>
 
 <div class="settings-layout">
@@ -32,6 +43,19 @@
       title={t('settings.library.alerts')}
       note={t('settings.library.alertsNote')}
     />
+    {#if native && prefs.episodeAlerts && prefs.metadata}
+      <Toggle
+        name="windowsAlerts"
+        title={t('settings.library.windowsAlerts')}
+        note={t('settings.library.windowsAlertsNote')}
+      />
+      {#if prefs.windowsAlerts}
+        <button type="button" class="btn outline" disabled={testing} onclick={testNotification}>
+          <Bell size={16} />{t('alerts.test')}
+        </button>
+        {#if testResult}<p role="status">{testResult}</p>{/if}
+      {/if}
+    {/if}
     {#if artwork.issue}<p role="status">{artwork.issue}</p>
     {:else if artwork.remaining}<p role="status">
         {t('settings.library.remaining', { n: artwork.remaining })}

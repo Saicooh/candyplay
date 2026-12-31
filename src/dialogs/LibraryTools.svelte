@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     Files,
+    FolderSearch,
     Play,
     RefreshCw,
     Search,
@@ -16,8 +17,8 @@
   import { preferences } from '../state/preferences.svelte'
   import { router } from '../state/router.svelte'
   import { t } from '../lib/i18n'
-  import { missingEpisodes } from '../lib/collection'
-  import { episodeTitle, place, basename } from '../lib/format'
+  import { groupMissing, missingEpisodes } from '../lib/collection'
+  import { episodeTitle, episodeName, seasonName, basename } from '../lib/format'
   import { seasonIds } from '../lib/activity'
   import { aired } from '../lib/continuations'
   import { linkedCards } from '../discovery/links'
@@ -73,9 +74,18 @@
     const selected = dialogs.media
     return selected?.title === m.title && selected.season === m.season ? library.seasonEnd(m) : 0
   }
+  let includeEarlier = $state(false)
   let gaps = $derived(
-    missingEpisodes(library.visible, library.offline, knownEnd).filter((g) => match(g.item)),
+    groupMissing(
+      missingEpisodes(
+        library.visible.filter((s) => match(s.current)),
+        library.offline,
+        knownEnd,
+        includeEarlier,
+      ),
+    ),
   )
+  const folderPath = (m: Media) => library.db.folders.find((f) => f.id === m.folder)?.path
   function update(m: Media) {
     if (m.folder !== null) {
       void refresh(m.folder)
@@ -86,41 +96,68 @@
   }
 </script>
 
-<div class="tabs">
-  {#each tabs as id}<button
-      class={{ active: tab === id }}
-      aria-pressed={tab === id}
-      onclick={() => (tab = id)}>{t(`one.${id}`)}</button
-    >{/each}
+<div class="toolbar">
+  <div class="tabs">
+    {#each tabs as id}<button
+        class={{ active: tab === id }}
+        aria-pressed={tab === id}
+        onclick={() => (tab = id)}>{t(`one.${id}`)}</button
+      >{/each}
+  </div>
+  <div class="finder">
+    <Search size={17} /><input
+      type="search"
+      aria-label={t('one.search')}
+      placeholder={t('one.search')}
+      bind:value={search}
+    />
+  </div>
 </div>
-<input class="search" aria-label={t('one.search')} placeholder={t('one.search')} bind:value={search} />
 {#if tab === 'gaps'}
+  <label class="earlier">
+    <input type="checkbox" bind:checked={includeEarlier} />
+    {t('one.includeEarlier')}
+  </label>
   {#if linked.error}<p>
       {t('one.partial')} <button class="btn plain" onclick={linked.retry}>{t('one.retry')}</button>
     </p>{/if}
   {#if linked.busy}<p role="status">{t('one.checking')}</p>{/if}
-  {#each gaps as g}
-    <article>
-      {#if g.reason === 'offline'}<FolderX />{:else}<FileQuestion />{/if}
-      <div class="grow">
-        <h3>{g.item.title}</h3>
-        <p>
-          {place({ ...g.item, episode: g.from })}{g.from === g.to ? '' : ' – ' + g.to} · {t(
-            `one.${g.reason}`,
-          )}
-        </p>
-      </div>
-      {#if g.reason === 'lost'}<button class="btn plain" onclick={() => locate(g.item)}
-          ><Search />{t('one.locate')}</button
-        >
-      {:else}<button class="btn plain" disabled={!!notices.busy} onclick={() => update(g.item)}
-          ><RefreshCw />{g.reason === 'offline'
-            ? t('one.retry')
-            : g.item.folder === null
-              ? t('places.folders')
-              : t('one.refresh')}</button
-        >{/if}
-    </article>
+
+  {#each gaps as group}
+    <section>
+      <h3>{group.title}<span>{seasonName(group.season)}</span></h3>
+      {#each group.blocks as { item: m, reason, count, ranges }}
+        <article>
+          {#if reason === 'lost'}
+            <FileQuestion />
+            <div class="grow">
+              <strong>{episodeName(m)}</strong>
+              <p>{t('one.lost')}</p>
+              <p class="path" title={m.path}>{basename(m.path)}</p>
+            </div>
+            <button class="btn outline" onclick={() => locate(m)}
+              ><Search size={16} />{t('one.locate')}</button
+            >
+          {:else}
+            {#if reason === 'offline'}<FolderX />{:else}<FolderSearch />{/if}
+            <div class="grow">
+              <strong>{t(reason === 'offline' ? 'one.offline' : 'one.gap', { n: count })}</strong>
+              <p class="ranges">
+                {ranges.map((r) => (r.from === r.to ? String(r.from) : r.from + '–' + r.to)).join(', ')}
+              </p>
+              {#if folderPath(m)}<p class="path" title={folderPath(m)}>{folderPath(m)}</p>{/if}
+            </div>
+            <button class="btn outline" disabled={!!notices.busy} onclick={() => update(m)}>
+              <RefreshCw size={16} />{m.folder === null
+                ? t('places.folders')
+                : reason === 'offline'
+                  ? t('one.retry')
+                  : t('one.refresh')}
+            </button>
+          {/if}
+        </article>
+      {/each}
+    </section>
   {:else}{#if !linked.busy}<p>{t('one.noGaps')}</p>{/if}{/each}
 {:else if tab === 'extras'}
   {#each extras as m}
@@ -160,15 +197,109 @@
 {/if}
 
 <style>
-  .tabs {
+  .toolbar,
+  .finder,
+  section h3 {
     display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    margin: 0.6rem 0;
+    align-items: center;
+    gap: 0.75rem;
   }
-  .search {
+  .toolbar {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 1rem;
+  }
+  label.earlier {
+    width: fit-content;
+    color: var(--secondary);
+    font-size: 0.92rem;
+    cursor: pointer;
+    margin: 0 0 1rem;
+  }
+  .tabs {
+    flex-wrap: wrap;
+    gap: 0.2rem 1rem;
+  }
+  .finder {
+    background: var(--control);
+    color: var(--muted);
+    padding-inline: 0.8rem;
+    border-radius: 0.6rem;
+    gap: 0.5rem;
+    flex: 1 1 13rem;
+    max-width: 19rem;
+  }
+  .finder:focus-within {
+    outline: 2px solid var(--accent);
+  }
+  .finder input {
+    background: transparent;
+    color: var(--fg);
+    border: 0;
+    padding: 0;
+    height: 2.45rem;
     width: 100%;
-    margin: 0.5rem 0 1rem;
+    min-width: 0;
+    outline: none;
+  }
+  section + section {
+    margin-top: 1.5rem;
+  }
+  section h3 {
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+    font-size: 1.14rem;
+    margin-bottom: 0.6rem;
+  }
+  section h3 span,
+  .path {
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 400;
+  }
+  section article {
+    border: 0;
+    background: var(--control);
+    border-radius: 0.75rem;
+    padding: 1rem;
+    margin-top: 0.5rem;
+  }
+  section article > :global(svg) {
+    align-self: flex-start;
+    margin-top: 0.12rem;
+  }
+  .ranges {
+    font-variant-numeric: tabular-nums;
+    line-height: 1.6;
+  }
+  section .path {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  section .btn {
+    font-size: 0.92rem;
+    gap: 0.45rem;
+    padding-inline: 0.85rem;
+    background: var(--bg);
+  }
+  @media (max-width: 840px) {
+    .finder {
+      max-width: none;
+      flex-basis: 100%;
+    }
+  }
+  @media (max-height: 550px) {
+    .toolbar {
+      gap: 0.35rem;
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.55rem;
+    }
+    section article {
+      padding: 0.65rem 0.85rem;
+    }
   }
   article,
   .file,

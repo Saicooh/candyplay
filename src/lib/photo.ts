@@ -1,6 +1,6 @@
 /** The same limits as in `room/photo.rs`. The server passes it on in up to 16 messages of the chat. */
-export const SIDE = 320
-export const BYTES = 16320
+const SIDE = 320
+const BYTES = 16320
 const FILE = 30_000_000
 
 export const validPhoto = (text: unknown): text is string =>

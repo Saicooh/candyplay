@@ -1,6 +1,6 @@
 [package]
 name = "candyplay"
-version = "1.0.4"
+version = "1.0.5"
 edition = "2021"
 description = "Biblioteca local y reproductor de anime"
 license = "GPL-3.0-only"
@@ -30,6 +30,7 @@ chacha20poly1305 = { version = "0.11", default-features = false, features = ["al
 getrandom = "0.4"
 sha2 = { version = "0.11", default-features = false }
 [target."cfg(windows)".dependencies]
+windows = { version = "0.62", features = ["Data_Xml_Dom", "UI_Notifications", "Foundation"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 tokio = { version = "1", features = ["io-util", "macros", "net", "sync", "time"] }

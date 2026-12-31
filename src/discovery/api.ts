@@ -17,7 +17,7 @@ type Results = {
   detail: { Media: Detail }
 }
 type Feed = keyof Results
-export type Variables = Record<string, unknown>
+type Variables = Record<string, unknown>
 const cache = new Map<string, { until: number; value: unknown }>()
 
 async function request(feed: Feed, variables: Variables, signal: AbortSignal) {

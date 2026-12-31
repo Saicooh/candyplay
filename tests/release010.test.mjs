@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { identity } from '../src/lib/artwork.ts'
 import { compareLists, seasons, changesFor, localMatches, advances } from '../src/lib/compare.ts'
-import { following, episodeAlert, sequelOf } from '../src/lib/alerts.ts'
+import { following, episodeAlert, latestReleases, sequelOf } from '../src/lib/alerts.ts'
 import {
   mainRemaining,
   moveLabels,
@@ -205,11 +205,24 @@ test('Los avisos siguen el próximo episodio sin contar una temporada pausada', 
     following({ items: items.slice(0, 3), status: 'paused' }, () => false),
     undefined,
   )
-  const card = { nextAiringEpisode: { episode: 4, airingAt: 1000 } }
-  assert.equal(episodeAlert(4, null, card, 990000), 'soon')
-  assert.equal(episodeAlert(4, null, card, 1000000), 'aired')
-  assert.equal(episodeAlert(4, {}, card, 1000000), 'ready')
-  assert.equal(episodeAlert(5, null, card, 1000000), undefined)
+  assert.equal(
+    following({ items: [...items.slice(0, 3), { season: 1, episode: 9, position: 12 }] }, () => false),
+    undefined,
+  )
+})
+test('La campana solo anuncia el estreno más reciente a quien ya iba al día', () => {
+  const premiere = { media: { id: 235 }, episode: 1225, airingAt: 1000000 }
+  const rows = [premiere, { ...premiere, episode: 1224, airingAt: 999000 }]
+  const now = premiere.airingAt * 1000
+  const current = latestReleases(rows, now).get(235)
+  assert.equal(episodeAlert(985, null, current, now - 1), undefined)
+  assert.equal(episodeAlert(985, {}, current, now - 1), undefined)
+  assert.equal(episodeAlert(1225, null, current, now - 1), 'aired')
+  assert.equal(episodeAlert(1225, {}, current, now - 1), 'ready')
+  assert.equal(episodeAlert(1225, null, current, now + 1), undefined)
+  assert.equal(latestReleases([premiere], now - 1).size, 0)
+  assert.equal(latestReleases(rows, now + 7 * 86400000).size, 0)
+  assert.equal(episodeAlert(4, {}, undefined, now), undefined)
 })
 const node = (id, episodes) => ({
   id,

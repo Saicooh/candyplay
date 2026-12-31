@@ -12,17 +12,24 @@
     "load": "Load into queue",
     "append": "Append to queue",
     "gaps": "Missing episodes",
+    "includeEarlier": "Include episodes before my current progress",
     "extras": "Extras",
     "review": "Review versions",
     "search": "Find a series",
     "partial": "AniList is unavailable. Showing gaps from your library.",
     "retry": "Try again",
     "checking": "Checking AniList…",
-    "gap": "Missing from folder",
-    "lost": "File not found",
-    "offline": "Folder offline",
+    "gap": {
+      "one": "1 episode missing from your library",
+      "other": "{n} episodes missing from your library"
+    },
+    "lost": "The file could not be found at its saved location.",
+    "offline": {
+      "one": "1 episode in an offline folder",
+      "other": "{n} episodes in an offline folder"
+    },
     "locate": "Locate",
-    "refresh": "Refresh",
+    "refresh": "Scan folder",
     "noGaps": "No missing episodes detected.",
     "noExtras": "No extras to show.",
     "reviewHint": "Confirm which files are versions of the same episode. If one belongs to a different episode, separate it and edit its details.",
@@ -308,7 +315,9 @@
         "stored": "It's stored in Windows Credential Manager."
       },
       "alerts": "Episode alerts",
-      "alertsNote": "See when your next episode airs and when it is in your library on Home."
+      "alertsNote": "When you’re caught up, Home lets you know when the next episode airs. Requires automatic series lookup.",
+      "windowsAlerts": "Windows notifications",
+      "windowsAlertsNote": "Show the series and episode while Candyplay is open, even when minimized."
     },
     "playback": {
       "episodes": "Episodes",
@@ -441,7 +450,7 @@
       "title": "Extras and versions"
     },
     "gaps": {
-      "title": "Missing episodes"
+      "title": "Review library"
     },
     "sequels": {
       "title": "Unseen sequels"
@@ -1674,7 +1683,7 @@
     "pending": "Not started",
     "offline": "Offline",
     "missing": "File missing",
-    "main": "Main story"
+    "main": "Canon"
   },
   "menus": {
     "hideSeries": "Hide from library",
@@ -2095,6 +2104,21 @@
       "text": "Choose from 30 emoji for keys 1 to 6. Change them from the chat in the player or in Watch together.",
       "open": "Open Watch together"
     },
+    "premieres": {
+      "title": "New episode alerts",
+      "text": "All caught up? Candyplay lets you know on Home and in Windows when the next episode airs, even when the app is minimized.",
+      "open": "Set up alerts"
+    },
+    "missingAhead": {
+      "title": "What’s missing",
+      "text": "On episode 993? See which episodes you’re missing from there on. Include earlier gaps to complete your collection.",
+      "open": "See missing episodes"
+    },
+    "canon": {
+      "title": "Canon and filler",
+      "text": "Look for the Canon label when the episode guide confirms it. Episodes without a confirmed classification stay unlabeled.",
+      "open": "Open Library"
+    },
     "autoSkip": {
       "title": "Automatic skips",
       "text": "Love the opening but skip the credits? Choose what to skip in Playback or open Intro and credits from a series menu.",
@@ -2260,9 +2284,13 @@
     "none": "None"
   },
   "alerts": {
-    "ready": "Ready to watch",
-    "soon": "Airs {when}",
-    "aired": "Already aired. Missing from your library.",
+    "test": "Test notification",
+    "testTitle": "Test notification",
+    "testBody": "New episodes of your shows will appear here.",
+    "sent": "Sent to Windows. If you don’t see it, check Candyplay notifications and Do not disturb.",
+    "blocked": "Couldn’t send the notification. Check Settings → System → Notifications in Windows.",
+    "ready": "New episode ready to watch",
+    "aired": "New episode. Not in your library yet.",
     "next": "Next alert",
     "previous": "Previous alert",
     "new": "You have {n} episode alerts on Home."

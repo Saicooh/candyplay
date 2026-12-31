@@ -2,7 +2,7 @@
 mod discord;
 mod display;
 mod host;
-pub(crate) mod ipc;
+mod ipc;
 mod listen;
 mod lossless;
 mod progress;
@@ -40,7 +40,7 @@ use std::{
     thread::sleep,
     time::{Duration, Instant},
 };
-use tauri::{Emitter, Manager, WebviewWindow};
+use tauri::{Manager, WebviewWindow};
 
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -380,11 +380,6 @@ fn watch(
         .and_then(|client| discord::Presence::new(e, opts, client))
         .map(|p| p.thumbnails(opts, window.state::<crate::Library>().dir().join("frames")));
     let mut progress = progress::Progress::new(id, e, opts, joined);
-    let active = if opts.private || joined {
-        None
-    } else {
-        Some(ipc::Active::new()?)
-    };
     let mut guide = opts
         .rest
         .get("guideToken")
@@ -461,15 +456,6 @@ fn watch(
                     let party = seat.as_ref().and_then(|_| rooms.party());
                     presence.update(db, &r, party);
                 }
-                if let Some(active) = &active {
-                    let _ = window.emit(
-                        "playback-state",
-                        json!({
-                            "token":active.token,"id":id,"position":r.pos,"duration":r.dur,
-                            "paused":r.paused,"speed":r.speed,"buffering":r.buffering
-                        }),
-                    );
-                }
             }
             *report = Some(r);
         }
@@ -488,9 +474,6 @@ fn watch(
         player.update()?;
         // Wait for Lua's first report before delivering messages to its handlers.
         if report.is_some() {
-            if let Some(active) = &active {
-                active.forward(&mut ipc)?;
-            }
             if let Some(target) = guide.and_then(autoplay_target) {
                 let _ = ipc.send(json!([
                     "script-message-to",

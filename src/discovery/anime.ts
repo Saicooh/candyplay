@@ -28,7 +28,7 @@ export type Detail = Card & {
   trailer: { site: string; id: string } | null
   characters: { nodes: { name: { full: string }; image: { medium: string } }[] }
 }
-export type Show = Airing & { media: Card }
+type Show = Airing & { media: Card }
 type Page = { pageInfo: { hasNextPage: boolean } }
 export type Day = Page & { airingSchedules: Show[] }
 export type Catalog = Page & { media: Card[] }

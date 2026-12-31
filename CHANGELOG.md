@@ -1,5 +1,67 @@
 # Candyplay
 
+## 1.0.5 — 2026-12-30
+
+### English
+
+Get a heads-up when the next episode airs and see which episodes you’re missing from where you left off.
+
+#### ✨ New features
+
+- **Windows notifications.** When you’re caught up, Candyplay can let you know about new episodes even while minimized. Try **Settings → Library → Test notification**.
+- **Missing episodes.** Open **Library → Missing episodes** or select the available episode count on a series page. The list starts at the furthest episode you’ve started or marked as watched. Turn on **Include episodes before my current progress** to see older gaps.
+- **Canon and filler.** Episode cards and rows now show **Canon** when the guide confirms it. Episodes with no known classification stay unlabeled.
+
+#### 🎨 Improvements
+
+- **New episode alerts.** The bell on **Home** only shows the latest release if you were caught up when it aired. The alert disappears when you start watching or after seven days. Check **Calendar** for upcoming episodes.
+- **Folder scans.** Missing episode ranges are grouped by series, season and folder. Use **Scan folder** to look for new files or **Locate** to reconnect a file you moved.
+- **Season progress.** The series page groups watched and remaining main episode counts together. A separate button shows how many episodes are available to play.
+
+#### 🐛 Fixes
+
+- **Episode thumbnails.** Click a thumbnail to play an episode or the eye icon to reveal its details, even with **Hide spoilers** turned on.
+- **Alternative titles.** Series listed under different names, including Detective Conan, now pick up episode labels from the guide.
+- **Library search.** The search field in **Missing episodes** no longer covers the first result.
+
+#### 🔒 Privacy and compatibility
+
+- **Desktop alerts.** **Windows notifications** are on by default and can show the series name and episode number while Candyplay is open. Turn them off in **Settings → Library** to keep just the bell on **Home**.
+- **Air dates.** With **Episode alerts** and **Find series info automatically** enabled, Candyplay sends series IDs to AniList to check release dates. It compares them with your progress on this device. Turn off either option in **Settings → Library** to stop these checks.
+
+Download `Candyplay_1.0.5_x64-setup.exe` for 64-bit Windows 10 or 11.
+
+### Español
+
+Entérate cuando salga el siguiente episodio y revisa cuáles te faltan desde donde te quedaste.
+
+#### ✨ Novedades
+
+- **Notificaciones de Windows.** Si vas al día, Candyplay puede avisarte de los estrenos incluso cuando está minimizado. Pruébalo en **Ajustes → Biblioteca → Probar notificación**.
+- **Episodios faltantes.** Abre **Biblioteca → Episodios faltantes** o pulsa la cifra de disponibles en la ficha de la serie. La lista empieza en el episodio más avanzado que hayas empezado o marcado como visto. Activa **Incluir episodios anteriores a mi progreso** para ver también los huecos antiguos.
+- **Canon y relleno.** Ahora verás **Canon** en la cuadrícula y en la lista cuando la guía lo confirme. Los episodios sin clasificar quedan sin etiqueta.
+
+#### 🎨 Mejoras
+
+- **Avisos de estreno.** La campana de **Inicio** solo muestra el último estreno si ibas al día cuando se emitió. El aviso desaparece al empezar a verlo o después de siete días. En **Calendario** puedes consultar los próximos episodios.
+- **Revisión de carpetas.** Los episodios que faltan se agrupan por serie, temporada y carpeta. Pulsa **Revisar carpeta** para buscar archivos nuevos o **Localizar** para indicar adónde moviste un archivo.
+- **Progreso de temporada.** La ficha reúne los episodios vistos y los principales pendientes. Un botón aparte indica cuántos tienes disponibles para reproducir.
+
+#### 🐛 Correcciones
+
+- **Miniaturas de episodios.** Puedes pulsar la miniatura para reproducir el episodio o el ojo para ver sus detalles, incluso con **Ocultar spoilers** activado.
+- **Títulos alternativos.** Las series que figuran con distintos nombres, como Detective Conan, ya reciben las etiquetas de la guía de episodios.
+- **Buscador de la biblioteca.** En **Episodios faltantes**, el campo de búsqueda ya no tapa el primer resultado.
+
+#### 🔒 Privacidad y compatibilidad
+
+- **Avisos en el escritorio.** Las **Notificaciones de Windows** están activadas por defecto y pueden mostrar el nombre de la serie y el número del episodio mientras Candyplay esté abierto. Desactívalas en **Ajustes → Biblioteca** para conservar solo la campana de **Inicio**.
+- **Fechas de emisión.** Con **Avisos de episodios** y **Buscar fichas automáticamente** activados, Candyplay envía a AniList los identificadores de las series para consultar las fechas de estreno. Las compara con tu progreso en este equipo. Desactiva cualquiera de las dos opciones en **Ajustes → Biblioteca** para detener estas consultas.
+
+Descarga `Candyplay_1.0.5_x64-setup.exe` para Windows 10 u 11 de 64 bits.
+
+[All changes / Todos los cambios](https://github.com/Saicooh/candyplay/compare/v1.0.4...v1.0.5)
+
 ## 1.0.4 — 2026-12-30
 
 ### English

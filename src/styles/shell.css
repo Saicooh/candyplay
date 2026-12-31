@@ -313,7 +313,6 @@ main:has(> .settings-foot) ~ .toast {
   }
 }
 @media (max-width: 900px) {
-  .season .bar,
   .search kbd {
     display: none;
   }

@@ -148,6 +148,8 @@
   content: '';
   position: absolute;
   inset: 0;
+  /* The border sits above the episode's play and reveal buttons. */
+  pointer-events: none;
   border-radius: inherit;
   border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
 }

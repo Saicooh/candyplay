@@ -1,15 +1,20 @@
+import { started } from './series.ts'
 import type { Media, Series } from './types.ts'
 
-export type Missing = { item: Media; from: number; to: number; reason: 'gap' | 'lost' | 'offline' }
+type Missing = { item: Media; from: number; to: number; reason: 'gap' | 'lost' | 'offline' }
 /** Only infer holes inside a known season or up to a confirmed final episode.
  * Some seasons start at a continuing number (e.g. S2E13). */
 export function missingEpisodes(
   series: Series[],
   offline: (m: Media) => boolean,
   end: (m: Media) => number,
+  includeEarlier = false,
 ) {
   const output: Missing[] = []
   for (const s of series) {
+    // Series items are in episode order. Rewatching an older episode doesn't reset progress.
+    let reached = includeEarlier ? -1 : s.items.length - 1
+    while (reached >= 0 && (!s.items[reached].season || !started(s.items[reached]))) reached--
     let previous: Media | undefined
     const finish = () => {
       if (!previous) return
@@ -17,7 +22,8 @@ export function missingEpisodes(
       if (total > previous.episode)
         output.push({ item: previous, from: previous.episode + 1, to: total, reason: 'gap' })
     }
-    for (const item of s.items) {
+    for (let i = Math.max(0, reached); i < s.items.length; i++) {
+      const item = s.items[i]
       if (!item.season) continue
       const start =
         previous?.season === item.season
@@ -26,7 +32,12 @@ export function missingEpisodes(
             ? item.episode
             : 1
       if (previous?.season !== item.season) finish()
-      if (item.episode > start) output.push({ item, from: start, to: item.episode - 1, reason: 'gap' })
+      if (i !== reached && item.episode > start)
+        output.push({ item, from: start, to: item.episode - 1, reason: 'gap' })
+      if (i === reached && item.watched) {
+        previous = item
+        continue
+      }
       if (offline(item)) {
         const last = output.at(-1)
         if (
@@ -46,6 +57,33 @@ export function missingEpisodes(
     finish()
   }
   return output
+}
+
+/** One scan per folder and season. A moved file always needs its own picker. */
+export function groupMissing(rows: Missing[]) {
+  type Block = Pick<Missing, 'item' | 'reason'> & { ranges: Missing[]; count: number }
+  const seasons: { title: string; season: number; blocks: Block[] }[] = []
+  const folders = new Map<string, Block>()
+  // missingEpisodes emits consecutive rows for each season.
+  for (const row of rows) {
+    const { item, reason } = row
+    let group = seasons.at(-1)
+    if (!group || group.title !== item.title || group.season !== item.season) {
+      group = { title: item.title, season: item.season, blocks: [] }
+      seasons.push(group)
+      folders.clear()
+    }
+    const key = reason + '/' + item.folder
+    let block = folders.get(key)
+    if (!block) {
+      block = { item, reason, ranges: [], count: 0 }
+      group.blocks.push(block)
+      if (reason !== 'lost') folders.set(key, block)
+    }
+    block.ranges.push(row)
+    block.count += row.to - row.from + 1
+  }
+  return seasons
 }
 
 type Reference = Pick<Media, 'episodeId' | 'id' | 'path'>

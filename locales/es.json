@@ -12,17 +12,24 @@
     "load": "Cargar en la cola",
     "append": "Añadir al final",
     "gaps": "Episodios faltantes",
+    "includeEarlier": "Incluir episodios anteriores a mi progreso",
     "extras": "Extras",
     "review": "Revisar versiones",
     "search": "Buscar serie",
     "partial": "Sin datos de AniList. Se muestran los huecos de tu biblioteca.",
     "retry": "Reintentar",
     "checking": "Consultando AniList…",
-    "gap": "Falta en la carpeta",
-    "lost": "Archivo no encontrado",
-    "offline": "Carpeta desconectada",
+    "gap": {
+      "one": "Falta 1 episodio en tu biblioteca",
+      "other": "Faltan {n} episodios en tu biblioteca"
+    },
+    "lost": "No se encontró el archivo en la ruta guardada.",
+    "offline": {
+      "one": "1 episodio en una carpeta desconectada",
+      "other": "{n} episodios en una carpeta desconectada"
+    },
     "locate": "Localizar",
-    "refresh": "Actualizar",
+    "refresh": "Revisar carpeta",
     "noGaps": "No se detectaron episodios faltantes.",
     "noExtras": "No hay extras para mostrar.",
     "reviewHint": "Confirma los archivos que son versiones del mismo episodio. Si uno pertenece a otro episodio, sepáralo y corrige sus datos.",
@@ -311,7 +318,9 @@
         "stored": "Se guarda en las credenciales de Windows."
       },
       "alerts": "Avisos de episodios",
-      "alertsNote": "Muestra en Inicio cuándo se emite el siguiente episodio que te toca y si ya está en tu biblioteca."
+      "alertsNote": "Si vas al día, Inicio te avisa cuando se estrena el siguiente episodio. Requiere la búsqueda automática de fichas.",
+      "windowsAlerts": "Notificaciones de Windows",
+      "windowsAlertsNote": "Muestra la serie y el episodio cuando Candyplay está abierto, incluso si está minimizado."
     },
     "playback": {
       "episodes": "Episodios",
@@ -444,7 +453,7 @@
       "title": "Extras y versiones"
     },
     "gaps": {
-      "title": "Episodios faltantes"
+      "title": "Revisar biblioteca"
     },
     "sequels": {
       "title": "Secuelas por ver"
@@ -1680,7 +1689,7 @@
     "pending": "Pendiente",
     "offline": "Sin conexión",
     "missing": "Sin archivo",
-    "main": "Principal"
+    "main": "Canon"
   },
   "menus": {
     "hideSeries": "Ocultar de la biblioteca",
@@ -2101,6 +2110,21 @@
       "text": "Elige entre 30 emojis para las teclas del 1 al 6. Cámbialos desde el chat del reproductor o en Ver en grupo.",
       "open": "Abrir Ver en grupo"
     },
+    "premieres": {
+      "title": "Avisos de estreno",
+      "text": "Si vas al día, Candyplay te avisa en Inicio y en Windows cuando sale el siguiente episodio, incluso con la app minimizada.",
+      "open": "Configurar avisos"
+    },
+    "missingAhead": {
+      "title": "Lo que te falta",
+      "text": "¿Vas por el 993? Revisa qué episodios te faltan desde ahí. Si quieres completar la colección, también puedes incluir los anteriores.",
+      "open": "Ver faltantes"
+    },
+    "canon": {
+      "title": "Canon y relleno",
+      "text": "Ahora verás la etiqueta Canon cuando la guía lo confirme. Los episodios sin clasificar quedan sin etiqueta.",
+      "open": "Abrir Biblioteca"
+    },
     "autoSkip": {
       "title": "Saltos automáticos",
       "text": "¿Te quedas con el opening y saltas el ending? Elige qué saltar en Reproducción o abre Introducción y créditos en el menú de una serie.",
@@ -2266,9 +2290,13 @@
     "none": "No hay"
   },
   "alerts": {
-    "ready": "Listo para ver",
-    "soon": "Se estrena {when}",
-    "aired": "Ya se emitió. Falta en tu biblioteca.",
+    "test": "Probar notificación",
+    "testTitle": "Notificación de prueba",
+    "testBody": "Aquí verás los próximos estrenos de tus series.",
+    "sent": "Aviso enviado a Windows. Si no aparece, revisa las notificaciones de Candyplay y el modo No molestar.",
+    "blocked": "No se pudo enviar el aviso. Revisa Configuración → Sistema → Notificaciones en Windows.",
+    "ready": "Nuevo episodio listo para ver",
+    "aired": "Nuevo episodio. Aún no está en tu biblioteca.",
     "next": "Aviso siguiente",
     "previous": "Aviso anterior",
     "new": "Hay {n} avisos de episodios en Inicio."

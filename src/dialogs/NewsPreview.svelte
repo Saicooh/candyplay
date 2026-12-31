@@ -1,6 +1,8 @@
 <script lang="ts">
   import {
     ArrowRight,
+    Bell,
+    FolderSearch,
     Check,
     Copy,
     UsersRound,
@@ -49,7 +51,43 @@
 </script>
 
 <div class="scene">
-  {#if name === 'autoSkip'}
+  {#if name === 'premieres'}
+    <div class="mini">
+      <div class="line">
+        <div class="line"><img class="mark" src="/candy.svg" alt="" /><strong>Candyplay</strong></div>
+        <Bell />
+      </div>
+      <div class="line item">
+        <img class="cover" src="/art/m3.avif" alt="" />
+        <div class="copy">
+          <strong>{names[5]} / {episode(8)}</strong>
+          <small>{t('alerts.ready')}</small>
+        </div>
+        <Play />
+      </div>
+    </div>
+  {:else if name === 'missingAhead'}
+    <div class="mini">
+      <div class="line"><strong>Detective Conan</strong><small>{episode(993)}</small></div>
+      <div class="line item">
+        <FolderSearch />
+        <div class="copy">
+          <strong>{t('one.gap', { n: 5 })}</strong>
+          <span>996–998, 1001–1002</span>
+        </div>
+      </div>
+    </div>
+  {:else if name === 'canon'}
+    <div class="mini">
+      <strong>Detective Conan</strong>
+      {#each [994, 995, 996] as n}
+        <div class="line item">
+          <FileVideo /><strong class="copy">{episode(n)}</strong>
+          <span class:canon={n !== 996}>{t(n === 996 ? 'episode.filler' : 'episode.main')}</span>
+        </div>
+      {/each}
+    </div>
+  {:else if name === 'autoSkip'}
     <div class="mini">
       <strong>{t('dialogs.marks.title')}</strong>
       <div class="line">
@@ -274,6 +312,14 @@
     display: grid;
     place-items: center;
     font-size: min(3.25cqw, 7.1cqh);
+  }
+  .mark {
+    width: 1.8em;
+    height: 1.5em;
+    object-fit: contain;
+  }
+  .canon {
+    color: color-mix(in srgb, #35ba92 58%, var(--fg));
   }
   .mini {
     width: min(88%, 27em);

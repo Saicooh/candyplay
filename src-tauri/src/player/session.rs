@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn live_reports_seek_speed_pause_and_final_checkpoint() {
         use crate::player::{
-            ipc::{Channel, Control, Event},
+            ipc::{Channel, Event},
             Report,
         };
         use std::time::{Duration, Instant};
@@ -268,11 +268,11 @@ mod tests {
             );
             std::thread::sleep(Duration::from_millis(10));
         }
-        pipe.send(Control::Speed(1.25).command().unwrap()).unwrap();
-        pipe.send(Control::Seek(0.4).command().unwrap()).unwrap();
+        pipe.send(json!(["set_property", "speed", 1.25])).unwrap();
+        pipe.send(json!(["seek", 0.4, "absolute+exact"])).unwrap();
         wait(&mut pipe, |r| r.speed == 1.25 && r.pos >= 0.35);
         assert!(session.read::<Report>("status.json").is_none());
-        pipe.send(Control::Pause(false).command().unwrap()).unwrap();
+        pipe.send(json!(["set_property", "pause", false])).unwrap();
         wait(&mut pipe, |r| !r.paused);
         pipe.send(json!(["quit"])).unwrap();
         let start = Instant::now();

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tick } from 'svelte'
-  import { ArrowLeft, EyeOff, ListFilter } from '@lucide/svelte'
+  import { ArrowLeft, ChevronRight, EyeOff, FolderOpen, ListFilter } from '@lucide/svelte'
   import { isExtra, mainRemaining, pagesFor, pick, type Shown, type Tags } from '../lib/episodeTags'
   import { guide, guideId, overrides } from '../state/episodeTags.svelte'
   import { artwork } from '../state/artwork.svelte'
@@ -71,7 +71,7 @@
 
 <button class="back" onclick={() => router.back()}><ArrowLeft />{from}</button>
 <Hero s={series} {featured} compact />
-<div class={['season', { tagged: hasExtras }]}>
+<div class="season">
   <select
     bind:value={router.season}
     aria-label={t('fields.season')}
@@ -82,8 +82,22 @@
   >
     {#each seasons as s}<option value={s}>{seasonName(s)}</option>{/each}
   </select>
-  <span class="counts">
-    <span>
+  <div class="counts">
+    <svg class="progress" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="15" />
+      {#if watched}
+        <circle
+          cx="18"
+          cy="18"
+          r="15"
+          pathLength="100"
+          stroke-dasharray="{(100 * watched) / progressTotal} 100"
+          stroke-linecap="round"
+          stroke="var(--pink-line, var(--pink))"
+        />
+      {/if}
+    </svg>
+    <div>
       {#if shown === 'main'}
         {t('series.mainRemaining', { n: remaining })}
       {:else if filtered}
@@ -91,22 +105,20 @@
       {:else}
         {t('series.watched', { watched, total: total || episodes.length })}
       {/if}
-    </span>
-    {#if !filtered && current.season && available < (total || episodes.length)}
-      <button
-        class="availability"
-        title={t('one.gaps')}
-        onclick={() => dialogs.show('gaps', { m: current })}
-        >{t('series.available', { n: available })}</button
-      >
-    {/if}
-    {#if preferences.saved.episodeTags && current.season && shown !== 'main'}
-      <small>{t('series.mainRemaining', { n: remaining })}</small>
-    {/if}
-  </span>
-  <div class="bar">
-    <i style:width={(100 * watched) / Math.max(progressTotal, 1) + '%'}></i>
+      {#if preferences.saved.episodeTags && current.season && shown !== 'main'}
+        <small>{t('series.mainRemaining', { n: remaining })}</small>
+      {/if}
+    </div>
   </div>
+  {#if !filtered && current.season && available < (total || episodes.length)}
+    <button
+      class="availability"
+      title={t('one.gaps')}
+      onclick={() => dialogs.show('gaps', { m: current })}
+    >
+      <FolderOpen size={16} />{t('series.available', { n: available })}<ChevronRight size={15} />
+    </button>
+  {/if}
   {#if hasExtras}
     <div class={['filter', { filtered }]}>
       <ListFilter />
@@ -121,8 +133,8 @@
       </select>
     </div>
   {/if}
-  <label>
-    <EyeOff />{t('series.hideSpoilers')}<input
+  <label title={t('series.hideSpoilers')}>
+    <EyeOff /><span>{t('series.hideSpoilers')}</span><input
       type="checkbox"
       role="switch"
       bind:checked={preferences.saved.spoilers}
@@ -163,23 +175,44 @@
 </div>
 
 <style>
-  .season .counts {
-    flex-direction: column;
-    position: relative;
-    align-items: start;
-    gap: 0.15rem;
+  .counts {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    font-size: 0.94rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .progress {
+    width: 2rem;
+    height: 2rem;
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 3.5;
+    transform: rotate(-90deg);
   }
   .counts small {
+    display: block;
+    font-weight: 400;
     font-size: 0.88rem;
-    color: var(--secondary);
+    color: var(--muted);
   }
-  .counts .availability {
+  .availability {
+    gap: 0.45rem;
+    padding: 0.45rem 0.6rem 0.45rem 0.75rem;
+    border-radius: 0.6rem;
+    background: var(--active);
     color: var(--accent);
     font-size: 0.88rem;
-    padding: 0;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    order: 1;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .availability:hover {
+    background: color-mix(in srgb, var(--accent) 20%, var(--bg));
+  }
+  :global(.light) .availability {
+    color: color-mix(in srgb, var(--accent) 65%, var(--fg));
   }
   .filter {
     display: flex;
@@ -201,14 +234,12 @@
     padding: 2rem;
     color: var(--accent);
   }
-  @media (max-width: 1150px) {
-    .tagged .bar {
-      display: none;
+  @media (max-width: 1200px) {
+    .season {
+      gap: 0.75rem;
     }
-  }
-  @media (max-width: 900px) {
-    .tagged {
-      gap: 0.55rem;
+    .season input {
+      margin-left: 0;
     }
     /* Only the icon and the arrow fit here. The open menu keeps its text. */
     .filter select {
@@ -222,6 +253,23 @@
     }
     .filter option {
       font-size: 1rem;
+    }
+  }
+  @media (max-width: 810px) {
+    label span {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+  }
+  @media (max-width: 735px) {
+    .season {
+      gap: 0.45rem;
+    }
+    .progress {
+      display: none;
     }
   }
 </style>

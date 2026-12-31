@@ -22,15 +22,15 @@ export type Entry = {
   updated: string
 }
 export type Page = { items: Entry[]; more: boolean; format: string }
-export type Membership = { provider: Provider; entry: Entry; scale: string }
+type Membership = { provider: Provider; entry: Entry; scale: string }
 export type Row = { card: Card; accounts: Membership[] }
-export type Source = { provider: Provider; entries: Entry[]; scale: string }
+type Source = { provider: Provider; entries: Entry[]; scale: string }
 
 export function maximum(scale: string) {
   return ({ POINT_100: 100, POINT_5: 5, POINT_3: 3 } as Record<string, number>)[scale] ?? 10
 }
 
-export function toCard(entry: Entry, provider: Provider, alternate?: Entry): Card {
+function toCard(entry: Entry, provider: Provider, alternate?: Entry): Card {
   // AniList sometimes returns the same small file for both sizes.
   const full = entry.cover !== entry.thumbnail ? entry.cover : null
   return {

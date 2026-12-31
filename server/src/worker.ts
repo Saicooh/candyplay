@@ -29,15 +29,15 @@ export default {
     const code = path[1]
     const key = network(request.headers.get('CF-Connecting-IP') ?? 'local')
     if (!(await (code ? env.JOIN : env.CREATE).limit({ key })).success) return refuse(429, 'slow-down')
-    if (code) return CODE.test(code) ? enter(request, env, code) : refuse(404, 'no-room')
+    if (code) return CODE.test(code) ? enter(env, code) : refuse(404, 'no-room')
 
     // Two rooms with the same code are very unlikely, so a second try is enough.
-    const first = await enter(request, env, newCode(), true)
-    return first.status === 409 ? enter(request, env, newCode(), true) : first
+    const first = await enter(env, newCode(), true)
+    return first.status === 409 ? enter(env, newCode(), true) : first
   },
 } satisfies ExportedHandler<Env>
 
-function enter(request: Request, env: Env, code: string, create = false) {
+function enter(env: Env, code: string, create = false) {
   // The client's own headers stay here: the room has no use for its address.
   const headers: Record<string, string> = { Upgrade: 'websocket', ...(create && { 'X-Create': code }) }
   return env.ROOMS.getByName(code).fetch('https://room/', { headers })

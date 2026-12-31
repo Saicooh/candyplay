@@ -2,16 +2,11 @@
 //! endpoint as stdin. No listening socket or public mpv command server remains.
 use super::{host::View, Report};
 use crate::catalog::{err, Result};
-use serde::Deserialize;
 use serde_json::{json, Value};
 use std::{
     fs::File,
     io::{self, Read, Write},
     process::Command,
-    sync::{
-        mpsc::{sync_channel, Receiver, SyncSender},
-        Mutex,
-    },
 };
 
 pub(super) enum Event {
@@ -47,73 +42,6 @@ fn event(line: &[u8]) -> Option<Event> {
         "candy-subtitle" => Some(Event::Subtitle),
         _ => None,
     }
-}
-
-#[derive(Deserialize)]
-#[serde(tag = "action", content = "value", rename_all = "camelCase")]
-pub enum Control {
-    Pause(bool),
-    Seek(f64),
-    Speed(f64),
-}
-impl Control {
-    pub(super) fn command(self) -> Option<Value> {
-        match self {
-            Self::Pause(on) => Some(json!(["set_property", "pause", on])),
-            Self::Seek(at) if at.is_finite() && at >= 0. => {
-                Some(json!(["seek", at, "absolute+exact"]))
-            }
-            Self::Speed(rate) if (0.5..=2.).contains(&rate) => {
-                Some(json!(["set_property", "speed", rate]))
-            }
-            _ => None,
-        }
-    }
-}
-
-// A command queued for one player must never reach the next episode.
-static ACTIVE: Mutex<Option<(String, SyncSender<Value>)>> = Mutex::new(None);
-
-pub(super) struct Active {
-    pub token: String,
-    queue: Receiver<Value>,
-}
-impl Active {
-    pub fn new() -> Result<Self> {
-        let token = uuid::Uuid::new_v4().to_string();
-        let (sender, queue) = sync_channel(16);
-        *ACTIVE.lock().map_err(err)? = Some((token.clone(), sender));
-        Ok(Self { token, queue })
-    }
-    pub fn forward(&self, channel: &mut Channel) -> Result<()> {
-        for cmd in self.queue.try_iter().take(16) {
-            channel.send(cmd)?;
-        }
-        Ok(())
-    }
-}
-impl Drop for Active {
-    fn drop(&mut self) {
-        if let Ok(mut active) = ACTIVE.lock() {
-            if active
-                .as_ref()
-                .is_some_and(|(token, _)| token == &self.token)
-            {
-                active.take();
-            }
-        }
-    }
-}
-
-#[tauri::command]
-pub fn control_playback(token: String, control: Control) -> Result<bool> {
-    let Some(command) = control.command() else {
-        return Ok(false);
-    };
-    let active = ACTIVE.lock().map_err(err)?;
-    Ok(active
-        .as_ref()
-        .is_some_and(|(current, tx)| *current == token && tx.try_send(command).is_ok()))
 }
 
 pub(super) struct Channel {
@@ -248,22 +176,6 @@ mod tests {
     use super::*;
     use crate::child::Worker;
     use std::time::{Duration, Instant};
-
-    #[test]
-    fn commands_are_scoped_to_the_current_public_session() {
-        let active = Active::new().unwrap();
-        let token = active.token.clone();
-        assert!(!control_playback("old".into(), Control::Pause(true)).unwrap());
-        assert!(!control_playback(token.clone(), Control::Seek(-1.)).unwrap());
-        assert!(!control_playback(token.clone(), Control::Speed(3.)).unwrap());
-        assert!(control_playback(token.clone(), Control::Pause(true)).unwrap());
-        assert_eq!(
-            active.queue.try_recv().unwrap(),
-            json!(["set_property", "pause", true])
-        );
-        drop(active);
-        assert!(!control_playback(token, Control::Pause(false)).unwrap());
-    }
 
     /// A room never stops sending, and mpv closes its end a moment before it exits.
     #[test]

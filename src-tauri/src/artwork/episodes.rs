@@ -35,6 +35,9 @@ fn parse(html: &str, id: u32, offset: u32) -> Option<Page> {
     static TITLE: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"class="title-(?:name|english)\b[^"]*">(?:<strong>)?([^<]+)<"#).unwrap()
     });
+    static SYNONYMS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r#"<span class="dark_text">Synonyms:</span>\s*([^<]+)"#).unwrap()
+    });
     static AIRED: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r#"class="episode-aired[^"]*">\s*([A-Z][a-z]{2}) (\d+), (\d{4})"#).unwrap()
     });
@@ -48,6 +51,11 @@ fn parse(html: &str, id: u32, offset: u32) -> Option<Page> {
             .collect(),
         ..Default::default()
     };
+    // Some guides use a synonym (Detective Conan) instead of either main title.
+    if let Some(names) = SYNONYMS.captures(html) {
+        page.titles
+            .extend(names[1].split(',').map(|s| filler::plain(s.trim())));
+    }
     let mut found = false;
     for row in html
         .split("</tr>")
@@ -96,7 +104,7 @@ fn combine(mut tags: Tags, kinds: &BTreeMap<u32, Kind>, offset: u32) -> Tags {
             continue;
         }
         match kind {
-            Kind::Canon => tags.remove(&number),
+            Kind::Canon => tags.insert(number, "main"),
             Kind::Mixed => tags.insert(number, "mixed"),
             Kind::Filler => tags.insert(number, "filler"),
         };
@@ -166,14 +174,19 @@ mod tests {
     fn reads_titles_and_air_dates() {
         let page = format!(
             r#"<h1 class="title-name h1_bold_none"><strong>Kimetsu no Yaiba</strong></h1>
-            <p class="title-english title-inherit">Demon&#039;s Slayer</p>{}<td class="episode-aired nowrap">Oct 3, 2002</td></tr>{}"#,
+            <p class="title-english title-inherit">Demon&#039;s Slayer</p>
+            <span class="dark_text">Synonyms:</span> KnY, Demon Slayer
+            {}<td class="episode-aired nowrap">Oct 3, 2002</td></tr>{}"#,
             row(1, "")
                 .replace("</tr>", "")
                 .replace(r#"/1">Recap"#, r#"/1" class="fl-l fw-b ">Enter!"#),
             row(2, "")
         );
         let page = parse(&page, 20, 0).unwrap();
-        assert_eq!(page.titles, ["Kimetsu no Yaiba", "Demon's Slayer"]);
+        assert_eq!(
+            page.titles,
+            ["Kimetsu no Yaiba", "Demon's Slayer", "KnY", "Demon Slayer"]
+        );
         assert_eq!(page.episodes[&1], Episode::new("Enter!", Some(11_963)));
         assert_eq!(page.episodes[&2], Episode::new("", None));
     }
@@ -197,6 +210,7 @@ mod tests {
         assert_eq!(
             combine(mal, &kinds, 100),
             Tags::from([
+                (101, "main"),
                 (102, "recap"),
                 (103, "mixed"),
                 (104, "filler"),
@@ -222,6 +236,7 @@ mod tests {
         // Attack on Titan's third season, part two, is numbered from 50 in the other list.
         // Many Dragon Ball Z dates are a week late there, but the titles agree.
         for (id, offset, mixed, filler) in [
+            (235, 900, 0, Some(996)),
             (20, 0, 7, Some(97)),
             (813, 0, 0, Some(9)),
             (813, 100, 0, Some(125)),
@@ -238,6 +253,11 @@ mod tests {
                 .keys()
                 .all(|number| kinds.contains_key(number)));
             let tags = combine(page.tags, &kinds, offset);
+            if id == 235 {
+                for number in [972, 973, 974, 983, 984, 993, 994, 995] {
+                    assert_eq!(tags[&number], "main");
+                }
+            }
             assert_eq!(tags.get(&mixed).copied(), (mixed > 0).then_some("mixed"));
             assert!(filler.is_none_or(|number| tags[&number] == "filler"));
         }

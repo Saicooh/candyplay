@@ -1,10 +1,12 @@
 <script lang="ts">
   import { Bell, ChevronLeft, ChevronRight, X } from '@lucide/svelte'
+  import { notifyEpisode } from '../commands/notifications'
   import { playOrLocate, playback } from '../commands/playback.svelte'
-  import { countdown, nameOf } from '../discovery/anime'
+  import { nameOf, type Day } from '../discovery/anime'
+  import { linkedCards } from '../discovery/links'
   import { load } from '../discovery/api'
   import { discovery, Resource } from '../discovery/state.svelte'
-  import { episodeAlert, following, sequelOf, type AlertCard } from '../lib/alerts'
+  import { episodeAlert, following, sequelOf, latestReleases, releaseWindow } from '../lib/alerts'
   import { seasonIds } from '../lib/activity'
   import { place } from '../lib/format'
   import { t } from '../lib/i18n'
@@ -63,58 +65,56 @@
     }
     return ids
   })
-  const idsFor = (complete: boolean) =>
-    [
-      ...new Set(candidates.flatMap((c) => (!c.local && c.id && c.complete === complete ? [c.id] : []))),
-    ].join(',')
-  let ids = $derived(idsFor(false))
-  let completed = $derived(idsFor(true))
-  let interval = $derived(Math.floor(discovery.now / 900000))
-  async function fetchCards(ids: string, signal: AbortSignal, withSequels = false) {
-    const all = ids.split(',').map(Number)
-    const result: AlertCard[] = []
-    const batch = withSequels ? 10 : 30
-    for (let i = 0; i < all.length; i += batch) {
-      const data = await load('browse', { ids: all.slice(i, i + batch), page: 1, withSequels }, signal)
-      result.push(...data.Page.media)
-    }
-    return result
-  }
-  const feed = new Resource((signal) => {
-    interval
-    if (ids && preferences.saved.metadata) return fetchCards(ids, signal)
-  })
-  // Separate queries so a failed sequel lookup can't suppress regular airing alerts.
+  const idsOf = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b).join(',')
+  let completed = $derived(idsOf(candidates.flatMap((c) => (c.complete && c.id ? [c.id] : []))))
   let hour = $derived(Math.floor(discovery.now / 3600000))
   const sequels = new Resource((signal) => {
     hour
-    if (completed && preferences.saved.metadata) return fetchCards(completed, signal, true)
+    if (completed && preferences.saved.metadata)
+      return linkedCards(completed.split(',').map(Number), signal, true)
   })
-  let alerts = $derived.by(() => {
-    const cards = new Map(feed.data?.map((c) => [c.id, c]))
+  let targets = $derived.by(() => {
     const finished = new Map(sequels.data?.map((c) => [c.id, c]))
     return candidates.flatMap((item) => {
-      const sequel =
-        item.complete && item.id ? sequelOf(finished.get(item.id), item.last, owned) : undefined
-      const card = sequel ?? (item.id ? cards.get(item.id) : undefined)
+      if (!item.id) return []
+      const sequel = item.complete ? sequelOf(finished.get(item.id), item.last, owned) : undefined
+      if (item.complete && !sequel) return []
+      const id = sequel?.id ?? item.id
+      return typeof id === 'number' ? [{ ...item, id, sequel }] : []
+    })
+  })
+  let ids = $derived(idsOf(targets.map((t) => t.id)))
+  const step = 15 * 60
+  let interval = $derived(Math.floor(discovery.now / 1000 / step) * step)
+  async function schedules(ids: string, start: number, signal: AbortSignal) {
+    const all = ids.split(',').map(Number)
+    const rows: Day['airingSchedules'] = []
+    // Include the next refresh interval so a premiere can appear while Home stays open.
+    for (let i = 0; i < all.length; i += 30) {
+      const variables = { ids: all.slice(i, i + 30), from: start - releaseWindow, to: start + step }
+      for (let page = 1; ; page++) {
+        const { today } = await load('day', { ...variables, page }, signal)
+        rows.push(...today.airingSchedules)
+        if (!today.pageInfo.hasNextPage || !today.airingSchedules.length) break
+      }
+    }
+    return rows
+  }
+  const feed = new Resource((signal) => {
+    if (ids && preferences.saved.metadata) return schedules(ids, interval, signal)
+  })
+  let alerts = $derived.by(() => {
+    const releases = latestReleases(feed.data ?? [], discovery.now)
+    return targets.flatMap((item) => {
+      const { sequel } = item
       const target = sequel ? { season: item.season + 1, episode: 1 } : item
-      const kind = episodeAlert(target.episode, item.local, card, discovery.now)
-      const key = JSON.stringify([
-        sequel?.id ?? item.id,
-        item.last.id,
-        target.season,
-        target.episode,
-        kind,
-      ])
+      const kind = episodeAlert(target.episode, item.local, releases.get(item.id), item.last.played)
+      const key = JSON.stringify([item.id, item.last.id, target.season, target.episode])
       if (!kind || dismissed.includes(key)) return []
-      const when =
-        kind === 'soon' && card?.nextAiringEpisode
-          ? countdown(card.nextAiringEpisode.airingAt, discovery.now).toLowerCase()
-          : ''
       const label = sequel
         ? nameOf(sequel) + ' / ' + place(target)
         : item.series.title + ' / ' + place(item)
-      return [{ ...item, key, kind, label, sequel, text: t(`alerts.${kind}`, { when }) }]
+      return [{ ...item, key, kind, label, sequel, text: t(`alerts.${kind}`) }]
     })
   })
   let index = $state(0)
@@ -129,10 +129,16 @@
       'episodeAlertsSeen',
       fresh.map((a) => a.key),
     )
-    if (router.page !== 'home')
-      notices.show(
-        fresh.length > 1 ? t('alerts.new', { n: fresh.length }) : fresh[0].label + ' — ' + fresh[0].text,
-      )
+    const title = fresh.length > 1 ? t('settings.library.alerts') : fresh[0].label
+    const body = fresh.length > 1 ? t('alerts.new', { n: fresh.length }) : fresh[0].text
+    const fallback = () => {
+      if (router.page !== 'home') notices.show(fresh.length > 1 ? body : title + ' — ' + body)
+    }
+    if (preferences.saved.windowsAlerts) {
+      void notifyEpisode(title, body).then((sent) => {
+        if (!sent) fallback()
+      })
+    } else fallback()
   })
 </script>
 

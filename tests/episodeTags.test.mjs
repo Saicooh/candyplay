@@ -41,6 +41,24 @@ test('La caché distingue fichas y páginas, comparte peticiones y conserva resu
   assert.equal(offline.cached(20, 0)[7], 'mixed')
 })
 
+test('La guía anterior sigue disponible hasta actualizar el canon y el relleno', async () => {
+  const storage = {
+    data: JSON.stringify([['235/900', { at: Date.now(), tags: { 996: 'filler' } }]]),
+    getItem() {
+      return this.data
+    },
+    setItem(_, data) {
+      this.data = data
+    },
+  }
+  const tags = { 993: 'main', 996: 'filler' }
+  const guide = new EpisodeGuide(async () => ({ tags }), storage)
+  assert.deepEqual(guide.cached(235, 900), { 996: 'filler' })
+  assert.deepEqual(await guide.load(235, 900), tags)
+  const offline = new EpisodeGuide(() => assert.fail('No debe consultar la red'), storage)
+  assert.deepEqual(await offline.load(235, 900), tags)
+})
+
 test('Sin AnimeFillerList se conservan sus etiquetas y se reintenta en una hora', async (t) => {
   t.mock.timers.enable({ apis: ['Date'], now: 1e12 })
   const answers = [
@@ -81,6 +99,14 @@ test('Cambiar de temporada interrumpe la paginación y descarta etiquetas tardí
     [21, 0],
   ])
   assert.deepEqual(visible, { 5: 'recap' })
+})
+
+test('Desactivar las notificaciones de Windows conserva la campana de Inicio', () => {
+  assert.equal(readSettings('{}').windowsAlerts, true)
+  const saved = readSettings('{"windowsAlerts":false}')
+  assert.equal(saved.windowsAlerts, false)
+  assert.equal(saved.episodeAlerts, true)
+  assert.equal(readSettings('{"episodeAlerts":false}').episodeAlerts, false)
 })
 
 test('El filtro separa el relleno y deja los mixtos con los principales', () => {

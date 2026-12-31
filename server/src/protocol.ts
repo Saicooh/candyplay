@@ -21,7 +21,7 @@ export type Player = 'away' | 'loading' | 'ready'
 export type Match = 'same' | 'different' | 'missing'
 export type Phase = 'idle' | 'paused' | 'waiting' | 'playing'
 
-export type FirstMessage =
+type FirstMessage =
   | { type: 'create'; v: number; lock: string; card?: string; control?: Control; door?: Door }
   | { type: 'enter'; v: number; proof: string; card?: string }
   | { type: 'resume'; v: number; id: string; token: string }
@@ -42,9 +42,9 @@ export type RoomMessage =
   | { type: 'end' }
   | { type: 'leave' }
 
-export type ClockMessage = { type: 'clock'; t0: number; rtt?: number }
+type ClockMessage = { type: 'clock'; t0: number; rtt?: number }
 
-export interface PersonView {
+interface PersonView {
   id: string
   card: string
   here: boolean

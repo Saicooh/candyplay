@@ -1,7 +1,7 @@
-query Day($from: Int!, $to: Int!, $page: Int!) {
+query Day($from: Int!, $to: Int!, $page: Int!, $ids: [Int!]) {
   today: Page(page: $page, perPage: 50) {
     pageInfo { hasNextPage }
-    airingSchedules(airingAt_greater: $from, airingAt_lesser: $to, sort: TIME) {
+    airingSchedules(mediaId_in: $ids, airingAt_greater: $from, airingAt_lesser: $to, sort: TIME) {
       episode airingAt media { ...Card }
     }
   }

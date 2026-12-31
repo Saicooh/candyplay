@@ -7,11 +7,11 @@ type Common = {
   note?: string
   extra?: true
 }
-export type Toggle = Common & { value: boolean }
-export type Amount = Common & { value: number; min: number; max: number; step: number; unit: string }
-export type Choice = Common & { value: string; choices: [value: string, name: string][] }
+type Toggle = Common & { value: boolean }
+type Amount = Common & { value: number; min: number; max: number; step: number; unit: string }
+type Choice = Common & { value: string; choices: [value: string, name: string][] }
 export type Option = Toggle | Amount | Choice
-export type Value = Option['value']
+type Value = Option['value']
 export type Tune = Record<string, Record<string, Value>>
 
 const percent = (n: number | string) => t('settings.percent', { n })

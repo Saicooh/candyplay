@@ -21,7 +21,7 @@ const order = (a: Media, b: Media) =>
   (a.kind ?? '').localeCompare(b.kind ?? '') ||
   (a.episodeId ?? 0) - (b.episodeId ?? 0) ||
   a.id - b.id
-export type Next = { media: Media; gap?: string }
+type Next = { media: Media; gap?: string }
 export type TotalOf = (m: Media) => number | null | undefined
 
 const absent = (from: number, to: number) =>
@@ -244,7 +244,7 @@ export function indexFiles(items: Media[], all: Series[]) {
     return files
   }
 }
-export type Results = { series: Series[]; files: Media[] }
+type Results = { series: Series[]; files: Media[] }
 export function search(
   titles: ReturnType<typeof indexTitles>,
   paths: ReturnType<typeof indexFiles>,

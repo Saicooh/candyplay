@@ -27,6 +27,7 @@
       | 'metadata'
       | 'manualSync'
       | 'episodeAlerts'
+      | 'windowsAlerts'
       | 'episodeTags'
       | 'updates'
     title: string

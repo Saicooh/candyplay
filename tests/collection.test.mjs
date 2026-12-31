@@ -1,6 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { missingEpisodes, readPlaylists, rememberQueue, recoverQueue } from '../src/lib/collection.ts'
+import {
+  groupMissing,
+  missingEpisodes,
+  readPlaylists,
+  rememberQueue,
+  recoverQueue,
+} from '../src/lib/collection.ts'
 import { aired, continuations } from '../src/lib/continuations.ts'
 import { readSettings, serializeSettings } from '../src/lib/settings.ts'
 import { playbackSkips, saveSeriesSkips } from '../src/lib/seriesSkips.ts'
@@ -38,6 +44,92 @@ test('Faltantes distingue huecos, archivos movidos, discos desconectados y extra
     ),
     [],
   )
+})
+
+test('Los faltantes empiezan en el episodio más avanzado aunque se repita uno anterior', () => {
+  const items = [954, 972, 993, 994, 995].map((episode) => ({
+    episode,
+    season: 1,
+    missing: episode === 954,
+    position: episode === 993 ? 384 : 0,
+    played: episode === 972 ? 123 : 0,
+  }))
+  const gaps = (all = false) =>
+    missingEpisodes(
+      [{ items }],
+      () => false,
+      () => 1225,
+      all,
+    )
+  assert.deepEqual(
+    gaps().map((g) => [g.from, g.to]),
+    [[996, 1225]],
+  )
+  assert.equal(gaps(true).find((g) => g.reason === 'lost').from, 954)
+  items[2].missing = true
+  assert.equal(gaps()[0].from, 993)
+})
+
+test('Un episodio visto conserva el hueco hasta el siguiente archivo y los extras no adelantan la serie', () => {
+  const items = [
+    { season: 1, episode: 4, missing: true },
+    { season: 2, episode: 8, watched: true, offline: true },
+    { season: 2, episode: 11 },
+    { season: 3, episode: 12 },
+    { season: 0, episode: 99, watched: true },
+  ]
+  const gaps = missingEpisodes(
+    [{ items }, { items: [{ season: 1, episode: 3 }] }],
+    (m) => m.offline,
+    () => 0,
+  )
+  assert.deepEqual(
+    gaps.map((g) => [g.from, g.to]),
+    [
+      [9, 10],
+      [1, 2],
+    ],
+  )
+  assert.equal(
+    missingEpisodes(
+      [{ items: items.slice(0, 2) }],
+      () => true,
+      () => 12,
+    )[0].from,
+    9,
+  )
+})
+
+test('Agrupa intervalos por carpeta y temporada y permite localizar cada archivo perdido', () => {
+  const items = [779, 954, 955, 971, 983, 993].map((episode) => ({
+    title: 'Detective Conan',
+    season: 1,
+    episode,
+    folder: episode === 993 ? 2 : 1,
+    missing: episode === 954 || episode === 955,
+  }))
+  items.push({ ...items[0], season: 2, episode: 3 })
+  const [first, second] = groupMissing(
+    missingEpisodes(
+      [{ items }],
+      () => false,
+      () => 0,
+    ),
+  )
+  assert.deepEqual(
+    first.blocks.map((b) => [b.reason, b.item.folder, b.count]),
+    [
+      ['gap', 1, 778 + 174 + 15 + 11],
+      ['lost', 1, 1],
+      ['lost', 1, 1],
+      ['gap', 2, 9],
+    ],
+  )
+  assert.deepEqual(
+    first.blocks[0].ranges.map((r) => r.from),
+    [1, 780, 956, 972],
+  )
+  assert.equal(second.blocks[0].count, 2)
 })
 
 test('Una unidad desconectada se puede reintentar por bloque de episodios', () => {

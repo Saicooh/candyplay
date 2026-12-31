@@ -103,7 +103,7 @@ export interface Outbox {
   drop(id: string, reason: ByeReason): void
 }
 
-export const secret = () => randomBytes(32).toString('base64url')
+const secret = () => randomBytes(32).toString('base64url')
 export const newId = () => randomBytes(9).toString('base64url')
 export const hash = (text: string) => createHash('sha256').update(text).digest('base64url')
 

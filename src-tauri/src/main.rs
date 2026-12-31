@@ -7,6 +7,7 @@ mod commands;
 mod copies;
 mod covers;
 mod frames;
+mod notifications;
 mod player;
 mod report;
 mod room;

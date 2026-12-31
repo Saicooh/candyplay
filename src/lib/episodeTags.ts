@@ -4,7 +4,7 @@ import type { Media } from './types.ts'
 export const labels = ['main', 'mixed', 'filler', 'recap'] as const
 export type Tag = (typeof labels)[number]
 export type Tags = Partial<Record<number, Tag>>
-type Page = { at: number; tags: Tags }
+type Page = { at: number; tags: Tags; version?: number }
 /** A partial guide is missing AnimeFillerList, which decides what counts as filler. */
 export type Guide = { tags: Tags; partial?: boolean }
 type Request = (id: number, offset: number) => Promise<Guide>
@@ -12,7 +12,7 @@ type Cache = Pick<Storage, 'getItem' | 'setItem'>
 const hour = 3600000
 const week = 168 * hour
 const key = 'episodeGuide'
-const known: unknown[] = ['filler', 'recap', 'mixed'] satisfies Tag[]
+const version = 2 // Older pages omitted confirmed canon episodes.
 
 /** Mixed episodes belong in the main filter and play during autoplay. */
 export const isExtra = (tag?: Tag) => tag === 'filler' || tag === 'recap'
@@ -111,7 +111,7 @@ export class EpisodeGuide {
         if (
           Number.isFinite(page.at) &&
           page.tags &&
-          Object.values(page.tags).every((v) => known.includes(v))
+          Object.values(page.tags).every((v) => labels.includes(v as Tag))
         )
           this.pages.set(id, page)
       }
@@ -150,7 +150,7 @@ export class EpisodeGuide {
   async load(id: number, offset: number) {
     const page = id + '/' + offset
     const previous = this.pages.get(page)
-    if (previous && Date.now() - previous.at < week) return previous.tags
+    if (previous?.version === version && Date.now() - previous.at < week) return previous.tags
     const active = this.pending.get(page)
     if (active) return active
     const task = this.request(id, offset)
@@ -158,7 +158,7 @@ export class EpisodeGuide {
         // Keep the complete labels from last week and try again in an hour.
         if (partial && previous) tags = previous.tags
         this.pages.delete(page)
-        this.pages.set(page, { at: Date.now() - (partial ? week - hour : 0), tags })
+        this.pages.set(page, { version, at: Date.now() - (partial ? week - hour : 0), tags })
         if (this.pages.size > 200) this.pages.delete(this.pages.keys().next().value!)
         this.changed?.()
         try {

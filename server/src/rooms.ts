@@ -45,7 +45,7 @@ for (const [address, bits] of [
 PROXIES.addAddress('::1', 'ipv6')
 PROXIES.addSubnet('fc00::', 7, 'ipv6')
 
-export interface Options {
+interface Options {
   host: string
   port: number
   /** Folder with one file per room, so they outlive a restart. */

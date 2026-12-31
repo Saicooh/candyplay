@@ -53,6 +53,7 @@ export const defaults = {
   syncPercent: 80,
   manualSync: false,
   episodeAlerts: true,
+  windowsAlerts: true,
   episodeTags: true,
   discord: false,
   discordCatalog: 'anilist',
@@ -93,7 +94,7 @@ export function speedAtPosition(percent: number) {
 export const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value))
 export const sections = {
   appearance: ['language', 'theme', 'skin', 'skinAuto', 'accent', 'size', 'hide', 'controls'],
-  library: ['metadata', 'thumbs', 'spoilers', 'episodeAlerts', 'episodeTags'],
+  library: ['metadata', 'thumbs', 'spoilers', 'episodeAlerts', 'windowsAlerts', 'episodeTags'],
   playback: [
     'resume',
     'fullscreen',
@@ -190,6 +191,7 @@ export function readSettings(text: string | null): Settings {
     saved.autoSkipEnding = saved.autoSkipEnding === true
     saved.manualSync = saved.manualSync === true
     saved.episodeAlerts = saved.episodeAlerts !== false
+    saved.windowsAlerts = saved.windowsAlerts !== false
     saved.episodeTags = saved.episodeTags !== false
     saved.discordHidePaused = saved.discordHidePaused === true
     saved.discordInvite = saved.discordInvite === true

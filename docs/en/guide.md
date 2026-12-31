@@ -20,17 +20,19 @@ In **Library** you can filter your series by status. Open one to see your progre
 
 Above the episodes you'll see the score, genres and synopsis. Select **Synopsis** to read all of it. If the series is still airing, you'll also see how long until the next episode.
 
-On **Home**, alerts tell you whether the next episode airs this week, has aired or is ready to watch. The alert changes when Candyplay finds the file. You can turn off alerts in **Settings → Library**. Air times require automatic series lookup.
+When you’re caught up, **Home** alerts you when the next episode airs. Only the latest release appears, for up to seven days or until you start watching. Once Candyplay finds the file, you can play it from the alert. Candyplay checks release dates by sending series IDs to AniList without sending your viewing progress. You can turn off **Episode alerts** or automatic series lookup in **Settings → Library**.
+
+While Candyplay is open, even when minimized, Windows can also show the series and episode in a notification. Multiple releases at once get a single notification with the total. In **Settings → Library**, select **Test notification** or turn off **Windows notifications** to keep only the Home alert. If you’re watching a video, Candyplay waits until you leave the player.
 
 When you finish a season, alerts continue with the next one. If you don't have its files yet and AniList lists a single TV or ONA sequel, select the alert to open its details. Paused shows don't generate alerts.
 
 For continuously numbered files, choose **Detect seasons** in the series menu. Candyplay checks AniList for prequels and sequels. Review the proposal before applying it. Each part gets its own entry and the numbering is remembered for new files. If data is missing or there are multiple sequels, you can edit the numbers manually.
 
-Candyplay labels **Filler**, **Mixed** and **Recap** episodes when automatic series lookup is enabled and the season has a MyAnimeList ID. To identify filler and mixed episodes, Candyplay matches titles and air dates with [AnimeFillerList](https://www.animefillerlist.com/shows). MyAnimeList provides recap labels and covers episodes without a clear match. Candyplay caches labels for seven days and keeps them available offline.
+Candyplay labels **Canon**, **Filler**, **Mixed** and **Recap** episodes when automatic series lookup is enabled and the season has a MyAnimeList ID. To identify canon, filler and mixed episodes, Candyplay matches titles and air dates with [AnimeFillerList](https://www.animefillerlist.com/shows). MyAnimeList provides recap labels and covers episodes without a clear match. Candyplay caches labels for seven days and keeps them available offline.
 
 Next to the season, choose **All episodes**, **Main episodes only** or **Filler and recaps only**. Mixed episodes contain part of the main story and count as main episodes. Episodes without labels are included too. To hide the labels and filter, turn off **Settings → Library → Label filler and recaps**.
 
-The remaining main episode count includes unfinished episodes in your library, counting each episode once even if you have multiple copies. Choose **Edit episode label** from the episode menu to set **Main story**, **Mixed**, **Filler** or **Recap**. Your choice stays on this PC and takes precedence over the guide, even offline. Choose **Use episode guide** to remove the correction.
+The remaining main episode count includes unfinished episodes in your library, counting each episode once even if you have multiple copies. Choose **Edit episode label** from the episode menu to set **Canon**, **Mixed**, **Filler** or **Recap**. Your choice stays on this PC and takes precedence over the guide, even offline. Choose **Use episode guide** to remove the correction.
 
 Under **Settings → Playback**, turn on **Play the next episode**, then **Skip filler and recaps** to skip them automatically. Labels can load while you watch. If they are still unavailable when the video ends, autoplay follows the usual order. This setting leaves the queue and the **Next** button unchanged. Skipped episodes stay in the episode list and out of **Continue watching**. Play them manually or turn off skipping to count them as unwatched again.
 
@@ -60,7 +62,7 @@ Enable **Refresh automatically** on each folder to monitor changes while Candypl
 
 ### Missing episodes, extras and versions
 
-Use **Library → Missing episodes** to find gaps by series and season. You can also select the count of available episodes on the series page. Locate moved files or retry disconnected folders. A season total you entered takes priority. Otherwise, with metadata enabled, Candyplay checks AniList for the latest aired episode of linked seasons.
+Use **Library → Missing episodes** to see what’s missing from the furthest episode you’ve started or marked as watched. If you haven’t started the series, the list starts at the beginning. Turn on **Include episodes before my current progress** to review earlier gaps too. You can also select the count of available episodes on the series page. Locate moved files or retry disconnected folders. A season total you entered takes priority. Otherwise, with metadata enabled, Candyplay checks AniList for the latest aired episode of linked seasons.
 
 In **Extras and versions**, find specials, OVAs, trailers, openings and endings. Use **Review versions** to confirm alternate copies of an episode or choose **Separate** and edit a file’s details. The files stay where they are.
 
