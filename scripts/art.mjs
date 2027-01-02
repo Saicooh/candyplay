@@ -18,7 +18,11 @@ await Promise.all(
     .map(async (f) => {
       const [source, target] = [join(from, f), join(to, parse(f).name + '.avif')]
       if (time(target) < time(source))
-        await sharp(source).avif({ quality: 50, effort: 6 }).toFile(target)
+        await sharp(source)
+          // Episode frames are only shown as thumbnails.
+          .resize({ width: f.includes('-ep') ? 960 : undefined, withoutEnlargement: true })
+          .avif({ quality: 50, effort: 6 })
+          .toFile(target)
       const width = previews.get(f)
       if (width) {
         const preview = join(to, parse(f).name + '-small.avif')

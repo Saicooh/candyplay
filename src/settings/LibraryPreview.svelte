@@ -1,6 +1,6 @@
 <script lang="ts">
   import { CheckCircle2, Clock3, EyeOff, Play } from '@lucide/svelte'
-  import { demoArt, demoDetails, example } from '../lib/example'
+  import { backdrop, example } from '../lib/example'
   import { clock, episodeName, progress, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
   import type { Settings } from '../lib/settings'
@@ -8,14 +8,23 @@
   import Artwork from '../parts/Artwork.svelte'
   import { preferences } from '../state/preferences.svelte'
   let { prefs }: { prefs: Settings } = $props()
-  const frames: Record<number, string> = { 6: demoArt.preview, 7: demoArt.frame, 8: demoArt.day }
-  const items = example().items.slice(5, 8)
+  const show = backdrop(5)
+  const items = example()
+    .items.filter((m) => m.title === show.title && m.episode! >= 6 && m.episode! <= 8)
+    .map((m) => ({
+      // Always in progress at episode 7, whichever series it is today.
+      ...m,
+      missing: false,
+      watched: m.episode === 6,
+      position: [1420, 494, 0][m.episode! - 6],
+    }))
+  const still = (m: Media) => show.frames.get(m.episode!) ?? show.day
   const current = items[1]
   // Without online info, the app falls back to a video frame and then to a drawn background.
   const bare = $derived(
     prefs.thumbs === 'never'
       ? undefined
-      : { poster: '', banner: demoArt.frame, day: demoArt.frame, aliases: [] },
+      : { poster: '', banner: still(current), day: still(current), aliases: [] },
   )
   const dress = (m: Media): Media => (prefs.metadata ? m : { ...m, sample: bare })
   let series = $derived(dress(current))
@@ -25,8 +34,8 @@
       return {
         m: dress(m),
         veiled,
-        frame: prefs.thumbs === 'never' ? '' : frames[m.episode],
-        title: (!veiled && prefs.metadata && demoDetails[m.episode]?.title) || episodeName(m),
+        frame: prefs.thumbs === 'never' ? '' : still(m),
+        title: (!veiled && prefs.metadata && m.sample?.detail?.title) || episodeName(m),
       }
     }),
   )
@@ -36,7 +45,9 @@
   <div class="banner">
     {#key series}<Artwork item={series} hero light={preferences.light} />{/key}
     <div class="intro">
-      {#if prefs.metadata}<img src={demoArt.logo} alt="" />{:else}<strong>{current.title}</strong>{/if}
+      {#if prefs.metadata && current.sample?.logo}<img src={current.sample.logo} alt="" />{:else}<strong
+          >{current.title}</strong
+        >{/if}
       <p>
         <span>{seasonName(current.season)}</span>
         {t('hero.episodeOf', {

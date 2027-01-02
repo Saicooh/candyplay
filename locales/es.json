@@ -2235,6 +2235,26 @@
     }
   },
   "news": {
+    "roomQueue": {
+      "title": "Cola de la sala",
+      "text": "Elige con tu grupo los próximos episodios, cambia el orden y mira quién tiene cada uno. Tu cola personal se queda como estaba.",
+      "open": "Abrir Ver en grupo"
+    },
+    "collections": {
+      "title": "Colecciones y escenas",
+      "text": "Agrupa tus series a mano o con filtros. En el reproductor, guarda una escena favorita para volver a ese instante.",
+      "open": "Ver colecciones"
+    },
+    "yearInAnime": {
+      "title": "Mi año en anime",
+      "text": "Descubre tu serie más vista y cuánto tiempo dedicaste al anime cada día. Guarda el resumen como imagen para compartirlo.",
+      "open": "Ver mi año"
+    },
+    "deband": {
+      "title": "Suavizar degradados",
+      "text": "¿Ves franjas en el cielo o en las sombras de un vídeo muy comprimido? Elige cuánto suavizarlas. Las dos lupas amplían el mismo cielo con más contraste.",
+      "open": "Abrir Imagen y rendimiento"
+    },
     "reactions": {
       "title": "Tus reacciones",
       "text": "Elige entre 30 emojis para las teclas del 1 al 6. Cámbialos desde el chat del reproductor o en Ver en grupo.",

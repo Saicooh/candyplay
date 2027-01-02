@@ -1,6 +1,6 @@
 <script lang="ts">
   import { Pause, Play } from '@lucide/svelte'
-  import { demoArt } from '../lib/example'
+  import { showcase } from '../lib/example'
   import { clock, progress } from '../lib/format'
   import { t } from '../lib/i18n'
   import type { Settings } from '../lib/settings'
@@ -9,7 +9,7 @@
   let { prefs }: { prefs: Settings } = $props()
   let item = $derived(library.series[0]?.current)
   let anime = $derived(item && artwork.of(item))
-  let title = $derived(anime?.title || item?.title || 'Frieren')
+  let title = $derived(anime?.title || item?.title || showcase(25).title)
   let button = $derived.by(() => {
     if (prefs.discordInvite) return t('settings.playback.discordJoin')
     const source = anime?.selection.source
@@ -20,11 +20,11 @@
     return !item || (mal && Number.isSafeInteger(mal) && mal > 0) ? 'View on MyAnimeList' : ''
   })
   let poster = $derived(
-    item ? cached(anime?.poster) || item.sample?.poster || '/candy.svg' : demoArt.banner,
+    item ? cached(anime?.poster) || item.sample?.poster || '/candy.svg' : showcase(25).poster,
   )
   // Keep this line in sync with card() in discord/layout.rs.
   let line = $derived.by(() => {
-    if (!item) return 'S2E6'
+    if (!item) return 'S1E6'
     if (anime?.format === 'MOVIE') return String(anime.year ?? '')
     const known = item.watched || item.position > 0 || !prefs.spoilers
     const name = known && artwork.detail(item)?.title

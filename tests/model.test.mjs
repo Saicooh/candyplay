@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { locales } from './texts.mjs'
-import { artKey } from '../src/lib/example.ts'
+import { readFileSync } from 'node:fs'
+import { artKey, example, showcase, backdrop } from '../src/lib/example.ts'
 import { group, nextEpisode, find, passed, sameEdition } from '../src/lib/series.ts'
-import { example } from '../src/lib/example.ts'
 import {
   clock,
   description,
@@ -24,7 +24,7 @@ import {
   sections,
 } from '../src/lib/settings.ts'
 import { advice, describe, even, room, sameScreen } from '../src/lib/picture.ts'
-const base = example().items[0]
+const base = example(0).items[0]
 const ep = (season, episode, extra = {}) => ({
   ...base,
   id: season * 100 + episode,
@@ -37,8 +37,8 @@ const ep = (season, episode, extra = {}) => ({
   ...extra,
 })
 test('La muestra reproduce el recorrido aprobado', () => {
-  const all = group(example().items)
-  assert.equal(all.length, 12)
+  const all = group(example(0).items)
+  assert.equal(all.length, 45)
   assert.equal(all.filter((s) => s.status === 'watching').length, 6)
   assert.equal(all[0].title, 'Frieren')
   assert.equal(clock(all[0].current.position), '08:14')
@@ -166,7 +166,7 @@ test('El diálogo se reconoce aunque cambie el orden de las pistas', () => {
     assert.equal(trackLabel(sub(5, '', { lang })), lang.split('_')[0].toUpperCase() || 'Pista 5')
 })
 test('La búsqueda encuentra series, alias, archivos y carpetas', () => {
-  const { items } = example()
+  const { items } = example(0)
   const all = group(items)
   assert.equal(find(all, items, 'sousou').series[0].title, 'Frieren')
   const frieren = find(all, items, 'frieren')
@@ -259,7 +259,7 @@ test('Las fechas, las horas y los subtítulos siguen al idioma', async () => {
   assert.equal(dayName(day, now), 'December 3')
   assert.deepEqual([dayInSentence(monday, now), dayInSentence(yesterday, now)], ['Monday', 'yesterday'])
   assert.equal(decimal(1.25), '1.25')
-  assert.deepEqual(description(group(example().items)[0]), ['S2 E7', '15 min left'])
+  assert.deepEqual(description(group(example(0).items)[0]), ['S2 E7', '15 min left'])
   assert.equal(place(ep(2, 7)), 'Season 2, Episode 7')
   assert.equal(await subs('en'), 'eng')
   speak('fr', locales)
@@ -306,4 +306,38 @@ test('Los episodios anteriores al último empezado dejan de ser spoilers', () =>
   assert.deepEqual(sorted(ep(1, 1, fresh), ep(0, 1, fresh), ep(0, 2, now)), [[0, 1]])
   assert.deepEqual(sorted(ep(1, 1, fresh), ep(1, 2, now), ep(0, 1, fresh)), [[1, 1]])
   assert.deepEqual(before(ep(1, 1, fresh), ep(1, 2, fresh)), [])
+})
+
+test('Las vistas rotan sin separar títulos, portadas ni fondos de la biblioteca', () => {
+  const assets = JSON.parse(readFileSync(new URL('../scripts/art.json', import.meta.url), 'utf8'))
+  const files = new Set(Object.keys(assets).map((name) => '/art/' + name.replace(/\.\w+$/, '.avif')))
+  const { seasons, items } = example(0)
+  const titles = new Set()
+  for (let day = 0; day < seasons.length; day++) {
+    const entry = showcase(0, day)
+    titles.add(entry.title)
+    assert.equal(entry.poster, '/art/' + artKey(entry.title) + '.avif')
+    for (const alias of entry.aliases) assert.equal(artKey(alias), entry.id)
+    assert.equal(showcase(1, day), showcase(0, day + 1))
+  }
+  assert.deepEqual(titles, new Set(seasons.map((s) => s.title)))
+  for (const { sample } of items) {
+    if (!sample) continue
+    for (const path of [sample.poster, sample.banner, sample.day, sample.frame, sample.logo])
+      if (path) assert.ok(files.has(path), path)
+  }
+  const leads = new Set()
+  for (let day = 0; day < 14; day++) {
+    const [lead, ...rest] = group(example(day).items)
+    leads.add(lead.title)
+    const watching = (all) => all.filter((s) => s.status === 'watching').map((s) => s.title)
+    const tomorrow = new Set(watching(group(example(day + 1).items).slice(1)))
+    assert.ok(watching(rest).filter((title) => tomorrow.has(title)).length <= 1)
+    for (const n of [6, 7]) assert.ok(backdrop(0, day).frames.get(n))
+    assert.equal(lead.title, backdrop(0, day).title)
+    assert.ok(lead.current.sample.banner)
+    assert.equal(lead.current.season, backdrop(0, day).season)
+    assert.notEqual(lead.title, backdrop(1, day).title)
+  }
+  assert.equal(leads.size, 14)
 })

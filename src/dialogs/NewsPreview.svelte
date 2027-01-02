@@ -2,6 +2,11 @@
   import {
     ArrowRight,
     Bell,
+    Bookmark,
+    CalendarDays,
+    GripVertical,
+    ListVideo,
+    Sparkles,
     FolderSearch,
     Check,
     Copy,
@@ -11,13 +16,19 @@
     History,
     ListFilter,
     ListOrdered,
+    Move,
     Play,
     SkipForward,
     Star,
     Undo2,
     Upload,
+    ZoomIn,
+    ZoomOut,
   } from '@lucide/svelte'
-  import { artKey, demoArt, example, names } from '../lib/example'
+  import debandMedium from '../assets/deband/medium.webp'
+  import debandOff from '../assets/deband/off.webp'
+  import debandScene from '../assets/deband/scene.avif'
+  import { backdrop, example, naruto, showcase } from '../lib/example'
   import { t } from '../lib/i18n'
   import { episodeName, seasonName } from '../lib/format'
   import { reactions } from '../lib/reactions'
@@ -47,20 +58,90 @@
     { art: 'm10', cut: '142px 122px 104px 104px' },
     { art: 'm1', cut: '229px 53px 153px 153px' },
   ]
+  const activity = $derived(backdrop(name === 'discordLink' ? 8 : 7))
+  const stills = $derived(backdrop(name === 'watched' ? 9 : 10).frames)
+  function wheelOptions() {
+    const first = new Map(
+      example()
+        .items.filter((m) => m.episode === 1)
+        .map((m) => [m.title, m]),
+    )
+    return Array.from({ length: 8 }, (_, i) => first.get(showcase(17 + i).title)!)
+  }
   const scores = [0, 0, 1, 2, 4, 8, 16, 23, 14, 6].map((n, i) => ({ value: i + 1, n }))
 </script>
 
 <div class="scene">
-  {#if name === 'premieres'}
+  {#if name === 'roomQueue'}
+    <div class="mini">
+      <div class="line">
+        <ListVideo /><strong class="copy">{t('room.queue.title')}</strong>
+        <div class="guests">
+          {#each guests as who}<Face {who} size={1.6} />{/each}
+        </div>
+      </div>
+      {#each [showcase(26), showcase(27)] as series, i}
+        <div class="line item">
+          <GripVertical /><img class="cover" src={series.poster} alt="" />
+          <div class="copy">
+            <strong>{series.title}</strong>
+            <small>{episode(8 - i)} · {t('room.queue.by', { name: guests[i].name })}</small>
+          </div>
+          <span class="line"><UsersRound />{3 - i}/3</span>
+        </div>
+      {/each}
+    </div>
+  {:else if name === 'collections'}
+    <div class="mini">
+      <div class="line">
+        <strong>{t('shelf.collections')}</strong><span class="label"><Sparkles />{t('shelf.smart')}</span
+        >
+      </div>
+      <div class="picks">
+        {#each [0, 1, 2, 3, 4, 5] as n}<img src={showcase(n).poster} alt="" />{/each}
+      </div>
+      <div class="line">
+        <Bookmark /><strong class="copy">{t('shelf.scenes')}</strong>
+        <img class="frame" src={backdrop(6).frames.get(7)} alt="" /><span>08:24</span>
+      </div>
+    </div>
+  {:else if name === 'yearInAnime'}
+    <div class="mini">
+      <div class="line">
+        <CalendarDays /><strong class="copy">{t('year.title')}</strong>
+        <span>{t('lists.time', { hours: 28, minutes: 48 })}</span>
+      </div>
+      <div class="year-map">
+        {#each Array(7 * 28) as _, day}
+          <i style:--level={Math.max(0, (((day * 17 + day * day) % 53) % 12) - 7)}></i>
+        {/each}
+      </div>
+      <div class="line">
+        <small>{t('year.episodes', { n: 72 })}</small>
+        <span class="label">{t('year.export')}</span>
+      </div>
+    </div>
+  {:else if name === 'deband'}
+    <div class="sky">
+      <div class="whole"><img src={debandScene} alt="" /><i></i></div>
+      <div class="lenses">
+        {#each [debandOff, debandMedium] as sky, i}
+          <div>
+            <img src={sky} alt="" /><b>{t(i ? 'player.tools.level2' : 'player.tools.level0')}</b>
+          </div>
+        {/each}
+      </div>
+    </div>
+  {:else if name === 'premieres'}
     <div class="mini">
       <div class="line">
         <div class="line"><img class="mark" src="/candy.svg" alt="" /><strong>Candyplay</strong></div>
         <Bell />
       </div>
       <div class="line item">
-        <img class="cover" src="/art/m3.avif" alt="" />
+        <img class="cover" src={showcase(0).poster} alt="" />
         <div class="copy">
-          <strong>{names[5]} / {episode(8)}</strong>
+          <strong>{showcase(0).title} / {episode(8)}</strong>
           <small>{t('alerts.ready')}</small>
         </div>
         <Play />
@@ -83,7 +164,7 @@
       {#each [994, 995, 996] as n}
         <div class="line item">
           <FileVideo /><strong class="copy">{episode(n)}</strong>
-          <span class:canon={n !== 996}>{t(n === 996 ? 'episode.filler' : 'episode.main')}</span>
+          <span class={{ canon: n !== 996 }}>{t(n === 996 ? 'episode.filler' : 'episode.main')}</span>
         </div>
       {/each}
     </div>
@@ -112,8 +193,16 @@
     </div>
   {:else if name === 'photoCrop'}
     <div class="mini crop">
-      <img src="/art/m3.avif" alt="" style:object-view-box="xywh({faces[0].cut})" />
-      <div class="time">Zoom <progress value={40} max={100}></progress> 2×</div>
+      <div class="framing">
+        <img src={naruto.banner} alt="" />
+        <div class="selection"><Move /></div>
+      </div>
+      <div class="zoom">
+        <ZoomOut />
+        <div class="track"></div>
+        <ZoomIn />
+        <span>2×</span>
+      </div>
     </div>
   {:else if name === 'photos'}
     <div class="mini photos">
@@ -132,11 +221,11 @@
   {:else if name === 'discordThumbs' || name === 'discordLink'}
     <div class="mini">
       <div class="activity">
-        <img src="/art/azumanga-ep02.avif" alt="" />
+        <img src={activity.frames.get(7)} alt="" />
         <div>
           <small>Candyplay</small>
-          <strong>Azumanga Daioh</strong>
-          <small>{episode(2)}</small>
+          <strong>{activity.title}</strong>
+          <small>{episode(7)}</small>
           {#if name === 'discordLink'}
             <span class="label">View on MyAnimeList</span>
           {:else}
@@ -155,12 +244,12 @@
       </div>
       <strong>{t('room.pick.title')}</strong>
       <div class="picks">
-        {#each [0, 2, 5, 1, 4, 9] as n}<img src={'/art/' + artKey(names[n]) + '.avif'} alt="" />{/each}
+        {#each [1, 2, 3, 4, 5, 6] as n}<img src={showcase(n).poster} alt="" />{/each}
       </div>
     </div>
   {:else if name === 'roomChat'}
     <div class="video">
-      <img src={demoArt.frame} alt="" />
+      <img src={backdrop(3).banner} alt="" />
       <div class="talk">
         <div>
           <Face who={guests[0]} size={1.8} />
@@ -172,7 +261,7 @@
   {:else if name === 'party'}
     <div class="mini">
       <div class="line">
-        <strong>{names[2]} · {episode(7)}</strong><span class="label"><UsersRound />3</span>
+        <strong>{showcase(7).title} · {episode(7)}</strong><span class="label"><UsersRound />3</span>
       </div>
       <progress value={43} max={100}></progress>
       <div class="line"><span><Play /> 10:18</span><strong>Luna · Sol · Leo</strong></div>
@@ -185,7 +274,7 @@
         >
       </div>
       {#each [11, 12] as n}<div class="line">
-          <FileVideo /><strong class="copy">{names[0]} - {n}.mkv</strong><Check />
+          <FileVideo /><strong class="copy">{showcase(8).title} - {n}.mkv</strong><Check />
         </div>{/each}
     </div>
   {:else if name === 'episodes' || name === 'watched'}
@@ -198,27 +287,27 @@
         </span>
       </div>
       <div class="tiles">
-        {#each [demoArt.frame, demoArt.preview, demoArt.banner] as frame, i}
+        {#each [6, 7, 8] as n, i}
           <div>
             <div class="still">
-              <img src={frame} alt="" />
+              <img src={stills.get(n) ?? backdrop(name === 'watched' ? 9 : 10).day} alt="" />
               {#if name === 'watched'}
                 {#if i < 2}<b><Check /></b>{/if}
               {:else if i === 0}<b class="mixed">{t('episode.mixed')}</b>
               {:else if i === 1}<b>{t('episode.filler')}</b>
               {:else}<b class="recap">{t('episode.recap')}</b>{/if}
             </div>
-            <strong>{episode(i + 7)}</strong>
+            <strong>{episode(n)}</strong>
           </div>
         {/each}
       </div>
     </div>
   {:else if name === 'lists'}
     <div class="mini">
-      {#each [names[2], names[5], names[0]] as title, i}
+      {#each [9, 10, 11].map((n) => showcase(n)) as series, i}
         <div class="line">
-          <img class="cover" src={'/art/' + artKey(title) + '.avif'} alt="" />
-          <div class="copy"><strong>{title}</strong><small>{episode(7 + i)}</small></div>
+          <img class="cover" src={series.poster} alt="" />
+          <div class="copy"><strong>{series.title}</strong><small>{episode(7 + i)}</small></div>
           <span class="label">
             <Star fill="currentColor" />{8 + i} / 10
           </span>
@@ -228,7 +317,9 @@
   {:else if name === 'merge'}
     <div class="mini">
       <div class="line">
-        <strong>{names[0]}</strong><span class="label"><Check />{t('dialogs.merge.keep')} AniList</span>
+        <strong>{showcase(12).title}</strong><span class="label"
+          ><Check />{t('dialogs.merge.keep')} AniList</span
+        >
       </div>
       {#each ['Candyplay', 'MyAnimeList', 'AniList'] as service, i}
         <div class="line">
@@ -240,10 +331,10 @@
     </div>
   {:else if name === 'mergeLists'}
     <div class="mini">
-      {#each [names[0], names[2], names[5]] as title, i}
+      {#each [13, 14, 15].map((n) => showcase(n)) as series, i}
         <div class="line">
-          <img class="cover" src={'/art/' + artKey(title) + '.avif'} alt="" />
-          <strong class="copy">{title}</strong>
+          <img class="cover" src={series.poster} alt="" />
+          <strong class="copy">{series.title}</strong>
           <img class="service" src={i === 1 ? '/myanimelist.svg' : '/anilist.png'} alt="" />
           {t('artwork.episodes', { n: 4 + i })}<ArrowRight />
           <span>{t('artwork.episodes', { n: 7 + i })}</span>
@@ -268,11 +359,7 @@
     </div>
   {:else if name === 'roulette'}
     <div class="wheel">
-      <Wheel
-        options={example()
-          .items.filter((m) => m.episode === 1)
-          .slice(0, 8)}
-      />
+      <Wheel options={wheelOptions()} />
     </div>
   {:else if name === 'sync'}
     <div class="mini">
@@ -282,9 +369,9 @@
       </div>
       <progress max="100" value={preferences.saved.syncPercent}></progress>
       <div class="line">
-        <img class="cover" src={demoArt.banner} alt="" />
+        <img class="cover" src={showcase(16).poster} alt="" />
         <div class="copy">
-          <strong>{names[0]}</strong>
+          <strong>{showcase(16).title}</strong>
           <small>{t('tracking.sent', { episode: episode(7), service: 'AniList' })}</small>
         </div>
         <span class="label"><Undo2 />{t('tracking.undo')}</span>
@@ -374,11 +461,13 @@
     color: var(--accent);
   }
   .copy {
+    min-width: 0;
     flex: 1;
     display: grid;
     gap: 0.12em;
   }
   strong {
+    overflow-wrap: anywhere;
     font-weight: 600;
   }
   small {
@@ -396,6 +485,75 @@
   .cover {
     width: 2.25em;
     height: 2.9em;
+  }
+  .frame {
+    height: 2.4em;
+    aspect-ratio: 16 / 9;
+  }
+  .year-map {
+    display: grid;
+    grid-template-columns: repeat(28, 1fr);
+    grid-template-rows: repeat(7, 1fr);
+    grid-auto-flow: column;
+    gap: 0.16em;
+  }
+  .year-map i {
+    aspect-ratio: 1;
+    border-radius: 23%;
+    background: color-mix(in srgb, var(--accent) calc(var(--level) * 25%), var(--line));
+  }
+  .sky {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .sky img {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .whole {
+    position: absolute;
+    left: 50%;
+    width: max(100%, 185cqh);
+    aspect-ratio: 1280 / 692;
+    translate: -50%;
+  }
+  /* The part of the sky magnified in both lenses. */
+  .whole i {
+    position: absolute;
+    left: 26.6%;
+    top: 35%;
+    width: 9.4%;
+    height: 9.5%;
+    border: 0.13em solid white;
+    border-radius: 0.25em;
+    box-shadow: 0 0 0.6em #0005;
+  }
+  .lenses {
+    position: absolute;
+    inset: auto 0.9em 0.9em;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7em;
+  }
+  .lenses > div {
+    position: relative;
+    height: 42cqh;
+    overflow: hidden;
+    border: 0.15em solid white;
+    border-radius: 0.8em;
+    box-shadow: 0 0.5em 1.6em #001c3d66;
+  }
+  .lenses b {
+    position: absolute;
+    inset: auto auto 0.6em 0.6em;
+    padding: 0.3em 0.7em;
+    border-radius: 0.55em;
+    background: #121118d9;
+    color: white;
+    font-size: 0.88em;
   }
   .service {
     width: 1.55em;
@@ -442,16 +600,75 @@
     width: 1.75em;
   }
   .crop {
-    justify-items: center;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
   }
-  .crop .time {
-    width: 75%;
+  .framing {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
   }
-  .crop img {
-    width: 7em;
-    height: 7em;
-    border: 0.2em solid var(--accent);
+  .framing img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 8.9em;
+    object-position: center 36%;
+    border-radius: 0;
+  }
+  .selection {
+    grid-area: 1 / 1;
+    translate: 70%;
+    display: grid;
+    place-items: end;
+    width: 7.4em;
+    aspect-ratio: 1;
+    border: 0.13em solid white;
     border-radius: 50%;
+    box-shadow: 0 0 0 25em #080711a6;
+  }
+  .selection :global(svg) {
+    width: 1.85em;
+    height: 1.85em;
+    padding: 0.3em;
+    border-radius: 50%;
+    background: white;
+    color: #17151d;
+    box-shadow: 0 0.1em 0.4em #0004;
+  }
+  .zoom {
+    display: flex;
+    align-items: center;
+    gap: 0.9em;
+    padding: 0.75em 1.3em;
+    color: var(--secondary);
+  }
+  .zoom :global(svg) {
+    width: 1.3em;
+    height: 1.3em;
+  }
+  .track {
+    --position: 25%;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    height: 0.32em;
+    border-radius: 1em;
+    background: linear-gradient(to right, var(--accent) var(--position), var(--line) 0);
+  }
+  .track::after {
+    content: '';
+    width: 0.9em;
+    aspect-ratio: 1;
+    margin-left: var(--position);
+    translate: -50%;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .zoom span {
+    padding: 0.15em 0.7em;
+    border-radius: 0.55em;
+    background: var(--active);
   }
   .photos {
     grid-template-columns: repeat(3, minmax(0, 1fr));

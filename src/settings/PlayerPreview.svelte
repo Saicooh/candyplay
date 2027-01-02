@@ -14,7 +14,7 @@
     PictureInPicture2,
     Ellipsis,
   } from '@lucide/svelte'
-  import { demoArt } from '../lib/example'
+  import { backdrop } from '../lib/example'
   import { clock, tag, progress } from '../lib/format'
   import { decimal, t } from '../lib/i18n'
   import { library } from '../state/library.svelte'
@@ -60,12 +60,12 @@
   class={['pv', skin, { mini }]}
   style:--scale={scale}
   style:--tint={prefs.accent}
-  style:background-image={`url(${picture || demoArt.preview})`}
+  style:background-image={`url(${picture || backdrop(2).banner})`}
   aria-hidden="true"
 >
   {#if item && showFrame}<div class="scene"><Still m={item} large /></div>{/if}
   {#if bar && !mini}<div class="pv-top">
-      <ArrowLeft /><b>{item?.title || 'Candyplay'}</b>
+      <ArrowLeft /><b>{item?.title || backdrop(2).title}</b>
       <small>{item ? tag(item) : t('settings.preview.title')}</small>
     </div>{/if}
   {#if subtitles && !(mini && bar)}

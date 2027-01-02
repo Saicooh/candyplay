@@ -2229,6 +2229,26 @@
     }
   },
   "news": {
+    "roomQueue": {
+      "title": "Room queue",
+      "text": "Pick the next episodes together, change the order and see who has each one. Your personal queue stays just as you left it.",
+      "open": "Open Watch together"
+    },
+    "collections": {
+      "title": "Collections and scenes",
+      "text": "Group shows by hand or with filters. Save a favorite scene in the player to jump back to that moment.",
+      "open": "View collections"
+    },
+    "yearInAnime": {
+      "title": "My year in anime",
+      "text": "See your most watched show and how much time you spent watching each day. Save your year in anime as an image to share.",
+      "open": "View my year"
+    },
+    "deband": {
+      "title": "Smooth gradients",
+      "text": "Seeing bands in the sky or shadows of a heavily compressed video? Choose how much to smooth them. Both close-ups show the same sky with extra contrast.",
+      "open": "Open Picture and performance"
+    },
     "reactions": {
       "title": "Your reactions",
       "text": "Choose from 30 emoji for keys 1 to 6. Change them from the chat in the player or in Watch together.",

@@ -2,6 +2,10 @@
   import {
     ArrowLeftRight,
     Bell,
+    Blend,
+    CalendarDays,
+    LibraryBig,
+    ListVideo,
     FolderSearch,
     Tags,
     ChartColumn,
@@ -49,6 +53,10 @@
   const integrations = () => router.go('settings', 'integrations')
   const openLibrary = () => router.go('library')
   const features = {
+    roomQueue: { icon: ListVideo, open: () => router.go('together') },
+    collections: { icon: LibraryBig, open: () => dialogs.show('shelves') },
+    yearInAnime: { icon: CalendarDays, open: () => statistics(true) },
+    deband: { icon: Blend, open: () => router.go('settings', 'picture') },
     premieres: { icon: Bell, open: () => router.go('settings', 'library') },
     missingAhead: { icon: FolderSearch, open: () => dialogs.show('gaps') },
     canon: { icon: Tags, open: openLibrary },
@@ -94,13 +102,14 @@
     await tick()
     dialogs.element.querySelector<HTMLElement>('.highlights [aria-current]')?.focus()
   }
-  function statistics() {
-    if (preferences.dirty) return router.ask(statistics, { view: 'lists' })
+  function statistics(year = false) {
+    if (preferences.dirty) return router.ask(() => statistics(year), { view: 'lists' })
     router.go('lists')
+    router.showYear = year
     router.stats = true
   }
   function visit() {
-    if (chosen !== 'roulette' && chosen !== 'missingAhead') dialogs.close()
+    if (!['roulette', 'missingAhead', 'collections'].includes(chosen)) dialogs.close()
     void features[chosen].open()
   }
 </script>

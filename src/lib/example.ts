@@ -3,46 +3,140 @@ import { t } from './i18n.ts'
 import { key } from './titles.ts'
 import type { Info, Media, Snapshot, Track } from './types.ts'
 
-export const names = [
-  'Frieren',
-  'Jujutsu Kaisen',
-  'SPY×FAMILY',
-  'Demon Slayer',
-  'Bocchi the Rock!',
-  'DAN DA DAN',
-  'One Piece',
-  'Chainsaw Man',
-  'Los diarios de la boticaria',
-  'Attack on Titan',
-  'Solo Leveling',
-  'Death Note',
-]
-const art = ['art3', 'm1', 'm2', 'm8', 'm4', 'm3', 'm10', 'm6', 'm7', 'm9', 'm5', 'm14']
-const aliases = [
-  ['sousounofrieren', 'frierenbeyondjourneysend', 'frierenmasalladelfinaldelviaje'],
-  [],
-  ['spyxfamily'],
-  ['kimetsunoyaiba', 'demonslayerkimetsunoyaiba'],
-  [],
-  [],
-  [],
-  [],
-  ['kusuriyanohitorigoto', 'theapothecarydiaries'],
-  ['shingekinokyojin'],
-  ['oredakelevelupnaken'],
-  [],
-]
-const known = (slug: string) => names.findIndex((n, i) => key(n) === slug || aliases[i].includes(slug))
-export function artKey(title: string) {
-  return art[known(key(title))]
-}
+const image = (id: string) => '/art/' + id + '.avif'
+const show = (id: string, title: string, aliases: string[] = []) => ({
+  id,
+  title,
+  aliases,
+  poster: image(id),
+  season: 1,
+  banner: undefined as string | undefined,
+  day: undefined as string | undefined,
+  frames: new Map<number, string>(),
+})
+const stills = (id: string, episodes: number[]) =>
+  new Map(episodes.map((n) => [n, image(id + '-ep0' + n)]))
 
 export const demoArt = {
-  banner: '/art/art3.avif',
-  day: '/art/art4.avif',
-  logo: '/art/frieren.avif',
-  frame: '/art/ep35_2.avif',
-  preview: '/art/ep35_8.avif',
+  banner: image('art3'),
+  day: image('art4'),
+  logo: image('frieren'),
+  frame: image('ep35_2'),
+  preview: image('ep35_8'),
+}
+const azumanga = {
+  ...show('azumanga-cover', 'Azumanga Daioh'),
+  banner: image('azumanga-banner'),
+  day: image('azumanga-banner'),
+  frames: stills('azumanga', [1, 2, 3, 6, 7, 8, 9]),
+}
+const frieren = {
+  ...show('art3', 'Frieren', [
+    'Sousou no Frieren',
+    'Frieren Beyond Journey’s End',
+    'Frieren más allá del final del viaje',
+  ]),
+  ...demoArt,
+  season: 2,
+  frames: new Map([
+    [6, demoArt.preview],
+    [7, demoArt.frame],
+  ]),
+}
+function wide(id: string, title: string, aliases: string[] = []) {
+  const banner = image(id + '-banner')
+  return { ...show(id, title, aliases), banner, day: banner, frames: stills(id, [6, 7, 8]) }
+}
+const bebop = wide('bebop', 'Cowboy Bebop')
+const eva = wide('evangelion', 'Neon Genesis Evangelion', ['Shin Seiki Evangelion'])
+export const naruto = wide('naruto', 'Naruto')
+const spy = wide('m2', 'SPY×FAMILY')
+const bocchi = wide('m4', 'Bocchi the Rock!')
+const haikyu = wide('haikyu', 'Haikyu!!', ['Haikyuu'])
+const violet = wide('violet', 'Violet Evergarden')
+const vinland = wide('vinland', 'Vinland Saga')
+const keion = wide('k_on', 'K-ON!')
+const hunter = wide('hxh', 'Hunter × Hunter', ['HxH'])
+const alchemist = wide('fmab', 'Fullmetal Alchemist Brotherhood', ['Hagane no Renkinjutsushi', 'FMAB'])
+const mushishi = wide('mushishi', 'Mushi-Shi')
+const catalog = [
+  frieren,
+  show('m1', 'Jujutsu Kaisen'),
+  spy,
+  show('m8', 'Demon Slayer', ['Kimetsu no Yaiba', 'Demon Slayer Kimetsu no Yaiba']),
+  bocchi,
+  show('m3', 'DAN DA DAN'),
+  show('m10', 'One Piece'),
+  show('m6', 'Chainsaw Man'),
+  show('m7', 'Los diarios de la boticaria', ['Kusuriya no Hitorigoto', 'The Apothecary Diaries']),
+  show('m9', 'Attack on Titan', ['Shingeki no Kyojin']),
+  show('m5', 'Solo Leveling', ['Ore dake Level Up na Ken']),
+  show('m14', 'Death Note'),
+  bebop,
+  haikyu,
+  violet,
+  show('mob', 'Mob Psycho 100'),
+  show('steins', 'Steins;Gate'),
+  show('fruits', 'Fruits Basket'),
+  vinland,
+  keion,
+  hunter,
+  show('erased', 'ERASED', ['Boku dake ga Inai Machi']),
+  show('toradora', 'Toradora!'),
+  alchemist,
+  azumanga,
+  show('blue_lock', 'Blue Lock'),
+  show('nana', 'NANA'),
+  show('trigun', 'Trigun'),
+  show('yuru', 'Laid-Back Camp', ['Yuru Camp']),
+  eva,
+  show('nichijou', 'Nichijou', ['My Ordinary Life']),
+  show('opm', 'One Punch Man'),
+  show('chihaya', 'Chihayafuru'),
+  show('monster', 'Monster'),
+  show('konosuba', 'KonoSuba'),
+  show('sakamichi', 'Kids on the Slope', ['Sakamichi no Apollon']),
+  show('drstone', 'Dr. STONE'),
+  show('madoka', 'Puella Magi Madoka Magica', ['Mahou Shoujo Madoka Magica']),
+  naruto,
+  show('horimiya', 'Horimiya'),
+  mushishi,
+  show('gurren', 'Gurren Lagann', ['Tengen Toppa Gurren Lagann']),
+  show('lain', 'Serial Experiments Lain'),
+  show('bleach', 'Bleach'),
+  show('clannad', 'Clannad'),
+]
+const byTitle = new Map(
+  catalog.flatMap((show) => [show.title, ...show.aliases].map((name) => [key(name), show.id] as const)),
+)
+export function artKey(title: string) {
+  return byTitle.get(key(title))
+}
+
+// Keep the same cast throughout a session, even when a preview remounts.
+const today = new Date()
+const day = Math.floor((today.getTime() - today.getTimezoneOffset() * 60000) / 86400000)
+const featured = [
+  frieren,
+  bebop,
+  bocchi,
+  violet,
+  hunter,
+  azumanga,
+  vinland,
+  spy,
+  mushishi,
+  haikyu,
+  eva,
+  keion,
+  alchemist,
+  naruto,
+]
+export function showcase(offset: number, date = day) {
+  return catalog[(date + offset) % catalog.length]
+}
+export function backdrop(offset: number, date = day) {
+  return featured[(date + offset) % featured.length]
 }
 const demoTracks: Track[] = (
   [
@@ -77,39 +171,40 @@ export const demoInfo: Info = {
   height: 1080,
   fps: 23.976,
 }
-export function example(): Snapshot {
+export function example(date = day): Snapshot {
   const disk = t('example.disk')
   const server = t('example.server')
   const unsorted = t('example.file', { season: '02', episode: '09' })
   const now = Date.now()
   const items: Media[] = []
   const blank = { reviewed: 0, missing: false, unsure: false }
-  for (const [i, title] of names.entries()) {
-    const current = [7, 4, 9, 3, 2, 5][i] || 1
-    const season = i ? 1 : 2
-    const remote = i === 4 || i === 5
+  const lead = backdrop(0, date)
+  for (const [index, series] of catalog.entries()) {
+    const { title, poster, aliases, banner, day, season, frames } = series
+    // A different group of six is in progress each day.
+    const i = (((index - date * 6) % catalog.length) + catalog.length) % catalog.length
+    const active = series === lead
+    const isFrieren = series === frieren
+    const current = active ? 7 : [7, 4, 9, 3, 2, 5][i] || 1
+    const fraction = active ? 0.348 : [0.348, 0.45, 0.386, 0.405, 0.62, 0.753][i] || 0
+    const hoursAgo = active ? 0 : ([1, 2.7, 24.5, 47, 72, 74][i] ?? i * 24)
+    const finished = !active && (i === 7 || i === 11)
+    const remote = !active && (i === 4 || i === 5)
     for (let n = 1; n <= 10; n++) {
       const file = t('example.file', { season, episode: String(n).padStart(2, '0') })
-      const watched = n < current || [7, 11].includes(i)
-      const last = [7, 11].includes(i) ? 10 : current
-      const position = watched
-        ? 1420
-        : n === current
-          ? Math.round(([0.348, 0.45, 0.386, 0.405, 0.62, 0.753][i] || 0) * 1420)
-          : 0
-      const absent = !i && n === 9
+      const watched = n < current || finished
+      const last = finished ? 10 : current
+      const position = watched ? 1420 : n === current ? Math.round(fraction * 1420) : 0
+      const absent = isFrieren && n === 9
       items.push({
         ...blank,
         sample: {
-          poster: '/art/' + artKey(title) + '.avif',
-          aliases: aliases[i],
-          ...(i === 0
-            ? {
-                ...demoArt,
-                frame: ({ 6: demoArt.preview, 7: demoArt.frame } as Record<number, string>)[n],
-                detail: demoDetails[n],
-              }
-            : {}),
+          poster,
+          aliases,
+          banner,
+          day,
+          frame: frames.get(n),
+          ...(isFrieren ? { logo: demoArt.logo, detail: demoDetails[n] } : {}),
         },
         id: -items.length - 1,
         title,
@@ -121,9 +216,7 @@ export function example(): Snapshot {
         watched,
         missing: absent,
         path: `${remote ? server : disk}\\${title}\\${seasonName(season)}\\${title} - ${file}.mkv`,
-        played: position
-          ? now - (([0, 2.7, 24.5, 47, 72, 74][i] ?? i * 24) + (last - n) * 23.15) * 3600000
-          : 0,
+        played: position ? now - (hoursAgo + (last - n) * 23.15) * 3600000 : 0,
       })
     }
   }
@@ -149,6 +242,6 @@ export function example(): Snapshot {
     ],
     choices: {},
     series: [],
-    seasons: names.map((title, i) => ({ title, season: i ? 1 : 2, total: 10 })),
+    seasons: catalog.map((series) => ({ title: series.title, season: series.season, total: 10 })),
   }
 }

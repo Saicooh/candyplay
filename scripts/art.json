@@ -15,9 +15,73 @@
     "url": "https://media.kitsu.app/anime/poster_images/47/original.jpg",
     "hash": "02BBD20E42B469A29F8F4D2F0271A5E9DCBADBFE7CEBFBC0ED761101375CA8FF"
   },
+  "azumanga-ep01.jpg": {
+    "url": "https://image.tmdb.org/t/p/w1280/o6rXtkCMm0h0rHbDDznostdP5m4.jpg",
+    "hash": "8C934A6A5AEBA30C06D8F92E8FE883AB812968E0F02E53CE8AAA2940B9FBC244"
+  },
   "azumanga-ep02.jpg": {
     "url": "https://image.tmdb.org/t/p/w1280/acTTtSSyPHKkXHBYcCuT4r2dPbr.jpg",
     "hash": "AE5A9BBFA11F57B1C60A0D460E454E41D52DA4C0AC0A8D3B5B34D329F6F6A2E5"
+  },
+  "azumanga-ep03.jpg": {
+    "url": "https://image.tmdb.org/t/p/w1280/xxTzEBxGlixEWADXO72kDqozJ3P.jpg",
+    "hash": "C2F0C114CEF827557FABE6F9ACFA3128F0348851E0899A041CCCFCC2A4DB3D0D"
+  },
+  "azumanga-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/1549/original.jpg",
+    "hash": "DF667FF37F07903785FF14FD8C75EF2E2D6BD50B5FAEFF54A2012AFA9B0B4188"
+  },
+  "azumanga-ep07.jpg": {
+    "url": "https://image.tmdb.org/t/p/w1280/f713KaGrx1yOoHi6x8oOHvp2nSF.jpg",
+    "hash": "D61270F3226B49DB2D6D3AFDB7B0472C7F5EB15A5358A82672129E5C223228C9"
+  },
+  "azumanga-ep08.jpg": {
+    "url": "https://image.tmdb.org/t/p/w1280/nJwBdsVfAW15RuAWDzvjP0Jz7ys.jpg",
+    "hash": "97875450ED99271716A3A24649AD886E2FECDE8334905622538C035A80B36FC6"
+  },
+  "azumanga-ep09.jpg": {
+    "url": "https://image.tmdb.org/t/p/w1280/vDpsOjD7xMF9hRNjMChUhiimacR.jpg",
+    "hash": "6D5E4179734121EB411852BD8F9BD5DAB13A0BD34D42878C26DB6F4A64F360E0"
+  },
+  "bebop-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/cover_images/1/original.jpg",
+    "hash": "F2998D08749E94CE9BBD456F981AA310C3B932A136A9E363583C2DB0F480F064"
+  },
+  "bebop-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/228979/original.jpeg",
+    "hash": "A52EC50B09449EC52966C94D4136EE834A9204F140F15CC02407545810D6C77A"
+  },
+  "bebop-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/228994/original.jpeg",
+    "hash": "6F81DFAFD22DB1851FC1B903AE3F2A30882A295E651936DDAD93228A462B3E33"
+  },
+  "bebop-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/228996/original.jpeg",
+    "hash": "8AA97E5CD25A7F70606419F6D334ED43FA0E42A29CC7F01AFDA7B963EF98C7AF"
+  },
+  "bebop.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/4/19644l.jpg",
+    "hash": "583FB76F85903103A6484D69E564A8778440072D127DC038D0A0317CE5F69221"
+  },
+  "bleach.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/3/40451l.jpg",
+    "hash": "60A3B3DD7EC545D4A339E61588B8EA93C7C1E14A4D57A6FD2820FBD3FFD937B1"
+  },
+  "blue_lock.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1258/126929l.jpg",
+    "hash": "FBD4270A37C9FEB1CADA7081D88482F037E3D25766E7E12C3CB4D2AEA167F2C3"
+  },
+  "chihaya.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/3/35749l.jpg",
+    "hash": "614DCB3EED5B94136C7C6E1C074020FE9F8BABF58E2DDCE50853223FF40A70E0"
+  },
+  "clannad.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1804/95033l.jpg",
+    "hash": "7B8E0FD8CDB5DC336472E92279A44BBEA7A53FAAF8981C48F6C395DB954B14FB"
+  },
+  "drstone.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1613/102576l.jpg",
+    "hash": "DED7DEEF3ECF611F5AE48B2E147DC2A13E4B54B2A0AEB19EEDB8B31C02E6884E"
   },
   "ep35_2.jpg": {
     "url": "https://frieren-anime.jp/wp-content/uploads/2026/02/2-1.jpg",
@@ -27,9 +91,133 @@
     "url": "https://frieren-anime.jp/wp-content/uploads/2026/02/6.jpg",
     "hash": "9E4F1C227538733EC04CD6D6D04F8BBE84F22C93364943B9BD0323FD93810D86"
   },
+  "erased.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/10/77957l.jpg",
+    "hash": "81E052A8400F0772D2EE760CCFDAF6502EE37605D51E3521A3D0AF3ADBCFBE6E"
+  },
+  "evangelion-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/cover_images/21/original.jpg",
+    "hash": "D82D2B43A984344D464349BFCC3954427951ECE587BE51B605A5114488939078"
+  },
+  "evangelion-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/1100/original.jpg",
+    "hash": "88DB62246956590ABBD04F0942D7A3322EBF8AF094D54F13090DCE9B6586CD87"
+  },
+  "evangelion-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/1101/original.jpg",
+    "hash": "6C28E0110B9FBCAB1FF57B5ABE349EF16DAD0A3D75644941E6ECE3C3CEAA19F2"
+  },
+  "evangelion-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/1102/original.jpg",
+    "hash": "BDE31098A9EB28CAB8EBDC8FF9ECB4B1480DFA1FDE1259392E5ABC80A3E3592D"
+  },
+  "evangelion.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1314/108941l.jpg",
+    "hash": "56B6D50D18BD034C87495437600C88455A5E5B583FD39F091E857F66ED702E62"
+  },
+  "fmab-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/cover_images/3936/original.jpg",
+    "hash": "7E9D27664B2ECD7F11325E864282976F29D4289506DF18C856D37BB37A82D16B"
+  },
+  "fmab-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/66068/original.jpg",
+    "hash": "C5A31DB6BD255F805FA0BEBFC173CA2BAE0F5DE50E9E9EF5F944DBE7E5E0D5A4"
+  },
+  "fmab-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/66069/original.jpg",
+    "hash": "5D5BAD93AADCC831547911061B12F31192B45833D3B285BEA3F053635EA6F989"
+  },
+  "fmab-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/66070/original.jpg",
+    "hash": "BEE4B9DF56F5ECF77758CFF4D9667913DE76FDCB5F7E7440E367D8D136F87D32"
+  },
+  "fmab.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1208/94745l.jpg",
+    "hash": "31BCBA9F16B144FC776A6C9E43598319C775A33197B179045DD2DD10FE65593B"
+  },
   "frieren.png": {
     "url": "https://frieren-anime.jp/wp-content/themes/frieren_2023/assets/img/common/nav/h_logo_modal.png",
     "hash": "98AC8C8E76634DC18E9826E25BA865844CE71283BAC8BC1ED37742B057EBB59F"
+  },
+  "fruits.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1447/99827l.jpg",
+    "hash": "B235BC802AFB2FFFCCB3A5016A939AFDD6B7253846E7D69765C429FFD3725A96"
+  },
+  "gurren.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/4/5123l.jpg",
+    "hash": "87A5CB178435287F6E8E541070C0430D50477F8CF389459BCE7184B8D52CB276"
+  },
+  "haikyu-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/cover_images/8133/original.jpg",
+    "hash": "5119100A803DBF0C1F3BBF3523B155B78BB29F09E6D5F5D6A9CE8CB6A948DC0A"
+  },
+  "haikyu-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/114762/original.jpg",
+    "hash": "7CD955EAD8E14F9B2CA6E70653F9A887A184310BAA66672049A15BE6C47AC2D7"
+  },
+  "haikyu-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/114763/original.jpg",
+    "hash": "090956C7F41ED2C839F46EE8DB37104508877542DB549F81A1694058FC4582AF"
+  },
+  "haikyu-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/114764/original.jpg",
+    "hash": "EE1DD59E3B86B3C0F619964F522143B85F970D950C484EFE51F88C70A2C14A8B"
+  },
+  "haikyu.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/7/76014l.jpg",
+    "hash": "831BD63122DFC92A83A95DB4E51857123131F4C0054DE869231E65C551858119"
+  },
+  "horimiya.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1695/111486l.jpg",
+    "hash": "973A32A08DB9CE900AFCCAE945D8403E40E3A6AFFAB6620CA653367A4D844E95"
+  },
+  "hxh-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/cover_images/6448/original.jpg",
+    "hash": "35E6FDB3DD603038D43325A4A1AB658D139F8FC1F95BEED5C8BBEE8721C49691"
+  },
+  "hxh-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/105004/original.jpg",
+    "hash": "B5A8BF8B44A686623418BFA0CFCAC7D259C2B1EFEFA7A757AE185692C01FB6DA"
+  },
+  "hxh-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/105005/original.jpg",
+    "hash": "0EB41913D433E01FA982D3D6445154685854F28BA0777D7BCE0B882618048346"
+  },
+  "hxh-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/105006/original.jpg",
+    "hash": "24D5410B101B10F84DB8FE5E6A23526E6749C06F103EE9CD1A77DD4388558E32"
+  },
+  "hxh.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1337/99013l.jpg",
+    "hash": "5A1C1EE2F70CF6D47BC5355437B72E5C540280558550F639E45DBB65CFF64690"
+  },
+  "k_on-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/cover_images/4240/original.jpg",
+    "hash": "F7B69B6CC659972AFDC1BC9B31209F3AE185F76F6F726F3A10D7B313A2B31701"
+  },
+  "k_on-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/69844/original.jpg",
+    "hash": "E1DDE137406ED469150C8739BBD501BE88D8978DE74FE2B063533FF2ABF59753"
+  },
+  "k_on-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/69845/original.jpg",
+    "hash": "33F69E0238D3D8F95CE540C9BF913309F94918B73236A04F612737B8EEE0C89D"
+  },
+  "k_on-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/69846/original.jpg",
+    "hash": "36145DD688E896ACD4438496B2FAEDD15DF9A4651DB3E13E6A43B4C47D603104"
+  },
+  "k_on.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/10/76120l.jpg",
+    "hash": "380FC1CF47E213A90940DA3D5A0F4AA402F07C57422AC5B5DA4B117CC994478C"
+  },
+  "konosuba.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/8/77831l.jpg",
+    "hash": "328CC21E7DBAA2158E0ED2235CF16F0F7ED5E0E58800095FC541A606D08AB44F"
+  },
+  "lain.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1718/91550l.jpg",
+    "hash": "92A9DE7081C3D4B60E366963863F3E5BFB828F98FE6C864445FE3E3D61E89505"
   },
   "m1.jpg": {
     "url": "https://cdn.myanimelist.net/images/anime/1171/109222l.jpg",
@@ -43,6 +231,22 @@
     "url": "https://cdn.myanimelist.net/images/anime/1079/138100l.jpg",
     "hash": "7A09BF60BC5EC89D0935E0222EF4153CE258BD8222CFC59C4937D0FB1CB11148"
   },
+  "m2-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/45398/cover_image/7584152e78b582a70fc68013d91aad67.jpg",
+    "hash": "F5C0333EB0A73E7995994917E52ECFB21FE61E9D6A4D9944B50E4CA53B35862C"
+  },
+  "m2-ep06.jpg": {
+    "url": "https://media.kitsu.app/episode/323113/thumbnail/e9ca6176169dea0f8049a5aafe2fe5cf.jpg",
+    "hash": "C4D90B88CF1BC154066A4CBC8380AA0B5F392FCD306940C23FD5E36517F2DCA6"
+  },
+  "m2-ep07.jpg": {
+    "url": "https://media.kitsu.app/episode/323114/thumbnail/a207a1c8f3d738551bc5293eba90e57f.jpg",
+    "hash": "EFA41C320616A4789D0BA373E9C335A8742961CD364D2EE35915200FC773E43E"
+  },
+  "m2-ep08.jpg": {
+    "url": "https://media.kitsu.app/episode/323115/thumbnail/29c8d672c57aa40dde4898c6b1f028c4.jpg",
+    "hash": "BD6E828C9DE478AC9C13C914AA72E472099958ACCDA60BBA7DF233FAEDFC78E8"
+  },
   "m2.jpg": {
     "url": "https://cdn.myanimelist.net/images/anime/1441/122795l.jpg",
     "hash": "61BA54A105164A5EE64FE30C2A70A730BBB5E83B24399400893A10568FCDFCD2"
@@ -50,6 +254,22 @@
   "m3.jpg": {
     "url": "https://cdn.myanimelist.net/images/anime/1584/143719l.jpg",
     "hash": "F56C4A44B03646B47FEB42D0AFAA4DBE9AF32FB26E9B44327FAB39EDB88F0BBC"
+  },
+  "m4-banner.png": {
+    "url": "https://media.kitsu.app/anime/44196/cover_image/3fd6e33b28f7eb12fb0a26bf1ac9eac0.png",
+    "hash": "43C752332B6E739AD4DA87E76973B064DF33ED2EDC0042385FEB309222C1F9BC"
+  },
+  "m4-ep06.jpg": {
+    "url": "https://media.kitsu.app/episode/335397/thumbnail/52219fbbc475a9e5981a2d431058b8af.jpg",
+    "hash": "16A8B48F18C9DDE7ABB92BDA93051B87A0021275A30E143ADB828B699A568139"
+  },
+  "m4-ep07.jpg": {
+    "url": "https://media.kitsu.app/episode/335398/thumbnail/6403883e6019f5e819adf3eabe0b9e4e.jpg",
+    "hash": "3FE776B0036405033DF3785F63A3291A6F955984C98063EF2B92A1993C8A3325"
+  },
+  "m4-ep08.jpg": {
+    "url": "https://media.kitsu.app/episode/335399/thumbnail/c294a971a14627080b20f8762d1de1c9.jpg",
+    "hash": "F150E54C326949C2C59986E44AB2E7BBC31FC5069052FF86F0B8A096ABE7269A"
   },
   "m4.jpg": {
     "url": "https://cdn.myanimelist.net/images/anime/1448/127956l.jpg",
@@ -74,5 +294,129 @@
   "m9.jpg": {
     "url": "https://cdn.myanimelist.net/images/anime/10/47347l.jpg",
     "hash": "873BF4E7C9D87E62D38EBEC4628BC0E1B68C034D356AD6D0B108ED1AEF9339EF"
+  },
+  "madoka.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/11/55225l.jpg",
+    "hash": "AA731E4773F24CC26DCBD53E4484571C21D4EDFB7A682C6A43DBC304D90AAA62"
+  },
+  "mob.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/8/80356l.jpg",
+    "hash": "0A5247CF4BC9A82CBE6751266B212D1C19DCC959E96B315EC5A60A1D024DD3CF"
+  },
+  "monster.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/10/18793l.jpg",
+    "hash": "E4B087E46DD4E8CFFD468017FE7CFA677E3F4CCEF222B6C0596B45DD422873C5"
+  },
+  "mushishi-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/cover_images/419/original.jpeg",
+    "hash": "F0964877F1F1566A5F484602DB0CDA7288239FA64D761A883C262DA1376D32E4"
+  },
+  "mushishi-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/9913/original.jpg",
+    "hash": "4005C56A13A9D9025342E7D9EB5131AE107008C259C328FBCD4D425F2A6D57AA"
+  },
+  "mushishi-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/9914/original.jpg",
+    "hash": "F17044B5E1CD3740F974A5DA4600C4F429BED8D6DC3F628D40A1FD0CD8FD1605"
+  },
+  "mushishi-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/9915/original.jpg",
+    "hash": "9DEDE5011F807260059C66E779DAAFF1E11E004FE65D4058EAC182E68B368574"
+  },
+  "mushishi.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/2/73862l.jpg",
+    "hash": "31AFD33DA010CB8C391514EC7A2ED2A6EB9A015902BF0ED79B206FA12A47D7F9"
+  },
+  "nana.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/2/11232l.jpg",
+    "hash": "6E1B2E758E34D82134B04DE369C30DF618A0B6BB1B685573C8CC35D9A6254CE9"
+  },
+  "naruto-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/cover_images/11/original.jpg",
+    "hash": "A2694CE8D82C25A0AB50E650981A6C225C51E86E6771D46B5A85F11090AD8689"
+  },
+  "naruto-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/456/original.jpg",
+    "hash": "564D3F586F83E57F42A58B2B5B4892256A277D9032FDB85DEF7852BAB4BE3F00"
+  },
+  "naruto-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/457/original.jpg",
+    "hash": "DFAE138E3A7A9A4DA6191292811ED87971BC17F7E4450BE7CB1D97D5A94D16DD"
+  },
+  "naruto-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/458/original.jpg",
+    "hash": "515615E7F4629A3AF9986DF5E7C5167FFDCE38FA752A9BC3918C2150E048B4C0"
+  },
+  "naruto.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/13/17405l.jpg",
+    "hash": "CF9E112492CB2CC7F6547EB734CCF2696A857555EBC4577ED7AFE5ADBC8D03A3"
+  },
+  "nichijou.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/3/75617l.jpg",
+    "hash": "B52ABF285A23F0D0E1940B8AE63E468E0F7990FA6F4BA96D72A899CCB898186B"
+  },
+  "opm.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/12/76049l.jpg",
+    "hash": "A0E9047C0E867017B1D3E06DC37B6896FB09D6F504FC448D04A07416C6CF0990"
+  },
+  "sakamichi.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1604/98654l.jpg",
+    "hash": "F70F8E2395B399E2C28374991F955CC7068403486C183E129A37352685050B93"
+  },
+  "steins.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1935/127974l.jpg",
+    "hash": "A6178385BADC3ACE2AE623A62D4788A8631E102C46A5B1FBFDCB1A642B16FA09"
+  },
+  "toradora.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/13/22128l.jpg",
+    "hash": "7C3583D14DC4026FDFE84C4D565C31068C9851679BA90CD69A75EA36314C9388"
+  },
+  "trigun.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/7/20310l.jpg",
+    "hash": "72FDFD15DEF416B793C45F68B053331180934E1628E4C90DFBC77A6902F0BDFE"
+  },
+  "vinland-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/41084/cover_image/014f53ca7ccec3ad25ccd37f02143ddb.jpg",
+    "hash": "F53FB8E735255A0630E4B98A6C8798F6F78BD182CFC2DB21A947A38F6AF643B9"
+  },
+  "vinland-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/264106/original.jpg",
+    "hash": "C24A2DF1951EA5C06554A926311F1DB729CEE196D307B369D1DC03EEF3857A87"
+  },
+  "vinland-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/264107/original.jpg",
+    "hash": "0FC8AB79E55B0B430F6C9F077C46077E9036226C657DBFF617A0BF73BC1EDE85"
+  },
+  "vinland-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/264108/original.jpg",
+    "hash": "E4D64A75FF09AE1A78F174B39C27B09047165CB768FBDD6D047CD8C862DB9258"
+  },
+  "vinland.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1500/103005l.jpg",
+    "hash": "2F96427FD553DBA7518E013346BD9C31D038B76D8F136DA58D6E0C18FBB5BDCE"
+  },
+  "violet-banner.jpg": {
+    "url": "https://media.kitsu.app/anime/cover_images/12230/original.jpg",
+    "hash": "ACB159B0344CEC609C71AEC2C4D5D30E04AF011D20FCFFCD6C0AFD53FCE83744"
+  },
+  "violet-ep06.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/235473/original.jpg",
+    "hash": "E9A791AFFE83E2760AB7DF4D392A8F79AE0F0C9A56B6AB72BB6418C832C93851"
+  },
+  "violet-ep07.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/241401/original.jpg",
+    "hash": "DC7C1A3F1E280C3ABC0ED177F69E177CC73DA6D008255015BCF6F1CE364BCFBC"
+  },
+  "violet-ep08.jpg": {
+    "url": "https://media.kitsu.app/episodes/thumbnails/235475/original.jpg",
+    "hash": "03C7F83C74317B3DB9853B9E5A6156A838D95CBA59B0C40C2110672E6EE8EBC7"
+  },
+  "violet.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/1795/95088l.jpg",
+    "hash": "2349280866DCD8EBAEAC0B3818AC9177198D886D96A7337D60599ED020955DF3"
+  },
+  "yuru.jpg": {
+    "url": "https://cdn.myanimelist.net/images/anime/4/89877l.jpg",
+    "hash": "A9145B4673741AE5E29520E713A3AAFAE07DD35914C0092C251092D7BEEDCBDA"
   }
 }

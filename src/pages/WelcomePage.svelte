@@ -3,11 +3,12 @@
   import { dialogs } from '../state/dialogs.svelte'
   import { addFolder } from '../commands/folders.svelte'
   import { chooseFile, toggleExample } from '../commands/open'
-  import { demoArt } from '../lib/example'
+  import { backdrop } from '../lib/example'
   import { fadeImage } from '../parts/fadeImage'
   import { t } from '../lib/i18n'
   import { preferences } from '../state/preferences.svelte'
-  let src = $derived(preferences.light ? demoArt.day : demoArt.banner)
+  const cover = backdrop(1)
+  let src = $derived(preferences.light ? cover.day : cover.banner)
 </script>
 
 <div class="welcome banner">
