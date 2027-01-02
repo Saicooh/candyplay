@@ -11,6 +11,7 @@ use std::{
 };
 
 const SCRIPT: &[(&str, &str)] = &[
+    ("comfort.lua", include_str!("lua/comfort.lua")),
     ("actions.lua", include_str!("lua/actions.lua")),
     ("bar.lua", include_str!("lua/bar.lua")),
     ("base.lua", include_str!("lua/base.lua")),
@@ -130,6 +131,12 @@ impl Session {
     }
     pub fn size(&self, name: &str) -> u64 {
         fs::metadata(self.0.join(name)).map_or(0, |m| m.len())
+    }
+    pub fn take_capture(&self) -> Option<Vec<u8>> {
+        let data = self.bytes("capture.png", 128 * 1024 * 1024);
+        // Discard the full frame before encoding a thumbnail or opening the clipboard.
+        let _ = fs::remove_file(self.0.join("capture.png"));
+        data
     }
     pub fn bytes(&self, name: &str, limit: u64) -> Option<Vec<u8>> {
         let mut data = vec![];
@@ -288,6 +295,7 @@ mod tests {
     fn open(dir: &Path, video: &Path) -> (String, Vec<String>) {
         let session = Session::new(dir).unwrap();
         let mut cmd = session.background(&json!({"probe": true}), video).unwrap();
+        crate::player::sidecars::add(&mut cmd, video, None);
         cmd.args(["--ao=null", "--pause", "--log-file=run.log", "--"]);
         let mut worker = Worker::spawn(cmd.arg(video)).unwrap();
         let start = std::time::Instant::now();
@@ -360,6 +368,25 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
+    #[test]
+    fn loads_only_matching_subtitles_in_subfolders() {
+        let dir = folder();
+        let video = dir.join("Example - 01.mkv");
+        fs::write(&video, sound()).unwrap();
+        let subs = dir.join("Subs");
+        fs::create_dir(&subs).unwrap();
+        for name in [
+            "Example.01.es.srt",
+            "Example - 01.eng.srt",
+            "Example - 010.srt",
+            "Example - 02.es.srt",
+            "Example - 01.5.srt",
+        ] {
+            fs::write(subs.join(name), "1\n00:00:00,000 --> 00:00:01,000\nHola\n").unwrap();
+        }
+        assert_eq!(open(&dir, &video).1, ["audio", "sub", "sub"]);
+        fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn matroska_files_keep_their_linked_chapters() {
         let dir = folder();

@@ -152,6 +152,7 @@ local function written(key) return WRITTEN[key] or (B.length(key) == 1 and key) 
 local function escape()
     local card = S.card
     if card and (card.kind == 'fluid' or (card.kind == 'next' and not card.done)) then dismiss()
+    elseif card and card.kind == 'power' then require('comfort').cancel()
     elseif card and card.till and room.on then card.till, card.held = nil, true
     elseif card then S.quit()
     elseif S.panel and S.parent then S.parent()

@@ -52,18 +52,31 @@ function A.speed(value)
     if not S.drag then S.save() end
 end
 local capturing = false
-function A.capture()
+local function capture(target, clean)
     if capturing then return S.say(t('shot.saving')) end
     -- Avoid reinitializing the video renderer for SDR shots. Keep its tone mapping for HDR.
     local gamma = mp.get_property('video-params/gamma')
     mp.set_property_bool('screenshot-sw', gamma ~= nil and gamma ~= 'pq' and gamma ~= 'hlg')
     capturing = true
-    mp.command_native_async({'screenshot', 'subtitles'}, function(ok)
-        capturing = false
-        if ok then S.say(t('shot.saved'))
-        else S.say(t('shot.failed'), 3) end
+    local mode = clean and 'video' or 'subtitles'
+    local pos = S.position
+    local cmd = target and {'screenshot-to-file','capture.png',mode} or {'screenshot',mode}
+    mp.command_native_async(cmd, function(ok)
+        if ok and target then
+            B.notify('capture',{target=target,at=pos})
+        else
+            capturing = false
+            S.say(t(ok and 'shot.saved' or 'shot.failed'), 3)
+        end
     end)
 end
+mp.register_script_message('candy-captured',function(result)
+    capturing = false
+    S.say(t(result=='copy' and 'tools.copied' or result=='scene' and 'tools.saved' or 'shot.failed'), 3)
+end)
+function A.capture() capture() end
+function A.copy(clean) capture('copy',clean) end
+function A.favorite() capture('scene',true) end
 function A.time()
     local text = speech.time(S.position, S.duration)
     if S.duration > 0 then text = t('time.left', {time=text, n=math.ceil(math.max(0, S.duration-S.position)/60)}) end
@@ -76,6 +89,7 @@ function A.defect()
 end
 
 function A.pick(track)
+    if track.type=='sub' and tostring(track.id)==mp.get_property('secondary-sid') then require('comfort').second() end
     S.choice[track.type] = {lang=T.language(track), region=T.region(track), title=track.title or '', id=track.id, signs=T.signs(track)}
     S.changed = true
     mp.set_property(T.PROP[track.type], tostring(track.id))
@@ -84,6 +98,7 @@ function A.pick(track)
     speech.tell(T.label(track))
 end
 function A.subs_off()
+    require('comfort').second()
     S.choice.sub = {off=true}
     S.changed = true
     mp.set_property('sid', 'no')

@@ -14,8 +14,14 @@ mp.register_event('file-loaded', function()
     S.ready = true
     S.card = nil
     S.duration = mp.get_property_number('duration', S.duration)
+    if first then
+        local comfort = require 'comfort'
+        if cfg.night then comfort.night(true) end
+        comfort.deband(cfg.deband)
+    end
     tracks.select('audio', S.choice.audio, cfg.audio)
     local found, picked = tracks.select('sub', S.choice.sub, cfg.subs)
+    require('comfort').restore(tracks)
     if S.delay ~= 0 then mp.set_property_number('sub-delay', S.delay) end
     S.info = tracks.information()
     S.wake()

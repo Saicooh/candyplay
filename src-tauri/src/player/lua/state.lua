@@ -27,7 +27,7 @@ end
 function S.save(final)
     S.measure()
     if not S.ready then return end
-    local report = {pos=S.position, dur=S.duration, ended=S.ended, open=S.open, queue=S.queue, choice=S.choice,
+    local report = {night=S.night==true, deband=S.deband or 0, timer=S.timer, closeApp=S.closeApp, pos=S.position, dur=S.duration, ended=S.ended, open=S.open, queue=S.queue, choice=S.choice,
         live=S.live, paused=S.pause, elapsed=elapsed, played=played, draft=S.draft, buffering=S.starved == true, hideDiscord=S.hideDiscord,
         changed=S.changed, remember=S.remember, forget=S.forget, sub=S.external, info=S.info, fullscreen=S.fullscreen,
         delay=S.new_delay, marks=S.new_marks, defects=S.defects, volume=S.volume, speed=S.own_speed or S.speed, fps=S.fps}

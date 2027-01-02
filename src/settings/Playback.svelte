@@ -67,6 +67,7 @@
         })}
       </span>
     </label>
+    <Toggle name="night" title={t('player.tools.night')} note={t('player.tools.nightNote')} />
     <SpeedControl bind:value={prefs.speed} />
   </section>
 </div>

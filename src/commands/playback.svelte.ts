@@ -22,6 +22,10 @@ import { follows, leftPlayer, share } from './room.svelte'
 import { otherVersion } from './sound'
 
 type Outcome = {
+  night: boolean
+  deband: number
+  timer: { deadline: number; action: string } | null
+  closeApp: boolean
   open: number | null
   queue: number[]
   stopped: number | null
@@ -130,6 +134,7 @@ function options(
     fullscreen: carried.fullscreen ?? prefs.fullscreen,
     volume: carried.volume ?? prefs.volume,
     speed: carried.speed ?? prefs.speed,
+    timer: carried.timer ?? undefined,
     fps: carried.fps ?? prefs.fps,
     // An empty one only opens the chat.
     draft: room === undefined ? undefined : (carried.draft ?? undefined),
@@ -223,6 +228,12 @@ export async function play(media: Media, start: Start = {}) {
       const together = start.room !== undefined
       start = { hidden: start.hidden, hideDiscord: result.hideDiscord, alone: start.alone }
       carried = result
+      preferences.saved.night = result.night
+      preferences.saved.deband = result.deband
+      if (result.closeApp) {
+        playback.finished = undefined
+        break
+      }
       if (result.stopped !== null) {
         Object.assign(interrupted, { at: result.stopped, same: start, room: together })
         dialogs.show('interrupted', { m })
@@ -247,7 +258,8 @@ export async function play(media: Media, start: Start = {}) {
       playback.room = undefined
     }
     notices.busy = ''
-    if (!dialogs.element.open) router.focusEpisode(last)
+    if (carried.closeApp) await win?.close()
+    else if (!dialogs.element.open) router.focusEpisode(last)
   }
 }
 export const playOrLocate = (m: Media) => (library.unavailable(m) ? locate(m) : play(m))

@@ -80,4 +80,14 @@ function cards.fluid()
         {size=16, icon=card.open and G.down or G.right})
     W.button('card:ok', x+a-124, y+b-48, 102, 34, t('smooth.ok'), function() S.card = nil end, {size=16, fill=C.soft})
 end
+function cards.power()
+    local card, C = S.card, T.C
+    local x,y = (D.w-344)/2,(D.h-160)/2
+    D.rect(0,0,D.w,D.h,'090812',112)
+    W.box(x,y,344,160)
+    D.glyph(x+32,y+33,G.clock,21,C.accent,4)
+    D.label(x+64,y+33,t(('tools.'..card.action)),20,C.fg,4)
+    D.label(x+24,y+72,t('tools.countdown',{n=math.max(0,math.ceil(card.until_time-B.now()))}),16,C.dim,4,T.TEXT)
+    W.button('card:cancel',x+24,y+100,296,38,t('tools.cancel'),require('comfort').cancel,{fill=C.solid,color=C.solid_fg})
+end
 return cards

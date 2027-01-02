@@ -4,6 +4,7 @@ local T = require 'theme'
 local D = require 'draw'
 local W = require 'widgets'
 local A = require 'actions'
+local comfort = require 'comfort'
 local tracks = require 'tracks'
 local image = require 'image'
 local lossless = require 'lossless'
@@ -30,13 +31,14 @@ end
 function M.close()
     hide_photos({})
     if S.drag and S.drag.id == SPEED_SLIDER then S.drag = nil; S.save() end
+    if S.panel == 'timer' then comfort.action='pause'; comfort.at_end=true end
     if S.panel == 'smooth' then image.stop_compare() elseif S.panel == 'lines' then lines.stop() end
     S.scroll_view = nil
     S.panel, S.scroll, S.rows, S.sure = nil, 0, nil, nil
     S.focus, S.follow, S.parent, S.keyboard = nil, nil, nil, nil
     S.dirty = true
 end
-local TITLES = {cast=t('titles.cast'),picture=t('titles.picture'), tracks=t('bar.tracks'), doubt=t('tracks.subtitles'), more=t('titles.more'), speed=t('titles.speed'), smooth=t('titles.smooth'),
+local TITLES = {captures=t('tools.captures'), timer=t('tools.timer'), secondary=t('tools.second'),cast=t('titles.cast'),picture=t('titles.picture'), tracks=t('bar.tracks'), doubt=t('tracks.subtitles'), more=t('titles.more'), speed=t('titles.speed'), smooth=t('titles.smooth'),
     diagnosis=t('titles.diagnosis'), help=t('titles.help'), list=t('titles.list'), marks=t('titles.marks'), lines=t('titles.lines'),
     scale=t('titles.scale'), tune=t('titles.tune'), lsfg='Lossless Scaling', room=t('titles.room')}
 function M.open(name)
@@ -84,42 +86,60 @@ local function sync_rows(rows)
     end
 end
 function panels.tracks()
-    local rows = {W.section(t('tracks.audio'), G.volume)}
-    for _, track in ipairs(tracks.list('audio')) do
+    local audio = tracks.list('audio')
+    local head = W.section(t('tracks.audio'), G.volume)
+    if #audio > 0 then
+        local draw = head.draw
+        head.id, head.name = 'panel:night', t('tools.night')
+        head.fn = function() comfort.night(not S.night) end
+        head.draw = function(x,y,a)
+            draw(x,y,a)
+            W.checkbox(head.id,x+a-180,y+head.h/2,158,head.name,S.night,head.fn)
+        end
+    end
+    local rows = {head}
+    for _, track in ipairs(audio) do
         rows[#rows+1] = W.row('panel:a'..track.id, tracks.label(track), function() A.pick(track) end, {on=track.selected})
     end
     if #rows == 1 then rows[2] = W.fact(t('tracks.noAudio'), '') end
     rows[#rows+1] = W.gap
+    local subs = tracks.list('sub')
     rows[#rows+1] = W.section(t('tracks.subtitles'), G.cc)
     local doubts = {}
     for i, track in ipairs(tracks.ambiguous()) do doubts[track.id] = i end
-    for _, track in ipairs(tracks.list('sub')) do
+    for _, track in ipairs(subs) do
         local text = tracks.label(track)
         if doubts[track.id] and (track.title or '') == '' then text = text..'  '..t('tracks.number', {n=doubts[track.id]}) end
         local original = track.title
         local note = original and original ~= '' and not text:find(original, 1, true) and B.fit(original, 60) or nil
-        rows[#rows+1] = W.row('panel:s'..track.id, text, function() A.pick(track) end, {on=track.selected, note=note, h=note and 50 or nil})
+        rows[#rows+1] = W.row('panel:s'..track.id, text, function() A.pick(track) end, {on=tostring(track.id)==mp.get_property('sid'), note=note, h=note and 50 or nil})
     end
     rows[#rows+1] = W.row('panel:off', t('tracks.off'), A.subs_off, {on=mp.get_property('sid') == 'no'})
     if next(doubts) then
         rows[#rows+1] = W.row('panel:doubt', t('tracks.try'), submenu('doubt'), {icon=G.question, arrow=true})
     end
     rows[#rows+1] = W.row('panel:add', t('tracks.add'), A.add_subtitle, {icon=G.add})
+    if #subs>1 and mp.get_property('sid')~='no' then
+        rows[#rows+1] = W.row('panel:dual', TITLES.secondary, submenu('secondary'),
+            {icon=G.cc,arrow=true,value=mp.get_property('secondary-sid','no')~='no' and t('tools.active') or nil})
+    end
     sync_rows(rows)
     list(356, rows, function(x, y, a)
         W.checkbox('panel:remember', x+18, y, a-40, t('actions.remember'), S.remember, A.toggle_remember)
     end)
 end
+function panels.secondary() comfort.secondary(M,W,tracks) end
 function panels.doubt()
     local found = tracks.ambiguous()
     if #found == 0 then M.open('tracks'); return end
     local rows, current = {}, 1
     local language = tracks.language(found[1])
     for i, track in ipairs(found) do
-        if track.selected then current = i end
+        if tostring(track.id)==mp.get_property('sid') then current = i end
         local detail = track.external and B.filename(track['external-filename'] or track.title or '')
             or (track.codec or '')..'  '..t('doubt.number', {n=track.id})
         rows[i] = W.row('panel:try'..i, (tracks.NAMES[language] or t('tracks.subtitles'))..'  '..t('tracks.number', {n=i}), function()
+            if tostring(track.id)==mp.get_property('secondary-sid') then comfort.second() end
             mp.set_property('sid', tostring(track.id))
         end, {note=t(track.selected and 'doubt.trying' or 'doubt.try')..'  '..detail, h=50, icon=track.selected and G.cc or G.play, on=track.selected})
     end
@@ -192,10 +212,11 @@ function panels.more()
     if room.on or #S.queue > 0 or #(cfg.episodes or {}) > 1 then add('list', G.list, t('more.list'), 'list') end
     if room.on or episode.upcoming() then add('next', G.next, t('actions.next'), episode.next) end
     add('speed', G.speed, TITLES.speed, 'speed', B.rate(S.speed))
+    if not room.on then add('timer', G.clock, TITLES.timer, 'timer', comfort.label()) end
     rows[#rows+1] = W.gap
     add('lines', G.search, TITLES.lines, 'lines')
     add('marks', G.cut, TITLES.marks, 'marks')
-    add('shot', G.camera, t('actions.shot'), A.capture)
+    add('shot', G.camera, TITLES.captures, 'captures')
     rows[#rows+1] = W.gap
     add('full', S.fullscreen and G.window or G.full, t(S.fullscreen and 'actions.exitFullScreen' or 'actions.fullScreen'), window.fullscreen)
     add('float', G.float, t('actions.float'), window.float)
@@ -210,12 +231,57 @@ function panels.more()
     add('help', G.help, TITLES.help, 'help')
     list(320, rows)
 end
+function panels.captures()
+    local rows = {}
+    local add = menu(rows, D.h < 520 and 35 or 44)
+    if not cfg.private then
+        add('favorite', G.flag, t('tools.favorite'), A.favorite)
+        rows[#rows+1] = W.gap
+    end
+    add('copy', G.copy, t('tools.copy'), function() A.copy(false) end)
+    add('clean', G.copy, t('tools.clean'), function() A.copy(true) end)
+    add('save', G.camera, t('tools.png'), A.capture)
+    list(350,rows)
+end
+function panels.timer()
+    local rows = {}
+    if S.timer then
+        rows[1] = W.fact(t(('tools.'..S.timer.action)),comfort.label())
+        rows[2] = W.row('panel:cancel',t('tools.cancel'),comfort.cancel,{icon=G.close})
+    else
+        local actions = {'pause','close','suspend','shutdown'}
+        rows[1] = W.choice('panel:action',t('tools.action'),t(('tools.'..comfort.action)),function(d)
+            for i, value in ipairs(actions) do
+                if value == comfort.action then comfort.action=actions[(i-1+d)%#actions+1]; break end
+            end
+            S.dirty = true
+        end)
+        if comfort.action=='suspend' or comfort.action=='shutdown' then
+            rows[#rows+1] = W.fact(t('tools.warning'),'30 s')
+        end
+        rows[#rows+1] = W.row('panel:end',t('tools.end'),function()
+            comfort.at_end = not comfort.at_end
+        end,{switch=true,on=comfort.at_end,h=38})
+        if not comfort.at_end then
+            rows[#rows+1] = W.stepper('panel:minutes',t('tools.minutes'),tostring(comfort.minutes), function(d)
+                local step = (comfort.minutes<5 or (comfort.minutes==5 and d<0)) and 1 or 5
+                comfort.minutes=math.max(1,math.min(180,comfort.minutes+d*step))
+            end)
+        end
+        rows[#rows+1] = W.gap
+        local start = comfort.at_end and t('tools.enable') or t('tools.start',{n=comfort.minutes})
+        rows[#rows+1] = W.row('panel:start',start,function() comfort.arm(comfort.at_end); M.close() end,{icon=G.clock,h=38})
+    end
+    list(365,rows)
+end
 function panels.picture()
     local rows = {}
     local add = menu(rows, 42)
     rows[#rows+1] = W.row('panel:image', TITLES.smooth, submenu('smooth'),
         {h=54, icon=G.moon, arrow=true, note=image.engine()})
     add('scale', G.scale, TITLES.scale, 'scale', scaler.NAMES[scaler.wanted])
+    rows[#rows+1] = W.choice('panel:deband',t('tools.deband'),t(('tools.level'..(S.deband or 0))),
+        function(d) comfort.deband(((S.deband or 0)+d)%4) end)
     rows[#rows+1] = W.gap
     rows[#rows+1] = W.row('panel:fps', t('more.fps'), fps.toggle, {h=42, icon=G.screen, on=S.fps, switch=true})
     add('defect', G.flag, t('defect.mark'), A.defect)

@@ -18,6 +18,9 @@ function M.open(target)
     S.quit()
 end
 function M.go_next()
+    if S.timer and S.timer.deadline and S.timer.deadline <= os.time() then
+        return require('comfort').fire()
+    end
     local up = M.upcoming()
     if up.queued and not room.on then table.remove(S.queue, 1) end
     M.open(up.target)
@@ -131,7 +134,13 @@ local function finished()
     S.ended = true
     S.save()
     local up = M.upcoming()
-    if not up and not room.on then return S.quit() end
+    if S.timer and (not S.timer.deadline or S.timer.deadline <= os.time()) then
+        return require('comfort').fire()
+    end
+    if not up and not room.on then
+        if S.timer then return mp.set_property_bool('pause',true) end
+        return S.quit()
+    end
     require('panels').close()
     S.card = {kind=up and 'next' or 'last', gap=up and up.gap ~= nil, done=true}
     S.dirty = true

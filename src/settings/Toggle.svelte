@@ -23,6 +23,7 @@
       | 'subtitleStyle'
       | 'announce'
       | 'lossless'
+      | 'night'
       | 'fps'
       | 'metadata'
       | 'manualSync'

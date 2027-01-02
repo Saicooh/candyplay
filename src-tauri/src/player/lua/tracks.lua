@@ -17,8 +17,28 @@ local function normalized(title)
 end
 T.PROP = {audio='aid', sub='sid'}
 
+-- mpv does not infer the language of explicitly appended sidecar files.
+local file_codes = {jp='jpn',latam='es-419',latino='es-419',spanish='spa',english='eng',japanese='jpn',
+    castellano='es-es',['español']='spa'}
+local function code(t)
+    if not t.external or t.type~='sub' or (t.lang and t.lang~='' and t.lang~='und') then return t.lang or '' end
+    local file = B.filename(t['external-filename'] or t.title or ''):lower():gsub('%.%w+$','')
+    local tokens = {}
+    for token in file:gmatch('[^%s%._%-%[%]%(%)]+') do tokens[#tokens+1] = token end
+    for i=#tokens,1,-1 do
+        local word = tokens[i]
+        if file_codes[word] then return file_codes[word] end
+        if ISO[word] or T.NAMES[word] then
+            local suffix = tokens[i+1]
+            if suffix and (suffix=='419' or suffix=='mx' or suffix=='la' or suffix=='br') then return word..'-'..suffix end
+            return word
+        end
+        if not B.contains({'419','la','mx','br','full','forced','signs','songs','sdh','cc','default'},word) then break end
+    end
+    return t.lang or ''
+end
 function T.language(t)
-    local l = (t.lang or ''):lower():match('^[^-_]*')
+    local l = code(t):lower():match('^[^-_]*')
     return ISO[l] or l
 end
 function T.signs(t)
@@ -26,7 +46,7 @@ function T.signs(t)
     return t.forced == true or (not has(title, FULL) and has(title, SIGNS))
 end
 function T.region(t)
-    local suffix = (t.lang or ''):lower():match('^[^-_]*[-_]([^-_]+)')
+    local suffix = code(t):lower():match('^[^-_]*[-_]([^-_]+)')
     if T.language(t) == 'spa' then
         local title = normalized(t.title or '')
         if suffix == '419' or suffix == 'la' or suffix == 'mx' or title:find('latin') then return '419' end
@@ -43,14 +63,14 @@ function T.list(kind)
 end
 function T.selected(kind)
     for _, t in ipairs(T.list(kind)) do
-        if t.selected then return t end
+        if t.selected and (kind ~= 'sub' or tostring(t.id) ~= mp.get_property('secondary-sid')) then return t end
     end
 end
 function T.information()
     local list = {}
     for _, kind in ipairs({'audio', 'sub'}) do
         for _, t in ipairs(T.list(kind)) do
-            list[#list+1] = {type=kind, id=t.id, lang=t.lang or '', title=t.title or '', codec=t.codec or '',
+            list[#list+1] = {type=kind, id=t.id, lang=code(t), title=t.title or '', codec=t.codec or '',
                 default=t.default or false, forced=t.forced or false, external=t.external or false,
                 channels=t['demux-channel-count'] or 0}
         end

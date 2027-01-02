@@ -35,16 +35,23 @@ local function area(name, on, x, y, a, b)
     if on then mp.set_mouse_area(x*k, y*k, (x+a)*k, (y+b)*k, name)
     else mp.set_mouse_area(0, 0, 0, 0, name) end
 end
-local subtitle_pos = 100
+local subtitle_pos, secondary_pos = 100, 0
 local function lift_subtitles(visible)
     local lift = visible and (T.skin.bar and 146 or 136) or chat.line() and 78 or 0
     -- Reserve space for subtitles between the panel and timeline in narrow windows.
     W.caption_space = 0
+    local dual = tonumber(mp.get_property('secondary-sid'))
     if visible and S.panel and D.w < 1120 and tonumber(mp.get_property('sid')) then
         lift = T.skin.bar and 104 or 90
-        W.caption_space = math.ceil(D.h*0.18)
+        W.caption_space = math.ceil(D.h*(dual and 0.23 or 0.18))
     end
-    local target = math.floor(100-lift/D.h*100)
+    local target = math.min(S.subPos or 100, math.floor(100-lift/D.h*100))
+    local second = math.max(S.secondPos or 0, visible and math.ceil(72/D.h*100) or 0)
+    if dual and W.caption_space > 0 and second < 45 then second = math.max(0,target-14) end
+    if second ~= secondary_pos and dual then
+        mp.set_property_number('secondary-sub-pos', second)
+        secondary_pos = second
+    end
     if target ~= subtitle_pos then
         mp.set_property_number('sub-pos', target)
         subtitle_pos = target
@@ -173,7 +180,7 @@ function M.draw()
     local pinned = S.panel ~= nil or S.drag ~= nil or S.focus ~= nil or modal
     local remaining = cfg.hide-(now()-S.last)
     local active = pinned or remaining > 0
-    local visible = not (card and (card.kind == 'next' or card.kind == 'last')) and not S.floating and not chat.line() and active
+    local visible = not modal and not S.floating and not chat.line() and active
     M.visible = visible
     if chat.frame() then room.unread = 0 end
     local skip_x, skip_y = chat.edge(30)-SKIP_WIDTH, h-(T.skin.bar and 156 or 140)
@@ -253,7 +260,7 @@ function M.draw()
         end
     end
     local loading = timeline.waiting()
-    if not (room.on and company.front(visible, loading, free)) and loading then
+    if not (room.on and company.front(visible, loading, free)) and loading and not (card and card.kind=='power') then
         local percent = S.starved and mp.get_property_number('cache-buffering-state', 0)
         W.pill(t(percent and 'time.waitingAt' or 'time.waiting', {n=percent}), h/2-19, G.clock)
     end

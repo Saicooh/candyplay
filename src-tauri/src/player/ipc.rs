@@ -16,6 +16,9 @@ pub(super) enum Event {
     Title(String),
     Cast,
     Subtitle,
+    Capture(super::capture::Request),
+    Countdown(String),
+    Power(String),
 }
 
 fn event(line: &[u8]) -> Option<Event> {
@@ -39,6 +42,9 @@ fn event(line: &[u8]) -> Option<Event> {
         "candy-window" => Some(Event::Window(serde_json::from_str(data).ok()?)),
         "candy-title" => Some(Event::Title(serde_json::from_str(data).ok()?)),
         "candy-request-cast" => Some(Event::Cast),
+        "candy-capture" => Some(Event::Capture(serde_json::from_str(data).ok()?)),
+        "candy-countdown" => Some(Event::Countdown(serde_json::from_str(data).ok()?)),
+        "candy-power" => Some(Event::Power(serde_json::from_str(data).ok()?)),
         "candy-subtitle" => Some(Event::Subtitle),
         _ => None,
     }

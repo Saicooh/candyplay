@@ -82,6 +82,14 @@
         {/if}
       </div>
     {/if}
+    <label class="described"
+      ><span>{t('player.tools.deband')}<small>{t('player.tools.debandNote')}</small></span>
+      <select bind:value={prefs.deband}>
+        {#each [0, 1, 2, 3] as const as level}<option value={level}
+            >{t(`player.tools.level${level}`)}</option
+          >{/each}
+      </select>
+    </label>
     <Toggle name="fps" title={t('settings.playback.fps')} />
     <p>
       {beforeKeys}<kbd

@@ -130,6 +130,39 @@ fn check(w: &WebviewWindow) {
             "redimensionar el vídeo",
         );
     }
+    // Exercise a real screenshot and the same scene persistence path as the Lua action.
+    let db = crate::catalog::memory();
+    let id = crate::catalog::upsert(&db, Path::new(&video), None).unwrap();
+    for private in [true, false] {
+        ipc.send_message(
+            json!({"command":["screenshot-to-file","capture.png","video"],"request_id":563}),
+        )
+        .unwrap();
+        wait_for(
+            || {
+                ipc.receive().unwrap().iter().any(|e|matches!(e,ipc::Event::Room(v) if v["request_id"]==563 && v["error"]=="success"))
+            },
+            "capturar el fotograma",
+        );
+        let mark = serde_json::from_value(json!({"target":"scene","at":1.25})).unwrap();
+        let result = crate::player::capture::save(&db, id, w, &session, mark, private);
+        if private {
+            assert!(result.is_err());
+        } else {
+            assert_eq!(result.unwrap(), "scene");
+        }
+        assert_eq!(session.size("capture.png"), 0);
+    }
+    let data: (usize, f64, Vec<u8>) = db
+        .query_row(
+            "SELECT count(*),at,thumbnail FROM scenes WHERE media=?",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!((data.0, data.1), (1, 1.25));
+    let thumb = image::load_from_memory(&data.2).unwrap();
+    assert!(thumb.width() <= 320 && thumb.height() <= 200);
     let original = w.inner_size().unwrap();
     for floating in [true, false] {
         player

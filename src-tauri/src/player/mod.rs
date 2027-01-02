@@ -1,3 +1,4 @@
+mod capture;
 #[cfg(windows)]
 mod discord;
 mod display;
@@ -10,6 +11,7 @@ mod progress;
 mod room_test;
 mod scaler;
 mod session;
+mod sidecars;
 mod store;
 mod system;
 
@@ -96,6 +98,13 @@ impl Target {
 }
 #[derive(Deserialize)]
 struct Report {
+    #[serde(default)]
+    night: bool,
+    #[serde(default)]
+    deband: u8,
+    timer: Option<Value>,
+    #[serde(default, rename = "closeApp")]
+    close_app: bool,
     pos: f64,
     dur: f64,
     #[serde(default)]
@@ -137,6 +146,11 @@ struct Report {
 }
 #[derive(Serialize)]
 pub struct Outcome {
+    night: bool,
+    deband: u8,
+    timer: Option<Value>,
+    #[serde(rename = "closeApp")]
+    close_app: bool,
     /// Next episode to play before returning to the library.
     pub open: Option<i64>,
     queue: Vec<i64>,
@@ -162,9 +176,7 @@ pub fn inspect(db: &Connection, base: &Path, id: i64) -> Result<()> {
     let session = Session::new(base)?;
     let mut cmd = session.background(&json!({"probe": true}), Path::new(&path))?;
     cmd.args(["--ao=null", "--pause", "--hwdec=no"]);
-    if let Some(sub) = sub {
-        cmd.arg(format!("--sub-files-append={sub}"));
-    }
+    sidecars::add(&mut cmd, Path::new(&path), sub.as_deref());
     let mut child = Worker::spawn(cmd.arg("--").arg(path))?;
     let start = Instant::now();
     while child.try_wait().map_err(err)?.is_none() {
@@ -357,9 +369,7 @@ fn watch(
     if joined {
         follow_room(&mut cmd, remote);
     }
-    if let Some(sub) = e.sub.as_ref().filter(|s| Path::new(s).is_file()) {
-        cmd.arg(format!("--sub-files-append={sub}"));
-    }
+    sidecars::add(&mut cmd, video, e.sub.as_deref());
     if let Ok(pictures) = window.path().picture_dir() {
         cmd.arg(format!(
             "--screenshot-dir={}",
@@ -380,6 +390,7 @@ fn watch(
         .and_then(|client| discord::Presence::new(e, opts, client))
         .map(|p| p.thumbnails(opts, window.state::<crate::Library>().dir().join("frames")));
     let mut progress = progress::Progress::new(id, e, opts, joined);
+    let mut countdown = None;
     let mut guide = opts
         .rest
         .get("guideToken")
@@ -431,6 +442,38 @@ fn watch(
                 ipc::Event::Window(view) if exit.is_none() => player.view(view)?,
                 ipc::Event::Title(text) if exit.is_none() => {
                     let _ = window.set_title(&text);
+                }
+                ipc::Event::Capture(request) => {
+                    let result = capture::save(db, id, window, &session, request, opts.private)
+                        .unwrap_or("failed");
+                    if exit.is_none() {
+                        let _ = ipc.send(json!([
+                            "script-message-to",
+                            "candy",
+                            "candy-captured",
+                            result
+                        ]));
+                    }
+                }
+                ipc::Event::Countdown(action) if !joined && exit.is_none() => {
+                    countdown = None;
+                    if matches!(action.as_str(), "shutdown" | "suspend") {
+                        let _ = window.unminimize();
+                        let _ = window.set_focus();
+                        countdown = Some((action, Instant::now()));
+                    }
+                }
+                #[cfg(windows)]
+                ipc::Event::Power(action) if !joined && exit.is_none() => {
+                    // No system action after a stalled IPC loop or a missing countdown.
+                    let elapsed = countdown
+                        .take()
+                        .filter(|(kind, _)| kind == &action)
+                        .map(|(_, start)| start.elapsed().as_secs());
+                    if !matches!(elapsed, Some(29..=35)) || !capture::power(&action) {
+                        let _ =
+                            ipc.send(json!(["script-message-to", "candy", "candy-power-error"]));
+                    }
                 }
                 ipc::Event::Subtitle if exit.is_none() => {
                     let picked = subtitle_dialog(&e.path).set_parent(window).pick_file();
@@ -521,6 +564,10 @@ pub fn run(db: &Connection, window: WebviewWindow, id: i64, opts: Options) -> Re
         absent(db, id)?;
     }
     Ok(Outcome {
+        night: r.night,
+        deband: r.deband,
+        timer: r.timer,
+        close_app: r.close_app && success,
         open: r
             .open
             .as_ref()
@@ -631,6 +678,14 @@ mod tests {
             })
             .unwrap();
         assert_eq!(seconds, 2.);
+        let daily: f64 = db
+            .query_row(
+                "SELECT SUM(seconds) FROM watch_days WHERE day=date('now','localtime') AND media=?",
+                [a],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(daily, 2.);
         r.elapsed = 0.;
         let saved = store::load(&db, a, false).unwrap();
         assert_eq!((saved.watched, saved.position), (false, 960.));

@@ -36,7 +36,7 @@ fi
     --disable-protocols --enable-protocol=file \
     --disable-demuxer=concat,dash,hls,imf,mlv \
     --disable-indevs --disable-outdevs --enable-indev=lavfi \
-    --disable-filters --enable-filter=aformat,anull,anullsrc,aresample,atempo,bwdif,colorspace,crop,format,fps \
+    --disable-filters --enable-filter=acompressor,aformat,anull,anullsrc,aresample,atempo,bwdif,colorspace,crop,format,fps \
     --enable-filter=hflip,null,pad,pan,rotate,scale,setsar,testsrc2,transpose,vflip,volume,yadif
 # Keep diagnostics visible and preserve make's exit status via pipefail.
 make -j"$(nproc)" 2>&1 >/dev/null | tee "$work/ffmpeg.log" >&2

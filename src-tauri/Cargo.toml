@@ -34,7 +34,7 @@ windows = { version = "0.62", features = ["Data_Xml_Dom", "UI_Notifications", "F
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }
 tokio-tungstenite = { version = "0.30", features = ["native-tls"] }
 tokio = { version = "1", features = ["io-util", "macros", "net", "sync", "time"] }
-windows-sys = { version = "0.61", features = ["Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_System_JobObjects", "Win32_Storage_FileSystem", "Win32_System_Pipes", "Win32_System_RemoteDesktop", "Win32_System_Threading"] }
+windows-sys = { version = "0.61", features = ["Win32_System_DataExchange", "Win32_System_Memory", "Win32_System_Power", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_Security_Credentials", "Win32_System_Registry", "Win32_System_JobObjects", "Win32_Storage_FileSystem", "Win32_System_Pipes", "Win32_System_RemoteDesktop", "Win32_System_Threading"] }
 [features]
 custom-protocol = ["tauri/custom-protocol"]
 [profile.dev]
