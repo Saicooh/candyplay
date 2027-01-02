@@ -42,3 +42,4 @@ The comparisons have no audio. Candyplay’s GPL license does not cover the foot
 
 - [The Disastrous Life of Saiki K.](https://www.saikikusuo.com/season1/), season 1, episode 1. © 麻生周一／集英社・PK学園
 - [“Ao no Sumika,” the first opening of Jujutsu Kaisen Season 2](https://jujutsukaisen.jp/news/20230707_02.php), published by TOHO animation. © Gege Akutami / Shueisha, JUJUTSU KAISEN Project.
+- [The Wind Rises](https://www.ghibli.jp/works/kazetachinu/), in the 1.1.0 **What’s new** comparison. © 2013 Hayao Miyazaki/Studio Ghibli, NDHDMTK

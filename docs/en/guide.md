@@ -42,13 +42,27 @@ If you've already watched part of a series, open the menu of the last episode yo
 
 To use your own images, save `poster.jpg`, `banner.jpg` or `logo.png` in the folder with your videos. Candyplay shows them instead of the ones it downloads.
 
-**History** lists what you've watched. You can back up or restore your progress there.
+**History** lists what you've watched. You can back up or restore your library there.
+
+### Collections, scenes and watch order
+
+Open **Library → Collections and scenes → New collection**. Choose **Manual** to pick shows or **Smart** to save filters. For example, set a limit of 12 local episodes and pick the status for shows you haven't started yet. The selection updates with your library. You can also filter by genre when that information is available.
+
+In **Favorite scenes**, click a thumbnail to jump back to the saved moment. Use the pencil to add or change a note. Deleting a scene or collection keeps your videos.
+
+Open **Watch order** in a show's menu to see what's next and what's missing. Use **Add from library** to include movies and specials. In **Customize**, use the arrows to move titles and save a separate chronology if you know the story order.
+
+Release order puts undated titles last. With metadata enabled and a linked show, **Find related titles on AniList** sends the AniList IDs of the linked titles in this order to AniList to look up dates and relationships. You can arrange everything by hand without sending that request.
+
+### My year in anime
+
+Open **My lists → Statistics** and choose **My library** if you have connected accounts. Pick a year and hover over a day to see minutes watched. The calendar uses daily activity recorded from this version onward and excludes private sessions. **Save card** creates a local PNG you can share yourself.
 
 ### Automatic backups
 
 Candyplay backs up your library once a day while it is open, and the first time you open it with a new version. It keeps the backups from the last few days and some from earlier weeks in `%LOCALAPPDATA%\cl.jesscandy.candyplay\backups`. They don't include covers you chose yourself.
 
-To recover your progress, select **Restore a backup** in **History** and choose one. You'll see how many episodes change before you confirm. If the library file is damaged or missing, Candyplay shows the backups when it opens.
+To recover your progress, select **Restore a backup** in **History** and choose one. Your collections, watch orders, favorite scenes and daily activity come back too. You'll see what changes before you confirm. If the library file is damaged or missing, Candyplay shows the backups when it opens.
 
 The backups are on the same disk as your library. To keep one somewhere else, select **Save a backup** in **History**.
 
@@ -111,7 +125,15 @@ With **Hide spoilers** on, the timeline only shows thumbnails up to the furthest
 
 To change the speed, open **More options → Speed** and drag the slider between 0.5× and 2×. The **−** and **+** buttons and the mouse wheel move it in steps of 0.05×. For steps of 0.01×, press `Tab` when the panel opens and use the arrow keys. You can save a starting speed in **Settings → Playback**.
 
+### Sound and picture
+
+Press `S` and turn on **Night mode** to soften sudden jumps in volume. Under **More options → Picture and performance → Smooth gradients**, pick a strength to reduce color bands in skies and shadows.
+
 ### Subtitles
+
+Put subtitles next to the video or in a subfolder named `Sub`, `Subs`, `Subtitles`, `Subtítulos` or `Subtitulos`. Use the video name with an optional language tag. For example, for `Show - 01.mkv` you can use `Subs/Show - 01.es.srt` and `Subs/Show - 01.en.srt`. Candyplay skips ambiguous matches.
+
+With one subtitle track active and another available, press `S` and open **Second subtitle**. Choose a track to reveal two independent position controls. The second track starts at the top to leave room for the first.
 
 In the same panel you can load a subtitle file with **Add external file** and move the subtitles forward or back with **Sync**. If other files in the series come from the same release group, Candyplay offers to use that timing for all of them.
 
@@ -134,6 +156,12 @@ You can also mark the start and end yourself by pressing `K` in the player. Your
 When an episode ends, Candyplay shows you the next one, or tells you which one is missing. Turn on **Play the next episode** in **Settings → Playback** to start it after an 8-second countdown.
 
 To choose your own order, use **Add to queue** in the episode menu or drop videos onto the player. The queue is cleared when you close Candyplay. To keep it, open the queue, enter a name and choose **Save playlist**. Later you can load a playlist, append it to your queue or rename it. If a file is missing, the rest of the playlist is still available.
+
+### Sleep timer and screenshots
+
+When watching on your own, open **More options → Sleep timer**. Choose to pause or close Candyplay when the episode ends, before the next one starts. Turn off **At the end of this episode** to set a number of minutes instead. If you choose to put the PC to sleep or shut it down, you have 30 seconds to cancel with `Esc`.
+
+In **More options → Captures and scenes**, copy the frame with or without subtitles or save a PNG with `C`. **Save favorite scene** keeps a thumbnail and timestamp in your library. This option is hidden during private playback.
 
 ### Play without history
 
@@ -176,6 +204,18 @@ Rooms use Candyplay's server by default. To use [your own server](../../server/R
 In **Options**, whoever runs the room decides whether the code is enough to get in or each person needs approval, and who controls the video. Before the episode starts they can also turn on **Start when everyone is ready**, and it will wait until each person presses **I can start now**.
 
 If Candyplay can't find the episode in your library, you can pick the file yourself. If your copy has a different length from the group's, Candyplay tells you, because you may not stay in step.
+
+In **Room queue**, press **Add episodes**, pick episodes from one or more series and press **Done**. When the current episode ends, the first one in the queue plays next. Drag episodes or use the arrows to reorder them, remove them or check who added them. Your personal queue stays intact. The host can choose **Options → Who can edit the queue**.
+
+Press the count next to an episode to see who has a copy. Candyplay automatically tells the group which queued episodes are available in your visible library. This information is encrypted. File paths stay on your PC. If you hide a series, its episodes stop counting as available.
+
+In **Options**, the host can turn on **Pause when someone disconnects** and **Pause when someone closes the player** separately. Both are off by default. With **Resume when everyone returns**, the group waits up to 60 seconds by default. You can set the limit to anything from 5 to 300 seconds. When time runs out, playback continues if anyone is ready. A manual pause lasts until someone presses play.
+
+If your copy has two extra seconds of intro, for example, press `J` and set **My video offset** to +2 s. You can adjust it in steps of 0.1 or 1 second and reset it to zero. This only affects your copy and resets when you close the file or change episodes.
+
+If someone jumps to the wrong spot, you have eight seconds to press **Undo seek** on the video. You can also open `J` or press **Undo last seek** in the room while it's still the last seek in that episode. Anyone who can control playback can undo it.
+
+Update Candyplay and the room server to use the queue, automatic pauses and undo. People on older versions may appear as **Unconfirmed** in the queue.
 
 The chat and the reactions are in the player. Press `Y` to open the chat and write. `Enter` sends the message and `Esc` closes the chat. While it is open, the controls only appear when you move the mouse to the top or bottom edge. Keys `1` to `6` send reactions, and repeating one adds to its count. To change those six, click the icon next to them in the chat or **Reactions** in **Watch together**. Only people with version 1.0.2 or later see the new ones. Press `J` to see who is there or copy the code. Closing the player doesn't take you out of the room, and you can go back to the episode.
 

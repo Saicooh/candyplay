@@ -8,7 +8,6 @@ const changelog = readFileSync('CHANGELOG.md', 'utf8')
 const versions = [...changelog.matchAll(/^## (\S+)/gm)].map((m) => m[1])
 const es = releaseNotes(changelog, 'es-CL')
 const en = releaseNotes(changelog, 'en-US')
-const grouped = versions.indexOf('1.0.2') + 1
 
 test('El aviso automático no aparece en una instalación nueva ni se repite al reiniciar', () => {
   assert.deepEqual(pendingNews(null, true), [])
@@ -61,11 +60,6 @@ test('El historial incluye todas las notas en el idioma elegido, incluso antes d
     )
     assert.ok(archive.every((entry) => entry.sections.length > 0))
     assert.ok(archive.flatMap((entry) => entry.sections).every((section) => section.changes.length > 0))
-    for (const { summary, sections } of archive.slice(grouped)) {
-      assert.equal(summary, '')
-      assert.equal(sections.length, 1)
-      assert.equal(sections[0].title, '')
-    }
   }
   assert.match(
     es.find((entry) => entry.version === '0.3.0').sections[0].changes[0],
@@ -80,15 +74,14 @@ test('El historial incluye todas las notas en el idioma elegido, incluso antes d
   assert.deepEqual(sections.flatMap((section) => section.changes).sort(), all.sort())
 })
 
-test('Desde la 1.0.2 las notas tienen resumen y categorías equivalentes en ambos idiomas', () => {
+test('Todas las versiones tienen resumen y categorías equivalentes en ambos idiomas', () => {
   const categories = new Map([
     ['✨ Novedades', '✨ New features'],
     ['🎨 Mejoras', '🎨 Improvements'],
     ['🐛 Correcciones', '🐛 Fixes'],
     ['🔒 Privacidad y compatibilidad', '🔒 Privacy and compatibility'],
   ])
-  assert.ok(grouped > 0)
-  for (const [i, entry] of es.slice(0, grouped).entries()) {
+  for (const [i, entry] of es.entries()) {
     for (const notes of [entry, en[i]]) {
       assert.ok(notes.summary && !notes.summary.includes('\n'), notes.version)
       assert.doesNotMatch(notes.summary, /setup\.exe/)
@@ -113,7 +106,7 @@ test('Desde la 1.0.2 las notas tienen resumen y categorías equivalentes en ambo
 })
 
 test('El instalador cierra cada idioma y la comparación enlaza la versión anterior', () => {
-  const blocks = changelog.split(/^## /m).slice(1, grouped + 1)
+  const blocks = changelog.split(/^## /m).slice(1)
   for (const [i, release] of blocks.entries()) {
     const [header, english, spanish] = release.trim().split(/^### /m)
     assert.match(header.trim(), /^\d+\.\d+\.\d+ — \d{4}-\d{2}-\d{2}$/)
@@ -122,6 +115,7 @@ test('El instalador cierra cada idioma y la comparación enlaza la versión ante
     for (const block of [english, text]) {
       assert.ok(block.trim().split('\n').at(-1).includes(`Candyplay_${versions[i]}_x64-setup.exe`))
     }
-    assert.ok(link.endsWith(`/compare/v${versions[i + 1]}...v${versions[i]})`))
+    const previous = versions[i + 1] ?? '0.2.0'
+    assert.ok(link.endsWith(`/compare/v${previous}...v${versions[i]})`))
   }
 })

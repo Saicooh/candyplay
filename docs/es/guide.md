@@ -42,13 +42,27 @@ Si ya viste parte de una serie, abre el menú del último episodio que viste y e
 
 Para usar tus propias imágenes, guarda `poster.jpg`, `banner.jpg` o `logo.png` en la carpeta de los vídeos. Candyplay las mostrará en lugar de las descargadas.
 
-En **Historial** puedes consultar lo que viste y guardar o restaurar una copia de tu progreso.
+En **Historial** puedes consultar lo que viste y guardar o restaurar una copia de tu biblioteca.
+
+### Colecciones, escenas y orden de visionado
+
+En **Biblioteca → Colecciones y escenas → Crear colección**, elige **Manual** para reunir series o **Inteligente** para guardar filtros. Por ejemplo, combina el estado **Pendientes** con un máximo de 12 episodios locales. La selección se actualiza con tu biblioteca. También puedes filtrar por género si tienes esos datos.
+
+En **Escenas favoritas**, pulsa una miniatura para volver al instante guardado. Usa el lápiz para añadir o cambiar la nota. Borrar una escena o una colección conserva los vídeos.
+
+Abre **Orden de visionado** en el menú de una serie. Verás qué sigue y qué falta. Usa **Añadir de mi biblioteca** para intercalar películas y especiales. En **Personalizar** puedes mover las obras con las flechas y guardar una cronología aparte si conoces el orden de la historia.
+
+El orden de emisión deja al final las obras sin fecha. Si tienes los metadatos activos y la serie está vinculada, **Buscar relacionadas en AniList** envía a AniList los identificadores de las obras vinculadas de este orden para consultar fechas y relaciones. Puedes organizarlo todo a mano sin hacer esa consulta.
+
+### Mi año en anime
+
+Abre **Mis listas → Estadísticas** y, si tienes cuentas conectadas, elige **Mi biblioteca**. Selecciona el año y pasa el puntero sobre un día para ver los minutos. El mapa usa la actividad diaria registrada desde esta versión y excluye las sesiones sin historial. **Guardar tarjeta** crea un PNG local que puedes compartir tú.
 
 ### Copias automáticas
 
 Candyplay copia tu biblioteca una vez al día mientras está abierto y la primera vez que la abres con una versión nueva. Conserva las copias de los últimos días y algunas de las semanas anteriores en `%LOCALAPPDATA%\cl.jesscandy.candyplay\backups`. No incluyen las portadas que hayas elegido.
 
-Para recuperar tu progreso, pulsa **Restaurar una copia** en **Historial** y elige una. Antes de confirmar verás cuántos episodios cambian. Si el archivo de la biblioteca se daña o desaparece, Candyplay te muestra las copias al abrirse.
+Para recuperar tu progreso, pulsa **Restaurar una copia** en **Historial** y elige una. También vuelven tus colecciones, órdenes de visionado, escenas favoritas y actividad diaria. Antes de confirmar verás qué cambia. Si el archivo de la biblioteca se daña o desaparece, Candyplay te muestra las copias al abrirse.
 
 Las copias están en el mismo disco que la biblioteca. Para guardar una en otro sitio, pulsa **Guardar una copia** en **Historial**.
 
@@ -111,7 +125,15 @@ Con **Ocultar spoilers**, la barra de tiempo muestra miniaturas solo hasta el pu
 
 Para cambiar la velocidad, abre **Más opciones → Velocidad** y arrastra el deslizador entre 0,5× y 2×. Los botones **−** y **+** y la rueda del ratón avanzan en pasos de 0,05×. Para ajustar de 0,01× en 0,01×, pulsa `Tab` al abrir el panel y usa las flechas. Puedes guardar la velocidad inicial en **Ajustes → Reproducción**.
 
+### Sonido e imagen
+
+Pulsa `S` y activa **Modo noche** para suavizar los cambios bruscos de volumen. En **Más opciones → Imagen y rendimiento → Suavizar degradados**, elige una intensidad para reducir las bandas de color en cielos y sombras.
+
 ### Subtítulos
+
+Deja los subtítulos junto al vídeo o en una subcarpeta llamada `Sub`, `Subs`, `Subtitles`, `Subtítulos` o `Subtitulos`. Usa el nombre del vídeo y, si quieres, el idioma. Por ejemplo, para `Serie - 01.mkv` puedes guardar `Subs/Serie - 01.es.srt` y `Subs/Serie - 01.en.srt`. Candyplay descarta las coincidencias dudosas.
+
+Con una pista activa y otra disponible, pulsa `S` y abre **Segunda pista**. Al elegirla aparecen dos controles de posición independientes. La segunda empieza arriba para dejar sitio a la principal.
 
 En el mismo panel puedes cargar un archivo de subtítulos con **Añadir archivo externo** y adelantarlos o retrasarlos con **Sincronía**. Si hay más archivos del mismo grupo en la serie, Candyplay te ofrece usar ese ajuste en todos.
 
@@ -134,6 +156,12 @@ También puedes marcar tú el inicio y el final si pulsas `K` en el reproductor.
 Al terminar un episodio, Candyplay te muestra el siguiente o te avisa de cuál falta. Activa **Reproducir el siguiente episodio** en **Ajustes → Reproducción** para que empiece tras una cuenta atrás de 8 segundos.
 
 Para elegir tu propio orden, usa **Añadir a la cola** en el menú del episodio o arrastra vídeos al reproductor. La cola se vacía al cerrar Candyplay. Para conservarla, abre la cola, escribe un nombre y pulsa **Guardar lista**. Puedes cargarla en otra sesión, añadirla al final de la cola o cambiarle el nombre. Si falta algún archivo, podrás recuperar el resto.
+
+### Temporizador y capturas
+
+Cuando veas un vídeo a solas, abre **Más opciones → Temporizador**. Elige pausar o cerrar Candyplay al terminar el episodio, antes de que empiece el siguiente. Desactiva **Al terminar este episodio** para elegir los minutos. Si eliges suspender o apagar el PC, tendrás 30 segundos para cancelar con `Esc`.
+
+En **Más opciones → Capturas y escenas** puedes copiar el fotograma con o sin subtítulos o guardarlo en PNG con `C`. **Guardar escena favorita** conserva una miniatura y el minuto en la biblioteca. Esta opción se oculta al reproducir sin historial.
 
 ### Reproducir sin historial
 
@@ -176,6 +204,18 @@ Las salas usan el servidor de Candyplay por defecto. Para usar [tu propio servid
 En **Opciones**, quien lleva la sala decide si basta con el código para entrar o si tiene que aceptar a cada persona, y quién controla el vídeo. Antes de empezar también puede activar **Empezar cuando todos avisen**. Entonces el episodio espera a que cada persona pulse **Ya puedo empezar**.
 
 Si Candyplay no encuentra el episodio en tu biblioteca, puedes elegir el archivo a mano. Si tu copia dura distinto que la del grupo, Candyplay te avisa, porque puede que no vayan a la par.
+
+En **Cola de la sala**, pulsa **Añadir episodios**, elige capítulos de una o varias series y pulsa **Listo**. Al terminar el episodio se reproduce el primero de la cola. Puedes cambiar el orden arrastrando o con las flechas, quitar episodios y ver quién los añadió. Tu cola personal se conserva. Quien lleva la sala elige **Opciones → Quién puede editar la cola**.
+
+Pulsa el contador de cada episodio para ver quién tiene una copia. Candyplay indica automáticamente al grupo qué episodios de la cola encuentra disponibles en tu biblioteca visible. Esta información viaja cifrada. Las rutas de tus archivos se quedan en tu PC. Si ocultas una serie, sus episodios dejan de contar como disponibles.
+
+En **Opciones**, quien lleva la sala puede activar **Pausar si alguien se desconecta** y **Pausar si alguien cierra el reproductor** por separado. Ambas vienen desactivadas. Con **Reanudar cuando todos vuelvan**, el grupo espera hasta 60 segundos de forma predeterminada. Puedes ajustar la espera entre 5 y 300 segundos. Al cumplirse el plazo, la reproducción sigue si hay alguien listo. Una pausa manual se mantiene hasta que alguien pulse reproducir.
+
+Si tu copia tiene, por ejemplo, dos segundos más de introducción, pulsa `J` y pon **Desfase de mi vídeo** en +2 s. Puedes ajustar el desfase en pasos de 0,1 o 1 segundo y volver a cero. Solo afecta a tu copia y se borra al cerrar el archivo o cambiar de episodio.
+
+Si alguien salta a otro punto por error, tienes ocho segundos para pulsar **Deshacer salto** en el vídeo. También puedes abrir `J` o pulsar **Deshacer el último salto** en la sala mientras siga siendo el último salto de ese episodio. Puede hacerlo cualquiera con permiso para controlar el vídeo.
+
+Para usar la cola, las pausas automáticas y el botón de deshacer, actualiza Candyplay y el servidor de la sala. Las personas con versiones anteriores pueden aparecer como **Sin confirmar** en la cola.
 
 El chat y las reacciones están en el reproductor. Pulsa `Y` para abrir el chat y escribir. `Intro` envía el mensaje y `Esc` cierra el chat. Mientras está abierto, los controles solo aparecen si llevas el ratón al borde de arriba o al de abajo. Con las teclas del `1` al `6` envías reacciones, y si repites la misma se acumulan. Para cambiar esas seis, pulsa el icono que hay a su lado en el chat o **Reacciones** en **Ver en grupo**. Las nuevas solo las ve quien tenga la 1.0.2 o una versión posterior. Pulsa `J` para ver quién está o copiar el código. Si cierras el reproductor sigues en la sala y puedes volver al episodio.
 

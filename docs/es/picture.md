@@ -42,3 +42,4 @@ Las comparaciones no tienen audio. La GPL de Candyplay no cubre las imágenes de
 
 - [Saiki Kusuo no Ψ-nan](https://www.saikikusuo.com/season1/), temporada 1, episodio 1. © 麻生周一／集英社・PK学園
 - [«Ao no Sumika», primer opening de la segunda temporada de Jujutsu Kaisen](https://jujutsukaisen.jp/news/20230707_02.php), publicado por TOHO animation. © Gege Akutami / Shueisha, JUJUTSU KAISEN Project.
+- [El viento se levanta](https://www.ghibli.jp/works/kazetachinu/), en la comparación de **Novedades** de la 1.1.0. © 2013 Hayao Miyazaki/Studio Ghibli, NDHDMTK
