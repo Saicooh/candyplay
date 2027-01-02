@@ -1,4 +1,65 @@
 {
+  "year": {
+    "title": "My year in anime",
+    "episodes": {"one":"1 episode","other":"{n} episodes"},
+    "days": {"one":"1 active day","other":"{n} active days"},
+    "demo": "Preview with sample library data.",
+    "top": "Most watched · {name}",
+    "choose": "Year",
+    "export": "Save card",
+    "less": "Less",
+    "more": "More",
+    "local": "Includes daily playback time recorded since this version was installed. Private sessions are excluded."
+  },
+  "route": {
+    "undated": "Undated titles come last. Use Customize to move them.",
+    "order": "Order",
+    "air": "Release order",
+    "manual": "Custom order",
+    "story": "Confirmed chronology",
+    "done": "Done",
+    "edit": "Customize",
+    "manualHint": "Use the arrows to reorder. If you know the story timeline, you can save that sequence separately.",
+    "confirmStory": "Save as story chronology",
+    "absent": "Missing from library",
+    "missing": { "one": "1 episode missing", "other": "{n} episodes missing" },
+    "up": "Move up",
+    "down": "Move down",
+    "unlink": "Remove from order",
+    "next": "Up next",
+    "play": "Play {name}",
+    "add": "Add from library",
+    "link": "Add",
+    "find": "Find related titles on AniList"
+  },
+  "shelf": {
+    "collections": "Collections",
+    "scenes": "Favorite scenes",
+    "new": "New collection",
+    "name": "Collection name",
+    "kind": "Collection type",
+    "manual": "Manual",
+    "smart": "Smart",
+    "auto": "The collection updates with your library. All selected filters must match.",
+    "state": "Any status",
+    "genre": "All genres",
+    "max": "Max. local episodes",
+    "search": "Search my library",
+    "none": "No matching series.",
+    "deleteAsk": "Delete this collection and keep the shows?",
+    "cancel": "Cancel",
+    "remove": "Delete",
+    "count": "{n} in collection",
+    "save": "Save",
+    "back": "All collections",
+    "edit": "Edit",
+    "begin": "A place for your shows",
+    "hint": "Pick shows yourself or save filters to group short shows you haven’t started yet.",
+    "note": "Scene note",
+    "deleteScene": "Delete scene",
+    "sceneHint": "While watching, open More → Captures and scenes → Save favorite scene. Add a note here or jump back to the exact moment.",
+    "more": "Show more"
+  },
   "one": {
     "watch": "Refresh automatically",
     "name": "Playlist name",
@@ -446,6 +507,8 @@
     }
   },
   "dialogs": {
+    "shelves": { "title": "Collections and scenes" },
+    "route": { "title": "Watch order" },
     "extras": {
       "title": "Extras and versions"
     },
@@ -707,6 +770,18 @@
       "absent": {
         "one": "{count} isn't in this library and won't be added",
         "other": "{count} aren't in this library and won't be added"
+      },
+      "collections": {
+        "one": "{count} collection will be added",
+        "other": "{count} collections will be added"
+      },
+      "orders": {
+        "one": "{count} watch order will be added",
+        "other": "{count} watch orders will be added"
+      },
+      "scenes": {
+        "one": "{count} favorite scene will be added",
+        "other": "{count} favorite scenes will be added"
       },
       "here": "Here",
       "inCopy": "In the backup",

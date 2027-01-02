@@ -20,6 +20,8 @@ class Router {
   query = $state('')
   listQuery = $state('')
   stats = $state(false)
+  /** One visit to the local year summary, without changing the saved statistics source. */
+  showYear = false
   searchTab = $state<Tab>('all')
   tab = $state<Tab | 'hidden'>('all')
   sort = $state<'recent' | 'name'>('recent')
@@ -112,6 +114,7 @@ class Router {
     this.within = 0
     this.listQuery = ''
     this.stats = false
+    this.showYear = false
     this.rows = PAGE
     this.view = view
     this.body.scrollTop = 0

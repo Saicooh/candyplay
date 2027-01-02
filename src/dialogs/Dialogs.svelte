@@ -38,11 +38,15 @@
   import Room from './Room.svelte'
   import SampleEpisode from './SampleEpisode.svelte'
   import SaveSettings from './SaveSettings.svelte'
+  import Shelves from './Shelves.svelte'
+  import WatchOrder from './WatchOrder.svelte'
   import SeasonTotal from './SeasonTotal.svelte'
   import Tracks from './Tracks.svelte'
   import Versions from './Versions.svelte'
   import Watched from './Watched.svelte'
   const views: Record<DialogName, Component> = {
+    shelves: Shelves,
+    route: WatchOrder,
     guide: Guide,
     news: News,
     anime: Anime,
@@ -115,7 +119,9 @@
     await Promise.allSettled(dialogs.element.getAnimations().map((a) => a.finished))
     if (
       !dialogs.element.open &&
-      (dialogs.name === 'guide' ||
+      (dialogs.name === 'shelves' ||
+        dialogs.name === 'route' ||
+        dialogs.name === 'guide' ||
         dialogs.name === 'news' ||
         dialogs.name === 'anime' ||
         dialogs.name === 'activity' ||
@@ -135,7 +141,13 @@
     activity: name === 'activity',
     merge: name === 'merge' || name === 'syncHistory',
     large:
-      name === 'tracks' || name === 'match' || name === 'extras' || name === 'gaps' || name === 'queue',
+      name === 'shelves' ||
+      name === 'route' ||
+      name === 'tracks' ||
+      name === 'match' ||
+      name === 'extras' ||
+      name === 'gaps' ||
+      name === 'queue',
     anime: name === 'anime',
     guide: name === 'guide',
     news: name === 'news',

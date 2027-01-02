@@ -1,5 +1,15 @@
 <script lang="ts">
-  import { Disc3, FileQuestion, Dices, File, FolderOpen, FolderPlus, Library, X } from '@lucide/svelte'
+  import {
+    LibraryBig,
+    Disc3,
+    FileQuestion,
+    Dices,
+    File,
+    FolderOpen,
+    FolderPlus,
+    Library,
+    X,
+  } from '@lucide/svelte'
   import { dialogs } from '../state/dialogs.svelte'
   import { addFolder } from '../commands/folders.svelte'
   import { arrows } from '../commands/keys'
@@ -67,6 +77,9 @@
 </div>
 {#if library.series.length}
   <div class="tools">
+    <button class="btn plain" onclick={() => dialogs.show('shelves')}
+      ><LibraryBig />{t('dialogs.shelves.title')}</button
+    >
     <button class="btn plain" onclick={() => dialogs.show('gaps')}
       ><FileQuestion />{t('one.gaps')}</button
     >

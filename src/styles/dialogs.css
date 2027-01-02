@@ -109,6 +109,8 @@ legend {
 dialog {
   width: min(46rem, 90vw);
   max-height: calc(100dvh - 3rem);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
 }
 dialog.activity {
   width: min(43rem, 90vw);

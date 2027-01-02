@@ -3,7 +3,9 @@ use crate::{
     catalog::{
         self, err, import, path_of, snapshot, Change, Info, Preview, Result, Snapshot, FORMATS,
     },
-    copies, covers, player, report, run, sound,
+    copies, covers, player, report, run,
+    shelves::{self, Collection, Order},
+    sound,
     texts::{self, t},
     with_db, Library,
 };
@@ -14,6 +16,14 @@ use tauri::{ipc::Invoke, Emitter, State, WebviewWindow, Wry};
 pub fn handler() -> impl Fn(Invoke<Wry>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         texts::speak,
+        scenes,
+        edit_scene,
+        collections,
+        save_collections,
+        watch_order,
+        save_watch_order,
+        watch_days,
+        save_year,
         trouble,
         recover,
         startup,
@@ -453,6 +463,104 @@ async fn reveal(state: State<'_, Library>, id: i64, folder: bool) -> Result<()> 
 async fn defects(state: State<'_, Library>, id: i64) -> Result<Vec<player::Defect>> {
     with_db(&state, move |db| player::defects(db, id)).await
 }
+#[tauri::command]
+async fn scenes(state: State<'_, Library>, before: Option<i64>) -> Result<Vec<serde_json::Value>> {
+    use base64::{prelude::BASE64_STANDARD, Engine};
+    with_db(&state, move |db| {
+        catalog::rows(db,
+        "SELECT id, media, at, note, thumbnail FROM scenes WHERE id<? ORDER BY id DESC LIMIT 40",
+        [before.unwrap_or(i64::MAX)],|r|{
+          let thumbnail:Vec<u8>=r.get(4)?;
+          Ok(serde_json::json!({"id":r.get::<_,i64>(0)?,"media":r.get::<_,i64>(1)?,
+            "at":r.get::<_,f64>(2)?,"note":r.get::<_,String>(3)?,
+            "image":format!("data:image/jpeg;base64,{}",BASE64_STANDARD.encode(thumbnail))}))
+        })
+    })
+    .await
+}
+
+#[tauri::command]
+async fn edit_scene(state: State<'_, Library>, id: i64, note: Option<String>) -> Result<()> {
+    with_db(&state, move |db| {
+        if let Some(note) = note {
+            db.execute(
+                "UPDATE scenes SET note=substr(?,1,500) WHERE id=?",
+                params![note, id],
+            )
+        } else {
+            db.execute("DELETE FROM scenes WHERE id=?", [id])
+        }
+        .map_err(err)?;
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+async fn collections(state: State<'_, Library>) -> Result<Vec<Collection<String>>> {
+    with_db(&state, |db| shelves::collections(db)).await
+}
+
+#[tauri::command]
+async fn save_collections(state: State<'_, Library>, list: Vec<Collection<String>>) -> Result<()> {
+    with_db(&state, move |db| shelves::save_collections(db, &list)).await
+}
+
+#[tauri::command]
+async fn watch_order(state: State<'_, Library>, origin: String) -> Result<Option<Order<String>>> {
+    with_db(&state, move |db| shelves::order(db, &origin)).await
+}
+
+#[tauri::command]
+async fn save_watch_order(
+    state: State<'_, Library>,
+    origin: String,
+    order: Order<String>,
+) -> Result<()> {
+    with_db(&state, move |db| shelves::save_order(db, &origin, &order)).await
+}
+
+#[tauri::command]
+async fn watch_days(state: State<'_, Library>) -> Result<Vec<(String, i64, f64)>> {
+    with_db(&state, |db| {
+        catalog::rows(
+            db,
+            "SELECT day,media,seconds FROM watch_days ORDER BY day",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+    })
+    .await
+}
+
+#[tauri::command]
+async fn save_year(window: WebviewWindow, year: u16, png: String) -> Result<bool> {
+    use base64::{prelude::BASE64_STANDARD, Engine};
+    run(move || {
+        let bytes = BASE64_STANDARD.decode(png).map_err(err)?;
+        if bytes.len() > 8_000_000 || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            return Err("PNG".into());
+        }
+        let file = rfd::FileDialog::new()
+            .set_parent(&window)
+            .add_filter("PNG", &["png"])
+            .set_file_name(format!("Candyplay {year}.png"))
+            .save_file();
+        if let Some(path) = file {
+            if !path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("png"))
+            {
+                return Err("PNG".into());
+            }
+            std::fs::write(path, bytes).map_err(err)?;
+            return Ok(true);
+        }
+        Ok(false)
+    })
+    .await
+}
+
 #[tauri::command]
 async fn forget_defect(state: State<'_, Library>, id: i64) -> Result<()> {
     with_db(&state, move |db| {

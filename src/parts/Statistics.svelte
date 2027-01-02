@@ -12,6 +12,7 @@
   import { library } from '../state/library.svelte'
   import { router } from '../state/router.svelte'
   import { lists } from '../state/tracking.svelte'
+  import Year from './Year.svelte'
   import Artwork from './Artwork.svelte'
   import Columns from './Columns.svelte'
   import RemotePoster from './RemotePoster.svelte'
@@ -31,7 +32,7 @@
     s.items.reduce((n, e) => n + (e.variants ?? [e]).reduce((v, m) => v + (m.seconds ?? 0), 0), 0)
 
   let connected = $derived(lists.filter((l) => l.accountId))
-  let picked = $state(localStorage.getItem('statsSource'))
+  let picked = $state(router.showYear ? 'local' : localStorage.getItem('statsSource'))
   let list = $derived(
     picked === 'local' ? undefined : (connected.find((l) => l.provider === picked) ?? connected[0]),
   )
@@ -168,6 +169,8 @@
     </div>
   {/if}
 </section>
+
+{#if !list}<Year />{/if}
 
 {#snippet meter(n: number, total: number)}
   <span class="bar wide"><i style:width={(100 * n) / (total || 1) + '%'}></i></span>

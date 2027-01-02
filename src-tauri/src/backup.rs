@@ -4,15 +4,26 @@ use crate::{
         names::{filename, infer, kind},
         rows, snapshot, Corrections, Result,
     },
+    shelves::Shelves,
     texts::t,
 };
+use base64::{prelude::BASE64_STANDARD, Engine};
 use rusqlite::{params, types::Value, Connection};
 use serde::{Deserialize, Serialize};
 use std::{collections::HashMap, fs, io::Read, path::Path};
 
 const APP: &str = "candyplay";
-/// Far above the backup of a library with tens of thousands of episodes.
-const LIMIT: u64 = 64 << 20;
+/// Far above the backup of a library with tens of thousands of episodes and thousands of scenes.
+const LIMIT: u64 = 256 << 20;
+
+/// A favorite scene. The image is a JPEG in Base64.
+#[derive(Serialize, Deserialize)]
+struct Scene {
+    at: f64,
+    #[serde(default)]
+    note: String,
+    image: String,
+}
 
 #[derive(Serialize, Deserialize)]
 struct Episode {
@@ -32,6 +43,11 @@ struct Episode {
     #[serde(default)]
     ending: Option<String>,
     delay: Option<f64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    scenes: Vec<Scene>,
+    /// Seconds watched each day.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    days: Vec<(String, f64)>,
 }
 impl Episode {
     fn started(&self) -> bool {
@@ -97,6 +113,8 @@ struct Copy {
     created: i64,
     episodes: Vec<Episode>,
     tables: HashMap<String, Vec<Vec<serde_json::Value>>>,
+    #[serde(default)]
+    shelves: Shelves,
 }
 
 fn episodes(db: &Connection) -> Result<Vec<(i64, Episode)>> {
@@ -123,6 +141,8 @@ fn episodes(db: &Connection) -> Result<Vec<(i64, Episode)>> {
                     delay: r.get(12)?,
                     ending: r.get(13)?,
                     kind:r.get(14)?,
+                    scenes: vec![],
+                    days: vec![],
                 },
             ))
         },
@@ -134,11 +154,42 @@ fn millis(time: std::time::SystemTime) -> Result<i64> {
     Ok(since.as_millis() as i64)
 }
 fn gather(db: &Connection, created: i64) -> Result<Copy> {
+    let mut scenes: HashMap<i64, Vec<Scene>> = HashMap::new();
+    for (media, scene) in rows(
+        db,
+        "SELECT media,at,note,thumbnail FROM scenes ORDER BY id",
+        [],
+        |r| {
+            let scene = Scene {
+                at: r.get(1)?,
+                note: r.get(2)?,
+                image: BASE64_STANDARD.encode(r.get::<_, Vec<u8>>(3)?),
+            };
+            Ok((r.get(0)?, scene))
+        },
+    )? {
+        scenes.entry(media).or_default().push(scene);
+    }
+    let mut days: HashMap<i64, Vec<(String, f64)>> = HashMap::new();
+    for (media, day, seconds) in rows(
+        db,
+        "SELECT media,day,seconds FROM watch_days ORDER BY day",
+        [],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )? {
+        days.entry(media).or_default().push((day, seconds));
+    }
     let episodes: Vec<_> = episodes(db)?
         .into_iter()
-        .map(|(_, e)| e)
+        .map(|(id, mut e)| {
+            e.scenes = scenes.remove(&id).unwrap_or_default();
+            e.days = days.remove(&id).unwrap_or_default();
+            e
+        })
         .filter(|e| {
             e.started()
+                || !e.scenes.is_empty()
+                || !e.days.is_empty()
                 || e.choice.is_some()
                 || e.intro.is_some()
                 || e.ending.is_some()
@@ -173,13 +224,18 @@ fn gather(db: &Connection, created: i64) -> Result<Copy> {
         created,
         episodes,
         tables,
+        shelves: Shelves::gather(db)?,
     })
 }
 
 pub fn save(db: &Connection, path: &Path) -> Result<usize> {
     let copy = gather(db, millis(std::time::SystemTime::now())?)?;
-    fs::write(path, serde_json::to_vec_pretty(&copy).map_err(err)?)
-        .map_err(|_| t("backup.saveFailed"))?;
+    let bytes = serde_json::to_vec_pretty(&copy).map_err(err)?;
+    // Never leave behind a backup that could not be restored.
+    if bytes.len() as u64 > LIMIT {
+        return Err(t("backup.saveFailed"));
+    }
+    fs::write(path, bytes).map_err(|_| t("backup.saveFailed"))?;
     Ok(copy.episodes.len())
 }
 /// Reads an automatic copy in memory, because an earlier version could have made it.
@@ -236,6 +292,10 @@ pub struct Comparison {
     absent: usize,
     conflicts: usize,
     examples: Vec<Conflict>,
+    /// Missing from this library.
+    scenes: usize,
+    collections: usize,
+    orders: usize,
 }
 /// Backup entry paired with its local match before restoration.
 type Pair<'a> = (Episode, Option<&'a (i64, Episode)>);
@@ -259,6 +319,7 @@ fn matched(mine: &[(i64, Episode)], copy: Vec<Episode>) -> Vec<Pair<'_>> {
 }
 pub fn compare(db: &Connection, path: &Path) -> Result<Comparison> {
     let copy = load(path)?;
+    let (collections, orders) = copy.shelves.fresh(db)?;
     let mut res = Comparison {
         path: path.to_string_lossy().into(),
         created: copy.created,
@@ -267,9 +328,20 @@ pub fn compare(db: &Connection, path: &Path) -> Result<Comparison> {
         absent: 0,
         conflicts: 0,
         examples: vec![],
+        scenes: 0,
+        collections,
+        orders,
     };
     let local = episodes(db)?;
+    let mut known = db.prepare(KNOWN_SCENE).map_err(err)?;
     for (e, mine) in matched(&local, copy.episodes) {
+        for scene in &e.scenes {
+            let here = match mine {
+                Some((id, _)) => known.exists(params![id, scene.at]).map_err(err)?,
+                None => false,
+            };
+            res.scenes += usize::from(!here);
+        }
         match mine {
             None => res.absent += 1,
             Some((_, m)) if !m.started() && e.started() => res.fresh += 1,
@@ -289,6 +361,49 @@ pub fn compare(db: &Connection, path: &Path) -> Result<Comparison> {
         }
     }
     Ok(res)
+}
+/// Restoring the same backup twice must not repeat a scene.
+const KNOWN_SCENE: &str = "SELECT 1 FROM scenes WHERE media=?1 AND abs(at-?2)<0.05";
+
+fn restore_scenes(tx: &Connection, media: i64, scenes: Vec<Scene>, keep: Keep) -> Result<()> {
+    for scene in scenes {
+        let image = BASE64_STANDARD.decode(&scene.image).unwrap_or_default();
+        if !image.starts_with(b"\xff\xd8") || !scene.at.is_finite() || scene.at < 0. {
+            continue;
+        }
+        let known = tx
+            .prepare_cached(KNOWN_SCENE)
+            .and_then(|mut s| s.exists(params![media, scene.at]))
+            .map_err(err)?;
+        // As with tracks and marks, a blank never replaces what someone wrote.
+        let done = if known {
+            tx.prepare_cached(
+                "UPDATE scenes SET note=substr(?3,1,500)
+                 WHERE media=?1 AND abs(at-?2)<0.05 AND ?3<>'' AND (note='' OR ?4)",
+            )
+            .and_then(|mut s| s.execute(params![media, scene.at, scene.note, keep == Keep::Copy]))
+        } else {
+            tx.prepare_cached(
+                "INSERT INTO scenes(media,at,note,thumbnail) VALUES(?,?,substr(?,1,500),?)",
+            )
+            .and_then(|mut s| s.execute(params![media, scene.at, scene.note, image]))
+        };
+        done.map_err(err)?;
+    }
+    Ok(())
+}
+/// Keeps the larger figure, because adding them would count a shared day twice.
+fn restore_days(tx: &Connection, days: HashMap<(i64, String), f64>) -> Result<()> {
+    let mut insert = tx
+        .prepare(
+            "INSERT INTO watch_days(media,day,seconds) SELECT ?1,?2,?3 WHERE date(?2)=?2 AND ?3>0
+             ON CONFLICT(day,media) DO UPDATE SET seconds=MAX(seconds,excluded.seconds)",
+        )
+        .map_err(err)?;
+    for ((media, day), seconds) in days {
+        insert.execute(params![media, day, seconds]).map_err(err)?;
+    }
+    Ok(())
 }
 fn restore_episodes(tx: &Connection, list: Vec<Pair<'_>>, keep: Keep) -> Result<()> {
     let mut insert = tx.prepare(
@@ -314,10 +429,18 @@ fn restore_episodes(tx: &Connection, list: Vec<Pair<'_>>, keep: Keep) -> Result<
             first("delay")
         ))
         .map_err(err)?;
-    for (e, mine) in list {
+    // Two versions in the backup can share one file here.
+    let mut activity: HashMap<(i64, String), f64> = HashMap::new();
+    let mut watched = |id: i64, days: Vec<(String, f64)>| {
+        for (day, seconds) in days {
+            *activity.entry((id, day)).or_default() += seconds;
+        }
+    };
+    for (mut e, mine) in list {
+        let (scenes, days) = (std::mem::take(&mut e.scenes), std::mem::take(&mut e.days));
         let Some((id, m)) = mine else {
             // Keep the progress on a missing entry until a scan finds its file.
-            insert
+            let added = insert
                 .execute(params![
                     e.file,
                     e.title,
@@ -335,8 +458,15 @@ fn restore_episodes(tx: &Connection, list: Vec<Pair<'_>>, keep: Keep) -> Result<
                     e.kind()
                 ])
                 .map_err(err)?;
+            if added == 1 {
+                let id = tx.last_insert_rowid();
+                restore_scenes(tx, id, scenes, keep)?;
+                watched(id, days);
+            }
             continue;
         };
+        restore_scenes(tx, *id, scenes, keep)?;
+        watched(*id, days);
         if !m.same_place(&e) {
             rename
                 .execute(params![e.title, e.season, e.episode, e.kind(), id])
@@ -362,7 +492,7 @@ fn restore_episodes(tx: &Connection, list: Vec<Pair<'_>>, keep: Keep) -> Result<
                 .map_err(err)?;
         }
     }
-    Ok(())
+    restore_days(tx, activity)
 }
 pub fn restore(db: &mut Connection, path: &Path, keep: Keep) -> Result<()> {
     let mut copy = load(path)?;
@@ -407,6 +537,7 @@ pub fn restore(db: &mut Connection, path: &Path, keep: Keep) -> Result<()> {
                 .map_err(err)?;
         }
     }
+    copy.shelves.restore(&tx, keep == Keep::Copy)?;
     // Everything read at startup must still load before the changes become permanent.
     snapshot(&tx)?;
     Corrections::load(&tx)?;
@@ -547,6 +678,139 @@ mod tests {
 
         fs::write(&file, b"roto").unwrap();
         assert!(compare(&db, &file).is_err());
+        fs::remove_file(file).unwrap();
+    }
+    #[test]
+    fn scenes_activity_and_collections_come_back_once() {
+        let dir = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        fs::create_dir(&dir).unwrap();
+        let (json, library) = (dir.join("copia.json"), dir.join("copia.sqlite"));
+        let source = memory();
+        let one = add(&source, "D:/Serie - 01.mkv");
+        // Neither of these has progress. They are in the backup for what hangs from them.
+        let two = add(&source, "D:/Serie - 02.mkv");
+        let three = add(&source, "D:/Lejos - 03.mkv");
+        add(&source, "D:/Serie - 04.mkv");
+        let jpeg = [0xff, 0xd8, 1, 2, 3];
+        for (media, at, note) in [(one, 12.5, "Final"), (one, 80., ""), (three, 5., "Otra")] {
+            source
+                .execute(
+                    "INSERT INTO scenes(media,at,note,thumbnail) VALUES(?,?,?,?)",
+                    params![media, at, note, jpeg],
+                )
+                .unwrap();
+        }
+        source
+            .execute(
+                "INSERT INTO watch_days VALUES('2027-01-01',?1,600),('2027-01-02',?2,90)",
+                [one, two],
+            )
+            .unwrap();
+        source
+            .execute(
+                r#"INSERT INTO shelves SELECT 'collections',
+                '[{"id":"x","name":"Cortas","smart":false,"selected":["id:'||id||'"],"status":"","genre":"","limit":null}]'
+                FROM series_ids WHERE title='Lejos'"#,
+                [],
+            )
+            .unwrap();
+        assert_eq!(save(&source, &json).unwrap(), 3);
+        source
+            .execute("VACUUM INTO ?", [library.to_string_lossy()])
+            .unwrap();
+
+        for file in [&json, &library] {
+            let mut db = memory();
+            add(&db, "E:/Nada - 01.mkv");
+            let here = add(&db, "E:/Serie - 01.mkv");
+            db.execute("INSERT INTO watch_days VALUES('2027-01-01',?,900)", [here])
+                .unwrap();
+            db.execute(
+                "INSERT INTO scenes(media,at,note,thumbnail) VALUES(?,12.5,'Mía',?)",
+                params![here, jpeg],
+            )
+            .unwrap();
+            let found = compare(&db, file).unwrap();
+            assert_eq!((found.scenes, found.collections, found.orders), (2, 1, 0));
+            for keep in [Keep::Furthest, Keep::Mine] {
+                restore(&mut db, file, keep).unwrap();
+            }
+            let scenes = |db: &Connection| {
+                rows(
+                    db,
+                    "SELECT m.title,s.at,s.note,s.thumbnail FROM scenes s JOIN media m ON m.id=s.media ORDER BY m.title,s.at",
+                    [],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, f64>(1)?, r.get::<_, String>(2)?, r.get::<_, Vec<u8>>(3)?)),
+                )
+                .unwrap()
+            };
+            let scene =
+                |title: &str, at: f64, note: &str| (title.into(), at, note.into(), jpeg.to_vec());
+            assert_eq!(
+                scenes(&db),
+                [
+                    scene("Lejos", 5., "Otra"),
+                    scene("Serie", 12.5, "Mía"),
+                    scene("Serie", 80., "")
+                ]
+            );
+            restore(&mut db, file, Keep::Copy).unwrap();
+            assert_eq!(scenes(&db)[1], scene("Serie", 12.5, "Final"));
+            let days = rows(
+                &db,
+                "SELECT day,seconds FROM watch_days ORDER BY day",
+                [],
+                |r| Ok((r.get::<_, String>(0)?, r.get::<_, f64>(1)?)),
+            )
+            .unwrap();
+            assert_eq!(
+                days,
+                [("2027-01-01".into(), 900.), ("2027-01-02".into(), 90.)]
+            );
+            let linked: bool = db
+                .query_row(
+                    "SELECT data LIKE '%\"id:'||(SELECT id FROM series_ids WHERE title='Lejos')||'\"%' FROM shelves",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert!(linked);
+            let after = compare(&db, file).unwrap();
+            assert_eq!((after.scenes, after.collections, after.absent), (0, 0, 0));
+        }
+        fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
+    fn copies_from_earlier_versions_and_odd_scenes_still_restore() {
+        let file = std::env::temp_dir().join(uuid::Uuid::new_v4().to_string());
+        let source = memory();
+        let one = add(&source, "D:/Serie - 01.mkv");
+        progress(&source, one, 300., 1400., false).unwrap();
+        save(&source, &file).unwrap();
+        let mut copy: serde_json::Value =
+            serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+        copy.as_object_mut().unwrap().remove("shelves");
+        let episode = copy["episodes"][0].as_object_mut().unwrap();
+        episode.remove("days");
+        fs::write(&file, copy.to_string()).unwrap();
+        let mut db = memory();
+        restore(&mut db, &file, Keep::Furthest).unwrap();
+        assert_eq!(snapshot(&db).unwrap().items[0].position, 300.);
+
+        copy["episodes"][0]["scenes"] = serde_json::json!([
+            {"at": -1, "image": "/9gB"}, {"at": 1, "image": "???"}, {"at": 2, "image": "AAAA"}
+        ]);
+        copy["episodes"][0]["days"] = serde_json::json!([["ayer", 5], ["2027-01-01", -5]]);
+        fs::write(&file, copy.to_string()).unwrap();
+        restore(&mut db, &file, Keep::Copy).unwrap();
+        let left: i64 = db
+            .query_row(
+                "SELECT (SELECT COUNT(*) FROM scenes)+(SELECT COUNT(*) FROM watch_days)",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(left, 0);
         fs::remove_file(file).unwrap();
     }
     #[test]

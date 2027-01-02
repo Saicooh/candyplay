@@ -456,6 +456,19 @@ fn link_in(tx: &Transaction<'_>, from: i64, to: i64) -> Result<()> {
         [from, to],
     )
     .map_err(err)?;
+    tx.execute(
+        "UPDATE scenes SET media=?2 WHERE media=?1",
+        params![from, to],
+    )
+    .map_err(err)?;
+    tx.execute(
+        "INSERT INTO watch_days SELECT day,?2,seconds FROM watch_days WHERE media=?1
+      ON CONFLICT(day,media) DO UPDATE SET seconds=seconds+excluded.seconds",
+        params![from, to],
+    )
+    .map_err(err)?;
+    tx.execute("DELETE FROM watch_days WHERE media=?", [from])
+        .map_err(err)?;
     tx.execute("DELETE FROM media WHERE id=?", [from])
         .map_err(err)?;
     tx.execute(
@@ -555,6 +568,11 @@ pub fn record_progress(
             |r| r.get::<_, bool>(0),
         )
         .map_err(err)?;
+    let tx = db.unchecked_transaction().map_err(err)?;
+    if elapsed > 0. {
+        db.execute("INSERT INTO watch_days(day,media,seconds) SELECT date('now','localtime'),id,?2 FROM media WHERE id=?1
+            ON CONFLICT(day,media) DO UPDATE SET seconds=seconds+excluded.seconds",params![id,elapsed]).map_err(err)?;
+    }
     // Rewatching updates the history date while preserving the original resume position.
     db.execute(
         "UPDATE media SET duration=CASE WHEN ?2>0 THEN ?2 ELSE duration END,
@@ -570,6 +588,7 @@ pub fn record_progress(
         [id],
     )
     .map_err(err)?;
+    tx.commit().map_err(err)?;
     Ok(first)
 }
 

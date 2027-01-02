@@ -50,6 +50,16 @@ pub fn init(db: &Connection) -> Result<()> {
     );
     CREATE INDEX IF NOT EXISTS by_folder ON media(folder);
     CREATE INDEX IF NOT EXISTS by_episode ON media(title COLLATE NOCASE, season, episode);
+    CREATE TABLE IF NOT EXISTS scenes(
+        id INTEGER PRIMARY KEY, media INTEGER NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+        at REAL NOT NULL, thumbnail BLOB NOT NULL, note TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS watch_days(
+        day TEXT NOT NULL, media INTEGER NOT NULL REFERENCES media(id) ON DELETE CASCADE,
+        seconds REAL NOT NULL, PRIMARY KEY(day,media)
+    );
+    -- Collections and watch orders, as JSON.
+    CREATE TABLE IF NOT EXISTS shelves(name TEXT PRIMARY KEY, data TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS tracks(title TEXT PRIMARY KEY, choice TEXT NOT NULL);
     -- Series settings can outlive the last file in the series.
     CREATE TABLE IF NOT EXISTS series(title TEXT PRIMARY KEY COLLATE NOCASE, paused INTEGER NOT NULL DEFAULT 0, cover TEXT);

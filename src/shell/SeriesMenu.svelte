@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    Route,
     AudioLines,
     Split,
     CheckCheck,
@@ -27,6 +28,11 @@
 </script>
 
 <Popup title={s.title}>
+  {#if !library.isHidden(s.title)}
+    <button role="menuitem" onclick={() => dialogs.show('route', { m })}
+      ><Route />{t('dialogs.route.title')}</button
+    >
+  {/if}
   {#if m.id > 0}
     {#if m.season}
       <button role="menuitem" onclick={() => dialogs.show('parts', { m })}>

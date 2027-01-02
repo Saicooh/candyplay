@@ -11,6 +11,7 @@ mod notifications;
 mod player;
 mod report;
 mod room;
+mod shelves;
 mod sound;
 mod texts;
 mod tracking;

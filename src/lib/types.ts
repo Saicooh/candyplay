@@ -120,4 +120,7 @@ export type Comparison = {
     mine: [position: number, watched: boolean]
     copy: [position: number, watched: boolean]
   }[]
+  scenes: number
+  collections: number
+  orders: number
 }

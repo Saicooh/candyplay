@@ -6,6 +6,8 @@ import type { Person } from '../lib/rooms'
 import type { AutoCopy, Comparison, Folder, Media, Series } from '../lib/types'
 import { library } from './library.svelte'
 export type DialogName =
+  | 'shelves'
+  | 'route'
   | 'guide'
   | 'news'
   | 'anime'

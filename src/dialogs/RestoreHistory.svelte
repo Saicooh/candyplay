@@ -7,6 +7,7 @@
   const copy = dialogs.copy!
   let keep = $state<'furthest' | 'mine' | 'copy'>('furthest')
   const options = ['furthest', 'mine', 'copy'] as const
+  const other = copy.conflicts || copy.absent || copy.collections || copy.orders || copy.scenes
   const at = ([position, watched]: [number, boolean]) =>
     watched ? t('dialogs.restore.watched') : position ? clock(position) : t('dialogs.restore.unstarted')
 </script>
@@ -19,9 +20,12 @@
 
 <p>{t('dialogs.restore.text', { day: dayInSentence(copy.created), n: copy.total })}</p>
 <ul class="facts">
-  {@render fact('dialogs.restore.fresh', copy.fresh)}
+  {#if copy.fresh || !other}{@render fact('dialogs.restore.fresh', copy.fresh)}{/if}
   {#if copy.conflicts}{@render fact('dialogs.restore.conflicts', copy.conflicts)}{/if}
   {#if copy.absent}{@render fact('dialogs.restore.absent', copy.absent)}{/if}
+  {#if copy.collections}{@render fact('dialogs.restore.collections', copy.collections)}{/if}
+  {#if copy.orders}{@render fact('dialogs.restore.orders', copy.orders)}{/if}
+  {#if copy.scenes}{@render fact('dialogs.restore.scenes', copy.scenes)}{/if}
 </ul>
 {#if copy.conflicts}
   <table>

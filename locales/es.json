@@ -1,4 +1,65 @@
 {
+  "year": {
+    "title": "Mi año en anime",
+    "episodes": {"one":"1 episodio","other":"{n} episodios"},
+    "days": {"one":"1 día con actividad","other":"{n} días con actividad"},
+    "demo": "Vista previa con datos de la biblioteca de ejemplo.",
+    "top": "Más vista · {name}",
+    "choose": "Año",
+    "export": "Guardar tarjeta",
+    "less": "Menos",
+    "more": "Más",
+    "local": "Cuenta el tiempo de reproducción registrado por día desde que activaste esta versión. Se excluyen las sesiones sin historial."
+  },
+  "route": {
+    "undated": "Las obras sin fecha aparecen al final. Puedes moverlas en Personalizar.",
+    "order": "Orden",
+    "air": "Orden de emisión",
+    "manual": "Orden manual",
+    "story": "Cronológico confirmado",
+    "done": "Listo",
+    "edit": "Personalizar",
+    "manualHint": "Usa las flechas para ordenar. Si conoces la cronología de la historia, puedes guardar esa secuencia por separado.",
+    "confirmStory": "Guardar como cronología de la historia",
+    "absent": "Falta en tu biblioteca",
+    "missing": { "one": "Falta 1 episodio", "other": "Faltan {n} episodios" },
+    "up": "Subir",
+    "down": "Bajar",
+    "unlink": "Quitar de este orden",
+    "next": "Siguiente",
+    "play": "Reproducir {name}",
+    "add": "Añadir de mi biblioteca",
+    "link": "Añadir",
+    "find": "Buscar relacionadas en AniList"
+  },
+  "shelf": {
+    "collections": "Colecciones",
+    "scenes": "Escenas favoritas",
+    "new": "Crear colección",
+    "name": "Nombre de la colección",
+    "kind": "Tipo de colección",
+    "manual": "Manual",
+    "smart": "Inteligente",
+    "auto": "La colección se actualiza cuando cambia tu biblioteca. Se aplican todos los filtros elegidos.",
+    "state": "Cualquier estado",
+    "genre": "Todos los géneros",
+    "max": "Máx. de episodios locales",
+    "search": "Buscar en mi biblioteca",
+    "none": "No hay series que coincidan.",
+    "deleteAsk": "¿Eliminar la colección y conservar las series?",
+    "cancel": "Cancelar",
+    "remove": "Eliminar",
+    "count": "{n} en la colección",
+    "save": "Guardar",
+    "back": "Todas las colecciones",
+    "edit": "Editar",
+    "begin": "Un lugar para tus series",
+    "hint": "Elige las series tú mismo o guarda filtros para reunir, por ejemplo, las series cortas que aún no has empezado.",
+    "note": "Nota de la escena",
+    "deleteScene": "Eliminar escena",
+    "sceneHint": "Durante un episodio, abre Más → Capturas y escenas → Guardar escena favorita. Aquí podrás añadir una nota o volver al momento exacto.",
+    "more": "Ver más"
+  },
   "one": {
     "watch": "Actualizar automáticamente",
     "name": "Nombre de la lista",
@@ -449,6 +510,8 @@
     }
   },
   "dialogs": {
+    "shelves": { "title": "Colecciones y escenas" },
+    "route": { "title": "Orden de visionado" },
     "extras": {
       "title": "Extras y versiones"
     },
@@ -716,6 +779,18 @@
       "absent": {
         "one": "{count} no está en esta biblioteca y no se añadirá",
         "other": "{count} no están en esta biblioteca y no se añadirán"
+      },
+      "collections": {
+        "one": "{count} colección se añadirá",
+        "other": "{count} colecciones se añadirán"
+      },
+      "orders": {
+        "one": "{count} orden de visionado se añadirá",
+        "other": "{count} órdenes de visionado se añadirán"
+      },
+      "scenes": {
+        "one": "{count} escena favorita se añadirá",
+        "other": "{count} escenas favoritas se añadirán"
       },
       "here": "Aquí",
       "inCopy": "En la copia",
