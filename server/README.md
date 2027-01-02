@@ -123,7 +123,9 @@ up the day's allowance on purpose, and nothing here prevents it.
   without having it. The secret is short so that it can be typed, and whoever runs the server could find it out with a
   great deal of computing. The invitation page comes from the server too, so a modified one could read the secret there.
   Pasting the link in Candyplay avoids that page. [How much it protects](PROTOCOL.md#what-that-is-worth).
-- It keeps the state of each room until it ends: positions, times, settings, and the encrypted names and title. Messages
+- Until the room ends, the server keeps positions, times, settings and the shared queue. Names and titles are
+  encrypted, including those in the queue. Others in the room can see which queued episodes you have available.
+  Candyplay encrypts this information and the server discards it when you disconnect or the queue changes. Messages
   are passed on without being stored. Cloudflare keeps a recovery history of up to 30 days, from which the server's owner
   might be able to restore a room.
 - It doesn't store addresses or request logs. On your own server, addresses stay in memory while someone is connected

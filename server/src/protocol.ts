@@ -3,7 +3,9 @@
 export const PROTOCOL = 1
 
 /** Longest value of each field, in characters. */
-export const LIMITS = { message: 8192, card: 512, media: 2048, say: 2048 }
+export const LIMITS = { message: 8192, card: 512, media: 2048, say: 2048, availability: 512 }
+/** Keep a full room with maximum-size sealed entries below the clients' 128 KiB limit. */
+export const MAX_QUEUE = 32
 export const MAX_PEOPLE = 16
 /** People at the door, waiting for the host. */
 export const MAX_GUESTS = 8
@@ -20,6 +22,18 @@ export type Door = 'ask' | 'link' | 'closed'
 export type Player = 'away' | 'loading' | 'ready'
 export type Match = 'same' | 'different' | 'missing'
 export type Phase = 'idle' | 'paused' | 'waiting' | 'playing'
+export interface Queued {
+  id: number
+  info: string
+  by: string
+  card: string
+}
+export interface Breaks {
+  disconnect: boolean
+  close: boolean
+  resume: boolean
+  seconds: number
+}
 
 type FirstMessage =
   | { type: 'create'; v: number; lock: string; card?: string; control?: Control; door?: Door }
@@ -31,14 +45,20 @@ export type RoomMessage =
   | { type: 'play'; media: number; in?: number; force?: boolean }
   | { type: 'pause'; media: number; position?: number }
   | { type: 'seek'; media: number; position: number; go?: boolean }
+  | { type: 'undo'; media: number; action: number }
   | { type: 'rate'; media: number; rate: number }
   | { type: 'media'; after: number; info: string; position?: number; play?: boolean }
+  | { type: 'enqueue'; info: string }
+  | { type: 'remove'; id: number; revision: number }
+  | { type: 'move'; id: number; index: number; revision: number }
+  | { type: 'advance'; id: number; revision: number; after: number }
+  | { type: 'available'; revision: number; body: string }
   | { type: 'check'; on: boolean }
   | { type: 'prepared'; on: boolean }
   | { type: 'say'; body: string }
   | { type: 'card'; body: string }
   | { type: 'admit' | 'deny' | 'kick' | 'host'; id: string }
-  | { type: 'room'; control?: Control; door?: Door }
+  | { type: 'room'; control?: Control; door?: Door; editors?: Control; breaks?: Partial<Breaks> }
   | { type: 'end' }
   | { type: 'leave' }
 
@@ -65,6 +85,13 @@ export interface Action {
 export interface State {
   host: string
   control: Control
+  editors: Control
+  queue: Queued[]
+  revision: number
+  availability: Record<string, string>
+  breaks: Breaks
+  returning?: string[]
+  undo?: number
   door: Door
   check: boolean
   media: { n: number; info: string } | null
@@ -81,7 +108,7 @@ export interface State {
 }
 
 export type ErrorCode =
-  'invalid' | 'stale' | 'forbidden' | 'idle' | 'checking' | 'slow-down' | 'unknown-person'
+  'invalid' | 'stale' | 'forbidden' | 'idle' | 'checking' | 'slow-down' | 'unknown-person' | 'queue-full'
 export type ByeReason =
   | 'closed'
   | 'denied'
@@ -136,6 +163,17 @@ const key: Rule = (v) => typeof v === 'string' && /^[\w-]{43}$/.test(v)
 const person = sealed(32)
 const control = oneOf('everyone', 'host')
 const door = oneOf('ask', 'link', 'closed')
+const breaks: Rule = (v) => {
+  if (!v || typeof v !== 'object') return false
+  const b = v as Fields
+  return (
+    [b.disconnect, b.close, b.resume, b.seconds].some((value) => value !== undefined) &&
+    maybe(flag)(b.disconnect) &&
+    maybe(flag)(b.close) &&
+    maybe(flag)(b.resume) &&
+    (b.seconds === undefined || (count(b.seconds) && between(5, 300)(b.seconds)))
+  )
+}
 
 const FIRST: Record<string, Record<string, Rule>> = {
   create: {
@@ -161,8 +199,14 @@ const ROOM: Record<string, Record<string, Rule>> = {
   play: { media: count, in: maybe(between(0, 10_000)), force: maybe(flag) },
   pause: { media: count, position: maybe(position) },
   seek: { media: count, position, go: maybe(flag) },
+  undo: { media: count, action: count },
   rate: { media: count, rate: between(0.5, 2) },
   media: { after: count, info: sealed(LIMITS.media), position: maybe(position), play: maybe(flag) },
+  enqueue: { info: sealed(LIMITS.media) },
+  remove: { id: count, revision: count },
+  move: { id: count, index: count, revision: count },
+  advance: { id: count, revision: count, after: count },
+  available: { revision: count, body: sealed(LIMITS.availability) },
   check: { on: flag },
   prepared: { on: flag },
   say: { body: sealed(LIMITS.say) },
@@ -171,7 +215,7 @@ const ROOM: Record<string, Record<string, Rule>> = {
   deny: { id: person },
   kick: { id: person },
   host: { id: person },
-  room: { control: maybe(control), door: maybe(door) },
+  room: { control: maybe(control), door: maybe(door), editors: maybe(control), breaks: maybe(breaks) },
   end: {},
   leave: {},
 }

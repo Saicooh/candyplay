@@ -204,9 +204,15 @@ export class RoomObject extends DurableObject {
       room.dirty = false
     }
     let next = Math.min(room?.deadline(now) ?? Infinity, now + CHECK)
+    const watchDrops = room?.saved.breaks.disconnect && room.saved.phase === 'playing'
     for (const ws of this.ctx.getWebSockets()) {
       const badge = read(ws)
       if (badge && !badge.id) next = Math.min(next, badge.at + HELLO)
+      // Don't wait up to ten minutes for an idle room to notice a silent player.
+      if (watchDrops && badge?.id && room.live.get(badge.id)?.watching) {
+        const seen = this.ctx.getWebSocketAutoResponseTimestamp(ws)?.getTime() ?? badge.at
+        next = Math.min(next, seen + SILENT + 1)
+      }
     }
     for (const [id, { ws, at }] of this.connections) {
       ws.serializeAttachment({

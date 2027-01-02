@@ -2,7 +2,7 @@
 import { LIMITS, readClock, readRoom, type ServerMessage } from './protocol.ts'
 import type { Room } from './room.ts'
 
-/** Change it when `Saved`, `Live` or `Guest` change shape: old rooms end instead of being misread. */
+/** Only bump this for incompatible changes. Room.load supplies defaults for additive changes. */
 export const FORMAT = 1
 /** A new connection has this long to say who it is. */
 export const HELLO = 10_000

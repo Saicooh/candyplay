@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { createTestHarness } from 'wrangler'
+import { LIMITS, MAX_QUEUE } from '../src/protocol.ts'
 import { at, closeAll, create, enter, suite } from './suite.mjs'
 
 const server = createTestHarness({
@@ -19,6 +20,27 @@ after(async () => {
 suite(async (name) => {
   const storage = await server.getWorker().getDurableObjectStorage('RoomObject', { name })
   return (await storage.exec("SELECT name FROM sqlite_master WHERE name = '_cf_KV'")).length > 0
+})
+
+test('a full queue and sealed availability survive hibernation', async () => {
+  const card = 'A'.repeat(LIMITS.card)
+  const info = 'B'.repeat(LIMITS.media)
+  const body = 'C'.repeat(LIMITS.availability)
+  const { host, code, id } = await create({ card })
+  for (let i = 1; i <= MAX_QUEUE; i++) {
+    host.send('enqueue', { info })
+    await host.state((s) => s.revision === i)
+  }
+  host.send('available', { revision: MAX_QUEUE, body })
+  await host.state((s) => s.availability[id] === body)
+  await server.getWorker().evictDurableObject('RoomObject', { name: code, webSockets: 'hibernate' })
+  const { state } = await enter(code).get('welcome')
+  assert.equal(state.queue.length, MAX_QUEUE)
+  assert.equal(state.revision, MAX_QUEUE)
+  assert.ok(state.queue.every((q) => q.info === info && q.card === card && q.by === id))
+  assert.equal(state.availability[id], body)
+  host.send('end')
+  await host.get('bye')
 })
 
 test('the room sleeps and wakes up as it was', async () => {

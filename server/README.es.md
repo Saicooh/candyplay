@@ -125,7 +125,9 @@ dirección del servidor puede gastar a propósito lo del día, y aquí nada lo i
   reparte sin tenerla. El secreto es corto para poder escribirlo, y quien lleva el servidor podría averiguarlo con
   muchísimo cálculo. La página de invitación también viene del servidor, así que uno modificado podría leer ahí el
   secreto. Pegar el enlace en Candyplay evita esa página. [Cuánto protege](PROTOCOL.md#what-that-is-worth) (en inglés).
-- Guarda el estado de cada sala hasta que termina: posiciones, horas, ajustes, y los nombres y el título cifrados.
+- Hasta que termina la sala, el servidor guarda las posiciones, las horas, los ajustes y la cola compartida.
+  Los nombres y los títulos están cifrados, también en la cola. Los demás ven qué episodios de la cola tienes
+  disponibles. Candyplay cifra esa información y la descarta el servidor cuando te desconectas o cambia la cola.
   Los mensajes se reparten sin guardarse. Cloudflare conserva un historial de recuperación de hasta 30 días, con
   el que el dueño del servidor quizá podría restaurar una sala.
 - No guarda direcciones ni registros de peticiones. En tu máquina, las direcciones están en memoria mientras alguien

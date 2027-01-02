@@ -32,11 +32,13 @@ A rejected handshake has a JSON body with `error`:
 Any other status, or a body that isn't JSON, comes from whatever is in front of the server, which isn't answering. Try
 again later.
 
-Every message is a JSON text with a `type`. Yours can have up to 8192 characters. The server's can reach about 12,500
-in a full room. The first one has to arrive within 10 seconds and carries the protocol version in `v`.
+Every message is a JSON text with a `type`. Yours can have up to 8192 characters. Allow 128 KiB for a server
+message in a full room with a full queue. The first message has to arrive within 10 seconds and carries
+the protocol version in `v`.
 
 Send the text `ping` every 20 seconds, whatever else you send. The server answers `pong`. After 50 seconds without a
 `ping` it closes the connection. On Cloudflare that can wait until something happens in the room, up to 10 minutes.
+With pause on disconnect enabled, Cloudflare also checks the viewers' connection deadlines during playback.
 
 When the server lets go of a connection, it sends `bye` with a `reason` and closes with code 4000. Close your side
 too. Reconnect by yourself only if an open connection drops without a `bye`, or after `silent` or `too-fast`, waiting
@@ -103,7 +105,7 @@ them in again.
 ## State
 
 The server sends the whole `state` every time something changes, so a client never has to combine messages. How each
-person is doing (`here`, `player`, `match`, `waitingFor`) can arrive up to 100 ms late, so that a full room hears it
+person is doing (`here`, `player`, `match`, `waitingFor`, `availability`) can arrive up to 100 ms late, so that a full room hears it
 once and not sixteen times. Anything else, including someone running out of data, goes out at once and takes those
 changes along. After 20 of those in a row, with 5 more a second, they also wait up to 100 ms. A `status` that changes
 nothing for the others isn't passed on.
@@ -118,7 +120,13 @@ nothing for the others isn't passed on.
 | `waitingFor`              | Who the room is waiting for                                                                 |
 | `last`                    | `{ n, kind, by, from }`: who did the last thing. `by` is null if the room did it by itself. |
 | `check`                   | The waiting room is open: see below                                                         |
-| `host`, `control`, `door` | The host's `id`, and the room's two settings                                                |
+| `host`, `control`, `door` | The host's `id`, who controls the video and who can enter                                    |
+| `queue`, `revision`       | Ordered list of `{ id, info, by, card }` and its current version                              |
+| `editors`                 | Who can add, move and remove entries, `everyone` or `host`                                    |
+| `availability`            | Sealed reports for this queue, keyed by person ID                                            |
+| `breaks`                  | `{ disconnect, close, resume, seconds }` for automatic pauses                                |
+| `returning`               | Only during a pause that can resume automatically. IDs of viewers the room is waiting for    |
+| `undo`                    | Action number of the last seek that can be undone, absent otherwise                          |
 | `people`                  | `id`, `card` (sealed), `here`, `player`, `match`, `prepared`, in order of arrival           |
 
 While `phase` is `playing`, the position at server time `t` is `position + max(0, t - at) * rate`. `at` is usually a
@@ -134,6 +142,9 @@ jump to where the room will be when the jump ends, going by how long your last o
 don't have to stop because one player catches up.
 
 At the end of your copy, or if the room is beyond it, stay on the last frame and say `ready`.
+
+A local video offset only affects the player. Add it to the room's target position when following the room,
+and subtract it from player positions when sending a seek or pause. The offset stays on the viewer's device.
 
 ### The server's clock
 
@@ -151,7 +162,7 @@ Report the player with `status`, copying `hold` from the state it responds to:
 
 - `ready`: paused at `position` with the image decoded, or playing.
 - `loading`: opening the file, or stopped because data is missing. Not for a seek.
-- `away`: the episode isn't open. The room never waits for these people.
+- `away`: the episode isn't open. Ordinary loading waits skip these people.
 
 After a new `hold`, send only `ready` once you are there. Until then you already count as missing.
 
@@ -171,6 +182,44 @@ A new `media` puts everybody in `loading`, even those who were `away`. If you ar
 
 When nobody is left at the player, the room pauses where the last person left it.
 
+### Pausing when a viewer leaves
+
+The host can send `room` with just the fields of `breaks` that changed. Omitted fields keep their current values. Defaults are
+`{"disconnect":false,"close":false,"resume":true,"seconds":60}`. Use a whole number from 5 to 300 for `seconds`.
+With `disconnect`, losing a viewer's connection pauses the room, including when a new connection replaces
+the old one before its timeout. With `close`, the room pauses when a viewer closes the player and sends
+`away`. Only viewers who have reported `ready` for this episode count. Joining, reporting a missing file on
+an episode change, explicitly leaving the room and being removed by the host don't trigger a break.
+
+The first loss stops the clock. With `resume` enabled, the room waits for the missing viewers to report
+`ready` for the paused frame. Further losses during the same pause don't restart the timer.
+The usual loading checks apply when everybody returns, but the total wait is limited by `seconds`.
+At timeout, ready viewers continue. If nobody is ready, playback stays paused.
+Playing, explicitly pausing, opening the waiting room, choosing a new episode or disabling automatic resume
+cancels the pending restart. A manual pause always stays paused until somebody presses play.
+
+### Shared queue
+
+Older version 1 servers omit `queue` and `breaks`. In that case, hide the shared controls and leave the
+personal queue alone. Older clients still follow the current episode, even when they can't see the queue.
+
+Start with `queue: []` and `revision: 0`. Each edit increments the revision. The room assigns each new item
+a positive numeric ID that stays with it as it moves. `info` is sealed exactly as for `media`. `by` and the
+sealed `card` identify who added the episode, even after they leave. Each viewer looks up the episode in
+their own library. No paths, local library IDs or video files go to the server.
+
+`editors` starts with the value of `control` when the room is created. The host can then change them
+independently. `advance` requires playback permission and selects a queued episode by ID. It removes that
+entry and starts loading it from zero for the group in one update. Use the current queue `revision` and
+the current episode number in `after` (0 before the first episode). On `stale`, refresh from the latest
+state. A direct `media` command leaves the queue intact.
+
+When the queue is nonempty, send `available` after a welcome, a revision change or a change in local
+availability. Seal `{ revision, mask }` as `body`, where `mask` is an unsigned 32-bit integer. Bit 0 means
+the first entry is available, bit 1 means the second, and so on. The server discards reports on disconnect
+or queue edits. Ignore reports whose sealed revision differs from the queue's. A missing report means
+availability is unknown.
+
 ## Commands
 
 | Message                                   | Effect                                                                                                             |
@@ -178,8 +227,14 @@ When nobody is left at the player, the room pauses where the last person left it
 | `play { media, in?, force? }`             | Start when everybody is ready. `in` adds a countdown, up to 10 s. Without it, during a countdown, start now.       |
 | `pause { media, position? }`              | Pause. `position` is what this person saw, kept if within 2 s.                                                     |
 | `seek { media, position, go? }`           | Go to that point and wait for everybody, or stay paused. With `go`, a room that is playing doesn't stop: see below |
+| `undo { media, action }`                  | Return to the position just before the seek identified by `undo` in the state.                                     |
 | `rate { media, rate }`                    | Change the speed.                                                                                                  |
 | `media { after, info, position?, play? }` | Change the episode.                                                                                                |
+| `enqueue { info }`                        | Append a sealed episode to the room's queue.                                                                       |
+| `move { id, index, revision }`            | Move the entry to a new zero-based index.                                                                          |
+| `remove { id, revision }`                 | Remove the entry from the queue.                                                                                   |
+| `advance { id, revision, after }`         | Start a queued episode and remove that entry.                                                                      |
+| `available { revision, body }`            | Report which queued episodes are available locally.                                                                |
 | `say { body }`                            | Send a sealed message or reaction. It also comes back to its author.                                               |
 | `card { body }`                           | Change your sealed name and picture.                                                                               |
 | `prepared { on }`                         | Say that you're prepared, in the waiting room.                                                                     |
@@ -187,10 +242,10 @@ When nobody is left at the player, the room pauses where the last person left it
 | `check { on }`                            | Host. Open or close the waiting room.                                                                              |
 | `admit { id }`, `deny { id }`             | Host. Answer a knock.                                                                                              |
 | `kick { id }`, `host { id }`              | Host. Remove someone or give them the room.                                                                        |
-| `room { control?, door? }`                | Host. Change who controls and who gets in.                                                                         |
+| `room { control?, door?, editors?, breaks? }` | Host. Change playback and queue permissions, entry settings and automatic pauses.                             |
 | `end`                                     | Host. End the room for everybody.                                                                                  |
 
-`play`, `pause`, `seek`, `rate` and `media` are for everybody, or only for the host if `control` is `host`.
+`play`, `pause`, `seek`, `undo`, `rate`, `advance` and `media` are for everybody, or only for the host if `control` is `host`.
 
 `media` in a command is the `n` that the person was seeing. If the episode has changed, the command is dropped with
 `stale`. `after` in `media` works the same way (0 for the first one), so two "next" that cross on the way move one episode,
@@ -201,15 +256,16 @@ With `go`, whoever jumps goes on playing from there and `hold` doesn't change. T
 while it plays, and jump to where it will be when their jump ends. Someone who can't play from there says `loading`, as
 always. An older server ignores `go` and waits for everybody.
 
-While someone drags the seek bar, send only the final point. Each `seek` makes everybody load again, and undoing it
-goes back to where the last one started.
+While someone drags the seek bar, send only the final point. `undo` applies once and preserves whether the
+room is playing or paused. A pause, play or speed change leaves it available. A new seek replaces it, and
+a new episode clears it. The server rejects an outdated `action` with `stale`.
 
 With `check`, the room stays paused while people arrive. When everybody is `prepared`, there are at least two, and somebody
 has the episode open, it starts with a 3-second countdown. Someone who has just dropped has 20 seconds to come back
 before the rest go on. The host's `play` starts it earlier.
 
 A rejected command gets `error` with a `code` and the `type` it answers in `re`: `invalid`, `stale`, `forbidden`,
-`idle` (there is no episode yet), `checking` (only the host can start now), `slow-down` or `unknown-person`.
+`idle` (there is no episode yet), `checking` (only the host can start now), `queue-full`, `slow-down` or `unknown-person`.
 
 ## The invitation
 
@@ -275,7 +331,7 @@ whoever opens it in a browser. Someone who pastes the link or types the code in 
 Even without the key, the server sees:
 
 - Each person's network address while they are connected, and when they come and go.
-- Positions, speed, pauses, who does each thing and the settings of the room.
+- Positions, speed, pauses, queue order, who does each thing and the settings of the room.
 - When each text is sent, and its size, rounded to 64 bytes.
 
 It can't write or change a text, but it could drop one, repeat it, or say that it came from someone else in the same
@@ -293,5 +349,6 @@ another one.
 | Pieces of a message     | 16 frames. Send each message whole                                                                      |
 | Waiting to be read      | 256 KB or 200 messages for each person. Beyond that, the connection is cut                              |
 | `say` per connection    | 6 at once and 1 a second. The rest get `slow-down`                                                      |
-| `info`, `body`          | 2048 characters                                                                                         |
-| `card`                  | 512 characters                                                                                          |
+| Shared queue            | 32 entries                                                                                              |
+| `info`, `say.body`      | 2048 characters                                                                                         |
+| `card`, `available.body` | 512 characters                                                                                          |
