@@ -8,7 +8,7 @@ local people = require 'people'
 local E = require 'emoji'
 local cfg, now, t = B.cfg, B.now, B.t
 -- `messages` has what was said, the reactions and who came and went. `unread` is for the button of the chat.
-local M = {on=cfg.room ~= nil, people={}, waited={}, messages={}, unread=0,
+local M = {on=cfg.room ~= nil, people={}, waited={}, messages={}, unread=0, queue={},
     KINDS={'heart', 'laugh', 'wow', 'cry', 'fire', 'clap'}} -- One for each key, unless the person has chosen others
 local function choose(kinds)
     if type(kinds) ~= 'table' or #kinds ~= #M.KINDS then return end
@@ -64,16 +64,74 @@ local function connected()
     return false
 end
 
+-- A room entry is never a local library id. Keep its revision with the row, in case someone
+-- changes the queue between drawing a control and pressing it.
+local function queue(v)
+    local items = {}
+    for i, entry in ipairs(v.queue or {}) do
+        local e = entry.episode
+        local label = t(e.season == 0 and 'room.special' or 'room.episode', {season=e.season, n=e.episode})
+        items[i] = {label=label, title=B.clean(e.title), name=B.fit(entry.name, 18),
+            target={entry=entry.id, revision=v.revision, media=v.media}}
+    end
+    return items
+end
+function M.editable()
+    return view and view.queue and not M.lost() and (M.mine() or view.editors == 'everyone')
+end
+function M.current(target)
+    if view and target.revision == view.revision and target.media == view.media then return true end
+    say(t('room.stale'), 3)
+    return false
+end
+function M.edit(kind, target, index)
+    if not M.editable() then return end
+    if kind == 'add' then
+        if #M.queue >= 32 then return say(t('room.queueFull'), 3) end
+        send({type='add', id=target.id})
+    elseif M.current(target) then
+        send({type=kind, id=target.entry, revision=target.revision, index=index})
+    end
+end
 local picked, moved
 function M.opening() return picked ~= nil and now()-picked < OPENING end
 function M.pick(target)
     -- Two people press "next" almost at once, and only one episode has to go by.
-    if moved and now()-moved < 2 then return end
+    if not view or (view.media and view.media ~= cfg.room) or (moved and now()-moved < 2) then return end
     if M.blocked() or M.opening() or not connected() then return end
-    if not target.id then return S.say(t('room.onlyLibrary'), 3) end
+    if target.entry then
+        if not M.current(target) then return end
+        send({type='advance', id=target.entry, revision=target.revision, after=target.media})
+    elseif target.id then send({type='pick', id=target.id})
+    else return S.say(t('room.onlyLibrary'), 3) end
     picked = now()
-    send({type='pick', id=target.id})
     S.say(t('room.opening'), 3)
+end
+
+function M.undo(action, media)
+    if not view or M.blocked() or not connected() then return end
+    if not action or action ~= view.undo or media ~= view.media or media ~= cfg.room then return say(t('room.stale'), 3) end
+    -- Don't send an automatic advance while the room is processing this jump.
+    if S.card and S.card.done then S.card.till, S.card.held = nil, true end
+    send({type='undo', action=action, media=media})
+    S.undo = nil
+    S.wake()
+end
+
+-- Only Rust moves the local player, so mpv won't report an offset adjustment as a shared seek.
+-- Count quick successive presses even before the previous answer arrives.
+local adjusting
+function M.offset()
+    return adjusting and adjusting.value or (view and view.offset) or 0
+end
+function M.adjust(step)
+    if not view or not connected() then return end
+    local v = step == 0 and 0 or math.floor((M.offset()+step)*10+0.5)/10
+    v = math.min(600, math.max(-600, v))
+    adjusting = {value=v, untilTime=now()+1}
+    send({type='offset', seconds=v})
+    S.rows, S.dirty = nil, true
+    speech.tell(t('room.offset')..', '..B.seconds(v))
 end
 
 local asked, asking
@@ -96,6 +154,7 @@ end
 local waiting_since, forced, count_at
 local shown_wait = 0.6 -- Every jump makes the room wait a moment
 function M.waiting()
+    if M.returning then return t('room.returning', {names=M.returning}) end
     if not waiting_since or now()-waiting_since < shown_wait then return end
     if #M.waited > 0 then return t('room.waiting', {names=join(M.waited)}) end
     if view.waiting[1] then return t('room.waitingYou'), true end
@@ -277,6 +336,10 @@ local function receive(v)
     v.people, v.waiting, v.knocks = v.people or {}, v.waiting or {}, v.knocks or {}
     view = v
     M.view, M.people, M.waited = v, {}, {}
+    local first = M.queue[1] and M.queue[1].target.entry
+    M.queue = queue(v)
+    M.ends_at = v.endsIn and now()+v.endsIn
+    if adjusting and (v.lost or v.media ~= old.media or v.offset == adjusting.value or now() > adjusting.untilTime) then adjusting = nil end
     local people, me = {}, nil
     for _, p in ipairs(v.people) do
         p.name = B.fit(p.name, 18)
@@ -285,6 +348,14 @@ local function receive(v)
     end
     M.people[#M.people+1] = me
     M.host, M.me = people[v.host], me
+    local away = {}
+    for _, id in ipairs(v.returning or {}) do
+        if people[id] then
+            people[id].late = true
+            away[#away+1] = people[id].name
+        end
+    end
+    M.returning = #away > 0 and join(away) or nil
     for _, id in ipairs(v.waiting) do
         if people[id] then
             people[id].late = true
@@ -295,6 +366,9 @@ local function receive(v)
 
     local events, fresh = {}, true
     if old then events, fresh = changes(old, known, people) end
+    if old and old.queue and v.queue and #v.queue > #old.queue and v.queue[#v.queue].by == v.me then
+        events[#events+1] = {key='queue', text=t('list.added', {label=M.queue[#M.queue].label})}
+    end
     known = people
     if fresh and v.last and v.last.kind == 'media' and v.last.by ~= v.me then moved = now() end
     if v.phase ~= 'waiting' then waiting_since, forced = nil, nil
@@ -308,8 +382,13 @@ local function receive(v)
     if v.phase == 'paused' and (not old or old.phase ~= 'paused') then S.wake() end
     if own == 'pause' then speech.tell(t('time.paused', {time=speech.time(S.position, S.duration)}))
     elseif own == 'play' and v.phase ~= 'waiting' then speech.tell(t('time.playing')) end
-    -- Undoing one's own skip after someone else has moved the room would take everybody to another place.
-    if fresh and v.last and v.last.kind == 'seek' and not own then S.undo = nil end
+    -- Only a new jump offers the prompt. After it fades the action is still in the room panel.
+    if S.undo and S.undo.action and (not v.can or v.lost or v.undo ~= S.undo.action or v.media ~= S.undo.media) then
+        S.undo = nil
+    end
+    if old and v.can and not v.lost and v.undo and old.undo ~= v.undo and v.media == cfg.room then
+        S.undo = {action=v.undo, media=v.media, till=now()+8}
+    elseif fresh and v.last and v.last.kind == 'seek' and not own then S.undo = nil end
     if old and old.lost and not v.lost and M.cut then table.insert(events, 1, {key='action', text=t('room.returned')}) end
     M.cut = v.lost and (M.cut or now()) or nil
     tell(events)
@@ -318,8 +397,14 @@ local function receive(v)
         if not knocked[k.id] then speech.tell(t('room.knock', {name=k.name})) end
         knocked[k.id] = true
     end
-    if v.lead ~= (old and old.lead) then require('episode').arm() end
-    if S.panel == 'room' then S.rows = nil end
+    local changed = first ~= (M.queue[1] and M.queue[1].target.entry)
+    if S.panel == 'list' and old and v.revision ~= old.revision then S.follow = nil end
+    local retimed = old and (v.rate ~= old.rate or v.offset ~= old.offset or (fresh and v.last and v.last.kind == 'seek'))
+    if changed or retimed or not old or v.lead ~= old.lead or v.phase ~= old.phase or v.lost ~= old.lost
+        or v.media ~= old.media then
+        require('episode').arm(changed or retimed)
+    end
+    if S.panel == 'room' or S.panel == 'list' then S.rows = nil end
     S.dirty = true
 end
 
@@ -330,7 +415,10 @@ function M.finally(fn) parting[#parting+1] = fn end
 local function over(m)
     if not M.on then return end
     local starting = M.phase() == 'waiting' or M.phase() == 'playing'
-    if S.panel == 'room' then require('panels').close() end
+    if S.panel == 'room' or S.panel == 'list' then require('panels').close() end
+    if S.undo and S.undo.action then S.undo = nil end
+    if S.card and S.card.done then S.card.till, S.card.held = nil, true end
+    M.queue, M.returning, M.ends_at, adjusting = {}, nil, nil, nil
     M.on, cfg.room = false, nil
     for _, fn in ipairs(parting) do fn() end
     view, picked, asked, waiting_since, count_at = nil, nil, nil, nil, nil
@@ -362,7 +450,6 @@ local HANDLERS = {
     end,
     open=function(m)
         S.open = {id=m.id}
-        for i, item in ipairs(S.queue) do if item.id == m.id then table.remove(S.queue, i); break end end
         -- Nothing would be saved before the file is ready. `file-loaded` finishes the job.
         if S.ready then S.quit() end
     end,
@@ -376,9 +463,12 @@ local HANDLERS = {
     end,
     over=over,
     refused=function(m)
-        if m.re == 'media' then picked = nil end
+        if m.re == 'available' then return end -- A new queue will get a fresh report.
+        if m.re == 'media' or m.re == 'advance' then picked = nil end
         if m.re == 'rate' or m.code == 'lost' then asked = nil; settle() end
-        if m.code == 'forbidden' then say(t('room.hostControls', {name=host()}), 2.5)
+        if m.code == 'queue-full' then say(t('room.queueFull'), 3)
+        elseif m.code == 'stale' and m.re ~= 'media' then say(t('room.stale'), 3)
+        elseif m.code == 'forbidden' then say(t('room.hostControls', {name=host()}), 2.5)
         elseif m.code == 'checking' then say(t('room.hostStarts', {name=host()}), 3)
         elseif m.code == 'slow-down' then say(t('room.slow'), 2)
         elseif m.code == 'lost' then say(t('room.offline'), 2.5) end

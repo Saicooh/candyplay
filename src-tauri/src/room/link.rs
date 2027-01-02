@@ -62,7 +62,7 @@ pub async fn run(
     loop {
         let path = code.as_ref().map(|c| format!("/{c}")).unwrap_or_default();
         let url = format!("{server}/v1/rooms{path}");
-        // The largest message is about 13,500 characters.
+        // A full room can include 32 sealed episode descriptions and their authors.
         let limits = WebSocketConfig::default()
             .max_message_size(Some(1 << 17))
             .max_frame_size(Some(1 << 17));

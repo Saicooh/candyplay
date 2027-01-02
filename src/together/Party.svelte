@@ -9,6 +9,7 @@
   import Options from './Options.svelte'
   import People from './People.svelte'
   import Picker from './Picker.svelte'
+  import Queue from './Queue.svelte'
   import Reactions from './Reactions.svelte'
   import Stage from './Stage.svelte'
 
@@ -16,8 +17,15 @@
   let lost = $derived(view.status === 'lost')
   /** The episode that someone wants to leave behind, until there is another one. */
   let leaving = $state<number>()
+  let adding = $state(false)
+  let edit = $derived(!lost && (room.hosting || (view.editors ?? view.control) === 'everyone'))
+  let queuing = $derived(adding && edit && !!view.queue)
   let changing = $derived(!!view.episode && leaving === view.episode.n)
   let picking = $derived(view.can && !lost && (!view.episode || changing))
+  function finish() {
+    adding = false
+    leaving = undefined
+  }
 </script>
 
 <div class="party">
@@ -34,8 +42,21 @@
     {#each room.hosting ? view.knocks : [] as knock (knock.id)}<Knock {knock} />{/each}
   </div>
   <People />
-  {#if picking && library.visible.length}
-    <Picker done={changing ? () => (leaving = undefined) : undefined} />
+  {#if view.queue}
+    <Queue
+      {edit}
+      {queuing}
+      toggle={() => {
+        if (queuing) finish()
+        else adding = true
+      }}
+      {finish}
+    />
+  {:else if !lost}
+    <p class="legacy">{t('room.queue.legacy')}</p>
+  {/if}
+  {#if (picking || queuing) && library.visible.length}
+    <Picker {queuing} done={changing || queuing ? finish : undefined} />
   {:else if view.episode}
     <Stage change={view.can && !lost ? () => (leaving = view.episode!.n) : undefined} />
   {:else}
@@ -80,6 +101,10 @@
   }
   .lost :global(svg) {
     animation: spin 1s linear infinite;
+  }
+  .legacy {
+    margin: 0 0 1rem;
+    font-size: 0.93rem;
   }
   .empty {
     flex: 1;

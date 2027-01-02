@@ -40,11 +40,36 @@ local function knock(k, i)
             {icon=G.check, size=14, name=t('room.admitName', {name=k.name}), fn=function() room.answer(k.id, true) end},
             {icon=G.close, name=t('room.denyName', {name=k.name}), fn=function() room.answer(k.id, false) end}}})
 end
+local function offset()
+    local controls = {}
+    for i, step in ipairs({-1, -0.1, 0, 0.1, 1}) do
+        local text = step == 0 and '' or t('units.seconds', {n=B.decimal('%+g', step)})
+        local name = step == 0 and t('room.reset') or t('room.offset')..' '..text
+        controls[i] = {id='panel:offset:'..i, name=name, text=text, fn=function() room.adjust(step) end}
+    end
+    return {h=44, within='panel:offset:', controls=controls, draw=function(x, y, a)
+        local left, width = x+24, (a-48-24-38)/4
+        for i, button in ipairs(controls) do
+            local w = i == 3 and 38 or width
+            W.button(button.id, left, y+4, w, 34, button.text, button.fn,
+                {size=15, fill=T.C.soft, icon=i == 3 and G.retry or nil, name=button.name})
+            left = left+w+6
+        end
+    end}
+end
 local function build()
     local v, rows = room.view, {}
     local function add(row) rows[#rows+1] = row end
     if room.mine() and #v.knocks > 0 then
         for i, k in ipairs(v.knocks) do add(knock(k, i)) end
+        add(W.gap)
+    end
+    if v.can and v.undo and not v.lost then
+        add(W.row('panel:undo', t('room.undo'), function() room.undo(v.undo, v.media) end, {h=40, icon=G.undo}))
+    end
+    if v.offset ~= nil then
+        add(W.fact(t('room.offset'), B.seconds(room.offset()), 'panel:offset'))
+        add(offset())
         add(W.gap)
     end
     local high = (#room.people > 6 or D.h < 520) and 38 or 54
@@ -58,5 +83,5 @@ end
 return function(P)
     if not room.view then return P.list(340, {W.fact(t('room.connecting'), '')}) end
     if not S.rows then S.rows = build() end
-    P.list(340, S.rows)
+    P.list(368, S.rows)
 end

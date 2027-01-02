@@ -5,15 +5,17 @@ local cfg, session = B.cfg, B.session
 local t = B.t
 local M = {}
 
+function M.queue() return room.on and room.queue or S.queue end
 function M.upcoming()
-    local first = S.queue[1]
-    if first then return {label=first.label, title=first.title, target={id=first.id, path=first.path}, queued=true} end
+    local first = M.queue()[1]
+    if first then return {label=first.label, title=first.title, target=first.target or {id=first.id, path=first.path}, queued=true} end
     local item = S.ended and cfg.autoNext and cfg.autoTarget or cfg.next
     if item then return {label=item.label, title=session.title, gap=item.gap, target={id=item.id}} end
 end
 function M.open(target)
     -- In a room, Rust answers with the episode for everybody, and then this player closes.
     if room.on then return room.pick(target) end
+    if target.entry then return end
     S.open = target
     S.quit()
 end
@@ -22,16 +24,30 @@ function M.go_next()
         return require('comfort').fire()
     end
     local up = M.upcoming()
+    if not up then return end
     if up.queued and not room.on then table.remove(S.queue, 1) end
     M.open(up.target)
 end
 -- Only one player of the room starts the next episode by itself.
-function M.arm()
+function M.arm(changed)
     local card, up = S.card, M.upcoming()
-    if not card or card.kind ~= 'next' or not card.done or not up then return end
-    if not room.leads() then card.till = nil
-    -- Explicitly queued episodes can start even with automatic playback disabled.
-    elseif (cfg.autoNext or up.queued) and not up.gap and not card.held then card.till = card.till or B.now()+8 end
+    if not card then return end
+    if not card.done then
+        -- A queue entry supersedes the confirmation for a missing episode in this season.
+        if card.kind == 'next' and card.gap and up and up.queued then S.card = nil end
+        return
+    end
+    -- Editing the queue during the credits can change the card itself.
+    card.kind, card.gap = up and 'next' or 'last', up and up.gap ~= nil
+    if changed then card.till = nil end
+    local ready = not room.on or (room.leads() and not room.lost() and room.phase() == 'playing'
+        and not room.returning and (not room.view.media or room.view.media == cfg.room))
+    if not up or not ready or card.held or up.gap or not (cfg.autoNext or up.queued) then card.till = nil
+    else
+        -- An offset can bring this player to the end while everyone else is still watching.
+        local finish = room.offset() > 0 and room.ends_at
+        card.till = math.max(card.till or B.now()+8, finish and finish+8 or 0)
+    end
     S.dirty = true
 end
 function M.next()
@@ -51,11 +67,13 @@ function M.previous()
 end
 
 function M.enqueue(item)
+    if room.on then return room.edit('add', item) end
     S.queue[#S.queue+1] = item
     S.rows = nil
     S.save()
 end
 function M.move(i, step)
+    if room.on then return end
     local j = i+step
     if not S.queue[j] or not S.queue[i] then return end
     S.queue[i], S.queue[j] = S.queue[j], S.queue[i]
@@ -63,6 +81,7 @@ function M.move(i, step)
     S.save()
 end
 function M.unqueue(i)
+    if room.on then return end
     table.remove(S.queue, i)
     S.rows = nil
     S.save()
@@ -149,6 +168,7 @@ end
 mp.observe_property('eof-reached', 'bool', function(_, v)
     local card = S.card
     if not room.on then
+        if v == false and S.ended and not card then S.ended=false end
         if v and S.ready and not card and not S.compare then finished() end
     elseif v and S.ready and (not card or (card.kind == 'next' and not card.done)) then finished()
     -- Someone took the room back to an earlier point.

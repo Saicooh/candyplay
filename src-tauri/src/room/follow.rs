@@ -98,6 +98,9 @@ pub struct Follower {
     state: Option<State>,
     /// Round trip, and how far ahead the server's clock is.
     clocks: Vec<(f64, f64)>,
+    /// Milliseconds added to room positions on this copy only. Cleared on detach.
+    shift: f64,
+    adjusted: bool,
     /// The episode that the player was opened for. None without a player.
     opened: Option<u64>,
     loaded: bool,
@@ -182,6 +185,33 @@ impl Follower {
     pub fn lost(&mut self) {
         self.cut = true;
         self.answer_by = 0.;
+    }
+    pub fn wait_offline(&mut self, now: f64) {
+        if self.follows() {
+            self.own = true;
+            self.pause(true, now);
+        }
+    }
+    pub fn video_offset(&self) -> f64 {
+        self.shift / 1000.
+    }
+    pub fn adjust(&mut self, seconds: f64, now: f64) {
+        if !seconds.is_finite() || self.opened.is_none() || self.opened != self.n() {
+            return;
+        }
+        let shift = (seconds.clamp(-600., 600.) * 1000.).round();
+        if shift != self.shift {
+            self.shift = shift;
+            self.adjusted = true;
+            self.sought = None;
+            self.dragged = None;
+            self.recent.clear();
+            self.drive(now);
+        }
+    }
+    /// The rest of the room always sees the original timeline.
+    fn room_position(&self, local: f64) -> f64 {
+        (local - self.shift).round().clamp(0., 604_800_000.)
     }
     /// A player opens for the room's episode `n`. Whatever the previous one said no longer counts.
     pub fn attach(&mut self, n: u64) {
@@ -346,12 +376,17 @@ impl Follower {
             // Omit the optional field so the server pauses at the room's clock.
             let mut message = json!({"type": "pause"});
             if let Some(position) = self.here(now) {
-                message["position"] = json!(position.round().max(0.));
+                message["position"] = json!(self.room_position(position));
             }
             self.say(message);
         } else {
-            // It starts when everybody is ready, not before. While it waits, the same key gives up.
-            let waiting = self.state.is_some_and(|s| s.phase == Phase::Waiting);
+            // The player can still be on frame zero while the room is already playing.
+            // Pressing the same key as everybody else should pause the room at its own clock.
+            let waiting = self.state.is_some_and(|s| {
+                s.phase == Phase::Waiting
+                    || (s.phase == Phase::Playing
+                        && self.place(now).is_some_and(|(_, at)| at + self.shift < 0.))
+            });
             self.say(json!({"type": if waiting { "pause" } else { "play" }}));
             self.paused.value = Some(false);
             self.pause(true, now);
@@ -422,7 +457,8 @@ impl Follower {
     /// When something has to be done exactly on time.
     pub fn wake(&self) -> Option<f64> {
         let s = self.state.filter(|s| s.phase == Phase::Playing)?;
-        Some(s.at - self.offset()?)
+        // A shorter introduction can leave this copy waiting on frame zero.
+        Some(s.at - self.offset()? + (-(s.position + self.shift)).max(0.) / s.rate)
     }
 
     pub fn drive(&mut self, now: f64) {
@@ -454,11 +490,13 @@ impl Follower {
                     let near = |goal: f64| (goal - position).abs() < 2. * DRAG;
                     let late = self.late.iter().position(|(_, goal)| near(*goal));
                     let ours = late.map(|i| self.late.remove(i)).is_some()
-                        || self.place(now).is_some_and(|(_, goal)| near(goal));
+                        || self
+                            .place(now)
+                            .is_some_and(|(_, goal)| near(self.within(goal + self.shift)));
                     if !ours {
                         self.own = self.cut;
                         self.answer_by = now + ANSWER;
-                        self.say(json!({"type": "seek", "position": position.round().max(0.), "go": true}));
+                        self.say(json!({"type": "seek", "position": self.room_position(position), "go": true}));
                     }
                 }
             }
@@ -469,10 +507,15 @@ impl Follower {
         }
         let Some(offset) = self.offset() else { return };
         let ahead = now + offset - s.at;
-        if s.phase != Phase::Playing || ahead < 0. {
+        let goal = s.position + self.shift + ahead * s.rate;
+        if s.phase != Phase::Playing || ahead < 0. || goal < 0. {
+            if self.leap {
+                self.leap = false;
+                self.sought = None;
+            }
             self.stay(&s, now);
         } else {
-            self.play(&s, s.position + ahead * s.rate, now);
+            self.play(&s, goal, now);
         }
     }
 
@@ -480,7 +523,8 @@ impl Follower {
         self.pause(true, now);
         self.set_speed(s.rate, now);
         self.correcting = false;
-        let goal = self.within(s.position);
+        let goal = self.within(s.position + self.shift);
+        self.adjusted = false;
         if self.sought != Some(s.hold) {
             self.sought = Some(s.hold);
             self.doubt = false;
@@ -507,13 +551,18 @@ impl Follower {
     fn play(&mut self, s: &State, goal: f64, now: f64) {
         self.sought = Some(s.hold);
         self.doubt = false;
-        if std::mem::take(&mut self.leap) {
+        let adjusted = std::mem::take(&mut self.adjusted);
+        if std::mem::take(&mut self.leap) || adjusted {
             // Whoever made the jump is already there.
             let there = self
                 .here(now)
                 .is_some_and(|p| (p - goal).abs() <= FAR_AT_FIRST);
-            if !there {
+            if adjusted || !there {
                 self.landing = 1;
+                // A local offset can move the clock a long way, without a stall for the room.
+                if adjusted {
+                    self.moved_at = now;
+                }
                 self.correcting = false;
                 self.set_speed(s.rate, now);
                 self.pause(false, now);
@@ -595,7 +644,7 @@ impl Follower {
         if self.duration > 0. {
             position.min(self.duration - 50.).max(0.)
         } else {
-            position
+            position.max(0.)
         }
     }
 }
@@ -658,6 +707,105 @@ mod tests {
             f.player(Player::At(5000. + at - 1000. + off, at), at);
         }
         take(f)
+    }
+
+    #[test]
+    fn video_offset_moves_only_this_copy_and_translates_user_actions_back() {
+        let mut f = playing();
+        f.player(Player::At(6000., 2000.), 2000.);
+        f.adjust(8., 2000.);
+        assert_eq!(f.place(2000.), Some((0., 6000.)));
+        assert_eq!(take(&mut f), [Out::Seek(14_030.)]);
+        f.player(Player::Seeking, 2010.);
+        f.player(Player::Restarted, 2040.);
+        assert_eq!(read(&mut f, 8000., 3000.), []);
+        f.player(Player::Paused(true, 3500.), 3500.);
+        assert_eq!(
+            take(&mut f),
+            [Out::Room(
+                json!({"type":"pause","media":1,"position":7500.})
+            )]
+        );
+        f.room(state(Phase::Paused, 7500., 0., 2), 3550.);
+        assert_eq!(take(&mut f), [Out::Seek(15_500.)]);
+        f.player(Player::Seeking, 3560.);
+        f.player(Player::Restarted, 3590.);
+        take(&mut f);
+        f.adjust(8.1, 4000.);
+        assert_eq!(take(&mut f), [Out::Seek(15_600.)]);
+        f.player(Player::Seeking, 4010.);
+        f.player(Player::Restarted, 4050.);
+        f.player(Player::Seeking, 4100.);
+        f.player(Player::Restarted, 4150.);
+        f.player(Player::At(35_000., 4160.), 4160.);
+        f.drive(4450.);
+        assert_eq!(
+            take(&mut f),
+            [Out::Room(
+                json!({"type":"seek","go":true,"media":1,"position":26_900.})
+            )]
+        );
+        f.room(state(Phase::Paused, 26_900., 0., 3), 4500.);
+        assert_eq!(take(&mut f), [Out::Seek(35_000.)]);
+        f.adjust(0., 4550.);
+        assert_eq!(take(&mut f), [Out::Seek(26_900.)]);
+    }
+
+    #[test]
+    fn toggling_on_frame_zero_pauses_at_the_room_clock() {
+        let mut f = playing();
+        f.adjust(-8., 2000.);
+        f.player(Player::Seeking, 2010.);
+        f.player(Player::Restarted, 2040.);
+        take(&mut f);
+        f.player(Player::Paused(false, 2500.), 2500.);
+        assert_eq!(
+            take(&mut f),
+            [
+                Out::Room(json!({"type":"pause","media":1})),
+                Out::Pause(true)
+            ]
+        );
+    }
+
+    #[test]
+    fn negative_offset_holds_the_first_frame_until_the_scene_begins() {
+        let mut f = playing();
+        f.adjust(-8., 2000.);
+        assert_eq!(take(&mut f), [Out::Pause(true), Out::Seek(0.)]);
+        f.player(Player::Seeking, 2010.);
+        f.player(Player::Restarted, 2040.);
+        assert_eq!(f.wake(), Some(4000.));
+        f.drive(3999.);
+        assert_eq!(take(&mut f), []);
+        f.drive(4000.);
+        assert_eq!(take(&mut f), [Out::Pause(false)]);
+        f.room(state(Phase::Playing, 13_000., 5100., 1), 4100.);
+        assert_eq!(take(&mut f), [Out::Seek(5030.)]);
+        f.adjust(700., 4250.);
+        assert_eq!(take(&mut f), [Out::Seek(59_950.)]);
+        assert_eq!(f.video_offset(), 600.);
+        f.attach(2);
+        assert_eq!(f.video_offset(), 0.);
+    }
+
+    #[test]
+    fn optional_disconnect_pause_waits_for_fresh_state_and_preserves_offset() {
+        let mut f = playing();
+        f.adjust(1., 2000.);
+        f.player(Player::Seeking, 2010.);
+        f.player(Player::Restarted, 2040.);
+        take(&mut f);
+        f.lost();
+        f.wait_offline(2500.);
+        f.drive(8500.);
+        assert_eq!(take(&mut f), [Out::Pause(true)]);
+        f.connected();
+        f.room(state(Phase::Paused, 6650., 0., 2), 9000.);
+        assert_eq!(take(&mut f), []);
+        f.clock(9000., 10_010., 9020.);
+        f.drive(9020.);
+        assert_eq!(take(&mut f), [Out::Seek(7650.)]);
     }
 
     #[test]

@@ -22,7 +22,6 @@ import { library } from '../state/library.svelte'
 import { native } from '../state/native'
 import { notices } from '../state/notices.svelte'
 import { preferences } from '../state/preferences.svelte'
-import { queue } from '../state/queue.svelte'
 import { room } from '../state/room.svelte'
 import { router } from '../state/router.svelte'
 import { inspect, needsApp } from './episodes'
@@ -52,6 +51,7 @@ const refusals = {
   idle: 'room.refused.idle',
   checking: 'room.refused.checking',
   lost: 'room.refused.lost',
+  'queue-full': 'room.refused.queueFull',
   'slow-down': 'room.refused.slowDown',
 } as const
 
@@ -254,7 +254,6 @@ async function answer(n: number) {
   Object.assign(room, { answered: n, next: undefined, due: 0, proposal: undefined, looking: false })
   if (mine) {
     room.chosen = { n, id: mine.media.id }
-    queue.remove(mine.media.id)
   } else if (!room.copy) await settle(n)
   if (room.n !== n) return
   const { copy, ready } = room
@@ -280,6 +279,14 @@ const away = (missing: boolean) => room.send({ type: 'away', missing })
 // Everything that happens by itself
 
 export function watchRoom() {
+  // Announce only queue entries found locally. A new connection forgets every previous report.
+  $effect(() => {
+    const report = room.available
+    if (!report || room.simulated) return
+    // Let consecutive queue changes settle before sending one report for the latest revision.
+    const timer = setTimeout(() => void room.send(report), 150)
+    return () => clearTimeout(timer)
+  })
   $effect(() => {
     const { n, answered, on } = room
     if (on && n && n !== answered && !library.starting) untrack(() => void answer(n))
@@ -402,13 +409,23 @@ export function connectRoom() {
     listen<{ code: string; re: string }>('room-refused', ({ payload: { code, re } }) => {
       if (re === 'media') room.proposal = undefined
       // The player says it by itself. A stale order from here was only late.
-      if (playback.room || (code === 'stale' && re !== 'media')) return
+      if (playback.room || re === 'available') return
+      if (code === 'stale' && re !== 'media') {
+        if (['move', 'remove', 'undo', 'advance'].includes(re)) tell(t('room.refused.changed'))
+        return
+      }
       const host = room.nameOf(room.view?.host)
       tell(t(refusals[code as keyof typeof refusals] ?? 'room.refused.unknown', { host }))
     }),
     listen<{ id: number }>('room-pick', ({ payload: { id } }) => {
       const m = library.find(id)
       if (m && !library.unavailable(m)) void propose(m)
+    }),
+    listen<{ id: number }>('room-add', ({ payload: { id } }) => {
+      const m = library.find(id)
+      if (m && playback.room === room.n && room.view?.queue && !library.unavailable(m)) {
+        void room.send({ type: 'enqueue', episode: describe(m, room.shelf) })
+      }
     }),
     listen<string>('room-invite', ({ payload }) => (room.invite = payload)),
   ]

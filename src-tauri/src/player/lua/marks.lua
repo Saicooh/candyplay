@@ -106,7 +106,9 @@ local function skip(s, position, at_end)
         if not room.on then mp.set_property_bool('pause', false) end
         return true
     end
-    S.undo = {pos=position, till=B.now()+8}
+    -- Shared undo comes from the room once the jump is accepted. Older servers
+    -- can only undo the skip on the player that requested it.
+    if not (room.view and room.view.queue) then S.undo = {pos=position, till=B.now()+8} end
     mp.commandv('seek', s.to, 'absolute+exact')
     S.wake()
     S.say(s.kind.done, 2.5)
@@ -135,6 +137,10 @@ end
 function M.undo()
     if not S.undo then return false end
     if room.blocked() then return true end
+    if S.undo.action then
+        room.undo(S.undo.action, S.undo.media)
+        return true
+    end
     mp.commandv('seek', S.undo.pos, 'absolute+exact')
     S.undo = nil
     S.wake()

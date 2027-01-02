@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { untrack } from 'svelte'
 import { createSubscriber } from 'svelte/reactivity'
 import {
+  availableEntries,
   cleanName,
   findCopy,
   placeOf,
@@ -10,6 +11,7 @@ import {
   type Copy,
   type Episode,
   type Order,
+  type Queued,
   type Shelf,
   type View,
 } from '../lib/rooms'
@@ -128,6 +130,23 @@ class Room {
   })
   ready = $derived(!!this.copy && !library.unavailable(this.copy.media))
 
+  // A change to a person's status shouldn't trigger another search of the entire library.
+  #line = $state.raw<{ queue: Queued[]; revision: number }>()
+  #report = $derived.by(() => {
+    if (!this.#line || library.starting || library.sample) return
+    const { queue, revision } = this.#line
+    const ids = availableEntries(queue, { ...this.shelf, series: library.visible })
+    return { type: 'available', revision, ids } as const
+  })
+  available = $derived.by<Order | undefined>(() => {
+    const report = this.#report
+    if (!report || !this.view) return
+    const known = this.view.availability?.[this.view.me]
+    const { ids } = report
+    if (known && known.length === ids.length && ids.every((id, i) => known[i] === id)) return
+    return report
+  })
+
   call = <T>(command: string, args?: Record<string, unknown>) => invoke<T>(command, args)
   send = (order: Order) => this.call<void>('room_send', { order }).catch(() => {})
 
@@ -145,6 +164,16 @@ class Room {
   }
 
   receive(view: View | null) {
+    if (
+      view?.link !== this.view?.link ||
+      view?.revision !== this.view?.revision ||
+      view?.status !== this.view?.status
+    ) {
+      this.#line =
+        view?.status === 'in' && view.queue?.length && view.revision !== undefined
+          ? { queue: view.queue, revision: view.revision }
+          : undefined
+    }
     this.#at = performance.now()
     if (view?.me && (view.status === 'in' || view.status === 'lost')) {
       this.entering = undefined

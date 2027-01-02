@@ -10,6 +10,14 @@ local G = T.G
 local t = B.t
 local cards = {}
 
+-- A jump may have landed on the end frame. These cards cover the usual undo button.
+local function undo(x, y, a, b)
+    local v = room.view
+    if not v or not v.can or not v.undo or v.lost then return end
+    local by = y > 74 and y-46 or y+b+12
+    W.button('card:undo', x+a-180, by, 180, 36, t('room.undo'), function() room.undo(v.undo, v.media) end,
+        {size=16, fill=T.C.panel, icon=G.undo, width=152})
+end
 function cards.next()
     local C, card = T.C, S.card
     local up = episode.upcoming()
@@ -19,16 +27,19 @@ function cards.next()
     local x, y = chat.edge(28)-a, D.w < 1120 and 26 or D.h-b-34
     local left = card.till and math.max(0, card.till-B.now())
     W.box(x, y, a, b)
-    local title = gap and up.gap or left and t(up.queued and 'next.queuedIn' or 'next.titleIn', {n=math.ceil(left)})
+    undo(x, y, a, b)
+    local title = gap and up.gap or left and left > 8 and t('room.waitingAll')
+        or left and t(up.queued and 'next.queuedIn' or 'next.titleIn', {n=math.ceil(left)})
         or t(up.queued and 'next.queued' or 'next.title')
     D.label(x+22, y+31, B.cut(title, 38), 18, C.fg, 4)
-    D.label(x+22, y+70, B.cut(up.title ~= '' and up.title or up.label, 30), 21, C.fg, 4)
+    D.label(x+22, y+70, B.fit(up.title ~= '' and up.title or up.label, 30), 21, C.fg, 4)
     if up.title ~= '' then D.label(x+22, y+96, gap and t('next.available', {label=up.label}) or up.label, 16, C.dim, 4, T.TEXT) end
-    if left then
+    if left and left <= 8 then
         D.rounded(x+22, y+118, a-44, 3, 1.5, C.rail, 120)
         D.rounded(x+22, y+118, math.max(3, (a-44)*left/8), 3, 1.5, C.accent)
     elseif room.on and not gap then
-        D.label(x+22, y+121, opening and t('room.opening') or room.denied() and t('room.hostPicks', {name=room.host and room.host.name or '?'})
+        D.label(x+22, y+121, room.returning and B.fit(room.waiting(), 34)
+            or opening and t('room.opening') or room.denied() and t('room.hostPicks', {name=room.host and room.host.name or '?'})
             or t('room.forAll'), 15, C.dim, 4, T.TEXT)
     end
     local by = y+b-52
@@ -40,8 +51,11 @@ function cards.next()
     end, {size=16, fill=C.soft})
     if opening or room.denied() then return end
     local px = x+22+(card.done and 134 or 108)
-    W.button('card:next', px, by, x+a-22-px, 36, t(left and 'next.now' or 'next.play'), episode.go_next,
-        {size=16, fill=C.solid, color=C.solid_fg, icon=G.play, width=left and 144 or 100})
+    local shown = room.view
+    W.button('card:next', px, by, x+a-22-px, 36, t(left and 'next.now' or 'next.play'), function()
+        if S.card ~= card or (shown and not room.current(shown)) then return end
+        episode.go_next()
+    end, {size=16, fill=C.solid, color=C.solid_fg, icon=G.play, width=left and 144 or 100})
 end
 -- The others can still choose something, so the player stays open.
 function cards.last()
@@ -49,6 +63,7 @@ function cards.last()
     local a, b = 332, 148
     local x, y = chat.edge(28)-a, D.w < 1120 and 26 or D.h-b-34
     W.box(x, y, a, b)
+    undo(x, y, a, b)
     D.label(x+22, y+31, t('room.lastTitle'), 18, C.fg, 4)
     D.label(x+22, y+62, t('room.lastText'), 16, C.dim, 4, T.TEXT)
     W.button('card:back', x+22, y+b-52, 196, 36, t('actions.quit'), S.quit, {size=16, fill=C.soft, icon=G.back, width=172})

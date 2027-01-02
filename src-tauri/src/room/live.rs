@@ -36,6 +36,19 @@ pub struct Entry {
     pub control: String,
 }
 
+/// Only send the settings the host touched, even if a previous change is still in flight.
+#[derive(Debug, Deserialize, serde::Serialize)]
+pub struct BreakChanges {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    disconnect: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    close: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    resume: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    seconds: Option<u16>,
+}
+
 /// What the screens ask for.
 #[derive(Debug, Deserialize)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -56,6 +69,38 @@ pub enum Ask {
     Close,
     Pick {
         id: i64,
+    },
+    /// From mpv, still a local library id. The window describes the episode for the room.
+    Add {
+        id: i64,
+    },
+    Enqueue {
+        episode: Episode,
+    },
+    Move {
+        id: u64,
+        index: usize,
+        revision: u64,
+    },
+    Remove {
+        id: u64,
+        revision: u64,
+    },
+    Advance {
+        id: u64,
+        revision: u64,
+        after: u64,
+    },
+    Available {
+        revision: u64,
+        ids: Vec<u64>,
+    },
+    Undo {
+        media: u64,
+        action: u64,
+    },
+    Offset {
+        seconds: f64,
     },
     Play,
     Force,
@@ -93,6 +138,8 @@ pub enum Ask {
     Room {
         door: Option<String>,
         control: Option<String>,
+        editors: Option<String>,
+        breaks: Option<BreakChanges>,
     },
     Card {
         me: Me,
@@ -118,6 +165,7 @@ pub enum Event {
     Photo(String, String),
     Refused(Value),
     Pick(i64),
+    Add(i64),
     /// Chosen in the player, for the settings.
     Reactions(Vec<React>),
     Over(String),
@@ -263,6 +311,9 @@ pub async fn run(
                 Some(link::News::Lost) => {
                     live.follower.lost();
                     if live.view.status == Status::In {
+                        if live.view.breaks.as_ref().is_some_and(|b| b.disconnect) {
+                            live.follower.wait_offline(live.now());
+                        }
                         live.view.status = Status::Lost;
                         live.publish();
                     }
@@ -363,6 +414,10 @@ impl<T: FnMut(Event)> Live<T> {
             "say" => self.said(message),
             "error" => {
                 let re = message["re"].as_str().unwrap_or_default();
+                // A newer queue will have prompted another automatic report.
+                if re == "available" {
+                    return;
+                }
                 if matches!(re, "play" | "pause" | "seek" | "rate") {
                     self.follower.refused(now);
                 }
@@ -455,11 +510,19 @@ impl<T: FnMut(Event)> Live<T> {
                 last["position"] = json!(v.position);
                 last
             });
+            let ends_in = v
+                .episode
+                .as_ref()
+                .filter(|e| e.episode.duration > 0. && v.phase == "playing")
+                .map(|e| (e.episode.duration - v.position) / v.rate + starts / 1000.);
             pipe.tell(&json!({
                 "type": "view", "phase": v.phase, "startsIn": starts.round(), "rate": v.rate, "me": v.me,
                 "host": v.host, "can": v.can, "lead": v.leads(), "lost": v.status != Status::In,
                 "link": v.link, "code": v.code, "check": v.check, "people": v.people, "waiting": v.waiting,
                 "knocks": v.knocks, "last": last,
+                "media": self.follower.n(), "offset": self.follower.video_offset(), "endsIn": ends_in,
+                "queue": v.queue, "revision": v.revision, "editors": v.editors, "availability": v.availability,
+                "returning": v.returning, "undo": v.undo,
             }));
         }
         (self.tell)(Event::View(Box::new(self.view.clone())));
@@ -483,6 +546,9 @@ impl<T: FnMut(Event)> Live<T> {
             // The answer to what is asked during a cut would come when it no longer matters.
             if let Ask::Away { missing } = ask {
                 self.away = Some(missing);
+                return;
+            }
+            if matches!(ask, Ask::Available { .. }) {
                 return;
             }
             return self.refuse("lost", "");
@@ -517,6 +583,36 @@ impl<T: FnMut(Event)> Live<T> {
                 return;
             }
             Ask::Pick { id } => return (self.tell)(Event::Pick(id)),
+            Ask::Add { id } => return (self.tell)(Event::Add(id)),
+            Ask::Enqueue { episode } => {
+                let Some(episode) = episode.clean() else {
+                    return;
+                };
+                let info = self.keys.seal(Kind::Info, &json!(episode));
+                json!({"type": "enqueue", "info": info})
+            }
+            Ask::Move {
+                id,
+                index,
+                revision,
+            } => json!({"type":"move", "id":id, "index":index, "revision":revision}),
+            Ask::Remove { id, revision } => json!({"type":"remove", "id":id, "revision":revision}),
+            Ask::Advance {
+                id,
+                revision,
+                after,
+            } => json!({"type":"advance", "id":id, "revision":revision, "after":after}),
+            Ask::Available { revision, ids } => {
+                let Some(body) = self.view.available(&self.keys, revision, &ids) else {
+                    return;
+                };
+                json!({"type":"available", "revision":revision, "body":body})
+            }
+            Ask::Undo { media, action } => json!({"type":"undo", "media":media, "action":action}),
+            Ask::Offset { seconds } => {
+                self.follower.adjust(seconds, self.now());
+                return self.publish();
+            }
             Ask::Play => json!({"type": "play", "media": n}),
             Ask::Force => json!({"type": "play", "media": n, "force": true}),
             Ask::Pause => json!({"type": "pause", "media": n}),
@@ -546,13 +642,24 @@ impl<T: FnMut(Event)> Live<T> {
             Ask::Deny { id } => json!({"type": "deny", "id": id}),
             Ask::Kick { id } => json!({"type": "kick", "id": id}),
             Ask::Host { id } => json!({"type": "host", "id": id}),
-            Ask::Room { door, control } => {
+            Ask::Room {
+                door,
+                control,
+                editors,
+                breaks,
+            } => {
                 let mut message = json!({"type": "room"});
                 if let Some(door) = door {
                     message["door"] = json!(door);
                 }
                 if let Some(control) = control {
                     message["control"] = json!(control);
+                }
+                if let Some(editors) = editors {
+                    message["editors"] = json!(editors);
+                }
+                if let Some(breaks) = breaks {
+                    message["breaks"] = json!(breaks);
                 }
                 message
             }

@@ -69,13 +69,14 @@ export const elsewhere = $state({ at: 0, apart: 0, same: {} as Same })
 
 const video = shortcuts.filter((s) => s.where === 'video')
 
-function lists(m: Media, hidden: boolean, signal: AbortSignal) {
+function lists(m: Media, hidden: boolean, signal: AbortSignal, together: boolean) {
   const id = guideId(m)
   const manual = overrides(m)
   const plan = playbackPlan({
     current: m,
     series: library.ownerOf(m)?.items ?? [],
-    queue: queue.items,
+    // The room has its own queue, delivered live to mpv by the room client.
+    queue: together ? [] : queue.items,
     usable: (e) => !library.unavailable(e),
     autoNext: preferences.saved.autoNext,
     skipExtras: preferences.saved.skipExtras,
@@ -123,7 +124,7 @@ function options(
     roomPhoto: undefined,
     discord: prefs.discord && !hidden && !m.unsure,
     hideDiscord: !!hideDiscord,
-    ...lists(m, !!hidden, signal),
+    ...lists(m, !!hidden, signal, room !== undefined),
     room,
     tuning,
     reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -224,8 +225,8 @@ export async function play(media: Media, start: Start = {}) {
       }
       // Playback may have added external subtitles.
       files.forget(m.id)
-      queue.ids = result.queue
       const together = start.room !== undefined
+      if (!together) queue.ids = result.queue
       start = { hidden: start.hidden, hideDiscord: result.hideDiscord, alone: start.alone }
       carried = result
       preferences.saved.night = result.night

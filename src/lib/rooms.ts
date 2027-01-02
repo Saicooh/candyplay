@@ -34,6 +34,14 @@ export type Person = Card & {
   match?: 'same' | 'different' | 'missing'
 }
 export type Knock = Card & { id: string }
+export type RoomBreaks = {
+  disconnect: boolean
+  close: boolean
+  resume: boolean
+  seconds: number
+}
+export type Queued = { id: number; episode: Episode; by: string; name: string }
+export const MAX_QUEUE = 32
 export type View = {
   status: 'connecting' | 'knocking' | 'in' | 'lost'
   code: string
@@ -43,6 +51,15 @@ export type View = {
   can: boolean
   door: Door
   control: Control
+  /** Older servers don't send a queue, even an empty one. */
+  queue?: Queued[] | null
+  revision?: number
+  /** Per-person queue IDs. A missing report means unknown. */
+  availability?: Record<string, number[]>
+  editors?: Control
+  breaks?: RoomBreaks
+  returning?: string[]
+  undo?: number | null
   check: boolean
   episode: (Episode & { n: number }) | null
   phase: 'idle' | 'paused' | 'waiting' | 'playing'
@@ -61,7 +78,13 @@ export type Order =
   | { type: 'play' | 'force' | 'pause' | 'end' | 'close' | 'hello' }
   | { type: 'check' | 'prepared'; on: boolean }
   | { type: 'admit' | 'deny' | 'kick' | 'host'; id: string }
-  | { type: 'room'; door?: Door; control?: Control }
+  | { type: 'room'; door?: Door; control?: Control; editors?: Control; breaks?: Partial<RoomBreaks> }
+  | { type: 'enqueue'; episode: Episode }
+  | { type: 'move'; id: number; index: number; revision: number }
+  | { type: 'remove'; id: number; revision: number }
+  | { type: 'advance'; id: number; revision: number; after: number }
+  | { type: 'available'; revision: number; ids: number[] }
+  | { type: 'undo'; media: number; action: number }
   | { type: 'card'; me: Card }
 
 export const NAME = 24
@@ -244,13 +267,21 @@ function seasonsOf(series: Series[], e: Episode) {
   })
 }
 
-/** This person's copy of the room's episode. Never a different episode, even if there is no other. */
-export function findCopy(e: Episode, shelf: Shelf): Copy | undefined {
+/** Group only the episode numbers we need, scanning the library once for the whole queue. */
+function candidates(episodes: Episode[], series: Series[]) {
+  const rows = new Map<number, Media[]>()
+  for (const e of episodes) rows.set(e.episode, [])
+  for (const s of series) {
+    for (const m of s.items) rows.get(m.episode)?.push(m)
+  }
+  return rows
+}
+
+function bestCopy(e: Episode, shelf: Shelf, rows: Media[]): Copy | undefined {
   const wanted = placesOf(e.title, e.names ?? [], e.season)
   let best: (Copy & { rank: number }) | undefined
-  for (const items of seasonsOf(shelf.series, e)) {
-    const row = items.find((m) => m.episode === e.episode)
-    if (!row) continue
+  for (const row of rows) {
+    if (!row.season !== !e.season) continue
     const about = shelf.about(row)
     const entry = sameEntry(about, e)
     // Two series can have the same name, for example a remake.
@@ -264,6 +295,25 @@ export function findCopy(e: Episode, shelf: Shelf): Copy | undefined {
     if (!best || rank > best.rank) best = { ...copy, rank }
   }
   return best && { media: best.media, same: best.same }
+}
+
+/** This person's copy of the room's episode. Never a different episode, even if there is no other. */
+export function findCopy(e: Episode, shelf: Shelf): Copy | undefined {
+  return bestCopy(e, shelf, candidates([e], shelf.series).get(e.episode)!)
+}
+
+/** Only queue IDs leave the library. An offline or missing copy cannot be played. */
+export function availableEntries(queue: Queued[], shelf: Shelf) {
+  const rows = candidates(
+    queue.map((item) => item.episode),
+    shelf.series,
+  )
+  const ids: number[] = []
+  for (const { id, episode } of queue) {
+    const copy = bestCopy(episode, shelf, rows.get(episode.episode)!)
+    if (copy && !shelf.unavailable(copy.media)) ids.push(id)
+  }
+  return ids
 }
 
 type DetailOf = (id: number) => Promise<Detail>

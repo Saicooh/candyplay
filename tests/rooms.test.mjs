@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import './texts.mjs'
 import {
+  availableEntries,
   cleanName,
   codeOf,
   crossings,
@@ -90,6 +91,41 @@ test('Describe un episodio para que otra persona encuentre el suyo', () => {
   })
   const bare = shelf([file('Sola', 1, { duration: 0 })])
   assert.deepEqual(describe(bare.series[0].items[0], bare), { title: 'Sola', season: 1, episode: 1 })
+})
+
+test('La cola anuncia solo los identificadores de capítulos disponibles en el orden de la sala', () => {
+  const on = shelf(
+    [
+      file('Luna', 1, { missing: true }),
+      file('Luna', 2, { folder: 2 }),
+      file('Luna', 3, { missing: true }),
+      file('Luna', 3, { duration: 1460 }),
+      file('Luna', 4, { season: 0 }),
+      file('Sol', 2),
+    ],
+    { Luna: { id: 101 } },
+  )
+  on.unavailable = (m) => m.folder === 2 || m.missing
+  const item = (id, episode, extra) => ({
+    id,
+    by: 'a',
+    name: 'Ana',
+    episode: { title: 'Luna', season: 1, episode, ...extra },
+  })
+  const queue = [
+    item(80, 1),
+    item(3, 2),
+    item(44, 3, { title: 'Moon', anilist: 101, duration: 1420 }),
+    item(5, 4),
+    item(6, 4, { season: 0 }),
+    item(7, 3, { anilist: 202 }),
+    item(2, 2, { title: 'Sol' }),
+    item(1, 3),
+  ]
+  assert.deepEqual(availableEntries(queue, on), [44, 6, 2, 1])
+  const visible = on.series.filter((s) => s.title !== 'Luna')
+  assert.deepEqual(availableEntries(queue, { ...on, series: visible }), [2])
+  assert.deepEqual(availableEntries(queue, { ...on, series: [] }), [])
 })
 
 test('Encuentra la misma temporada por su ficha aunque el título sea otro', () => {

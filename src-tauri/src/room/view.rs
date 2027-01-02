@@ -2,6 +2,7 @@
 use super::seal::{Keys, Kind};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::BTreeMap;
 
 /// The most times that a reaction counts in a single message.
 pub const TIMES: u32 = 20;
@@ -85,6 +86,14 @@ pub struct Episode {
     pub total: Option<u32>,
 }
 impl Episode {
+    fn open(keys: &Keys, info: &str) -> Self {
+        keys.open::<Self>(Kind::Info, info)
+            .and_then(Self::clean)
+            .unwrap_or_else(|| Self {
+                title: "?".into(),
+                ..Default::default()
+            })
+    }
     pub fn clean(mut self) -> Option<Self> {
         self.title = clean(&self.title, 200);
         self.names = self.names.iter().map(|n| clean(n, 120)).collect();
@@ -140,10 +149,52 @@ impl Body {
     }
 }
 
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct Breaks {
+    pub disconnect: bool,
+    pub close: bool,
+    pub resume: bool,
+    pub seconds: u16,
+}
+
+#[derive(Clone, Deserialize)]
+pub struct RawItem {
+    id: u64,
+    info: String,
+    by: String,
+    card: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Item {
+    pub id: u64,
+    pub episode: Episode,
+    pub by: String,
+    pub name: String,
+}
+
+/// Bit positions are queue indices in one particular revision. No library ids or paths leave the PC.
+#[derive(Deserialize, Serialize)]
+struct Available {
+    revision: u64,
+    mask: u32,
+}
+
 /// The server's `state`, with the texts still sealed.
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Raw {
+    pub queue: Option<Vec<RawItem>>,
+    #[serde(default)]
+    pub revision: u64,
+    #[serde(default)]
+    pub availability: BTreeMap<String, String>,
+    #[serde(default)]
+    pub editors: String,
+    pub breaks: Option<Breaks>,
+    #[serde(default)]
+    pub returning: Vec<String>,
+    pub undo: Option<u64>,
     pub host: String,
     pub control: String,
     pub door: String,
@@ -223,6 +274,14 @@ pub enum Status {
 }
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct View {
+    /// An absent queue distinguishes older servers from rooms with an empty queue.
+    pub queue: Option<Vec<Item>>,
+    pub revision: u64,
+    pub availability: BTreeMap<String, Vec<u64>>,
+    pub editors: String,
+    pub breaks: Option<Breaks>,
+    pub returning: Vec<String>,
+    pub undo: Option<u64>,
     pub status: Status,
     pub code: String,
     pub link: String,
@@ -246,6 +305,13 @@ pub struct View {
 impl View {
     pub fn new(code: String, link: String) -> Self {
         Self {
+            queue: None,
+            revision: 0,
+            availability: BTreeMap::new(),
+            editors: String::new(),
+            breaks: None,
+            returning: Vec::new(),
+            undo: None,
             status: Status::Connecting,
             code,
             link,
@@ -266,7 +332,54 @@ impl View {
             watching: None,
         }
     }
+    pub fn available(&self, keys: &Keys, revision: u64, ids: &[u64]) -> Option<String> {
+        let queue = self.queue.as_ref()?;
+        if self.revision != revision || queue.is_empty() {
+            return None;
+        }
+        let mask = queue
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| ids.contains(&item.id))
+            .fold(0u32, |mask, (index, _)| mask | (1 << index));
+        Some(keys.seal(Kind::Body, &serde_json::json!(Available { revision, mask })))
+    }
     pub fn update(&mut self, keys: &Keys, raw: Raw) {
+        self.breaks = raw.breaks;
+        self.returning = raw.returning;
+        self.undo = raw.undo;
+        self.editors = raw.editors;
+        self.revision = raw.revision;
+        self.queue = raw.queue.map(|queue| {
+            queue
+                .into_iter()
+                .take(u32::BITS as usize)
+                .map(|item| Item {
+                    id: item.id,
+                    episode: Episode::open(keys, &item.info),
+                    by: item.by,
+                    name: Card::open(keys, &item.card).name,
+                })
+                .collect()
+        });
+        self.availability.clear();
+        if let Some(queue) = &self.queue {
+            for (id, body) in raw.availability {
+                let Some(report) = keys.open::<Available>(Kind::Body, &body) else {
+                    continue;
+                };
+                if report.revision == self.revision
+                    && raw.people.iter().any(|p| p.here && p.id == id)
+                {
+                    let ids = queue
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(i, item)| (report.mask & (1 << i) != 0).then_some(item.id))
+                        .collect();
+                    self.availability.insert(id, ids);
+                }
+            }
+        }
         self.can = raw.control != "host" || raw.host == self.me;
         self.host = raw.host;
         self.door = raw.door;
@@ -283,13 +396,7 @@ impl View {
             Some(known) if known.n == media.n => known.clone(),
             _ => Showing {
                 n: media.n,
-                episode: keys
-                    .open::<Episode>(Kind::Info, &media.info)
-                    .and_then(Episode::clean)
-                    .unwrap_or_else(|| Episode {
-                        title: "?".into(),
-                        ..Default::default()
-                    }),
+                episode: Episode::open(keys, &media.info),
             },
         });
         self.people = raw
@@ -328,6 +435,45 @@ impl View {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn queue_is_optional_and_only_opens_reports_for_the_current_order() {
+        let keys = Keys::new("K7MXQ2PA");
+        let mut view = View::new(String::new(), String::new());
+        let card = keys.seal(Kind::Card, &json!({"name":"Ana","color":"#ffffff"}));
+        let mut state = json!({
+            "host":"a", "control":"everyone", "door":"link", "check":false,
+            "phase":"idle", "rate":1, "waitingFor":[],
+            "people":[{"id":"a","card":card,"here":true,"player":"away","prepared":false}]
+        });
+        let read = |state: &Value| Raw::deserialize(state).unwrap();
+        view.update(&keys, read(&state));
+        assert!(view.queue.is_none() && view.undo.is_none() && view.breaks.is_none());
+        let info = keys.seal(
+            Kind::Info,
+            &json!({"title":"Cielo", "season":1,"episode":3}),
+        );
+        state["queue"] = Value::Array(
+            (1..=32)
+                .map(|id| json!({"id":id*2,"by":"a","info":info,"card":card}))
+                .collect(),
+        );
+        state["revision"] = json!(42);
+        view.update(&keys, read(&state));
+        let item = &view.queue.as_ref().unwrap()[0];
+        assert_eq!(item.name, "Ana");
+        assert_eq!(item.episode.title, "Cielo");
+        assert!(view.available(&keys, 41, &[2]).is_none());
+        let body = view.available(&keys, 42, &[2, 64, 999]).unwrap();
+        assert!(body.len() <= 512 && keys.open::<Available>(Kind::Info, &body).is_none());
+        state["availability"] = json!({"a":body,"b":body});
+        view.update(&keys, read(&state));
+        assert_eq!(view.availability["a"], [2, 64]);
+        assert!(!view.availability.contains_key("b"));
+        state["revision"] = json!(43);
+        view.update(&keys, read(&state));
+        assert!(view.availability.is_empty());
+    }
 
     #[test]
     fn reactions_count_within_reason() {

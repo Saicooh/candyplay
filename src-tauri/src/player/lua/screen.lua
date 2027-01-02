@@ -225,7 +225,10 @@ function M.draw()
         D.opacity = opacity
         T.with(T.over, function()
             if S.undo then
-                W.button('bar:undo', skip_x, skip_y, SKIP_WIDTH, SKIP_HEIGHT, t('marks.undo'), marks.undo, {fill='1B1B21', highlight=true, size=16, icon=G.undo, width=150})
+                local action, media = S.undo.action, S.undo.media
+                local label = t(action and 'room.undo' or 'marks.undo')
+                local undo = action and function() room.undo(action, media) end or marks.undo
+                W.button('bar:undo', skip_x, skip_y, SKIP_WIDTH, SKIP_HEIGHT, label, undo, {fill='1B1B21', highlight=true, size=16, icon=G.undo, width=150})
             else
                 W.button('bar:intro', skip_x, skip_y, SKIP_WIDTH, SKIP_HEIGHT, skip.kind.skip, marks.skip, {fill='1B1B21', highlight=true, size=16, icon=G.next, width=skip.kind.width})
             end

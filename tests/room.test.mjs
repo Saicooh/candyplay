@@ -763,10 +763,10 @@ test('Elegir un episodio lo pide a la sala y el reproductor espera la respuesta'
     clock = 9
     S.queue[1] = {id=21, label='En cola', title='Otra'}
     keys.n()
-    assert(sent[#sent].id == 21 and #S.queue == 1)
+    assert(sent[#sent].id == 8 and #S.queue == 1)
     clock = 18
     episode.open({path='D:/video.mkv'})
-    assert(sent[#sent].id == 21 and toast() == t('room.onlyLibrary'))
+    assert(sent[#sent].id == 8 and toast() == t('room.onlyLibrary'))
     values.playlist = {{filename='a.mkv'}, {filename='b.mkv'}}
     observed['playlist-count'](nil, 2)
     assert(#S.queue == 1 and toast() == t('room.onlyLibrary') and count('playlist-remove') == 1)
@@ -774,7 +774,7 @@ test('Elegir un episodio lo pide a la sala y el reproductor espera la respuesta'
     episode.previous()
     assert(sent[#sent].type == 'pick' and sent[#sent].id == 6)
     tell({type='open', id=21})
-    assert(S.open.id == 21 and #S.queue == 0 and closed())
+    assert(S.open.id == 21 and #S.queue == 1 and closed())
     assert(statuses[#statuses].open.id == 21 and statuses[#statuses].pos == 3)
   `,
     {
@@ -786,6 +786,380 @@ test('Elegir un episodio lo pide a la sala y el reproductor espera la respuesta'
     },
   )
 })
+const shared = `
+  local one = {id=20, episode={season=1,episode=9,title='Nubes'}, by='a', name='Ana'}
+  local two = {id=21, episode={season=0,episode=2,title='Luces'}, by='me', name='José'}
+  view({media=7, queue={one,two}, revision=12, editors='everyone', availability={me={20,21},a={21}}})
+`
+
+test('La cola de la sala muestra los autores y las copias, y edita por id y revisión', { skip }, () => {
+  room(
+    shared +
+      `
+    panels.open('list')
+    assert(shows('Cola de la sala') and shows('Nubes') and shows('Lo añadió Ana') and shows('1/3 con copia'))
+    assert(shows('Especial 2') and not shows('Personal'))
+    hit('panel:q20:info').fn()
+    assert(shows('Sin confirmar') and shows('Tiene el episodio') and shows('sin este episodio'))
+    hit('panel:q20:info').fn()
+    screen.draw()
+    hit('panel:q20:down').fn()
+    local move = sent[#sent]
+    assert(move.type == 'move' and move.id == 20 and move.index == 1 and move.revision == 12)
+    local stale = hit('panel:q20:remove').fn
+    view({revision=13, queue={two,one}})
+    tell({type='refused',code='stale',re='available'})
+    assert(toast() ~= t('room.stale'))
+    stale()
+    assert(sent[#sent] == move and toast() == t('room.stale'))
+    screen.draw()
+    hit('panel:q20:remove').fn()
+    local remove = sent[#sent]
+    assert(remove.type == 'remove' and remove.id == 20 and remove.revision == 13)
+    view({queue={two},revision=14})
+    screen.draw()
+    assert(not hit('panel:q20') and hit('panel:q21'))
+    hit('panel:e8:1').fn()
+    assert(sent[#sent].type == 'add' and sent[#sent].id == 8)
+    tell({type='refused',code='queue-full',re='enqueue'})
+    assert(toast() == t('room.queueFull'))
+    hit('panel:q21').fn()
+    local show = sent[#sent]
+    assert(show.type == 'advance' and show.id == 21 and show.revision == 14 and show.after == 7)
+    tell({type='refused',code='stale',re='advance'})
+    assert(not room.opening() and toast() == t('room.stale'))
+    assert(#S.queue == 1 and S.queue[1].title == 'Personal')
+    tell({type='over', reason='ended'})
+    assert(not S.panel and episode.upcoming().title == 'Personal')
+  `,
+    { opts: { next, episodes: [next], queue: [{ id: 21, label: '21', title: 'Personal' }] } },
+  )
+})
+
+test('Editar la cola y controlar el vídeo son permisos distintos', { skip }, () => {
+  room(
+    shared +
+      `
+    view({host='a', can=false, lead=false})
+    panels.open('list')
+    screen.draw()
+    hit('panel:e8:1').fn()
+    assert(sent[#sent].type == 'add' and hit('panel:q20:down'))
+    local before = #sent
+    hit('panel:q20').fn()
+    assert(#sent == before and toast() == 'Solo Ana controla la reproducción')
+    view({editors='host',can=true})
+    screen.draw()
+    assert(not hit('panel:e8:1') and not hit('panel:q20:down') and hit('panel:q20:info'))
+    hit('panel:q20').fn()
+    assert(sent[#sent].type == 'advance')
+    view({host='me',lost=true})
+    screen.draw()
+    assert(not hit('panel:e8:1') and not hit('panel:q20:down'))
+  `,
+    { opts: { next, episodes: [next] } },
+  )
+})
+
+test(
+  'El teclado conserva la acción al mover una fila de la cola y alcanza los botones fuera de pantalla',
+  { skip },
+  () => {
+    room(
+      shared +
+        `
+    mp.get_osd_size = function() return 680,460 end
+    local entries = {one,two,{id=22,episode=one.episode,by='a',name='Ana'}}
+    view({queue=entries,revision=13})
+    panels.open('list')
+    for i=1,8 do keys.TAB() end
+    assert(hit(S.focus).name == t('list.down'))
+    keys.ENTER()
+    assert(sent[#sent].type == 'move' and sent[#sent].id == 21)
+    table.insert(entries,table.remove(entries,2))
+    view({queue=entries,revision=14})
+    screen.draw()
+    assert(S.focus == 'panel:q21:info')
+    local before=#sent
+    keys.ENTER()
+    assert(#sent == before)
+    panels.close()
+    for i=4,12 do entries[i]={id=19+i,episode=one.episode,by='a',name='Ana'} end
+    view({queue=entries,revision=15})
+    panels.open('list')
+    keys['Shift+TAB']()
+    assert(S.focus == 'panel:close')
+    keys['Shift+TAB']()
+    play(0.3)
+    assert(S.focus == 'panel:e8:1' and hit(S.focus).w > 0)
+    keys.ENTER()
+    assert(sent[#sent].type == 'add' and sent[#sent].id == 8)
+  `,
+      { opts: { next, episodes: [next] } },
+    )
+  },
+)
+
+test('Un servidor anterior nunca recibe la cola personal, ni al terminar el vídeo', { skip }, () => {
+  room(
+    `
+    view()
+    panels.open('list')
+    screen.draw()
+    assert(not hit('panel:e8:1') and not shows('Personal'))
+    S.position = 1440
+    observed['eof-reached'](nil,true)
+    clock=12
+    screen.draw()
+    assert(S.card and not S.card.till and #sent == 1 and #S.queue == 1)
+  `,
+    {
+      opts: {
+        next,
+        episodes: [next],
+        autoNext: false,
+        queue: [{ id: 21, label: '21', title: 'Personal' }],
+      },
+    },
+  )
+})
+
+test('Al terminar, la cola común sigue los cambios y espera durante cortes y pausas', { skip }, () => {
+  room(
+    shared +
+      `
+    S.position = 1440
+    observed['eof-reached'](nil,true)
+    assert(S.card.till == 8 and shows('Nubes'))
+    local advance = hit('card:next').fn
+    clock=7
+    view({queue={two,one},revision=13})
+    advance()
+    assert(#sent == 1 and toast() == t('room.stale'))
+    assert(S.card.till == 15 and shows('Luces'))
+    view({lost=true})
+    assert(not S.card.till)
+    clock=17
+    screen.draw()
+    assert(#sent == 1)
+    view({lost=false,phase='paused',returning={'a'}})
+    assert(not S.card.till and shows('Esperando a Ana'))
+    view({phase='playing',returning={}})
+    assert(S.card.till == 25)
+    clock=26
+    screen.draw()
+    local m = sent[#sent]
+    assert(m.type == 'advance' and m.id == 21 and m.after == 7 and m.revision == 13)
+    clock=40
+    screen.draw()
+    assert(#sent == 2)
+  `,
+    { opts: { autoNext: false } },
+  )
+})
+
+test('El fin con adelanto local se ajusta a cambios de velocidad y saltos de la sala', { skip }, () => {
+  room(
+    shared +
+      `
+    view({offset=60,endsIn=60})
+    S.position=1440
+    observed['eof-reached'](nil,true)
+    assert(S.card.till == 68)
+    clock=2
+    view({rate=2,endsIn=29})
+    assert(S.card.till == 39)
+    clock=5
+    current.endsIn=1
+    did('seek','a',{position=1438,from=1388})
+    assert(S.card.till == 14)
+    clock=14
+    screen.draw()
+    assert(sent[#sent].type == 'advance' and sent[#sent].id == 20)
+  `,
+  )
+})
+
+test('El aviso de un hueco se cierra si la sala pone otro episodio en la cola', { skip }, () => {
+  room(
+    shared +
+      `
+    view({queue={},revision=13})
+    keys.n()
+    assert(S.card.gap)
+    local advance = hit('card:next').fn
+    view({queue={two},revision=14})
+    advance()
+    assert(not S.card and #sent == 1)
+  `,
+    { opts: { next: { ...next, gap: 'Falta el 8' } } },
+  )
+})
+
+test('La última tarjeta se actualiza aunque se añada o retire toda la cola', { skip }, () => {
+  room(
+    shared +
+      `
+    S.position=1440
+    observed['eof-reached'](nil,true)
+    view({revision=13,queue={}})
+    assert(S.card.kind == 'last' and not S.card.till and shows('Fin del episodio'))
+    view({revision=14,queue={one}, offset=12, endsIn=12})
+    assert(S.card.kind == 'next' and S.card.till == 20 and shows('Esperando a la sala'))
+    clock=9
+    screen.draw()
+    assert(#sent == 1)
+    view({lead=false,host='a'})
+    assert(not S.card.till)
+  `,
+  )
+})
+
+test(
+  'La espera por desconexión identifica a las personas sin fingir que hay una carga',
+  { skip },
+  () => {
+    room(`
+    view({phase='paused',returning={'a','b'}})
+    assert(shows('En pausa. Esperando a Ana y Beto') and not hit('room:force'))
+    view({returning={'b'}})
+    assert(shows('En pausa. Esperando a Beto'))
+    view({returning={},phase='playing'})
+    assert(not shows('En pausa. Esperando'))
+  `)
+  },
+)
+
+test('El desfase es individual incluso sin permiso para mover el vídeo', { skip }, () => {
+  for (const language of ['es', 'en'])
+    room(
+      `
+      mp.get_osd_size = function() return 680,460 end
+      view({offset=0,media=7,can=false,host='a',lead=false})
+      keys.j()
+      assert(shows(t('room.offset')))
+      for i=1,5 do
+        local b = hit('panel:offset:'..i)
+        assert(b and b.w > 0 and b.name and b.x+b.w < require('draw').w)
+      end
+      hit('panel:offset:4').fn()
+      hit('panel:offset:5').fn()
+      assert(sent[#sent].type == 'offset' and sent[#sent].seconds == 1.1)
+      view({offset=0.1})
+      assert(shows(B.seconds(1.1)))
+      view({offset=1.1})
+      hit('panel:offset:1').fn()
+      hit('panel:offset:2').fn()
+      hit('panel:offset:2').fn()
+      assert(sent[#sent].seconds == -0.1)
+      hit('panel:offset:3').fn()
+      assert(sent[#sent].seconds == 0 and count('seek') == 0 and count('cycle') == 0)
+      view({offset=0})
+      view({offset=600})
+      hit('panel:offset:5').fn()
+      assert(sent[#sent].seconds == 600)
+      view({offset=600})
+      view({offset=-600})
+      hit('panel:offset:1').fn()
+      assert(sent[#sent].seconds == -600 and #sent == 9)
+    `,
+      { language },
+    )
+})
+
+test('Deshacer envía el salto exacto a la sala y sigue disponible desde J', { skip }, () => {
+  room(
+    shared +
+      `
+    current.undo=2
+    did('seek','a',{position=600,from=5})
+    assert(shows('Deshacer salto'))
+    hit('bar:undo').fn()
+    assert(sent[#sent].type == 'undo' and sent[#sent].media == 7 and sent[#sent].action == 2 and count('seek') == 0)
+    current.undo=nil
+    did('seek','me',{position=5,from=600})
+    screen.draw()
+    assert(not hit('bar:undo'))
+    current.undo=4
+    did('seek','me',{position=700,from=5})
+    assert(shows('Deshacer salto'))
+    clock=10
+    did('pause','a')
+    screen.draw()
+    assert(not hit('bar:undo'))
+    keys.j()
+    local undo = hit('panel:undo').fn
+    undo()
+    assert(sent[#sent].action == 4)
+    local before = #sent
+    current.undo=6
+    did('seek','a',{position=10,from=700})
+    undo()
+    assert(#sent == before and toast() == t('room.stale'))
+    view({can=false,host='a'})
+    screen.draw()
+    assert(not hit('panel:undo') and not S.undo)
+    keys.j()
+    view({can=true,undo=7})
+    S.position=1440
+    observed['eof-reached'](nil,true)
+    screen.draw()
+    hit('card:undo').fn()
+    assert(sent[#sent].action == 7)
+    tell({type='refused',code='stale',re='undo'})
+    assert(toast() == t('room.stale'))
+  `,
+  )
+})
+
+test('Deshacer respeta el salto mostrado y detiene el avance del último fotograma', { skip }, () => {
+  room(
+    shared +
+      `
+    current.undo=2
+    did('seek','a',{position=200,from=5})
+    screen.draw()
+    local undo=hit('bar:undo').fn
+    current.undo=3
+    did('seek','a',{position=1440,from=200})
+    undo()
+    assert(#sent == 1 and toast() == t('room.stale') and S.undo.action == 3)
+    S.position=1440
+    observed['eof-reached'](nil,true)
+    clock=7.9
+    screen.draw()
+    hit('card:undo').fn()
+    clock=8.1
+    screen.draw()
+    assert(#sent == 2 and sent[#sent].type == 'undo' and sent[#sent].action == 3)
+    observed['eof-reached'](nil,false)
+    assert(not S.card and not S.ended)
+  `,
+  )
+})
+
+test(
+  'Un reproductor que aún no recibe su episodio o ya va a cerrarse no avanza la sala',
+  { skip },
+  () => {
+    room(
+      `
+    keys.n()
+    assert(#sent == 1)
+    ` +
+        shared +
+        `
+    view({media=8,undo=4})
+    clock=4
+    keys.n()
+    room.undo(4,8)
+    assert(#sent == 1)
+  `,
+      { opts: { next } },
+    )
+  },
+)
+
 test('Dos personas que pulsan «siguiente» a la vez avanzan un solo episodio', { skip }, () => {
   room(
     `

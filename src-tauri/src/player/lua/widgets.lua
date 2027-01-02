@@ -189,9 +189,11 @@ function W.list(a, title, rows, close, foot, top)
             -- Zero-sized targets keep offscreen rows in the keyboard navigation order.
             if r.id then
                 W.hits[#W.hits+1] = {id=r.id, x=-1, y=0, w=0, h=0, fn=r.fn, name=r.name, order=i+0.1}
-            elseif r.controls then
+            end
+            if r.controls then
                 for j, button in ipairs(r.controls) do
-                    W.hits[#W.hits+1] = {id=button.id, x=-1, y=0, w=0, h=0, fn=button.fn, name=button.name, order=i+j/10}
+                    local order = i+(r.id and j+1 or j)/10
+                    W.hits[#W.hits+1] = {id=button.id, x=-1, y=0, w=0, h=0, fn=button.fn, name=button.name, order=order}
                 end
             end
         end
@@ -226,7 +228,8 @@ function W.row(id, text, fn, o)
     local name = o.switch and t(o.on and 'states.on' or 'states.off', {name=text}) or o.on and t('states.selected', {name=text}) or text
     if o.value then name = name..', '..o.value end
     if o.note then name = name..', '..o.note end
-    return {id=id, h=o.h or (D.h < 520 and 31 or 34), fn=fn, name=name, within=o.within, draw=function(x, y, a, r)
+    for i, b in ipairs(o.buttons or {}) do b.id = b.id or id..':'..i end
+    return {id=id, h=o.h or (D.h < 520 and 31 or 34), fn=fn, name=name, within=o.within, controls=o.buttons, draw=function(x, y, a, r)
         local C = T.C
         local room = o.buttons and #o.buttons*34+8 or 0
         local hover, focused = W.hit(id, x+12, y, a-28-room, r.h-2, fn, name)
@@ -258,7 +261,7 @@ function W.row(id, text, fn, o)
             selected and C.accent or C.fg, 4, selected and T.BOLD or T.TEXT)
         if o.note then D.label(left, y+34, B.fit(o.note, math.floor(max/6.4)), 14, C.dim, 4, T.TEXT) end
         for i, b in ipairs(o.buttons or {}) do
-            W.button(id..':'..i, x+a-16-room+(i-1)*34, y+(r.h-34)/2, 32, 32, '', b.fn, {icon=b.icon, size=b.size or 11, color=C.dim, name=b.name})
+            W.button(b.id, x+a-16-room+(i-1)*34, y+(r.h-34)/2, 32, 32, '', b.fn, {icon=b.icon, size=b.size or 11, color=C.dim, name=b.name})
         end
     end}
 end

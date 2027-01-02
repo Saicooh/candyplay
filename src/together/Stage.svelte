@@ -33,6 +33,12 @@
   let watched = $derived(view.people.some((p) => p.here && p.player !== 'away'))
   let starts = $derived(room.unstarted && view.can)
   let mood = $derived.by(() => {
+    if (view.returning?.length) {
+      const names = view.returning.map(room.nameOf)
+      return names.length > 3
+        ? t('room.mood.waitingMany', { n: names.length })
+        : t('room.mood.waiting', { names: new Intl.ListFormat(locale).format(names) })
+    }
     if (view.check) {
       const here = view.people.filter((p) => p.here)
       const ready = here.filter((p) => p.prepared)
@@ -118,7 +124,11 @@
           ><Play size={19} fill="currentColor" />{action}</button
         >
       {/if}
-      {#if room.hosting && !lost && watched && ((view.phase === 'waiting' && view.waiting.length) || view.check)}
+      {#if view.can && !lost && view.returning?.length}
+        <button class="btn" onclick={() => room.send({ type: 'play' })}>
+          <FastForward />{t('room.breaks.continue')}
+        </button>
+      {:else if room.hosting && !lost && watched && ((view.phase === 'waiting' && view.waiting.length) || view.check)}
         <button
           class="btn"
           onclick={() => room.send({ type: view.phase === 'waiting' ? 'force' : 'play' })}

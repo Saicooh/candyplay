@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { ArrowLeft, Search, X } from '@lucide/svelte'
+  import { ArrowLeft, Check, Plus, Search, X } from '@lucide/svelte'
   import { tick } from 'svelte'
   import { play } from '../commands/playback.svelte'
   import { description, episodeName, progress, seasonName } from '../lib/format'
   import { t } from '../lib/i18n'
+  import { describe, MAX_QUEUE, sameEpisode } from '../lib/rooms'
   import { started } from '../lib/series'
   import { key } from '../lib/titles'
   import type { Media } from '../lib/types'
@@ -12,10 +13,13 @@
   import Segments from '../settings/Segments.svelte'
   import { artwork } from '../state/artwork.svelte'
   import { library } from '../state/library.svelte'
+  import { room } from '../state/room.svelte'
   import { router } from '../state/router.svelte'
 
   /** Goes back to the episode that the room already has. */
-  let { done }: { done?: () => void } = $props()
+  let { done, queuing }: { done?: () => void; queuing: boolean } = $props()
+  let queue = $derived(room.view?.queue ?? [])
+  let full = $derived(queue.length >= MAX_QUEUE)
   let query = $state('')
   let title = $state('')
   let season = $state(0)
@@ -49,6 +53,7 @@
     )
   }
   function put(m: Media) {
+    if (queuing) return void room.send({ type: 'enqueue', episode: describe(m, room.shelf) })
     done?.()
     void play(m)
   }
@@ -63,7 +68,7 @@
       >
       <div class="titles">
         <h2 title={series.title}>{series.title}</h2>
-        <p>{t('room.pick.episode')}</p>
+        <p>{t(queuing ? 'room.queue.pick' : 'room.pick.episode')}</p>
       </div>
       {#if seasons.length > 1}
         <div class="seasons">
@@ -76,7 +81,7 @@
       {/if}
     {:else}
       <div class="titles">
-        <h2>{t(done ? 'room.change' : 'room.pick.title')}</h2>
+        <h2>{t(queuing ? 'room.queue.add' : done ? 'room.change' : 'room.pick.title')}</h2>
         <p>{t('room.pick.series')}</p>
       </div>
       <div class="finder">
@@ -93,18 +98,26 @@
           >{/if}
       </div>
     {/if}
-    {#if done}<button class="btn" onclick={done}>{t('common.cancel')}</button>{/if}
+    {#if done && !queuing}<button class="btn" onclick={done}>{t('common.cancel')}</button>{/if}
   </div>
+  {#if queuing && full}<p role="status">{t('room.refused.queueFull')}</p>{/if}
   {#if series}
     <div class="episodes" bind:this={list}>
       {#each episodes as m (m.id)}
+        {const info = $derived(queuing && describe(m, room.shelf))}
+        {const added = $derived(info && queue.some((item) => sameEpisode(item.episode, info)))}
         <button
-          class={['episode', { now: m === series.current, watched: m.watched }]}
-          disabled={library.unavailable(m)}
+          class={['episode', { now: queuing ? added : m === series.current, watched: m.watched, added }]}
+          disabled={library.unavailable(m) || added || (queuing && full)}
           onclick={() => put(m)}
         >
           <span class="still">
             <Still {m} hidden={router.hidden(m)} />
+            {#if queuing}
+              <span class="mark"
+                >{#if added}<Check size={17} />{:else}<Plus size={17} />{/if}</span
+              >
+            {/if}
             {#if started(m) && !m.watched && m.position}
               <span class="bar"><i style:width={progress(m) + '%'}></i></span>
             {/if}
@@ -112,6 +125,7 @@
           <b>{episodeName(m)}</b>
           <small
             >{#if library.unavailable(m)}{t(library.offline(m) ? 'episode.offline' : 'episode.missing')}
+            {:else if added}<em>{t('room.queue.added')}</em>
             {:else if m === series.current && series.status !== 'finished'}<em>{t('room.pick.next')}</em
               >{nameOf(m) && ' · ' + nameOf(m)}
             {:else}{nameOf(m) || (m.watched ? t('episode.watched') : '')}{/if}</small
@@ -212,6 +226,25 @@
     inset: auto 0.5rem 0.45rem;
     width: auto;
     background: #ffffff4d;
+  }
+  .mark {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: 50%;
+    color: white;
+    background: #101018c9;
+  }
+  .episode.added {
+    opacity: 1;
+  }
+  .added .mark {
+    background: var(--accent);
+    color: var(--bg);
   }
   .episode {
     padding: 0.5rem 0.5rem 0.6rem;

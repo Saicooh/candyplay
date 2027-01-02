@@ -1,7 +1,7 @@
 <script lang="ts">
   import { DoorClosed, SlidersHorizontal } from '@lucide/svelte'
   import { t } from '../lib/i18n'
-  import type { Control, Door } from '../lib/rooms'
+  import type { Control, Door, RoomBreaks } from '../lib/rooms'
   import Segments from '../settings/Segments.svelte'
   import { dialogs } from '../state/dialogs.svelte'
   import { preferences } from '../state/preferences.svelte'
@@ -13,6 +13,12 @@
   let box: HTMLDivElement
   // Waiting for everybody only makes sense before the episode starts.
   let waits = $derived(view.check || (view.phase === 'paused' && room.unstarted))
+  let breaks = $derived(view.breaks)
+
+  function configure(change: Partial<RoomBreaks>) {
+    // A second click may beat the server's reply to the first.
+    if (breaks) void room.send({ type: 'room', breaks: change })
+  }
 
   function letIn(door: Door) {
     if (door !== 'closed') preferences.saved.roomDoor = door
@@ -32,6 +38,16 @@
   <Segments label={t('room.door.title')} options={doors()} bind:value={() => view.door, letIn} />
   <h3>{t('room.control.title')}</h3>
   <Segments label={t('room.control.title')} options={controls()} bind:value={() => view.control, lead} />
+  {#if view.queue}
+    <h3>{t('room.queue.editors')}</h3>
+    <Segments
+      label={t('room.queue.editors')}
+      options={controls()}
+      bind:value={
+        () => view.editors ?? view.control, (editors) => void room.send({ type: 'room', editors })
+      }
+    />
+  {/if}
   {#if waits}
     <label>
       {t('room.check')}
@@ -41,6 +57,53 @@
         bind:checked={() => view.check, (on) => void room.send({ type: 'check', on })}
       />
     </label>
+  {/if}
+  {#if breaks && view.queue}
+    <label>
+      {t('room.breaks.disconnect')}
+      <input
+        type="checkbox"
+        role="switch"
+        bind:checked={() => breaks!.disconnect, (disconnect) => configure({ disconnect })}
+      />
+    </label>
+    <label>
+      {t('room.breaks.close')}
+      <input
+        type="checkbox"
+        role="switch"
+        bind:checked={() => breaks!.close, (close) => configure({ close })}
+      />
+    </label>
+    {#if breaks.disconnect || breaks.close}
+      <label>
+        {t('room.breaks.resume')}
+        <input
+          type="checkbox"
+          role="switch"
+          bind:checked={() => breaks!.resume, (resume) => configure({ resume })}
+        />
+      </label>
+      {#if breaks.resume}
+        <label>
+          {t('room.breaks.seconds')}
+          <span class="time">
+            <input
+              type="number"
+              min="5"
+              max="300"
+              value={breaks.seconds}
+              onchange={({ currentTarget }) => {
+                if (currentTarget.validity.valid && currentTarget.value)
+                  configure({ seconds: currentTarget.valueAsNumber })
+                else currentTarget.value = String(breaks!.seconds)
+              }}
+            />
+            s
+          </span>
+        </label>
+      {/if}
+    {/if}
   {/if}
   {#if preferences.saved.discord}
     <label>
@@ -84,6 +147,8 @@
     padding: 1.1rem 1.2rem 0.6rem;
     color: var(--fg);
     position-area: bottom span-left;
+    max-height: calc(100% - 1rem);
+    overscroll-behavior: contain;
   }
   h3 {
     margin: 0 0 0.55rem;
@@ -114,6 +179,19 @@
   }
   small {
     font-size: 0.87rem;
+  }
+  .time {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  input[type='number'] {
+    background: var(--control);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    padding: 0.35rem;
+    width: 4.8rem;
+    text-align: right;
   }
   .line button {
     height: auto;

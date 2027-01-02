@@ -363,6 +363,7 @@ async fn follow(
             Event::Refused(refused) => app.emit("room-refused", refused),
             Event::Reactions(kinds) => app.emit("room-reactions", kinds),
             Event::Pick(id) => app.emit("room-pick", serde_json::json!({ "id": id })),
+            Event::Add(id) => app.emit("room-add", serde_json::json!({ "id": id })),
             Event::Over(reason) => {
                 if let Ok(mut live) = rooms.live.lock() {
                     if mine(&live) {
